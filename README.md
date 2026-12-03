@@ -1,124 +1,85 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/orqwa-lockup-dark.svg">
-    <img src="docs/brand/orqwa-lockup-light.svg" alt="ORQWA" width="220">
-  </picture>
-</p>
+# Velorbit
 
-<p align="center"><strong>Make waves with watts, not payments</strong></p>
+**Ride real routes on your smart trainer, from the road to orbit. Free, open source, no subscription.**
 
-<p align="center">Open-source · Free · Local-first · Indoor cycling</p>
+Velorbit is a free indoor cycling app for smart trainers. Import a GPX route and ride it through a 3D world
+built from real terrain and OpenStreetMap: climbs get harder on the trainer, descents get easier, and the
+camera goes from the rider's own view down on the road to a drone view high above the route.
 
-<p align="center">
-  <a href="https://github.com/ORQWA/ORQWA/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/ORQWA/ORQWA/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ORQWA/ORQWA" alt="License: GPL-3.0"></a>
-  <a href="docs/development.md#builds"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-blue" alt="Platforms: macOS, Windows, Linux, Android"></a>
-  <img src="https://img.shields.io/badge/Rust-000000?logo=rust" alt="Rust">
-  <img src="https://img.shields.io/badge/Godot-4-478CBF?logo=godotengine&logoColor=white" alt="Godot 4">
-</p>
-
-ORQWA is a free, open-source indoor cycling app. Import a GPX route or a ride video and ride it
-on your smart trainer, through a 3D world or along the video, alone or with friends.
-
-<table align="center">
-  <tr>
-    <td width="50%" align="center">
-      <a href="docs/images/showcase/fuji-lake-spring.jpg"><img src="docs/images/showcase/fuji-lake-spring.jpg" alt="Climbing a forest road among cherry blossoms below Mount Fuji in spring in ORQWA's 3D world" width="400"></a><br>
-      <sub>A GPX route below Mount Fuji</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="docs/images/showcase/alpenbrevet-furka-group-climb.jpg"><img src="docs/images/showcase/alpenbrevet-furka-group-climb.jpg" alt="Climbing the Furka with friends in ORQWA's 3D world" width="400"></a><br>
-      <sub>A group ride with friends</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <a href="docs/images/readme/video-course.jpg"><img src="docs/images/readme/video-course.jpg" alt="Riding a video course in ORQWA" width="400"></a><br>
-      <sub>A ride video, played at your speed</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="docs/images/readme/overlay.jpg"><img src="docs/images/readme/overlay.jpg" alt="ORQWA's ride figures in a compact overlay window" width="250"></a><br>
-      <sub>Your ride figures over another window</sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Video: <a href="https://cycling.vangestel.online">“Le petit Menglonnais”</a> by Fred Van
-Gestel, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</sub>
-
-[More screenshots](docs/screenshots.md).
+Velorbit is a fork of [ORQWA](https://github.com/ORQWA/ORQWA) (GPL-3.0) and builds on its trainer
+connection, physics and 3D world. See [NOTICE](NOTICE).
 
 > [!WARNING]
-> **Written by AI, ridden at your own risk.** Every line of ORQWA is written by AI. It comes
-> with no warranty of any kind, and we accept no liability for injury to you or for damage to
-> your trainer, bike or any other gear (sections 15 and 16 of the [GPL-3.0](LICENSE)).
+> **Early development, ridden at your own risk.** Velorbit and the ORQWA code it builds on are largely
+> written by AI. It comes with no warranty of any kind and no liability for injury or for damage to your
+> trainer, bike or other gear (sections 15 and 16 of the [GPL-3.0](LICENSE)).
 
-## Features
+## What it does
 
-- **[3D routes](https://github.com/ORQWA/ORQWA/wiki/Courses#import-a-course):** Import a GPX route
-  and ride through scenery based on real terrain and OpenStreetMap.
-- **[Authored worlds](https://orqwa.github.io/download/#sample-world):** Ride hand-built worlds, fully offline.
-- **[Video rides](https://github.com/ORQWA/ORQWA/wiki/Video-courses):** Ride along with a video
-  that plays at your speed.
-- **[Continue another day](https://github.com/ORQWA/ORQWA/wiki/Courses#continue-another-day):**
-  Save your place in a solo 3D or video course and continue with a fresh activity next time.
-- **[Group rides](https://github.com/ORQWA/ORQWA/wiki/Group-rides):** Ride in a group of up to
-  eight people, with voice chat, and choose the next ride together in the same lobby.
-- **[Workouts](https://github.com/ORQWA/ORQWA/wiki/Workouts):** Import or create workouts,
-  train to power or heart-rate targets, and take FTP tests.
-- **[Trainers and sensors](https://github.com/ORQWA/ORQWA/wiki/Devices-and-riding#devices):**
-  Connect supported Bluetooth trainers, power meters, cadence sensors and heart-rate straps.
-- **[Virtual gears](https://github.com/ORQWA/ORQWA/wiki/Devices-and-riding#virtual-gears):**
-  Shift with a keyboard, compatible shifter or your phone.
-- **[Ghosts and pacers](https://github.com/ORQWA/ORQWA/wiki/Ghosts-and-pacers):** Ride against
-  a previous activity or follow a pacer.
-- **[Ride history](https://github.com/ORQWA/ORQWA/wiki/Ride-history):** Review your rides and
-  records, and [upload activities to Strava or intervals.icu](https://github.com/ORQWA/ORQWA/wiki/Uploading-rides).
-- **[Overlay](https://github.com/ORQWA/ORQWA/wiki/Overlay):** See your ride figures over
-  other windows on macOS, Windows and Linux (X11), or in picture-in-picture on Android.
-- **[Offline riding](https://github.com/ORQWA/ORQWA/wiki/Getting-started#when-orqwa-needs-the-internet):**
-  Ride prepared courses without an internet connection.
+- **Smart trainers over Bluetooth (FTMS, Tacx FE-C):** Wahoo KICKR CORE 2, Elite Suito-T and other FTMS
+  trainers; heart-rate straps, power meters and cadence sensors.
+- **GPX import:** any route, with elevation from a terrain model when the GPX's own is missing or noisy.
+- **Climbs you feel:** the road's gradient is sent to the trainer (slope simulation), with a trainer
+  difficulty setting like Rouvy's reality level; your speed always follows the real gradient.
+- **Virtual gears for a single Zwift Cog:** 24 gears worked out in the app over standard FTMS, shifted
+  with the keyboard, a phone in the browser, or Shimano Di2.
+- **3D world and cameras:** first person, chase and drone, near or far, from eight sides of the rider.
+- **Also:** video rides, workouts and FTP tests, ghosts and pacers, group rides, ride history, and upload to
+  Strava or intervals.icu.
 
-## Download
+## Status
 
-Download ORQWA from the [Releases page](https://github.com/ORQWA/ORQWA/releases) for
-macOS (Apple silicon), Windows, Linux or Android tablets.
+| Item | Status |
+|---|---|
+| Linux (x86-64) | Builds and starts from source |
+| KICKR CORE 2 with Zwift Cog | Not ridden yet: first ride test pending |
+| Elite Suito-T with Zwift Cog | Not ridden yet: first ride test pending |
+| Whole-route overview camera (zoom out to see the route and terrain) | Planned |
+| Windows and macOS builds | Planned |
 
-For the latest development build, download an artifact from the
-[CI runs on `main`](https://github.com/ORQWA/ORQWA/actions/workflows/ci.yml?query=branch%3Amain)
-while signed in to GitHub. See [build details](docs/development.md#builds) for help choosing a file.
+How this project was chosen and what is planned: [docs/velorbit/research-report.md](docs/velorbit/research-report.md).
 
-## Getting started
+## Install and start on Linux
 
-Follow the [getting-started guide](https://github.com/ORQWA/ORQWA/wiki/Getting-started) to set
-up ORQWA and start riding. The [usage wiki](https://github.com/ORQWA/ORQWA/wiki) has guides
-for devices, courses, workouts and more.
+Tested on Ubuntu 26.04 (x86-64). Needs a Bluetooth adapter, a GPU with Vulkan, about 3 GB of disk and an
+internet connection for the first build and for preparing new routes.
 
-## Support ORQWA
+```sh
+git clone https://github.com/yumima/velorbit.git
+cd velorbit
+scripts/velorbit.sh setup   # once: system packages (asks for sudo), Rust, FFmpeg, Godot under ~/.local
+scripts/velorbit.sh build   # compile (a few minutes the first time)
+scripts/velorbit.sh start   # start Velorbit
+```
 
-ORQWA is free and built in spare time. If you enjoy it, you can support it here:
+To update later: `git pull && scripts/velorbit.sh build`.
 
-<!-- <a href="https://github.com/sponsors/ORQWA"><img src="docs/images/sponsor-button.svg" alt="Sponsor on GitHub" height="40"></a> -->
-<a href="https://buymeacoffee.com/boss.m8"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="40"></a>
+## First ride on a trainer
 
-## Contributing
+1. Wake the trainer by turning the pedals. Close Zwift, Rouvy or any phone app connected to it: the
+   KICKR and Suito accept one Bluetooth app at a time.
+2. Check that Linux sees it: `scripts/velorbit.sh scan`. The trainer should be in the list.
+3. Check the virtual gears (the Zwift Cog test): `scripts/velorbit.sh gears`, and pedal steadily while it
+   steps through the gears. It reports what the trainer brakes in each gear against what it should.
+4. Start the app with `scripts/velorbit.sh start`. In **Devices**, connect the trainer. In **Profile**, under the bike, choose
+   **Single cog: virtual gears**. In **Courses**, choose **Import…**, pick a GPX and ride it.
+5. While riding: **↑ / ↓** shift gear; the camera button (or Shift + arrows) changes camera, side and
+   distance.
 
-Everything runs in a dev container: setup, checks and builds are in
-[docs/development.md](docs/development.md). Conventions: [CLAUDE.md](CLAUDE.md); architecture
-decisions: [docs/adr/](docs/adr/); third-party assets: [docs/CREDITS.md](docs/CREDITS.md).
-Contributions need the [Contributor License Agreement](CLA.md); see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+Report what happens (connection drops, resistance that does not follow the climbs, odd gears, low frame
+rate) as a [GitHub issue](https://github.com/yumima/velorbit/issues), with the trainer model.
 
-## License
+The usage guide for the features Velorbit inherits is ORQWA's [wiki](https://github.com/ORQWA/ORQWA/wiki).
 
-[GPL-3.0](LICENSE). The app's settings show, under About, the licence of everything built into it:
-the Godot engine, FFmpeg, every Rust crate, and others' models and data. The video-course
-screenshot shows a frame of a CC BY-NC-SA 4.0 video and is under that licence (see
-[docs/CREDITS.md](docs/CREDITS.md)).
+## Development
 
-## Trademarks
+Conventions, checks and architecture come from ORQWA: [docs/development.md](docs/development.md),
+[CLAUDE.md](CLAUDE.md), [docs/adr/](docs/adr/). Native builds use `scripts/velorbit.sh`; the full check
+suite runs in the dev container (`scripts/dev.sh scripts/check.sh`, needs Docker).
 
-ORQWA is an independent project. It is not affiliated with or endorsed by Zwift, Strava,
-intervals.icu, Garmin, Tacx, Wahoo, Shimano, Elite, TrainerRoad, Nextcloud or any other company
-or product named in this repository or the usage wiki. All names and trademarks belong to their
-owners.
+## Licence
+
+[GPL-3.0-or-later](LICENSE), as ORQWA. Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
+
+Velorbit is an independent project. It is not affiliated with or endorsed by ORQWA, Rouvy, Zwift, Wahoo,
+Elite, Strava or any other company or product named here. All names and trademarks belong to their owners.
