@@ -1,0 +1,9 @@
+Velorbit
+Copyright (C) 2026 Yuming Ma and Velorbit contributors
+
+Velorbit is a fork of ORQWA, https://github.com/ORQWA/ORQWA, forked from commit 9c916f33
+(ORQWA 0.7.0, 2026-12-03). ORQWA is copyright its contributors and licensed under the
+GNU General Public License, version 3 or later. Velorbit keeps that licence; see LICENSE.
+
+Third-party code, models, textures and map data that ORQWA and Velorbit include are listed,
+with their licences, in docs/CREDITS.md and in the app under Settings > About.

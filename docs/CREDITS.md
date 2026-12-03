@@ -1,0 +1,208 @@
+# Credits
+
+Third-party assets in ORQWA, with their sources and licences (R47, ADR 0009). Only own work,
+CC0, CC BY and CC BY-SA are allowed.
+
+The app's settings show these credits and every licence notice of the software built into it
+on their About tab (R83, ADR 0018): ORQWA's GPL, the Godot engine and its components, FFmpeg's
+libraries (LGPL 2.1 or later) and every Rust crate, from `core/orqwa-app/notices/`.
+
+## Windows installer
+
+The Windows MSI embeds the setup dialogs and unelevated launch action from
+[WiX Toolset 7.0.1](https://github.com/wixtoolset/wix/tree/v7.0.1), distributed under the
+[Microsoft Reciprocal License](https://github.com/wixtoolset/wix/blob/v7.0.1/LICENSE.TXT).
+
+## Group networking
+
+Group networking in the app and CLI uses [rustls](https://github.com/rustls/rustls)
+(Apache-2.0 OR ISC OR MIT), [base64](https://github.com/marshallpierce/rust-base64)
+(MIT OR Apache-2.0), [netdev](https://github.com/shellrow/netdev) (MIT),
+[Quinn](https://github.com/quinn-rs/quinn) (MIT OR Apache-2.0) and
+[rcgen](https://github.com/rustls/rcgen) (MIT OR Apache-2.0), beside the
+workspace's existing Tokio and domain types. The STUN codec is original code based on
+[RFC 8489](https://www.rfc-editor.org/rfc/rfc8489.html); interoperability tests use the
+published test-vector data in [RFC 5769](https://www.rfc-editor.org/rfc/rfc5769.html).
+No third-party STUN implementation code is copied.
+
+The decoders that read peers' input are fuzzed with [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz)
+(MIT OR Apache-2.0) and [libfuzzer-sys](https://github.com/rust-fuzz/libfuzzer) (MIT OR Apache-2.0,
+with LLVM's libFuzzer under the NCSA licence). Neither is part of the app or CLI.
+
+Group voice uses [CPAL](https://github.com/RustAudio/cpal) 0.18.2 (Apache-2.0) for native
+capture/playback and [opusic-c](https://github.com/DoumanAsh/opusic-c) 1.6.1 (BSD-3-Clause),
+through opusic-sys 0.7.6, for bundled [Opus](https://opus-codec.org/) 1.6.1 speech (BSD-3-Clause).
+Opus's copyright and redistribution conditions are preserved in
+`core/orqwa-voice/notices/opus.txt`. CLI archives carry `VOICE-LICENSES.txt`, generated from
+the complete CLI dependency graph plus that bundled-C notice by `scripts/notices.sh`.
+The graphical app now uses the same voice implementation; its About notices include the
+native audio dependencies and the bundled Opus copyright/licence notice too.
+No speech recording or third-party voice service is used.
+
+## Models
+
+Building materials ([R256 and integration](building-realism-study.md)) use
+[Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) by **Amal Kumar** and
+[Roof Tiles](https://polyhaven.com/a/roof_tiles) by **Stephan Seeliger**, Poly Haven,
+**CC0 1.0**. Untouched 1K diffuse, OpenGL normal and roughness sources are archived under
+`art/sources/painted-plaster-wall/` and `art/sources/roof-tiles/`, with source URLs and SHA-256
+checksums. `art/textures/building_scans.py` converts them offline to WebP albedo, OpenGL normal
+and roughness maps, neutralizing colour so regional palettes retain their hues. These maps
+are bundled with the application; riders make no asset-provider requests. Close Ultra model
+variants, façade geometry and simulated interiors are own work.
+
+The East Asian house and castle archetypes for Asian rides, Nordic painted-timber houses and
+stone keeps, and French village houses, Haussmann-inspired city houses and château-inspired
+keeps (R164) are own work,
+scripted in `art/buildings/japanese.py`, `art/buildings/nordic.py` and
+`art/buildings/french.py` (GPL-3.0), reusing the project's existing materials and textures.
+Architectural references are listed in [regional buildings](regional-buildings.md); no
+reference imagery or third-party models are bundled.
+
+The fractured boulders and shared cliff/boulder weathering shader (R115) are own work
+(GPL-3.0). The rock albedo and OpenGL normal are converted from
+[Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry) by **Dimitrios Savva**
+(photography) and **Rico Cilliers** (processing), Poly Haven, **CC0 1.0**. Untouched
+1K originals and their source are kept in `art/sources/rock-boulder-dry/`;
+`art/textures/rock_scan.py` converts them to the shared rock WebP maps.
+
+Bridge concrete (R122) uses [Concrete Wall 007](https://polyhaven.com/a/concrete_wall_007)
+by **Charlotte Baglioni** (photography), **Dario Barresi** (processing) and **Rico Cilliers**
+(tiling), Poly Haven, **CC0 1.0**. Untouched 1K albedo, OpenGL normal and roughness maps,
+source URLs and checksums are kept in `art/sources/concrete-wall-007/`.
+`art/textures/concrete_scan.py` converts them to dedicated bridge WebP maps. The app
+bundles these assets and downloads nothing for them at runtime.
+
+Urban concrete and paving textures are own work, baked from the procedural materials in
+`art/textures/build.py` (GPL-3.0); sidewalks, curbs and building surroundings are generated
+by `core/orqwa-world/src/urban.rs`.
+
+City benches and bins reuse the own-work models generated by `art/props/build.py` (GPL-3.0).
+
+Road hierarchy and surface rendering (R119) reuse these own-work asphalt, gravel, dirt,
+grass, concrete and paving textures. Road tags come from the OpenFreeMap/OpenStreetMap
+tiles already bundled in courses; no additional data source or asset licence is introduced.
+
+Building and vegetation models, including the authored tree LODs from
+`art/vegetation/lods.py`, and the other textures (`app/assets/models/buildings/`,
+`app/assets/models/vegetation/`, `app/assets/textures/`) are own work, generated by the
+Blender scripts in `art/` (GPL-3.0 like the rest of ORQWA); see
+[art/README.md](../art/README.md).
+
+The spreading and upright fern models are also own work, generated by
+`art/vegetation/build.py`; their leaflets are geometry using the shared frond material.
+
+The riders' bodies (`app/assets/models/riders/`) are derived from the realistic bodies and
+skeleton of [Human Base Meshes](https://www.blender.org/download/demo-files/) v1.4.1 by
+**Blender Studio** and contributors, **CC0 1.0**; the extract is kept in
+`art/sources/human-base-meshes/` (see its `SOURCE.md`). Their kit, helmets and bikes are own
+work, generated by `art/riders/build.py`, including the welded bike frames, wheels,
+drivetrain and bottle cages. The bike materials use palette colours and physical material
+parameters; no third-party bike model or texture is used.
+The thermal caps, gloves, tights and zipped gilets (R245) are also own work, generated by
+`art/riders/winter_kit.py` on the same CC0-derived bodies, without additional assets.
+
+The unbranded road-frame proportions in `art/riders/bike_fit.py` use the published
+[Specialized Aethos geometry table](https://www.specialized.com/us/en/s-works-aethos-sram-red-etap-axs/p/216931)
+as a dimensional reference. The geometry and cockpit are authored by ORQWA; reference
+photographs are not bundled.
+
+## Device protocol references
+
+The Tacx Bluetooth codec is original code based on Tacx's
+[How-to FE-C over BLE v1.0.0](https://github.com/jedla22/BleTrainerControl/blob/master/How-to%20FE-C%20over%20BLE%20v1_0_0.pdf).
+FE-C field layouts were cross-checked against
+[GoldenCheetah](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/ANT/ANTMessage.cpp)
+and [FortiusANT](https://github.com/WouterJD/FortiusANT/blob/master/pythoncode/antDongle.py).
+No implementation code was copied.
+
+## Riding audio
+
+All riding recordings are **CC0 1.0** (public domain), verified on their original Freesound
+pages. Bundled excerpts are mixed to mono, filtered, resampled to 24 kHz and level adjusted:
+
+- `core/orqwa-app/audio/wind.pcm`: **ecfike**, [Wind and Leaves.wav](https://freesound.org/people/ecfike/sounds/183496/), seconds 12–48 of the HQ preview.
+- `core/orqwa-app/audio/rain.pcm`: **soundrecorder7**, [Light Rain](https://freesound.org/people/soundrecorder7/sounds/167034/), seconds 2–22 of the HQ preview. CC0 licence checked on the source page on 2026-10-27.
+- `core/orqwa-app/audio/chain.pcm`: **dawidwmika**, [bicycle forward movement](https://freesound.org/people/dawidwmika/sounds/380288/), seconds 8–24 of the HQ preview.
+- `core/orqwa-app/audio/freewheel.pcm`: **yurkobb**, [bike-wheel-free-looped.flac](https://freesound.org/people/yurkobb/sounds/274481/), first 2 seconds of the HQ preview.
+- `core/orqwa-app/audio/shift.pcm`: **ChemiCatz**, [bike_gear_shift.wav](https://freesound.org/people/ChemiCatz/sounds/267910/), seconds 0.08–0.38 of the HQ preview, one mechanical gear change.
+- `core/orqwa-app/audio/shift-chain-{1,2,3}.pcm`: **stib**, [changingGears.wav](https://freesound.org/people/stib/sounds/494322/), seconds 6.65–7.75, 8.05–9.15 and 10.65–11.75 of the HQ preview. Close-miked chain transfers between front rings, retaining the rattle and settling after engagement.
+
+[Processing and reproduction](../core/orqwa-app/audio/README.md) use the existing Rust audio
+decoder. The live wind model and texture mixer are ORQWA's own work (GPL-3.0). These sources
+are bundled in the app; riders do not contact Freesound or its CDN.
+
+## Agent skills
+
+The Blender skills in `.claude/skills/blender-*` are from
+[ra100/blender-claude-plugin](https://github.com/ra100/blender-claude-plugin) (commit `78e9151`),
+**MIT**; see `.claude/skills/README.md`.
+
+The `humanizer` skill in `.claude/skills/humanizer` is from
+[blader/humanizer](https://github.com/blader/humanizer) (commit `8b067c5`), **MIT**, © 2025
+Siqi Chen; see `.claude/skills/README.md`.
+
+## Data
+
+The offline Asian and Nordic architecture classifiers (`core/orqwa-world/data/asia.json` and
+`nordic.json`) retain their unchanged country polygons from the same pinned, ISC-licensed
+country-coder source used below. The French classifier uses a small hand-drawn outline of
+metropolitan France and Corsica (`france.json`). Their provenance and the bundled licence are linked in
+[the data README](../core/orqwa-world/data/README.md).
+
+Country/territory traffic-side defaults are factual reference data cross-checked against
+[World Standards' driving-side list](https://www.worldstandards.eu/cars/list-of-left-driving-countries/).
+No text, map artwork or implementation was copied.
+
+The small offline outlines for Hong Kong, Macau and the US Virgin Islands
+(`core/orqwa-osm/data/traffic-territories.json`) come from
+[`country-coder`](https://github.com/rapideditor/country-coder/blob/c30d4314809cb8a446c3d42181cd370a1a424056/src/data/borders.json),
+copyright 2026 country-coder contributors, **ISC**. The original licence accompanies the
+data; no upstream implementation code was copied.
+
+The London cycleway review fixture (`core/fixtures/london-cycleway.gpx`) is extracted from
+the prepared OpenFreeMap transportation data, © OpenStreetMap contributors (ODbL 1.0).
+
+Map and terrain data credits are shown in the app and stored in every course file; see
+[Courses](https://github.com/ORQWA/ORQWA/wiki/Courses).
+
+Map detail (R142, [ADR 0033](adr/0033-map-detail.md)) reads the regions riders download from
+[Geofabrik's download server](https://download.geofabrik.de), which offers them free of
+charge: OpenStreetMap data, © OpenStreetMap contributors (ODbL 1.0). The road surfaces and
+roundabouts ORQWA keeps of them, and carries in course files, are shared under the same
+licence. The test download `core/orqwa-osm/tests/data/bern.osm.pbf` is made by its tests.
+
+The sample course ORQWA ships (`core/orqwa-gd/courses/twann-chasseral.oqc`, R95) holds such
+data: map tiles © OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors (ODbL 1.0), and
+terrain by Mapterhorn (CC BY 4.0) and AWS Terrain Tiles.
+
+The list of ISO 3166-1 country codes that matches the map's three-letter codes to two-letter
+ones (`core/orqwa-osm/src/iso.rs`) is taken from Debian's
+[iso-codes](https://salsa.debian.org/iso-codes-team/iso-codes) (`data/iso_3166-1.json`,
+LGPL 2.1 or later). The test tiles in `core/fixtures/countries/` are cut from OpenFreeMap
+tiles: © OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL 1.0).
+
+## Calorie estimates
+
+Heart-rate estimates use the published regression of Keytel et al.,
+[*Prediction of energy expenditure from heart rate monitoring during submaximal exercise*](https://pubmed.ncbi.nlm.nih.gov/15966347/),
+Journal of Sports Sciences (2005), DOI 10.1080/02640410470001730089.
+Optional assumed efforts use stationary-cycling MET values from Herrmann et al.'s
+[2024 Compendium of Physical Activities](https://pacompendium.com/bicycling/).
+The implementation and assumptions are described in [ADR 0038](adr/0038-calories.md).
+
+## Documentation images
+
+The Alpenbrevet river comparison screenshots are ORQWA renders of the project owner's
+prepared course. They use the terrain and OpenStreetMap sources credited above; no new
+third-party artwork is included.
+
+Images that only illustrate the docs and never ship in the app may show third-party footage
+under other licences; each is listed here with its own.
+
+- `docs/images/cycling-orca.png`, the cycling-orca illustration on the wiki homepage, was
+  supplied by the project owner for the welcome and naming story.
+- `docs/images/readme/video-course.jpg` shows a frame of
+  [“Le petit Menglonnais”](https://cycling.vangestel.online/indoor/videos/france/le-petit-menglonnais/) by **Fred Van Gestel**,
+  **CC BY-NC-SA 4.0** ([licence](https://creativecommons.org/licenses/by-nc-sa/4.0/)). The
+  screenshot is under the same licence.

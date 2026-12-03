@@ -1,0 +1,3659 @@
+# German translation reviewed individually for #261; Swiss spelling.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de\n"
+
+msgid "Ride HUD"
+msgstr "Fahrt-HUD"
+
+msgid "Workout HUD"
+msgstr "Training-HUD"
+
+msgid "VAM"
+msgstr "VAM"
+
+msgid "Average ascent speed over the ride so far: total climbing divided by riding time, excluding pauses. Unavailable without a course or recorded riding time."
+msgstr "Durchschnittliche Steiggeschwindigkeit der bisherigen Fahrt: gesamte Höhenmeter geteilt durch die Fahrzeit ohne Pausen. Ohne Strecke oder aufgezeichnete Fahrzeit nicht verfügbar."
+
+msgid "Preparing the 3D scene"
+msgstr "3D-Szene wird vorbereitet"
+
+msgid "Benchmark graphics"
+msgstr "Grafik testen"
+
+msgid "Graphics benchmark"
+msgstr "Grafiktest"
+
+msgid "Find a preset for smooth 60 fps. Takes about 30 seconds and resets details to Auto."
+msgstr "Findet eine Qualitätsstufe für flüssige 60 fps. Dauert etwa 30 Sekunden und setzt Details auf Auto."
+
+msgid "Testing %s… Keep this window in front."
+msgstr "%s wird getestet… Dieses Fenster im Vordergrund lassen."
+
+msgid "Benchmark cancelled. Your settings have been kept."
+msgstr "Grafiktest abgebrochen. Deine Einstellungen bleiben erhalten."
+
+msgid "Applied %s (%d fps). Details are Auto. Applies from the next ride."
+msgstr "%s eingestellt (%d fps). Details stehen auf Auto. Gilt ab der nächsten Fahrt."
+
+msgid "Even Low was below 60 fps. Try a smaller window."
+msgstr "Auch Niedrig lag unter 60 fps. Versuche ein kleineres Fenster."
+
+msgid "Tested at %d × %d pixels."
+msgstr "Getestet mit %d × %d Pixeln."
+
+msgid "+%d earlier"
+msgstr "+%d frühere"
+
+msgid "%d W  ·  %.1f W/kg"
+msgstr "%d W  ·  %.1f W/kg"
+
+msgid "%d bpm"
+msgstr "%d bpm"
+
+msgid "%d h"
+msgstr "%d h"
+
+msgid "%d h %02d"
+msgstr "%d h %02d"
+
+msgid "%d min"
+msgstr "%d min"
+
+msgid "%d of %d figures. The first one is shown large. Values are examples."
+msgstr "%d von %d Datenfeldern. Das erste wird gross dargestellt. Die Werte sind Beispiele."
+
+msgid "%d s"
+msgstr "%d s"
+
+msgid "%d steps  ·  %s"
+msgstr "%d Schritte  ·  %s"
+
+msgid "%s  ·  climb %d of %d"
+msgstr "%s  ·  Anstieg %d von %d"
+
+msgid "%s %.1f km at %.1f %%"
+msgstr "%s %.1f km bei %.1f %% Steigung"
+
+msgid "%s %.1f mi at %.1f %%"
+msgstr "%s %.1f mi bei %.1f %% Steigung"
+
+msgid "%s (copy)"
+msgstr "%s (Kopie)"
+
+msgid "%s ahead"
+msgstr "%s voraus"
+
+msgid "%s behind"
+msgstr "%s zurück"
+
+msgid "%s connected"
+msgstr "%s verbunden"
+
+msgid "%s disconnected. Reconnecting…"
+msgstr "Verbindung zu %s getrennt — wird wiederhergestellt …"
+
+msgid "%s does not follow this route."
+msgstr "%s folgt nicht dieser Route."
+
+msgid "%s has no GPS track. Import its GPX route, then add the video to the course."
+msgstr "%s enthält keine GPS-Daten. Importiere zuerst die GPX-Route und füge dann das Video hinzu."
+
+msgid "%s has no GPS, so it cannot become a course by itself."
+msgstr "%s enthält keine GPS-Daten und kann deshalb nicht allein als Route importiert werden."
+
+msgid "%s has no timestamps for a ghost rider."
+msgstr "%s enthält keine Zeitangaben für einen virtuellen Fahrer."
+
+msgid "%s no longer accepts the account: connect it again."
+msgstr "%s akzeptiert die Anmeldung nicht mehr. Verbinde dein Konto erneut."
+
+msgid "%s not found"
+msgstr "%s nicht gefunden"
+
+msgid "About"
+msgstr "Über ORQWA"
+
+msgid "Below 60 fps: a lower graphics quality (Settings → Graphics) runs smoother."
+msgstr "Unter 60 fps: Eine niedrigere Grafikqualität (Einstellungen → Grafik) läuft flüssiger."
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy the version, e.g. for a bug report"
+msgstr "Version kopieren, etwa für eine Fehlermeldung"
+
+msgid "Licences"
+msgstr "Lizenzen"
+
+msgid "Models and data"
+msgstr "Modelle und Daten"
+
+msgid "No devices connected yet: connect them under Devices on the start page."
+msgstr "Noch keine Geräte verbunden. Verbinde sie auf der Startseite unter Geräte."
+
+msgid "No trainer connected. Choose one under Devices."
+msgstr "Kein Trainer verbunden — wähle einen unter Geräte."
+
+msgid "Not found: %s. Wake the devices, then scan again."
+msgstr "Nicht gefunden: %s. Wecke die Geräte auf und suche erneut."
+
+msgid "%s not found. Wake it, then reconnect."
+msgstr "%s nicht gefunden — aktiviere das Gerät und verbinde es erneut."
+
+msgid "%s was not found. It holds the course's slopes: put it next to the RLV file."
+msgstr "%s nicht gefunden. Sie enthält die Steigungen der Route: Lege sie neben die RLV-Datei."
+
+msgid "(best %s)"
+msgstr "(Bestzeit %s)"
+
+msgid "+ Step"
+msgstr "+ Schritt"
+
+msgid "1. Import the GPX route of the ride shown in the video."
+msgstr "1. Importiere die GPX-Route, die im Video gefahren wird."
+
+msgid "2 × 8-minute test"
+msgstr "2 × 8-Minuten-Test"
+
+msgid "2. Open that course."
+msgstr "2. Öffne diese Route."
+
+msgid "20 minutes all out: start controlled, give everything in the second half"
+msgstr "20 Minuten mit vollem Einsatz: Beginne kontrolliert und gib in der zweiten Hälfte alles"
+
+msgid "20-minute test"
+msgstr "20-Minuten-Test"
+
+msgid "3. Press the pencil beside its name, then Add video…, and place the route in the video."
+msgstr "3. Klicke auf den Stift neben dem Routennamen, dann auf \"Video hinzufügen …\", und synchronisiere das Video mit der Route."
+
+msgid "8 minutes all out: as hard as you can hold to the end"
+msgstr "8 Minuten mit vollem Einsatz: so intensiv, wie du es bis zum Schluss durchhalten kannst"
+
+msgid "A balance of visual quality and performance."
+msgstr "Ein ausgewogenes Verhältnis von Grafikqualität und Leistung."
+
+msgid "A course named “%s” exists already. Replace it, or keep both?"
+msgstr "Es gibt schon eine Route namens \"%s\". Ersetzen oder beide behalten?"
+
+msgid "A ghost rider on the road: your best time, a pacer or a recorded activity"
+msgstr "Ein virtueller Fahrer auf der Strecke: deine Bestzeit, ein Tempomacher oder eine aufgezeichnete Fahrt"
+
+msgid "A recorded activity…"
+msgstr "Eine aufgezeichnete Fahrt …"
+
+msgid "API key"
+msgstr "API-Schlüssel"
+
+msgid "Abort without saving"
+msgstr "Abbrechen ohne Speichern"
+
+msgid "Accounts"
+msgstr "Verknüpfte Konten"
+
+msgid "Activation: a minute each at 90, 100, 110 and 120 %, then one all out"
+msgstr "Aktivierung: je eine Minute bei 90, 100, 110 und 120 % der FTP, dann eine Minute Vollgas"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Activity: %s"
+msgstr "Fahrt: %s"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Add a ZWO, ERG, MRC or FIT workout file"
+msgstr "Eine Trainingsdatei im Format ZWO, ERG, MRC oder FIT hinzufügen"
+
+msgid "Add Geofabrik regions for more detailed 3D worlds."
+msgstr "Füge Geofabrik-Regionen für detailreichere 3D-Welten hinzu."
+
+msgid "Add point"
+msgstr "Synchronisationspunkt hinzufügen"
+
+msgid "Add points where the footage stops or changes speed."
+msgstr "Füge Synchronisationspunkte hinzu, wo das Video anhält oder das Tempo wechselt."
+
+msgid "Add video…"
+msgstr "Video hinzufügen …"
+
+msgid "Added to your workouts."
+msgstr "Zu deinen Trainings hinzugefügt."
+
+msgid "ORQWA keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. If an update changes how the world looks, regenerate it from the course page."
+msgstr "ORQWA behält jede gerenderte Welt nach dem Erstellen auf diesem Computer, damit Fahrten auf dieser Route sofort starten. Eine gespeicherte Welt belegt etwa 10 MB pro Kilometer. Ändert ein Update das Aussehen, erstelle die Welt auf ihrer Routenseite neu."
+
+msgid "For more detailed 3D worlds, download the regions you ride in, then open a course to save that map detail in its .oqc file. Share the file, and the other rider can use the detail offline without downloading the region."
+msgstr "Möchtest du detailreichere 3D-Welten? Lade die Regionen herunter, in denen du fährst, und öffne dann eine Route, um die Kartendetails in ihrer .oqc-Datei zu speichern. Teile die Datei, damit andere offline mit diesen Details fahren können, ohne die Region erneut herunterzuladen."
+
+msgid "Against all time"
+msgstr "Vergleich mit allen bisherigen Aktivitäten"
+
+msgid "Against the period before"
+msgstr "Vergleich mit dem vorherigen Zeitraum"
+
+msgid "Align"
+msgstr "Synchronisieren"
+
+msgid "Align video with route"
+msgstr "Video mit Route synchronisieren"
+
+msgid "Align video…"
+msgstr "Video synchronisieren …"
+
+msgid "All out"
+msgstr "Vollgas"
+
+msgid "All settings"
+msgstr "Alle Einstellungen"
+
+msgid "All time"
+msgstr "Gesamter Zeitraum"
+
+msgid "Along the video"
+msgstr "Mit Video"
+
+msgid "An error occurred with the trainer."
+msgstr "Die Kommunikation mit dem Trainer ist fehlgeschlagen."
+
+msgid "An unexpected error occurred."
+msgstr "Ein unerwarteter Fehler ist aufgetreten."
+
+msgid "Anaerobic"
+msgstr "Anaerob"
+
+msgid "Analysis"
+msgstr "Analyse"
+
+msgid "Applies from the next ride."
+msgstr "Gilt ab der nächsten Fahrt."
+
+msgid "Apr"
+msgstr "Apr."
+
+msgid "Ascending"
+msgstr "Aufsteigend"
+
+msgid "Ascent to go"
+msgstr "Anstieg übrig"
+
+msgid "Rust libraries"
+msgstr "Rust-Bibliotheken"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "ORQWA is free software under the GNU General Public License, version 3:"
+msgstr "ORQWA ist freie Software unter der GNU General Public License, Version 3:"
+
+msgid "Version %s"
+msgstr "Version %s"
+
+msgid "Version %s is available (you have %s)."
+msgstr "Version %s ist verfügbar (du hast %s)."
+
+msgid "Version %s, branch %s, commit %s"
+msgstr "Version %s, Branch %s, Commit %s"
+
+msgid "Version %s, commit %s"
+msgstr "Version %s, Commit %s"
+
+msgid "Zwift Click, or Di2 with buttons on D-Fly channels (E-TUBE); choose what each press does"
+msgstr "Zwift Click oder Di2 mit Tasten auf D-Fly-Kanälen (E-TUBE); wähle, was ein Tastendruck bewirkt"
+
+msgid "Aug"
+msgstr "Aug."
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Automatic: a cadence sensor, else the power meter, else the trainer"
+msgstr "Automatisch: ein Trittfrequenzsensor, sonst das Powermeter, sonst der Trainer"
+
+msgid "Available: drag in to add, drop here to remove"
+msgstr "Verfügbare Datenfelder — zum Hinzufügen in die Vorschau ziehen, zum Entfernen hier ablegen"
+
+msgid "Avg cadence"
+msgstr "Ø Trittfrequenz"
+
+msgid "Avg heart rate"
+msgstr "Ø Puls"
+
+msgid "Avg power"
+msgstr "Ø Leistung"
+
+msgid "Avg speed"
+msgstr "Ø Geschwindigkeit"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Back to ride"
+msgstr "Zurück zur Fahrt"
+
+msgid "Back to the whole ride screen (O or Esc)"
+msgstr "Zurück zur vollständigen Fahransicht (O oder Esc)"
+
+msgid "Bike weight"
+msgstr "Fahrradgewicht"
+
+msgid "Building 3D world"
+msgstr "3D-Welt wird erstellt"
+
+msgid "Cadence"
+msgstr "Trittfrequenz"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Camera, difficulty, weather, HUD; finish or abort (keyboard: S)"
+msgstr "Kamera, Trainer-Schwierigkeit, Wetter, HUD; beenden oder abbrechen (Taste S)"
+
+msgid "Camera: %s"
+msgstr "Kamera: %s"
+
+msgid "Ahead"
+msgstr "Nach vorne"
+
+msgid "Ahead left"
+msgstr "Vorne links"
+
+msgid "Ahead right"
+msgstr "Vorne rechts"
+
+msgid "Down"
+msgstr "Nach unten"
+
+msgid "Level"
+msgstr "Geradeaus"
+
+msgid "Looking: %s"
+msgstr "Blick: %s"
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "Behind"
+msgstr "Hinten"
+
+msgid "Behind left"
+msgstr "Hinten links"
+
+msgid "Behind right"
+msgstr "Hinten rechts"
+
+msgid "Camera angle"
+msgstr "Kamerawinkel"
+
+msgid "Camera distance: %s"
+msgstr "Kameraabstand: %s"
+
+msgid "Camera further away, or look down (Shift + ↓)"
+msgstr "Kamera weiter weg oder nach unten schauen (Shift + ↓)"
+
+msgid "Camera nearer, or look up (Shift + ↑)"
+msgstr "Kamera näher oder nach oben schauen (Shift + ↑)"
+
+msgid "Camera round to the left (Shift + ←); in first person, look right"
+msgstr "Kamera links herum (Shift + ←); in der Egoperspektive nach rechts schauen"
+
+msgid "Camera round to the right (Shift + →); in first person, look left"
+msgstr "Kamera rechts herum (Shift + →); in der Egoperspektive nach links schauen"
+
+msgid "Front"
+msgstr "Vorne"
+
+msgid "Front left"
+msgstr "Vorne links"
+
+msgid "Front right"
+msgstr "Vorne rechts"
+
+msgid "Left"
+msgstr "Links"
+
+msgid "Next camera (C)"
+msgstr "Nächste Kamera (C)"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Cannot connect."
+msgstr "Verbinden nicht möglich."
+
+msgid "Cassette: shift on the bike"
+msgstr "Kassette: am Fahrrad schalten"
+
+msgid "Cat 1"
+msgstr "Kat. 1"
+
+msgid "Cat 2"
+msgstr "Kat. 2"
+
+msgid "Cat 3"
+msgstr "Kat. 3"
+
+msgid "Cat 4"
+msgstr "Kat. 4"
+
+msgid "Chainring"
+msgstr "Kettenblatt"
+
+msgid "Chase"
+msgstr "Verfolger"
+
+msgid "Checking…"
+msgstr "Wird geprüft …"
+
+msgid "Choose a video of this course"
+msgstr "Video dieser Route auswählen"
+
+msgid "Choose a workout file"
+msgstr "Trainingsdatei auswählen"
+
+msgid "Clear"
+msgstr "Klar"
+
+msgid "Clear filters"
+msgstr "Filter löschen"
+
+msgid "Click the map or profile to jump · + / − speed · C: free camera, Shift + arrows or mouse to look"
+msgstr "Karte oder Höhenprofil anklicken, um an den Ort zu springen · + / − Geschwindigkeit · C: Kamera, Shift + Pfeiltasten oder Maus zum Umsehen"
+
+msgid "Click: close view / whole route"
+msgstr "Klick: Nahansicht / ganze Strecke"
+
+msgid "Click: jump there"
+msgstr "Klicken: dorthin springen"
+
+msgid "Click: jump there · corner: close view / whole route"
+msgstr "Klicken: dorthin springen · Ecke: Nahansicht / ganze Route"
+
+msgid "Client ID"
+msgstr "Client ID"
+
+msgid "Client Secret"
+msgstr "Client Secret"
+
+msgid "Climb"
+msgstr "Anstieg"
+
+msgid "Climb %d  ·  %.1f km from km %.1f"
+msgstr "Anstieg %d  ·  %.1f km ab km %.1f"
+
+msgid "Climbed"
+msgstr "Höhenmeter"
+
+msgid "Climbing"
+msgstr "Höhenmeter"
+
+msgid "Close"
+msgstr "Nah"
+
+msgid "Cloudy"
+msgstr "Bewölkt"
+
+msgid "Cog"
+msgstr "Ritzel"
+
+msgid "Coggan's power zones and the usual heart-rate zones"
+msgstr "Leistungszonen nach Coggan und die üblichen Pulszonen"
+
+msgid "Colored"
+msgstr "Farbig"
+
+msgid "Communication with the cadence sensor failed."
+msgstr "Die Kommunikation mit dem Trittfrequenzsensor ist fehlgeschlagen."
+
+msgid "Communication with the heart-rate sensor failed."
+msgstr "Die Kommunikation mit dem Pulssensor ist fehlgeschlagen."
+
+msgid "Communication with the power meter failed."
+msgstr "Die Kommunikation mit dem Powermeter ist fehlgeschlagen."
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connect %s"
+msgstr "%s verbinden"
+
+msgid "Connect %s and upload…"
+msgstr "%s verbinden und hochladen …"
+
+msgid "Connect %s first."
+msgstr "Verbinde zuerst dein Konto bei %s."
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Connecting…"
+msgstr "Verbinde…"
+
+msgid "Searching…"
+msgstr "Suche…"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Scan for all devices"
+msgstr "Alle Geräte suchen"
+
+msgid "The devices used last connect by themselves. Search beside a row to find one of that kind."
+msgstr "Zuletzt genutzte Geräte verbinden sich von selbst. Suche neben einer Zeile nach einem Gerät dieser Art."
+
+msgid "Kept worlds"
+msgstr "Behaltene Welten"
+
+msgid "None yet."
+msgstr "Noch keine."
+
+msgid "Delete world"
+msgstr "Welt löschen"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Reconnecting…"
+msgstr "Verbinde erneut…"
+
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Connected as %s"
+msgstr "Verbunden als %s"
+
+msgid "Connect…"
+msgstr "Verbinden …"
+
+msgid "Constant power"
+msgstr "Konstante Leistung"
+
+msgid "Constant power %d W"
+msgstr "Konstante Leistung %d W"
+
+msgid "Correcting elevations"
+msgstr "Höhendaten werden korrigiert"
+
+msgid "Could not connect the account with %s: %s"
+msgstr "Das Konto konnte nicht mit %s verbunden werden: %s"
+
+msgid "Could not control the music player."
+msgstr "Der Musikplayer konnte nicht gesteuert werden."
+
+msgid "Could not delete %s."
+msgstr "%s konnte nicht gelöscht werden."
+
+msgid "Could not delete the rider profile."
+msgstr "Das Fahrerprofil konnte nicht gelöscht werden."
+
+msgid "Could not delete the workout."
+msgstr "Das Training konnte nicht gelöscht werden."
+
+msgid "Could not export to %s."
+msgstr "Export nach %s nicht möglich."
+
+msgid "Could not import %s."
+msgstr "%s konnte nicht importiert werden."
+
+msgid "A world's routes keep the names their author gave them."
+msgstr "Die Routen einer Welt behalten die Namen, die ihnen ihr Autor gegeben hat."
+
+msgid "Routes of worlds cannot be ridden in group rides."
+msgstr "Routen von Welten können nicht in Gruppenfahrten gefahren werden."
+
+msgid "Could not import the workout."
+msgstr "Das Training konnte nicht importiert werden."
+
+msgid "Could not load the activity."
+msgstr "Die Aktivität konnte nicht geladen werden."
+
+msgid "Could not load the ghost rider."
+msgstr "Der virtuelle Fahrer konnte nicht geladen werden."
+
+msgid "Could not load the workout."
+msgstr "Das Training konnte nicht geladen werden."
+
+msgid "Could not open %s."
+msgstr "%s konnte nicht geöffnet werden."
+
+msgid "Could not play the video."
+msgstr "Das Video konnte nicht abgespielt werden."
+
+msgid "Could not prepare the course."
+msgstr "Die Route konnte nicht vorbereitet werden."
+
+msgid "Could not reach %s. Check your internet connection."
+msgstr "%s ist nicht erreichbar. Prüfe deine Internetverbindung."
+
+msgid "Could not read %s."
+msgstr "%s konnte nicht gelesen werden."
+
+msgid "Could not read the connected accounts."
+msgstr "Die verknüpften Konten konnten nicht gelesen werden."
+
+msgid "Could not read the video."
+msgstr "Das Video konnte nicht gelesen werden."
+
+msgid "Could not rename the activity."
+msgstr "Die Aktivität konnte nicht umbenannt werden."
+
+msgid "Could not save %s."
+msgstr "%s konnte nicht gespeichert werden."
+
+msgid "Could not save the HUD layout."
+msgstr "Das HUD-Layout konnte nicht gespeichert werden."
+
+msgid "Could not save the account connection."
+msgstr "Die Kontoverbindung konnte nicht gespeichert werden."
+
+msgid "Could not save the course."
+msgstr "Die Route konnte nicht gespeichert werden."
+
+msgid "Could not save the rider profile."
+msgstr "Das Fahrerprofil konnte nicht gespeichert werden."
+
+msgid "Could not save the setting."
+msgstr "Die Einstellung konnte nicht gespeichert werden."
+
+msgid "Could not save the video association."
+msgstr "Die Videozuordnung konnte nicht gespeichert werden."
+
+msgid "Could not save the workout."
+msgstr "Das Training konnte nicht gespeichert werden."
+
+msgid "Could not search for devices."
+msgstr "Die Gerätesuche ist fehlgeschlagen."
+
+msgid "Could not update the course."
+msgstr "Die Route konnte nicht aktualisiert werden."
+
+msgid "Could not upload the activity to %s: %s"
+msgstr "Die Aktivität konnte nicht zu %s hochgeladen werden: %s"
+
+msgid "Countries"
+msgstr "Länder"
+
+msgid "Country"
+msgstr "Land"
+
+msgid "Course name in use"
+msgstr "Routenname bereits vergeben"
+
+msgid "Course preparation stopped unexpectedly."
+msgstr "Die Vorbereitung der Route wurde unerwartet beendet."
+
+msgid "Courses"
+msgstr "Routen"
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "D-Fly channel %d"
+msgstr "D-Fly-Kanal %d"
+
+msgid "Daily TSS"
+msgstr "TSS pro Tag"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Dark, like the course cards"
+msgstr "Dunkel, wie auf den Routenkarten"
+
+msgid "Date added"
+msgstr "Hinzugefügt"
+
+msgid "Dec"
+msgstr "Dez."
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete course"
+msgstr "Route löschen"
+
+msgid "Delete course?"
+msgstr "Route löschen?"
+
+msgid "Delete ride"
+msgstr "Aktivität löschen"
+
+msgid "Delete ride?"
+msgstr "Aktivität löschen?"
+
+msgid "Delete rider"
+msgstr "Fahrerprofil löschen"
+
+msgid "Delete rider?"
+msgstr "Fahrerprofil löschen?"
+
+msgid "Delete workout?"
+msgstr "Training löschen?"
+
+msgid "Descending"
+msgstr "Absteigend"
+
+msgid "Descents"
+msgstr "Abfahrten"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Devices"
+msgstr "Geräte"
+
+msgid "Discard ride"
+msgstr "Aktivität verwerfen"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Dismiss"
+msgstr "Ausblenden"
+
+msgid "Distance"
+msgstr "Distanz"
+
+msgid "Done"
+msgstr "Schliessen"
+
+msgid "Done! Cool down easy"
+msgstr "Geschafft! Locker ausfahren"
+
+msgid "Double press"
+msgstr "Doppelt drücken"
+
+msgid "Downloading map data"
+msgstr "Kartendaten werden heruntergeladen"
+
+msgid "Downloading the course map"
+msgstr "Routenkarte wird heruntergeladen"
+
+msgid "Drag to move the overlay"
+msgstr "Overlay durch Ziehen verschieben"
+
+msgid "Drag to resize the overlay"
+msgstr "Ziehen, um die Grösse des Overlays zu ändern"
+
+msgid "Drivetrain"
+msgstr "Schaltung"
+
+msgid "Drone"
+msgstr "Drohne"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Easy for 10 minutes"
+msgstr "10 Minuten locker"
+
+msgid "Easy for 5 minutes before the test"
+msgstr "5 Minuten locker vor dem Test"
+
+msgid "Edit a copy…"
+msgstr "Kopie bearbeiten …"
+
+msgid "Edit course"
+msgstr "Route bearbeiten"
+
+msgid "Edit the course's name and video"
+msgstr "Name und Video der Route bearbeiten"
+
+msgid "Edit…"
+msgstr "Bearbeiten …"
+
+msgid "Elevation"
+msgstr "Höhe"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "Endurance"
+msgstr "Grundlage"
+
+msgid "Enter a name for the course."
+msgstr "Gib einen Namen für die Route ein."
+
+msgid "Estimated time"
+msgstr "Geschätzte Zeit"
+
+msgid "Evening"
+msgstr "Abend"
+
+msgid "Export FIT file"
+msgstr "FIT-Datei exportieren"
+
+msgid "Export the ride as a FIT file"
+msgstr "Aktivität als FIT-Datei exportieren"
+
+msgid "FIT activities"
+msgstr "FIT-Aktivitäten"
+
+msgid "FTP"
+msgstr "FTP"
+
+msgid "FTP test"
+msgstr "FTP-Test"
+
+msgid "FTP test · 2 × 8 minutes"
+msgstr "FTP-Test · 2 × 8 Minuten"
+
+msgid "FTP test · 20 minutes"
+msgstr "FTP-Test · 20 Minuten"
+
+msgid "FTP test: your FTP is about %d W (now %d W)."
+msgstr "FTP-Test: Deine FTP liegt bei etwa %d W (bisher %d W)."
+
+msgid "Fake trainer (200 W, for testing)"
+msgstr "Simulierter Trainer (200 W, zum Ausprobieren)"
+
+msgid "Fatigue"
+msgstr "Ermüdung"
+
+msgid "Fatigue %d"
+msgstr "Ermüdung %d"
+
+msgid "Feb"
+msgstr "Feb."
+
+msgid "Female rider"
+msgstr "Weiblich"
+
+msgid "Fewer"
+msgstr "Weniger anzeigen"
+
+msgid "Fill in every field."
+msgstr "Fülle alle Felder aus."
+
+msgid "Filters"
+msgstr "Filter"
+
+msgid "Find the cadence you will hold in the test"
+msgstr "Finde die Trittfrequenz, die du im Test halten wirst"
+
+msgid "Find your API key on intervals.icu under Settings, Developer Settings."
+msgstr "Deinen API-Schlüssel findest du auf intervals.icu unter \"Settings\", \"Developer Settings\"."
+
+msgid "Finding the countries"
+msgstr "Länder werden bestimmt"
+
+msgid "Finish & save"
+msgstr "Beenden und speichern"
+
+msgid "Finished"
+msgstr "Im Ziel"
+
+msgid "First Person"
+msgstr "Egoperspektive"
+
+msgid "Fitness"
+msgstr "Fitness"
+
+msgid "Fitness %d"
+msgstr "Fitness %d"
+
+msgid "Fitness, fatigue and form"
+msgstr "Trainingsbelastung und Form"
+
+msgid "Flat"
+msgstr "Flach"
+
+msgid "Fold the controls away"
+msgstr "Bedienelemente ausblenden"
+
+msgid "For powerful GPUs: the sharpest shadows, the most grass and the farthest view."
+msgstr "Für leistungsstarke Grafikkarten: die schärfsten Schatten, am meisten Gras und die weiteste Sicht."
+
+msgid "For stronger GPUs: softer shadows, reflections on water, more grass and distance."
+msgstr "Für stärkere Grafikkarten: weichere Schatten, Spiegelungen auf Wasser, mehr Gras und Sichtweite."
+
+msgid "For weaker computers: shorter view, simpler shadows, no grass."
+msgstr "Für schwächere Computer: kürzere Sicht, einfachere Schatten, kein Gras."
+
+msgid "Form"
+msgstr "Form"
+
+msgid "Form %+d"
+msgstr "Form %+d"
+
+msgid "Form is fitness minus fatigue: fresh above zero, tired below it."
+msgstr "Form = Fitness − Ermüdung. Positive Werte bedeuten Frische, negative Werte Ermüdung."
+
+msgid "Found %d device(s)"
+msgstr "%d Gerät(e) gefunden"
+
+msgid "Free"
+msgstr "Freie Kamera"
+
+msgid "Free ride"
+msgstr "Frei fahren"
+
+msgid "Fresh"
+msgstr "Frisch"
+
+msgid "Fri"
+msgstr "Fr"
+
+msgid "Full screen (F11)"
+msgstr "Vollbild (F11)"
+
+msgid "Exit full screen (Esc or F11)"
+msgstr "Vollbild verlassen (Esc oder F11)"
+
+msgid "Full view"
+msgstr "Vollständige Ansicht"
+
+msgid "GPX routes"
+msgstr "GPX-Routen"
+
+msgid "GPX routes, videos with GPS, route videos and course files"
+msgstr "GPX-Routen, Videos mit GPS, Routenvideos und Routendateien"
+
+msgid "Gear"
+msgstr "Gang"
+
+msgid "Gear %d of %d"
+msgstr "Gang %d von %d"
+
+msgid "Grade"
+msgstr "Steigung"
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "Grey zone"
+msgstr "Graubereich"
+
+msgid "Group"
+msgstr "Gruppieren"
+
+msgid "HC"
+msgstr "HC"
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "HUD: drop figures where you want them"
+msgstr "HUD — Datenfelder dorthin ziehen, wo sie erscheinen sollen"
+
+msgid "Hard"
+msgstr "Schwelle"
+
+msgid "Hazy"
+msgstr "Dunstig"
+
+msgid "Heart rate"
+msgstr "Puls"
+
+msgid "%d %% max"
+msgstr "%d %% max."
+
+msgid "Heart rate % max"
+msgstr "Puls % max."
+
+msgid "Heart rate %d bpm"
+msgstr "Puls %d bpm"
+
+msgid "Heart-rate zone"
+msgstr "Pulszone"
+
+msgid "Heart-rate zone %d"
+msgstr "Pulszone %d"
+
+msgid "Heart-rate zones"
+msgstr "Pulszonen"
+
+msgid "Heart-rate zones, the top of each as a share of the maximum heart rate"
+msgstr "Pulszonen: jeweilige Obergrenze in % des Maximalpulses"
+
+msgid "High"
+msgstr "Hoch"
+
+msgid "High risk"
+msgstr "Hohes Risiko"
+
+msgid "Highest power"
+msgstr "Maximale Leistung"
+
+msgid "Hilly"
+msgstr "Hügelig"
+
+msgid "History"
+msgstr "Aktivitäten"
+
+msgid "Hold"
+msgstr "Halten"
+
+msgid "Hold a power or a heart rate, or ride a structured workout step by step."
+msgstr "Halte eine Leistung oder einen Puls, oder absolviere ein strukturiertes Training Schritt für Schritt."
+
+msgid "How do you want to ride?"
+msgstr "Wie möchtest du fahren?"
+
+msgid "Imperial (mi, lb)"
+msgstr "Imperial (mi, lb)"
+
+msgid "Import"
+msgstr "Importieren"
+
+msgid "Import…"
+msgstr "Importieren …"
+
+msgid "In 3D"
+msgstr "In 3D"
+
+msgid "In between, the video follows your distance evenly."
+msgstr "Zwischen den Punkten folgt das Video gleichmässig deiner zurückgelegten Distanz."
+
+msgid "Intensity"
+msgstr "Intensitätsfaktor"
+
+msgid "Intervals"
+msgstr "Intervalle"
+
+msgid "Its 3D world was kept from an older ORQWA: build it with this one"
+msgstr "Die 3D-Welt stammt von einer älteren ORQWA-Version: Erstelle sie mit dieser neu"
+
+msgid "Its file is deleted from your workouts."
+msgstr "Die Trainingsdatei wird aus deiner Bibliothek gelöscht."
+
+msgid "Its file is deleted; your rides on it are kept."
+msgstr "Die Routendatei wird gelöscht; deine Aktivitäten darauf bleiben erhalten."
+
+msgid "Jan"
+msgstr "Jan."
+
+msgid "Jul"
+msgstr "Jul."
+
+msgid "Jun"
+msgstr "Jun."
+
+msgid "Keep both"
+msgstr "Beide behalten"
+
+msgid "Keep rendered worlds on this computer for instant startup of a 3D ride."
+msgstr "Gerenderte Welten auf diesem Computer behalten, damit 3D-Fahrten sofort starten."
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Larger (+)"
+msgstr "Grösser (+)"
+
+msgid "Last 12 months"
+msgstr "Letzte 12 Monate"
+
+msgid "Last 6 weeks"
+msgstr "Letzte 6 Wochen"
+
+msgid "Last 90 days"
+msgstr "Letzte 90 Tage"
+
+msgid "Last ridden"
+msgstr "Letzte Fahrt"
+
+msgid "Length"
+msgstr "Länge"
+
+msgid "Light"
+msgstr "Leicht"
+
+msgid "Loading %s …"
+msgstr "%s wird geladen …"
+
+msgid "Copying %s …"
+msgstr "%s wird kopiert …"
+
+msgid "Checking %s …"
+msgstr "%s wird geprüft …"
+
+msgid "Loading the course"
+msgstr "Route wird geladen"
+
+msgid "Log in to %s in your browser and let ORQWA upload your rides. Then come back here."
+msgstr "Melde dich im Browser bei %s an und erlaube ORQWA, deine Aktivitäten hochzuladen. Komm dann hierher zurück."
+
+msgid "Looking for your devices… wake them by pedalling or putting on the strap."
+msgstr "Deine Geräte werden gesucht … aktiviere sie durch Treten oder Anlegen des Brustgurts."
+
+msgid "Low"
+msgstr "Niedrig"
+
+msgid "Lowest power"
+msgstr "Minimale Leistung"
+
+msgid "Male rider"
+msgstr "Männlich"
+
+msgid "Mar"
+msgstr "Mär."
+
+msgid "Max heart rate"
+msgstr "Maximalpuls"
+
+msgid "Max power"
+msgstr "Maximale Leistung"
+
+msgid "Maximum"
+msgstr "Maximum"
+
+msgid "May"
+msgstr "Mai"
+
+msgid "Medium"
+msgstr "Mittel"
+
+msgid "Message"
+msgstr "Nachricht"
+
+msgid "Message at the start of the step"
+msgstr "Nachricht zu Beginn des Schritts"
+
+msgid "Metric (km, kg)"
+msgstr "Metrisch (km, kg)"
+
+msgid "Midday"
+msgstr "Mittag"
+
+msgid "Moderate"
+msgstr "Aerob"
+
+msgid "Mon"
+msgstr "Mo"
+
+msgid "Morning"
+msgstr "Morgen"
+
+msgid "Mountainous"
+msgstr "Bergig"
+
+msgid "Move down"
+msgstr "Nach unten"
+
+msgid "Move up"
+msgstr "Nach oben"
+
+msgid "Music: next track"
+msgstr "Musik: nächster Titel"
+
+msgid "Music: play / pause"
+msgstr "Musik: Wiedergabe / Pause"
+
+msgid "Music: previous track"
+msgstr "Musik: vorheriger Titel"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Name the course"
+msgstr "Route benennen"
+
+msgid "Needs a Strava subscription. Create an API application on Strava with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here."
+msgstr "Braucht ein Strava-Abo. Lege auf Strava eine API-Anwendung mit \"Authorization Callback Domain\" localhost an und kopiere ihre \"Client ID\" und ihr \"Client Secret\" hierher."
+
+msgid "Neuromuscular"
+msgstr "Neuromuskulär"
+
+msgid "New rider"
+msgstr "Neues Fahrerprofil"
+
+msgid "New rider…"
+msgstr "Neues Fahrerprofil …"
+
+msgid "New workout…"
+msgstr "Neues Training …"
+
+msgid "Next 500 m"
+msgstr "Nächste 500 m"
+
+msgid "Next camera"
+msgstr "Nächste Kamera"
+
+msgid "Next: %d W for %s"
+msgstr "Danach: %d W für %s"
+
+msgid "Next: all out for %s"
+msgstr "Danach: Vollgas für %s"
+
+msgid "Next: free ride for %s"
+msgstr "Danach: frei fahren für %s"
+
+msgid "No country"
+msgstr "Kein Land"
+
+msgid "No courses match"
+msgstr "Keine passenden Routen"
+
+msgid "No courses yet. Import a GPX route or a video to prepare your first course."
+msgstr "Noch keine Routen. Importiere eine GPX-Route oder ein Video, um deine erste Route vorzubereiten."
+
+msgid "No music player responded."
+msgstr "Keine Reaktion vom Musikplayer."
+
+msgid "No rides with power yet: your best efforts show here once you ride with power."
+msgstr "Noch keine Aktivitäten mit Leistungsdaten: Sobald du mit Leistungsmessung fährst, erscheinen hier deine Bestleistungen."
+
+msgid "No rides yet. Finished rides appear here."
+msgstr "Noch keine Aktivitäten. Beendete Aktivitäten erscheinen hier."
+
+msgid "No route is loaded."
+msgstr "Keine Route geladen."
+
+msgid "No trainer is connected."
+msgstr "Kein Trainer verbunden."
+
+msgid "No video course is loaded."
+msgstr "Keine Videoroute geladen."
+
+msgid "Nobody"
+msgstr "Ohne"
+
+msgid "None"
+msgstr "Keine Auswahl"
+
+msgid "None (keyboard: ↑ / ↓)"
+msgstr "Ohne (Tastatur: ↑ / ↓)"
+
+msgid "None (the trainer measures)"
+msgstr "Ohne (der Trainer misst)"
+
+msgid "None: ridden in the 3D world"
+msgstr "Keines: Du fährst in der 3D-Welt"
+
+msgid "Normalized"
+msgstr "Normalisiert"
+
+msgid "Normalized power"
+msgstr "Normalisierte Leistung"
+
+msgid "Not allowed. In Android's settings for ORQWA, set Photos and videos to Allow all."
+msgstr "Nicht erlaubt. Setze in den Android-Einstellungen für ORQWA Fotos und Videos auf Alle zulassen."
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Nothing"
+msgstr "Nichts"
+
+msgid "Nothing in your library matches this search and these filters."
+msgstr "Keine deiner Routen passt zu dieser Suche und diesen Filtern."
+
+msgid "Nothing recorded."
+msgstr "Nichts aufgezeichnet."
+
+msgid "Nov"
+msgstr "Nov."
+
+msgid "Oct"
+msgstr "Okt."
+
+msgid "On a course, the trainer holds the workout's power while you ride through its 3D world"
+msgstr "Auf einer Route hält der Trainer die Trainingsleistung, während du durch ihre 3D-Welt fährst"
+
+msgid "On a single cog such as the Zwift Cog, ORQWA shifts 24 virtual gears: ↑ and ↓ while riding"
+msgstr "Mit einem einzelnen Ritzel wie dem Zwift Cog schaltest du in ORQWA 24 virtuelle Gänge: ↑ und ↓ während der Fahrt"
+
+msgid "On its own (HUD only)"
+msgstr "Ohne Route (nur HUD)"
+
+msgid "One minute all out!"
+msgstr "Eine Minute Vollgas!"
+
+msgid "Only the HUD, on top of other windows, e.g. over a video"
+msgstr "Nur das HUD, über anderen Fenstern, z. B. über einem Video"
+
+msgid "Only the HUD, on top of other windows, e.g. over a video (O)"
+msgstr "Nur das HUD, über anderen Fenstern, z. B. über einem Video (O)"
+
+msgid "Open a GPX route, video, ORQWA course or world"
+msgstr "GPX-Datei, Video, ORQWA-Strecke oder -Welt öffnen"
+
+msgid "Open a course first."
+msgstr "Wähle zuerst eine Route aus."
+
+msgid "Open the login again"
+msgstr "Anmeldeseite erneut öffnen"
+
+msgid "Optimal"
+msgstr "Optimal"
+
+msgid "Overlay on / off"
+msgstr "Overlay ein / aus"
+
+msgid "Pacer at W/kg…"
+msgstr "Tempomacher mit W/kg …"
+
+msgid "Pacer at a power…"
+msgstr "Tempomacher mit Leistung …"
+
+msgid "Pacer at your FTP"
+msgstr "Tempomacher mit deiner FTP"
+
+msgid "Pair moments of the video with places on the route."
+msgstr "Ordne Stellen im Video Positionen auf der Route zu."
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Pause / resume"
+msgstr "Pausieren / fortsetzen"
+
+msgid "Pause the ride (P)"
+msgstr "Aktivität pausieren (P)"
+
+msgid "Pause the ride: the clock and the trainer wait (P)"
+msgstr "Fahrt pausieren: Zeitmessung und Trainer pausieren (P)"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Per kilogram"
+msgstr "Pro Kilogramm"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Play the video's sound"
+msgstr "Ton des Videos abspielen"
+
+msgid "Point"
+msgstr "Synchronisationspunkt"
+
+msgid "Points must follow each other on the route and in the video."
+msgstr "Die Punkte müssen auf der Route und im Video in derselben Reihenfolge liegen."
+
+msgid "Position on the route"
+msgstr "Position auf der Route"
+
+msgid "Power"
+msgstr "Leistung"
+
+msgid "Power % FTP"
+msgstr "Leistung % FTP"
+
+msgid "Power 10 s"
+msgstr "Leistung 10 s"
+
+msgid "Power 3 s"
+msgstr "Leistung 3 s"
+
+msgid "Power curve"
+msgstr "Leistungskurve"
+
+msgid "Power meter"
+msgstr "Powermeter"
+
+msgid "Power pedals or crank: its power and cadence count instead of the trainer's"
+msgstr "Leistungsmessung an Pedalen oder Kurbel: Leistung und Trittfrequenz kommen von dort statt vom Trainer"
+
+msgid "Power profile"
+msgstr "Leistungsprofil"
+
+msgid "Power rises each minute until you give way. FTP: 75 % of your best minute."
+msgstr "Die Leistung steigt jede Minute, bis du nicht mehr kannst. FTP: 75 % deiner besten Minute."
+
+msgid "Power zone"
+msgstr "Leistungszone"
+
+msgid "Power zones"
+msgstr "Leistungszonen"
+
+msgid "Power zones, the top of each as a share of FTP"
+msgstr "Leistungszonen: jeweilige Obergrenze in % der FTP"
+
+msgid "Press"
+msgstr "Drücken"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Progress"
+msgstr "Fortschritt"
+
+msgid "Quality"
+msgstr "Qualität"
+
+msgid "Quit ORQWA?"
+msgstr "ORQWA beenden?"
+
+msgid "Quit without saving"
+msgstr "Ohne Speichern beenden"
+
+msgid "Race against"
+msgstr "Fahren gegen"
+
+msgid "Race against a recorded activity"
+msgstr "Gegen eine aufgezeichnete Aktivität fahren"
+
+msgid "Rain"
+msgstr "Regen"
+
+msgid "Ramp"
+msgstr "Rampe"
+
+msgid "Ramp test"
+msgstr "Rampentest"
+
+msgid "Ramp to"
+msgstr "Zielleistung"
+
+msgid "Reading route"
+msgstr "Route wird eingelesen"
+
+msgid "Reading the saved world"
+msgstr "Gespeicherte Welt wird gelesen"
+
+msgid "Reconnect devices"
+msgstr "Geräte erneut verbinden"
+
+msgid "Reconnecting your devices…"
+msgstr "Verbindung zu deinen Geräten wird wiederhergestellt …"
+
+msgid "Recovery"
+msgstr "Erholung"
+
+msgid "Remove point"
+msgstr "Synchronisationspunkt entfernen"
+
+msgid "Remove the step"
+msgstr "Schritt entfernen"
+
+msgid "Remove video"
+msgstr "Video entfernen"
+
+msgid "Rename the ride"
+msgstr "Aktivität umbenennen"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Ride as this rider"
+msgstr "Mit diesem Fahrerprofil fahren"
+
+msgid "Ride descents like flat roads"
+msgstr "Abfahrten wie flache Strassen fahren"
+
+msgid "Ride map"
+msgstr "Kartenstil während der Fahrt"
+
+msgid "Ride options"
+msgstr "Fahrtoptionen"
+
+msgid "Ride settings"
+msgstr "Fahrteinstellungen"
+
+msgid "Ride summary"
+msgstr "Zusammenfassung der Aktivität"
+
+msgid "Ride this course along a video of it"
+msgstr "Diese Route mit einem Video davon fahren"
+
+msgid "Rider"
+msgstr "Fahrer"
+
+msgid "Rider on the bike"
+msgstr "Figur auf dem Fahrrad"
+
+msgid "Rider settings"
+msgstr "Fahrereinstellungen"
+
+msgid "Riders"
+msgstr "Fahrerprofile"
+
+msgid "Rides"
+msgstr "Aktivitäten"
+
+msgid "Rides you keep with Done on their summary go up by themselves"
+msgstr "Aktivitäten, die du in der Zusammenfassung mit \"Schliessen\" behältst, werden automatisch hochgeladen"
+
+msgid "Rolling"
+msgstr "Leicht hügelig"
+
+msgid "Route"
+msgstr "Strecke"
+
+msgid "Routes"
+msgstr "Strecken"
+
+msgid "Total distance"
+msgstr "Gesamtdistanz"
+
+msgid "Total ascent"
+msgstr "Höhenmeter gesamt"
+
+msgid "Estimated total time"
+msgstr "Geschätzte Gesamtzeit"
+
+msgid "Ascent"
+msgstr "Anstieg"
+
+msgid "Est. time"
+msgstr "Gesch. Zeit"
+
+msgid "Routes, videos, courses and worlds"
+msgstr "GPX-Routen, Videos, ORQWA-Routen und -Welten"
+
+msgid "Sat"
+msgstr "Sa"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Saved as %s"
+msgstr "Gespeichert unter %s"
+
+msgid "Saved to your workouts."
+msgstr "In deinen Trainings gespeichert."
+
+msgid "Scanning…"
+msgstr "Suche läuft …"
+
+msgid "Screen"
+msgstr "Anzeige"
+
+msgid "Search courses"
+msgstr "Routen suchen"
+
+msgid "Sep"
+msgstr "Sept."
+
+msgid "Set a start and an end point for the video on the route."
+msgstr "Lege für das Video einen Start- und einen Endpunkt auf der Route fest."
+
+msgid "Share of the road gradient you feel on the trainer"
+msgstr "Wie stark du die Strassensteigung auf dem Trainer spürst"
+
+msgid "Shift down"
+msgstr "Runterschalten"
+
+msgid "Shift down two gears"
+msgstr "Zwei Gänge runterschalten"
+
+msgid "Shift up"
+msgstr "Hochschalten"
+
+msgid "Shift up two gears"
+msgstr "Zwei Gänge hochschalten"
+
+msgid "Shifter"
+msgstr "Schalter"
+
+msgid "Plus (+)"
+msgstr "Plus (+)"
+
+msgid "Minus (−)"
+msgstr "Minus (−)"
+
+msgid "Y (right pod)"
+msgstr "Y (rechte Einheit)"
+
+msgid "Z (right pod)"
+msgstr "Z (rechte Einheit)"
+
+msgid "A (right pod)"
+msgstr "A (rechte Einheit)"
+
+msgid "B (right pod)"
+msgstr "B (rechte Einheit)"
+
+msgid "Up (left pod)"
+msgstr "Hoch (linke Einheit)"
+
+msgid "Down (left pod)"
+msgstr "Runter (linke Einheit)"
+
+msgid "Left (left pod)"
+msgstr "Links (linke Einheit)"
+
+msgid "Right (left pod)"
+msgstr "Rechts (linke Einheit)"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Show or hide in the chart"
+msgstr "Im Diagramm ein- oder ausblenden"
+
+msgid "Show the controls"
+msgstr "Bedienelemente einblenden"
+
+msgid "Simulation"
+msgstr "Simulation"
+
+msgid "Simulation speed"
+msgstr "Simulationsgeschwindigkeit"
+
+msgid "Simulation: %d×"
+msgstr "Simulation: %d×"
+
+msgid "Single cog: virtual gears"
+msgstr "Ein Ritzel: virtuelle Gänge"
+
+msgid "Smaller (−)"
+msgstr "Kleiner (−)"
+
+msgid "Sort"
+msgstr "Sortieren"
+
+msgid "Sound"
+msgstr "Ton"
+
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
+msgid "Standard zones"
+msgstr "Standardzonen"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Start as overlay"
+msgstr "Als Overlay starten"
+
+msgid "Steady"
+msgstr "Konstant"
+
+msgid "Steepest"
+msgstr "Maximale Steigung"
+
+msgid "Step"
+msgstr "Schritt"
+
+msgid "Step %d  ·  %s to the next"
+msgstr "Stufe %d  ·  noch %s bis zur nächsten"
+
+msgid "Step %d of %d  ·  %s left"
+msgstr "Schritt %d von %d  ·  noch %s"
+
+msgid "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again."
+msgstr "Strava hat deine API-Anwendung deaktiviert: Das Konto, dem sie gehört, braucht ein Strava-Abo. Schliesse eines ab, aktiviere die Anwendung in Stravas API-Einstellungen wieder und lade dann erneut hoch."
+
+msgid "Structured workout"
+msgstr "Strukturiertes Training"
+
+msgid "Sun"
+msgstr "So"
+
+msgid "Sync points"
+msgstr "Synchronisationspunkte"
+
+msgid "System language"
+msgstr "Systemsprache"
+
+msgid "TSS"
+msgstr "TSS"
+
+msgid "TSS %d"
+msgstr "TSS %d"
+
+msgid "Technical details"
+msgstr "Technische Details"
+
+msgid "Tempo"
+msgstr "Tempo"
+
+msgid "Terrain"
+msgstr "Gelände"
+
+msgid "Test"
+msgstr "Test"
+
+msgid "The best power you held for each length of effort, from a sprint to hours."
+msgstr "Deine höchste Durchschnittsleistung für jede Belastungsdauer, vom Sprint bis zu mehreren Stunden."
+
+msgid "The cadence to keep; 0 for none"
+msgstr "Zieltrittfrequenz; 0 für keine Vorgabe"
+
+msgid "The course is not ready yet."
+msgstr "Die Route ist noch nicht bereit."
+
+msgid "The only rider cannot be deleted"
+msgstr "Das letzte Fahrerprofil kann nicht gelöscht werden"
+
+msgid "The period before"
+msgstr "Vorheriger Zeitraum"
+
+msgid "The ride and its FIT file are deleted."
+msgstr "Die Aktivität und ihre FIT-Datei werden gelöscht."
+
+msgid "The ride ends and nothing is saved."
+msgstr "Die Aktivität wird beendet und nicht gespeichert."
+
+msgid "This ride hasn't been saved."
+msgstr "Diese Fahrt wurde noch nicht gespeichert."
+
+msgid "The rider profile was not found."
+msgstr "Das Fahrerprofil wurde nicht gefunden."
+
+msgid "The route must end within the video."
+msgstr "Das Routenende muss innerhalb des Videos liegen."
+
+msgid "The second 8 minutes all out"
+msgstr "Noch einmal 8 Minuten mit vollem Einsatz"
+
+msgid "The selected device is not available."
+msgstr "Das ausgewählte Gerät ist nicht verfügbar."
+
+msgid "The selected platform is not supported."
+msgstr "Die ausgewählte Plattform wird nicht unterstützt."
+
+msgid "The video and the route do not match."
+msgstr "Video und Route passen nicht zusammen."
+
+msgid "This device lets no app install apps, so ORQWA cannot update itself."
+msgstr "Dieses Gerät lässt keine App Apps installieren, darum kann sich ORQWA nicht selbst aktualisieren."
+
+msgid "If Advanced Protection is on, turn it off in Android's settings."
+msgstr "Ist das erweiterte Sicherheitsprogramm an, schalte es in den Android-Einstellungen aus."
+
+msgid "It is under Security & privacy; then check for updates again."
+msgstr "Du findest es unter Datenschutz & Sicherheit › Erweiterte Sicherheit › Geräteschutz; suche dann erneut nach Updates."
+
+msgid "This course already has a video."
+msgstr "Diese Route hat bereits ein Video."
+
+msgid "This course has a video. Ride along it, or in the 3D world?"
+msgstr "Diese Route hat ein Video. Möchtest du mit dem Video oder in der 3D-Welt fahren?"
+
+msgid "This course has no video."
+msgstr "Diese Route hat kein Video."
+
+msgid "This course needs its video because it has no geographic route."
+msgstr "Diese Route benötigt ihr Video, da sie keine geografischen Routendaten enthält."
+
+msgid "This video follows its GPS data and does not need manual synchronization."
+msgstr "Dieses Video wird anhand seiner GPS-Daten automatisch synchronisiert."
+
+msgid "Threshold"
+msgstr "Schwelle"
+
+msgid "Thu"
+msgstr "Do"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Time at %d %% FTP"
+msgstr "Zeit bei %d %% FTP"
+
+msgid "Time estimate"
+msgstr "Geschätzte Fahrzeit"
+
+msgid "Time in heart-rate zones"
+msgstr "Zeit in Pulszonen"
+
+msgid "Time in power zones"
+msgstr "Zeit in Leistungszonen"
+
+msgid "Time of day"
+msgstr "Tageszeit"
+
+msgid "Time to go"
+msgstr "Zeit übrig"
+
+msgid "Times"
+msgstr "Zeiten"
+
+msgid "To go"
+msgstr "Distanz übrig"
+
+msgid "ORQWA could not connect. Go back to ORQWA to try again."
+msgstr "Die Verbindung mit ORQWA ist fehlgeschlagen. Kehre zu ORQWA zurück und versuche es erneut."
+
+msgid "ORQWA could not start."
+msgstr "Beim Starten von ORQWA ist ein Fehler aufgetreten."
+
+msgid "ORQWA courses"
+msgstr "ORQWA-Routen"
+
+msgid "ORQWA worlds"
+msgstr "ORQWA-Welten"
+
+msgid "World: %s"
+msgstr "Welt: %s"
+
+msgid "By %s"
+msgstr "Von %s"
+
+msgid "Licence: %s"
+msgstr "Lizenz: %s"
+
+msgid "Deleting it deletes the world %s with all its routes: %s. Your rides on them are kept."
+msgstr "Damit wird die Welt %s mit allen ihren Routen gelöscht: %s. Deine Aktivitäten darauf bleiben erhalten."
+
+msgid "Delete world?"
+msgstr "Welt löschen?"
+
+msgid "ORQWA is connected. You can close this page."
+msgstr "ORQWA ist verbunden. Du kannst diese Seite schliessen."
+
+msgid "Trainer"
+msgstr "Trainer"
+
+msgid "Trainer difficulty"
+msgstr "Trainer-Schwierigkeit"
+
+msgid "Trainer difficulty +10 %"
+msgstr "Trainer-Schwierigkeit +10 %"
+
+msgid "Trainer difficulty −10 %"
+msgstr "Trainer-Schwierigkeit −10 %"
+
+msgid "Trainer difficulty: %d %%"
+msgstr "Trainer-Schwierigkeit: %d %%"
+
+msgid "Training stress"
+msgstr "Trainingsbelastung"
+
+msgid "Transition"
+msgstr "Übergang"
+
+msgid "Tue"
+msgstr "Di"
+
+msgid "Twice 8 minutes all out, 10 easy between. FTP: 90 % of their average."
+msgstr "Zweimal 8 Minuten mit vollem Einsatz, dazwischen 10 Minuten locker. FTP: 90 % der Durchschnittsleistung beider Belastungen."
+
+msgid "Type"
+msgstr "Art"
+
+msgid "Ultra"
+msgstr "Ultra"
+
+msgid "Units"
+msgstr "Einheiten"
+
+msgid "Upload"
+msgstr "Hochladen"
+
+msgid "Upload automatically"
+msgstr "Automatisch hochladen"
+
+msgid "Upload to %s"
+msgstr "Zu %s hochladen"
+
+msgid "Uploaded to %s."
+msgstr "Auf %s hochgeladen."
+
+msgid "Uploading to %s…"
+msgstr "Wird auf %s hochgeladen …"
+
+msgid "Use"
+msgstr "Auswählen"
+
+msgid "Use %d W"
+msgstr "%d W übernehmen"
+
+msgid "VO2max"
+msgstr "VO2max"
+
+msgid "Very light"
+msgstr "Aufwärmen"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Video %s was not found. Put it next to the course file."
+msgstr "Video %s nicht gefunden. Lege es neben die Routendatei."
+
+msgid "Video added: this course is ridden along it now."
+msgstr "Video hinzugefügt: Du kannst jetzt die Route mit Video fahren."
+
+msgid "Video aligned with the route."
+msgstr "Video mit der Route synchronisiert."
+
+msgid "Video removed: this course is ridden in 3D."
+msgstr "Video entfernt: Die Route ist nur noch in 3D verfügbar."
+
+msgid "Video without GPS"
+msgstr "Video ohne GPS-Daten"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "Videos with GPS, route videos (Incyclist .xml, Tacx .rlv)"
+msgstr "Videos mit GPS, Routenvideos (Incyclist .xml, Tacx .rlv)"
+
+msgid "View on %s"
+msgstr "Auf %s ansehen"
+
+msgid "W/kg"
+msgstr "W/kg"
+
+msgid "Waiting for the trainer…"
+msgstr "Warte auf den Trainer …"
+
+msgid "Wake the devices first."
+msgstr "Wecke die Geräte zuerst auf."
+
+msgid "Warm-up  ·  %s left"
+msgstr "Aufwärmen  ·  noch %s"
+
+msgid "Warm-up and activation, then 20 minutes all out. FTP: 95 % of their average."
+msgstr "Aufwärmen und Aktivierung, dann 20 Minuten mit vollem Einsatz. FTP: 95 % der Durchschnittsleistung dieser 20 Minuten."
+
+msgid "Warm-up: easy at first, then a little harder"
+msgstr "Aufwärmen: zuerst locker, dann etwas härter"
+
+msgid "Weather"
+msgstr "Wetter"
+
+msgid "Wed"
+msgstr "Mi"
+
+msgid "Weekly"
+msgstr "Wöchentlich"
+
+msgid "Weight"
+msgstr "Körpergewicht"
+
+msgid "Where"
+msgstr "Trainingsumgebung"
+
+msgid "Whole route"
+msgstr "Gesamte Strecke"
+
+msgid "Work"
+msgstr "Arbeit"
+
+msgid "Workout"
+msgstr "Training"
+
+msgid "Workout preview"
+msgstr "Trainingsvorschau"
+
+msgid "Workout editor"
+msgstr "Trainingseditor"
+
+msgid "Workout intensity +5 %"
+msgstr "Trainingsintensität +5 %"
+
+msgid "Workout intensity −5 %"
+msgstr "Trainingsintensität −5 %"
+
+msgid "Workout intensity: %d %%"
+msgstr "Trainingsintensität: %d %%"
+
+msgid "Workout: next step"
+msgstr "Training: nächster Schritt"
+
+msgid "Workout: skip step"
+msgstr "Training: Schritt überspringen"
+
+msgid "Workouts"
+msgstr "Trainings"
+
+msgid "Your FTP is now %d W: zones and workouts follow it."
+msgstr "Deine FTP ist jetzt %d W: Zonen und Trainings richten sich danach."
+
+msgid "Your best 1, 5 and 20 minutes and your FTP week by week (month by month for long periods)."
+msgstr "Deine Bestleistungen über 1, 5 und 20 Minuten und deine FTP Woche für Woche (bei langen Zeiträumen Monat für Monat)."
+
+msgid "Your best 20 minutes of the last 90 days show an FTP of about %d W. Now %d W."
+msgstr "Deine besten 20 Minuten der letzten 90 Tage ergeben eine FTP von etwa %d W. Aktuell eingestellt: %d W."
+
+msgid "Your best of the period as a share of your best of all time."
+msgstr "Deine Bestwerte im gewählten Zeitraum im Verhältnis zu deinen bisherigen Bestwerten."
+
+msgid "Your best on this route"
+msgstr "Deine Bestzeit auf dieser Strecke"
+
+msgid "Your best time on this route: %s"
+msgstr "Deine Bestzeit auf dieser Strecke: %s"
+
+msgid "Your courses"
+msgstr "Deine Routen"
+
+msgid "Your last 90 days show an FTP of about %d W: critical power, W′ %.1f kJ. Now %d W."
+msgstr "Deine letzten 90 Tage ergeben eine FTP von etwa %d W: kritische Leistung, W′ %.1f kJ. Aktuell eingestellt: %d W."
+
+msgid "Your rides"
+msgstr "Deine Aktivitäten"
+
+msgid "Your training load from the rides' TSS: fitness over six weeks, fatigue over one."
+msgstr "Deine Trainingsbelastung aus den TSS deiner Aktivitäten: Fitness über sechs Wochen, Ermüdung über eine Woche."
+
+msgid "Zone"
+msgstr "Zone"
+
+msgid "Zone %d  ·  %d–%d bpm"
+msgstr "Zone %d  ·  %d–%d bpm"
+
+msgid "Zones"
+msgstr "Zonen"
+
+msgid "and above"
+msgstr "und darüber"
+
+msgid "battery %d %%"
+msgstr "Batterie %d %%"
+
+msgid "battery %s"
+msgstr "Batterie %s"
+
+msgid "chunks"
+msgstr "Abschnitte"
+
+msgid "files"
+msgstr "Dateien"
+
+msgid "for %d bpm  ·  now %s"
+msgstr "für %d bpm  ·  jetzt %s"
+
+msgid "kJ"
+msgstr "kJ"
+
+msgid "left %d %%"
+msgstr "links %d %%"
+
+msgid "points"
+msgstr "Punkte"
+
+msgid "right %d %%"
+msgstr "rechts %d %%"
+
+msgid "tiles"
+msgstr "Kacheln"
+
+msgid "© OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors (ODbL) · Terrain: Mapterhorn (CC BY 4.0), AWS Terrain Tiles"
+msgstr "© OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors (ODbL) · Terrain: Mapterhorn (CC BY 4.0), AWS Terrain Tiles"
+
+msgid "“%s” and all their rides are deleted."
+msgstr "Das Fahrerprofil \"%s\" und alle zugehörigen Aktivitäten werden gelöscht."
+
+msgid "★ Best %s: %d W"
+msgstr "★ Bestleistung %s: %d W"
+
+msgid "★ Personal record"
+msgstr "★ Persönliche Bestzeit"
+
+msgctxt "ride_action"
+msgid "Ride"
+msgstr "Fahren"
+
+msgctxt "ride_tab"
+msgid "Ride"
+msgstr "Fahrt"
+
+msgid "%d W"
+msgstr "%d W"
+
+msgid "%d rpm"
+msgstr "%d rpm"
+
+msgid "connecting timed out"
+msgstr "Verbindungsaufbau hat zu lange gedauert"
+
+msgid "device not found"
+msgstr "Gerät nicht gefunden"
+
+msgid "device driver has stopped"
+msgstr "Gerätetreiber wurde beendet"
+
+msgid "no Bluetooth adapter found"
+msgstr "kein Bluetooth-Adapter gefunden"
+
+msgid "What the buttons of %s do"
+msgstr "Was die Tasten von %s tun"
+
+msgid "What the buttons do"
+msgstr "Was die Tasten tun"
+
+msgid "Each press shifts, changes the view, controls music or the workout, or does nothing."
+msgstr "Jeder Druck schaltet, wechselt die Ansicht, steuert Musik oder das Workout, oder tut nichts."
+
+msgid "Planned for today"
+msgstr "Für heute geplant"
+
+msgid "Choose"
+msgstr "Auswählen"
+
+msgid "Looking up today's plan…"
+msgstr "Der heutige Plan wird abgerufen …"
+
+msgid "Nothing planned for today."
+msgstr "Für heute ist nichts geplant."
+
+msgid "Could not read the workouts planned on %s: %s"
+msgstr "Die auf %s geplanten Workouts konnten nicht gelesen werden: %s"
+
+msgid "%s %%"
+msgstr "%s %%"
+
+msgid "%s fps"
+msgstr "%s fps"
+
+msgid "All details as the preset"
+msgstr "Alle Details wie die Voreinstellung"
+
+msgid "Ambient occlusion"
+msgstr "Umgebungsverdeckung"
+
+msgid "Anti-aliasing"
+msgstr "Kantenglättung"
+
+msgid "Auto (preset)"
+msgstr "Auto (Voreinstellung)"
+
+msgid "Bloom"
+msgstr "Bloom"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "FXAA"
+msgstr "FXAA"
+
+msgid "Far"
+msgstr "Weit"
+
+msgid "Frame rate limit"
+msgstr "Bildrate begrenzen"
+
+msgid "Grass"
+msgstr "Gras"
+
+msgid "MSAA 2×"
+msgstr "MSAA 2×"
+
+msgid "MSAA 4×"
+msgstr "MSAA 4×"
+
+msgid "Near"
+msgstr "Nah"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "On"
+msgstr "Ein"
+
+msgid "Reflections on water"
+msgstr "Spiegelungen auf Wasser"
+
+msgid "Regenerate world"
+msgstr "Welt neu erstellen"
+
+msgid "Render scale"
+msgstr "Renderauflösung"
+
+msgid "Shadows"
+msgstr "Schatten"
+
+msgid "Unlimited"
+msgstr "Unbegrenzt"
+
+msgid "V-Sync"
+msgstr "V-Sync"
+
+msgid "View distance"
+msgstr "Sichtweite"
+
+msgid "A phone or tablet on the same Wi-Fi shifts and controls the ride"
+msgstr "Ein Smartphone oder Tablet im selben WLAN schaltet und steuert die Fahrt"
+
+msgid "Change it if another program uses this port"
+msgstr "Ändere ihn, wenn ein anderes Programm diesen Port nutzt"
+
+msgid "Code and address for the phone or tablet"
+msgstr "Code und Adresse für Smartphone oder Tablet"
+
+msgid "Could not start the remote on port %s. Another program may use it: choose another port."
+msgstr "Die Fernbedienung konnte auf Port %s nicht gestartet werden. Vielleicht nutzt ihn ein anderes Programm: Wähle einen anderen Port."
+
+msgid "Keep this screen on while you ride: turn off its auto-lock."
+msgstr "Lass diesen Bildschirm während der Fahrt an: Schalte die automatische Bildschirmsperre aus."
+
+msgid "New address"
+msgstr "Neue Adresse"
+
+msgid "Remote"
+msgstr "Fernbedienung"
+
+msgid "Phones and tablets with the old address can no longer control the ride"
+msgstr "Smartphones und Tablets mit der alten Adresse können die Fahrt nicht mehr steuern"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Reconnecting to ORQWA…"
+msgstr "Verbinde erneut mit ORQWA…"
+
+msgid "Scan the code with a phone or tablet on the same Wi-Fi, or open the address in its browser."
+msgstr "Scanne den Code mit einem Smartphone oder Tablet im selben WLAN oder öffne die Adresse in seinem Browser."
+
+msgid "Keep its screen on while you ride."
+msgstr "Lass seinen Bildschirm während der Fahrt an."
+
+msgid "Shift from a phone or tablet"
+msgstr "Mit Smartphone oder Tablet schalten"
+
+msgid "Start a ride in ORQWA"
+msgstr "Starte eine Fahrt in ORQWA"
+
+msgid "This address no longer works: scan the new code in ORQWA."
+msgstr "Diese Adresse gilt nicht mehr: Scanne den neuen Code in ORQWA."
+
+msgid "This computer has no network: connect it to the same Wi-Fi as the phone or tablet."
+msgstr "Dieser Computer hat kein Netzwerk: Verbinde ihn mit demselben WLAN wie Smartphone oder Tablet."
+
+msgid "ORQWA remote"
+msgstr "ORQWA-Fernbedienung"
+
+msgid "Waiting for a phone or tablet…"
+msgstr "Warte auf ein Smartphone oder Tablet…"
+
+msgid "Big button 1"
+msgstr "Grosse Taste 1"
+
+msgid "Big button 2"
+msgstr "Grosse Taste 2"
+
+msgid "Row 1, left"
+msgstr "Reihe 1, links"
+
+msgid "Row 1, right"
+msgstr "Reihe 1, rechts"
+
+msgid "Row 2, left"
+msgstr "Reihe 2, links"
+
+msgid "Row 2, right"
+msgstr "Reihe 2, rechts"
+
+msgid "Row 3, left"
+msgstr "Reihe 3, links"
+
+msgid "Row 3, right"
+msgstr "Reihe 3, rechts"
+
+msgid "Row 4, left"
+msgstr "Reihe 4, links"
+
+msgid "Row 4, right"
+msgstr "Reihe 4, rechts"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "What the remote's buttons do"
+msgstr "Was die Tasten der Fernbedienung tun"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Hold to finish"
+msgstr "Zum Beenden gedrückt halten"
+
+msgid "Ready in %s"
+msgstr "Fertig nach %s"
+
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+msgid "Could not download the update."
+msgstr "Das Update konnte nicht heruntergeladen werden."
+
+msgid "Could not look for a newer version of ORQWA."
+msgstr "Es konnte nicht nach einer neueren Version von ORQWA gesucht werden."
+
+msgid "Could not start the update's installer."
+msgstr "Das Installationsprogramm des Updates konnte nicht gestartet werden."
+
+msgid "Downloading ORQWA %s…"
+msgstr "ORQWA %s wird heruntergeladen …"
+
+msgid "Installing ORQWA %s…"
+msgstr "ORQWA %s wird installiert …"
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Look for updates when ORQWA starts"
+msgstr "Beim Start von ORQWA nach Updates suchen"
+
+msgid "Looking for updates…"
+msgstr "Suche nach Updates …"
+
+msgid "Open the release page"
+msgstr "Release-Seite öffnen"
+
+msgid "ORQWA %s is available."
+msgstr "ORQWA %s ist verfügbar."
+
+#: app/ui/picked_file.gd
+msgid "ORQWA cannot open %s: it opens %s files."
+msgstr "ORQWA kann %s nicht öffnen: Es öffnet Dateien vom Typ %s."
+
+msgid "Your rides and settings are kept."
+msgstr "Deine Fahrten und Einstellungen bleiben erhalten."
+
+msgid "ORQWA is up to date."
+msgstr "ORQWA ist auf dem neuesten Stand."
+
+msgid "Update available"
+msgstr "Update verfügbar"
+
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
+
+msgid "What's new"
+msgstr "Was ist neu"
+
+msgid "View details"
+msgstr "Details anzeigen"
+
+msgid "Discard ride?"
+msgstr "Fahrt verwerfen?"
+
+msgid "Tree density"
+msgstr "Baumdichte"
+
+msgid "Wind sound"
+msgstr "Windgeräusche"
+
+msgid "Bicycle sound"
+msgstr "Fahrradgeräusche"
+
+msgid "Wind and rain volume; 0 mutes them"
+msgstr "Lautstärke von Wind und Regen; 0 schaltet sie stumm"
+
+msgid "Chain, freewheel and gear shift volume; 0 mutes them"
+msgstr "Lautstärke von Kette, Freilauf und Gangwechseln; 0 schaltet sie stumm"
+
+msgid "Climb {n} is done and it averaged {grade}. Well climbed!"
+msgstr "Anstieg {n} ist geschafft, im Schnitt {grade}. Stark geklettert!"
+
+msgid "You're over the top of climb {n}, which averaged {grade}. Get your breath back!"
+msgstr "Du bist oben auf Anstieg {n}, im Schnitt {grade}. Jetzt erst mal durchatmen!"
+
+msgid "Climb {n} topped, {grade} average."
+msgstr "Anstieg {n} geschafft, im Schnitt {grade}."
+
+msgid "{time} on climb {n} is your best time up there yet!"
+msgstr "{time} an Anstieg {n}, so schnell warst du da oben noch nie!"
+
+msgid "You've never been up climb {n} faster than that, {gain} quicker than before!"
+msgstr "So schnell bist du Anstieg {n} noch nie hochgefahren, {gain} schneller als bisher!"
+
+msgid "Climb {n} in {time}, a personal record by {gain}."
+msgstr "Anstieg {n} in {time}, persönliche Bestzeit um {gain}."
+
+msgid "You're halfway there and going really well!"
+msgstr "Die Hälfte hast du geschafft und du fährst richtig gut!"
+
+msgid "Half the ride is done already, keep it rolling!"
+msgstr "Die halbe Strecke liegt schon hinter dir, lass es weiter rollen!"
+
+msgid "Halfway."
+msgstr "Halbzeit."
+
+msgid "Just {left} to go, give it everything!"
+msgstr "Nur noch {left}, gib alles, was du noch hast!"
+
+msgid "Only {left} left, so bring it home strong!"
+msgstr "Nur noch {left} bis ins Ziel, jetzt zieh noch einmal richtig durch!"
+
+msgid "{left} to go."
+msgstr "Noch {left}."
+
+msgid "{distance} done and you're still going strong!"
+msgstr "{distance} geschafft und du fährst immer noch stark!"
+
+msgid "That's {distance} on the clock already, great going!"
+msgstr "Schon {distance} auf dem Tacho, super gefahren!"
+
+msgid "{distance} ridden."
+msgstr "{distance} gefahren."
+
+msgid "Your first ride on {course}, so enjoy the new roads!"
+msgstr "Deine erste Fahrt auf {course}, geniess die neuen Strassen!"
+
+msgid "You've never ridden {course} before. Have fun exploring it!"
+msgstr "{course} bist du noch nie gefahren. Viel Spass beim Entdecken!"
+
+msgid "Your first ride on {course}."
+msgstr "Deine erste Fahrt auf {course}."
+
+msgid "Casual and cheering"
+msgstr "Locker und anfeuernd"
+
+msgid "Plain facts"
+msgstr "Sachlich"
+
+msgid "Voice"
+msgstr "Tonfall"
+
+msgid "How ORQWA tells you of climbs topped, milestones and records during the ride"
+msgstr "Wie ORQWA dir während der Fahrt von geschafften Anstiegen, Meilensteinen und Rekorden erzählt"
+
+msgid "{power} for {duration} is a new best for you!"
+msgstr "{power} über {duration}, das ist eine neue Bestleistung für dich!"
+
+msgid "That was your best {duration} ever, at {power}!"
+msgstr "Das waren deine besten {duration} überhaupt, mit {power}!"
+
+msgid "Best {duration} power: {power}."
+msgstr "Beste Leistung über {duration}: {power}."
+
+msgid "You held that step right on target, nicely done!"
+msgstr "Diesen Schritt hast du genau im Ziel gehalten, schön gemacht!"
+
+msgid "That step was spot on the whole way through!"
+msgstr "Dieser Schritt war von Anfang bis Ende genau richtig!"
+
+msgid "Step completed on target."
+msgstr "Schritt im Zielbereich abgeschlossen."
+
+msgid "That's {rides} rides this week, keep it up!"
+msgstr "Das sind {rides} Fahrten diese Woche, weiter so!"
+
+msgid "{rides} rides this week already, you're on a roll!"
+msgstr "Schon {rides} Fahrten diese Woche, du bist richtig im Schwung!"
+
+msgid "Ride {rides} this week."
+msgstr "Fahrt {rides} diese Woche."
+
+msgid "That's ride {rides} of the {planned} you planned this week, nice work!"
+msgstr "Das ist Fahrt {rides} von {planned} geplanten diese Woche, schön gemacht!"
+
+msgid "{rides} of your {planned} rides this week are done, keep going!"
+msgstr "{rides} von deinen {planned} Fahrten diese Woche sind geschafft, bleib dran!"
+
+msgid "Ride {rides} of {planned} planned this week."
+msgstr "Fahrt {rides} von {planned} geplanten diese Woche."
+
+msgid "That's all {planned} rides you planned this week. Well done!"
+msgstr "Das sind alle {planned} Fahrten, die du diese Woche geplant hast. Gut gemacht!"
+
+msgid "Every ride you planned this week is done, all {planned} of them!"
+msgstr "Jede geplante Fahrt dieser Woche ist geschafft, alle {planned}!"
+
+msgid "All {planned} planned rides this week done."
+msgstr "Alle {planned} geplanten Fahrten dieser Woche erledigt."
+
+msgid "Allow videos"
+msgstr "Videos erlauben"
+
+msgid "That's {rides} rides this week, even more than the {planned} you planned!"
+msgstr "Das sind {rides} Fahrten diese Woche, sogar mehr als die {planned} geplanten!"
+
+msgid "Ride {rides} this week puts you beyond your plan of {planned}. Brilliant!"
+msgstr "Mit Fahrt {rides} diese Woche bist du über deinem Plan von {planned}. Grossartig!"
+
+msgid "Ride {rides} this week, {planned} planned."
+msgstr "Fahrt {rides} diese Woche, {planned} geplant."
+
+msgid "Rides planned per week"
+msgstr "Geplante Fahrten pro Woche"
+
+msgid "The ride's summary counts your rides this week against it; 0 if you plan no number"
+msgstr "Die Zusammenfassung einer Fahrt zählt deine Fahrten dieser Woche dagegen; 0, wenn du keine Anzahl planst"
+
+msgid "Play a chime with the ride's moments"
+msgstr "Bei den Momenten der Fahrt einen Klang abspielen"
+
+msgid "A short chime as a card tells of a climb topped, a milestone or a record."
+msgstr "Ein kurzer Klang, wenn eine Karte von einem geschafften Anstieg, einem Meilenstein oder einem Rekord erzählt."
+
+msgid "Play the chime"
+msgstr "Klang abspielen"
+
+msgid "Every ride starts with these volumes; its own settings change them for that ride only."
+msgstr "Jede Fahrt beginnt mit diesen Lautstärken; ihre eigenen Einstellungen ändern sie nur für diese Fahrt."
+
+msgid "Your first ride on {course} is done, and now you know the way!"
+msgstr "Deine erste Fahrt auf {course} ist geschafft, jetzt kennst du den Weg!"
+
+msgid "That was your first time on {course}. Next time you'll know what's coming!"
+msgstr "Das war dein erstes Mal auf {course}. Nächstes Mal weisst du, was kommt!"
+
+msgid "First ride on {course}."
+msgstr "Erste Fahrt auf {course}."
+
+msgid "%s is up to date."
+msgstr "%s ist auf dem neusten Stand."
+
+msgid "%s: %s to download."
+msgstr "%s: %s zum Herunterladen."
+
+msgid "%s: its size is unknown."
+msgstr "%s: Die Grösse ist unbekannt."
+
+msgid "Add a region"
+msgstr "Region hinzufügen"
+
+msgid "Add a region…"
+msgstr "Region hinzufügen …"
+
+msgid "Asking Geofabrik for %s…"
+msgstr "Frage Geofabrik nach %s …"
+
+msgid "Asking for the size of %s…"
+msgstr "Frage nach der Grösse von %s …"
+
+msgid "Being prepared…"
+msgstr "Wird vorbereitet …"
+
+msgid "Choose a country, or a part of a large one: it downloads faster."
+msgstr "Wähle ein Land oder einen Teil eines grossen: Der ist schneller heruntergeladen."
+
+msgid "Could not download the map detail of %s."
+msgstr "Die Kartendetails von %s konnten nicht heruntergeladen werden."
+
+msgid "Could not load the regions to download."
+msgstr "Die Regionen zum Herunterladen konnten nicht geladen werden."
+
+msgid "Could not prepare the map detail of %s."
+msgstr "Die Kartendetails von %s konnten nicht vorbereitet werden."
+
+msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
+msgstr "Diese Route braucht für ihre 3D-Welt %s freien Speicherplatz, frei sind %s. Gib Speicherplatz frei und fahre dann erneut los."
+
+msgid "Delete region"
+msgstr "Region löschen"
+
+msgid "Download"
+msgstr "Herunterladen"
+
+msgid "Download again"
+msgstr "Erneut herunterladen"
+
+msgid "Downloading %s: %s of %s"
+msgstr "Lade %s herunter: %s von %s"
+
+msgid "Loading the regions…"
+msgstr "Lade die Regionen …"
+
+msgid "Not ready"
+msgstr "Nicht bereit"
+
+msgid "Preparing %s…"
+msgstr "Bereite %s vor …"
+
+msgid "Reading %s…"
+msgstr "Lese %s …"
+
+msgid "Regions"
+msgstr "Regionen"
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "The regions downloaded are deleted: %s."
+msgstr "Die heruntergeladenen Regionen werden gelöscht: %s."
+
+msgid "Turn map detail off?"
+msgstr "Kartendetails ausschalten?"
+
+msgid "Season"
+msgstr "Jahreszeit"
+
+msgid "Summer"
+msgstr "Sommer"
+
+msgid "Autumn"
+msgstr "Herbst"
+
+msgid "Spring"
+msgstr "Frühling"
+
+msgid "Winter"
+msgstr "Winter"
+
+msgid "Group Rides"
+msgstr "Gruppenfahrten"
+
+msgid "Group Rides: riders, voice chat, shared workout, leaving"
+msgstr "Gruppenfahrten: Fahrende, Sprachchat, gemeinsames Training, Verlassen"
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "Start group ride"
+msgstr "Gruppenfahrt starten"
+
+msgid "Retry download"
+msgstr "Download wiederholen"
+
+msgid "Leave group"
+msgstr "Gruppe verlassen"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "Voice volume"
+msgstr "Sprachlautstärke"
+
+msgid "Default microphone"
+msgstr "Standardmikrofon"
+
+msgid "Default speakers"
+msgstr "Standardlautsprecher"
+
+msgid "Starting in %s seconds…"
+msgstr "Start in %s Sekunden…"
+
+msgid "Group connection ended. Your local ride continues."
+msgstr "Gruppenverbindung beendet. Deine lokale Fahrt läuft weiter."
+
+msgid "Connection lost. Reconnecting… Your local ride continues."
+msgstr "Verbindung unterbrochen. Verbinde erneut… Deine lokale Fahrt läuft weiter."
+
+msgid "Trying for another %s. You keep your place in the group."
+msgstr "ORQWA versucht es noch %s lang. Dein Platz in der Gruppe bleibt reserviert."
+
+msgid "Reconnect now"
+msgstr "Jetzt erneut verbinden"
+
+msgid "Join again"
+msgstr "Erneut beitreten"
+
+msgid "Group connection ended. Your ride continues. Join again when you like."
+msgstr "Gruppenverbindung beendet. Deine Fahrt läuft weiter. Tritt wieder bei, wann du willst."
+
+msgid "Could not connect. Join again, or leave the group."
+msgstr "Verbindung fehlgeschlagen. Tritt erneut bei oder verlasse die Gruppe."
+
+msgid "Your friends ride something else now. Join them once your ride ends."
+msgstr "Deine Freunde fahren jetzt etwas anderes. Schliesse dich ihnen an, wenn deine Fahrt endet."
+
+msgid "The organizer removed you from the group. Your local ride continues."
+msgstr "Der Organisator hat dich aus der Gruppe entfernt. Deine lokale Fahrt läuft weiter."
+
+msgid "The organizer ended the group. Your local ride continues."
+msgstr "Der Organisator hat die Gruppe beendet. Deine lokale Fahrt läuft weiter."
+
+msgid "This invitation is from a newer ORQWA version. Update ORQWA to join."
+msgstr "Diese Einladung stammt aus einer neueren ORQWA-Version. Aktualisiere ORQWA, um beizutreten."
+
+msgid "This invitation is from an older ORQWA version. Ask the organizer to update ORQWA and send a new invitation."
+msgstr "Diese Einladung stammt aus einer älteren ORQWA-Version. Bitte den Organisator, ORQWA zu aktualisieren und eine neue Einladung zu senden."
+
+msgid "%s ft"
+msgstr "%s ft"
+
+msgid "%s m"
+msgstr "%s m"
+
+msgid "Could not complete the group ride action."
+msgstr "Die Aktion für die Gruppenfahrt konnte nicht abgeschlossen werden."
+
+msgid "“%s” downloads and installs the new version, then restarts the app."
+msgstr "„%s“ lädt die neue Version herunter, installiert sie und startet die App neu."
+
+msgid "“%s” downloads and installs the new version. Open the app again when it's done."
+msgstr "„%s“ lädt die neue Version herunter und installiert sie. Öffne die App danach wieder."
+
+msgid "%.1f / %.1f MiB"
+msgstr "%.1f / %.1f MiB"
+
+msgid "%s · power based on your FTP"
+msgstr "%s · Leistung anhand deiner FTP"
+
+msgid "Connecting to your friends…"
+msgstr "Verbindung zu deinen Freunden wird hergestellt…"
+
+msgid "Could not connect. Leave the group and ask for a fresh invitation."
+msgstr "Keine Verbindung möglich. Verlasse die Gruppe und lass dir eine neue Einladung schicken."
+
+msgid "Course"
+msgstr "Strecke"
+
+msgid "Course preview"
+msgstr "Streckenvorschau"
+
+msgid "Create a ride"
+msgstr "Fahrt erstellen"
+
+msgid "Creating your ride…"
+msgstr "Deine Fahrt wird erstellt…"
+
+msgid "Find my internet address automatically"
+msgstr "Meine Internetadresse automatisch ermitteln"
+
+msgid "Free ride · no workout"
+msgstr "Freie Fahrt · ohne Training"
+
+msgid "Downloading · %d %%"
+msgstr "Lädt herunter · %d %%"
+
+msgid "Building the world · %d %%"
+msgstr "3D-Welt wird erstellt · %d %%"
+
+msgid "Getting ready"
+msgstr "Macht sich bereit"
+
+msgid "Getting your ride ready…"
+msgstr "Deine Fahrt wird vorbereitet…"
+
+msgid "Invite friends"
+msgstr "Freunde einladen"
+
+msgid "Invitation"
+msgstr "Einladung"
+
+msgid "Send this invitation by chat, email or text message."
+msgstr "Sende diese Einladung per Chat, E-Mail oder SMS."
+
+msgid "Show QR code"
+msgstr "QR-Code zeigen"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Scan with your phone, then send the text to your friends."
+msgstr "Scanne den Code mit deinem Handy und sende den Text an deine Freunde."
+
+msgid "Paste the reply a friend sent back"
+msgstr "Füge die zurückgeschickte Antwort ein"
+
+msgid "That's your invitation. Paste the reply your friend sent back."
+msgstr "Das ist deine Einladung. Füge die zurückgeschickte Antwort ein."
+
+msgid "That's not a reply. Paste the whole reply your friend sent."
+msgstr "Das ist keine Antwort. Füge die ganze zurückgeschickte Antwort ein."
+
+msgid "That reply cannot be added. Ask your friend for a new one."
+msgstr "Diese Antwort kann nicht hinzugefügt werden. Bitte um eine neue."
+
+msgid "That reply answers another invitation. Ask your friend to use this one."
+msgstr "Diese Antwort gehört zu einer anderen Einladung. Bitte um eine Antwort auf diese Einladung."
+
+msgid "That reply was added already."
+msgstr "Diese Antwort wurde schon hinzugefügt."
+
+msgid "No more friends can be added to this ride."
+msgstr "Zu dieser Fahrt können keine weiteren Freunde hinzukommen."
+
+msgid "The ride has started. No more friends can be added."
+msgstr "Die Fahrt hat begonnen. Es können keine weiteren Freunde hinzukommen."
+
+msgid "Couldn't reach %s's computer: their connection never arrived. A router or firewall probably blocked it."
+msgstr "Der Computer von %s war nicht erreichbar: Die Verbindung kam nie an. Wahrscheinlich hat ein Router oder eine Firewall sie blockiert."
+
+msgid "Join friends"
+msgstr "Bei Freunden mitfahren"
+
+msgid "Paste the invitation you received"
+msgstr "Füge die erhaltene Einladung ein"
+
+msgid "Join"
+msgstr "Beitreten"
+
+msgid "That's a reply. Paste the invitation the organizer sent you."
+msgstr "Das ist eine Antwort. Füge die Einladung ein, die du erhalten hast."
+
+msgid "That's not an invitation. Paste the whole invitation the organizer sent you."
+msgstr "Das ist keine Einladung. Füge die ganze Einladung ein, die du erhalten hast."
+
+msgid "Joining %s's ride"
+msgstr "Beitritt zur Fahrt von %s"
+
+#: app/ui/group_joining_card.gd
+msgid "%s chose Separate homes"
+msgstr "Gewählt von %s: Jede Person zu Hause"
+
+#: app/ui/group_joining_card.gd
+msgid "%s chose Same home Wi-Fi"
+msgstr "Gewählt von %s: Im selben WLAN"
+
+#: app/ui/group_joining_card.gd
+msgid "%s chose Some together, some elsewhere"
+msgstr "Gewählt von %s: Einige zusammen, andere woanders"
+
+#: app/scenes/group_rides_tab.gd
+msgid "ORQWA could not join with this invitation. See Technical details for more information."
+msgstr "ORQWA konnte mit dieser Einladung nicht beitreten. Mehr Informationen findest du unter Technische Details."
+
+msgid "Send this reply to %s by chat, email or text message"
+msgstr "Sende diese Antwort per Chat, E-Mail oder SMS an %s"
+
+msgid "Your reply"
+msgstr "Deine Antwort"
+
+msgid "Scan with your phone, then send the text to %s."
+msgstr "Scanne den Code mit deinem Handy und sende den Text an %s."
+
+msgid "%s adds you"
+msgstr "%s fügt dich hinzu"
+
+msgid "%s didn't add you in time, or the connection was blocked"
+msgstr "%s hat dich nicht rechtzeitig hinzugefügt, oder die Verbindung wurde blockiert"
+
+msgid "Connection troubleshooting"
+msgstr "Verbindungsprobleme beheben"
+
+msgid "Waiting for %s…"
+msgstr "Warte auf %s…"
+
+msgid "New reply"
+msgstr "Neue Antwort"
+
+msgid "%s is choosing the ride"
+msgstr "%s wählt die Fahrt"
+
+msgid "Chosen by %s"
+msgstr "Gewählt von %s"
+
+msgid "Share with the group"
+msgstr "Mit der Gruppe teilen"
+
+msgid "Shared with the group"
+msgstr "Mit der Gruppe geteilt"
+
+msgid "Connect your trainer"
+msgstr "Trainer verbinden"
+
+msgid "Everyone is ready"
+msgstr "Alle sind bereit"
+
+msgid "Waiting for %s"
+msgstr "Warte auf %s"
+
+msgid "You're ready. %s starts the ride."
+msgstr "Du bist bereit. %s startet die Fahrt."
+
+msgid "Group ride"
+msgstr "Gruppenfahrt"
+
+msgid "Mark ready"
+msgstr "Bereit melden"
+
+msgid "Please mark ready"
+msgstr "Bitte bereit melden"
+
+msgid "You're ready"
+msgstr "Du bist bereit"
+
+msgid "Tell the group you're ready"
+msgstr "Sag der Gruppe, dass du bereit bist"
+
+msgid "You're ready. Press to take it back."
+msgstr "Du bist bereit. Drücke, um es zurückzunehmen."
+
+msgid "Your ride is still being prepared"
+msgstr "Deine Fahrt wird noch vorbereitet"
+
+msgid "Connect your trainer first"
+msgstr "Verbinde zuerst deinen Trainer"
+
+msgid "Join voice chat"
+msgstr "Am Sprachchat teilnehmen"
+
+msgid "Voice now plays on %s"
+msgstr "Der Sprachchat läuft jetzt über %s"
+
+msgid "Voice now plays on %s. How are you listening?"
+msgstr "Der Sprachchat läuft jetzt über %s. Womit hörst du zu?"
+
+msgid "Audio devices"
+msgstr "Audiogeräte"
+
+msgid "Audio devices…"
+msgstr "Audiogeräte…"
+
+msgid "How are you listening?"
+msgstr "Womit hörst du zu?"
+
+msgid "Headphones"
+msgstr "Kopfhörer"
+
+msgid "Everyone talks freely"
+msgstr "Alle sprechen gleichzeitig"
+
+msgid "One at a time"
+msgstr "Abwechselnd sprechen"
+
+msgid "Recommended"
+msgstr "Empfohlen"
+
+msgid "Join voice"
+msgstr "Teilnehmen"
+
+msgid "Play test sound"
+msgstr "Testton abspielen"
+
+msgid "Mute all"
+msgstr "Alles stumm"
+
+msgid "Leave voice"
+msgstr "Sprachchat verlassen"
+
+msgid "Turn your microphone on"
+msgstr "Mikrofon einschalten"
+
+msgid "Turn your microphone off"
+msgstr "Mikrofon ausschalten"
+
+msgid "Mute %s for you"
+msgstr "%s für dich stummschalten"
+
+msgid "Unmute %s"
+msgstr "Stummschaltung von %s aufheben"
+
+msgid "Remove %s from the group"
+msgstr "%s aus der Gruppe entfernen"
+
+msgid "Friends' voices; 0 mutes them"
+msgstr "Stimmen deiner Freunde; 0 schaltet sie stumm"
+
+msgid "Mute all sound"
+msgstr "Gesamten Ton stummschalten"
+
+msgid "No course · workout only"
+msgstr "Ohne Strecke · nur Training"
+
+msgid "Ride with friends"
+msgstr "Mit Freunden fahren"
+
+msgid "Speakers"
+msgstr "Lautsprecher"
+
+msgid "Start a group ride"
+msgstr "Eine Gruppenfahrt starten"
+
+msgid "Voice chat"
+msgstr "Sprachchat"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "What are we riding?"
+msgstr "Was fahren wir?"
+
+msgid "You"
+msgstr "Du"
+
+msgid "Your group"
+msgstr "Deine Gruppe"
+
+msgid "Assisted group ride"
+msgstr "Gruppenfahrt mit Unterstützung"
+
+msgid "Assisted group ride · speed records excluded"
+msgstr "Gruppenfahrt mit Unterstützung · keine Geschwindigkeitsrekorde"
+
+msgid "Simulated ride · no records"
+msgstr "Simulierte Fahrt · keine Rekorde"
+
+msgid "Assisted rides count for training, but do not set speed records."
+msgstr "Fahrten mit Unterstützung zählen für dein Training, aber nicht für Geschwindigkeitsrekorde."
+
+msgid "Drafting"
+msgstr "Windschatten"
+
+msgid "Drafting off"
+msgstr "Windschatten aus"
+
+msgid "Drafting on"
+msgstr "Windschatten an"
+
+msgid "Help everyone stay with the group while pedaling."
+msgstr "Hilft allen beim Treten, bei der Gruppe zu bleiben."
+
+msgid "Keep together"
+msgstr "Gruppe zusammenhalten"
+
+msgid "Keep together off"
+msgstr "Gruppe zusammenhalten aus"
+
+msgid "Keep together on"
+msgstr "Gruppe zusammenhalten an"
+
+msgid "No signal"
+msgstr "Kein Signal"
+
+msgid "Save effort when riding behind friends."
+msgstr "Spare Kraft, wenn du hinter anderen fährst."
+
+msgid "Could not prepare the shared activity."
+msgstr "Die gemeinsame Aktivität konnte nicht vorbereitet werden."
+
+msgid "Download stopped. Try again when you're ready."
+msgstr "Der Download wurde gestoppt. Versuche es erneut, wenn du bereit bist."
+
+msgid "Voice is unavailable. Check your audio devices and microphone permission."
+msgstr "Der Sprachchat ist nicht verfügbar. Prüfe deine Audiogeräte und die Mikrofonberechtigung."
+
+msgid "Join ride now"
+msgstr "Jetzt mitfahren"
+
+msgid "Your friends are already riding. Get ready and join when you like."
+msgstr "Deine Freunde fahren bereits. Bereite dich vor und steige ein, wenn du bereit bist."
+
+msgid "Join near the organizer at the current workout step. Your recording starts now."
+msgstr "Steige in der Nähe der organisierenden Person im aktuellen Trainingsabschnitt ein. Deine Aufzeichnung beginnt jetzt."
+
+msgid "Joining your friends…"
+msgstr "Du steigst in die gemeinsame Fahrt ein…"
+
+msgid "Group workout"
+msgstr "Gruppentraining"
+
+msgid "Your intensity stays personal. Pause in the ride controls stops only your own ride."
+msgstr "Deine Intensität bleibt individuell. Pause in der Fahrsteuerung hält nur deine eigene Fahrt an."
+
+msgid "Pause workout for everyone"
+msgstr "Training für alle pausieren"
+
+msgid "Next step for everyone"
+msgstr "Nächster Abschnitt für alle"
+
+msgid "Workout paused for the group. You can pedal freely."
+msgstr "Das Gruppentraining ist pausiert. Du kannst frei weiterfahren."
+
+msgid "The organizer controls workout timing for everyone."
+msgstr "Die organisierende Person steuert die Trainingsabschnitte für alle."
+
+msgid "Resume workout for everyone"
+msgstr "Training für alle fortsetzen"
+
+msgid "Workout paused"
+msgstr "Training pausiert"
+
+msgid "Group workout complete"
+msgstr "Gruppentraining abgeschlossen"
+
+msgid "Riding"
+msgstr "Unterwegs"
+
+#: app/scenes/group_rides_tab.gd
+msgid "Choose a new organizer"
+msgstr "Neue Organisation auswählen"
+
+#: app/scenes/group_rides_tab.gd
+msgid "Ride organizer"
+msgstr "Organisation der Fahrt"
+
+#: app/scenes/group_rides_tab.gd
+msgid "Change organizer…"
+msgstr "Organisation übergeben…"
+
+#: app/scenes/group_rides_tab.gd
+msgid "End course for everyone"
+msgstr "Kurs für alle beenden"
+
+msgid "%s agreed to stand in as fallback organizer."
+msgstr "%s hat zugesagt, als Organisator einzuspringen."
+
+msgid "Waiting for %s to agree to stand in."
+msgstr "Warte auf die Zusage von %s als Vertretung."
+
+msgid "%s has not agreed to stand in."
+msgstr "%s hat noch nicht zugesagt, als Vertretung einzuspringen."
+
+msgid "Choose a fallback now to ask for their consent."
+msgstr "Wähle jetzt eine Vertretung, um sie um ihre Zustimmung zu bitten."
+
+msgid "Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows ORQWA to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
+msgstr "Möchtest du als Organisator einspringen, falls während einer Fahrt die Verbindung des Organisators abbricht? Deine Zusage gilt, solange du in dieser Gruppe bleibst. Mit deiner Zustimmung darf ORQWA beim Vorbereiten der Vertretung Verbindungsadressen mit allen in dieser Gruppe teilen. Dabei gelten deine Verbindungseinstellungen."
+
+msgid "A friend must join before you can choose a fallback organizer."
+msgstr "Ein Freund muss der Gruppe beitreten, bevor du eine Vertretung wählen kannst."
+
+#: app/scenes/group_rides_tab.gd
+msgid "%s asks you to organize the ride"
+msgstr "%s bittet dich, die Fahrt zu organisieren"
+
+msgid "Accept organizer duties"
+msgstr "Organisation übernehmen"
+
+msgid "%s asks you to stand in as organizer"
+msgstr "%s bittet dich, die Organisation zu vertreten"
+
+msgid "Stand in as organizer"
+msgstr "Organisation vertreten"
+
+msgid "Stand in as organizer if the organizer's connection is lost? After about a minute without them you would take over, so the group rides on. Accepting shares connection addresses with everyone in this group now, using your connection settings."
+msgstr "Möchtest du die Organisation vertreten, falls ihre Verbindung abbricht? Nach etwa einer Minute ohne sie würdest du übernehmen, damit die Gruppe weiterfährt. Mit deiner Zustimmung werden jetzt Verbindungsadressen innerhalb dieser Gruppe geteilt. Deine Verbindungseinstellungen gelten weiterhin."
+
+msgid "Fallback organizer"
+msgstr "Vertretung"
+
+msgid "Choose fallback organizer…"
+msgstr "Vertretung wählen…"
+
+msgid "Choose a fallback organizer"
+msgstr "Vertretung auswählen"
+
+msgid "Choose a friend who takes over if your connection is lost. They must accept."
+msgstr "Wähle eine Person, die übernimmt, wenn deine Verbindung abbricht. Sie muss zustimmen."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Decline"
+msgstr "Ablehnen"
+
+#: app/scenes/group_rides_tab.gd
+msgid "Cancel organizer change"
+msgstr "Übergabe abbrechen"
+
+#: app/scenes/group_rides_tab.gd
+msgid "Choose a friend who is ready. They must accept before anything changes."
+msgstr "Wähle eine Person, die bereit ist. Die Übergabe beginnt erst nach ihrer Zustimmung."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Waiting for %s to accept organizer duties."
+msgstr "Warten auf die Zustimmung von %s zur Übernahme der Organisation."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Would you like to organize this ride? You will control the workout and welcome new riders. Accepting shares connection addresses with everyone in this group, using your connection settings."
+msgstr "Möchtest du diese Fahrt organisieren? Du steuerst das Workout und lässt neue Personen beitreten. Mit deiner Zustimmung werden Verbindungsadressen innerhalb dieser Gruppe geteilt. Deine Verbindungseinstellungen gelten weiterhin."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Connecting everyone to %s. Keep riding; your recording continues. Voice reconnects with your microphone as it was."
+msgstr "Alle werden mit %s verbunden. Fahre weiter; deine Aufzeichnung läuft weiter. Der Sprachchat verbindet sich neu, dein Mikrofon bleibt, wie es war."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Organizer"
+msgstr "Organisation"
+
+#: app/ui/group_connection_dialog.gd
+msgid "Where will everyone ride?"
+msgstr "Wo fährt eure Gruppe?"
+
+#: app/ui/group_connection_dialog.gd
+msgid "Create ride"
+msgstr "Fahrt erstellen"
+
+#: app/ui/group_connection_dialog.gd
+msgid "Separate homes"
+msgstr "Jede Person zu Hause"
+
+#: app/ui/group_connection_dialog.gd
+msgid "Everyone uses their own home internet connection. Recommended for riding with friends online."
+msgstr "Alle nutzen ihren eigenen Internetanschluss zu Hause. Empfohlen, wenn ihr euch online zum Fahren trefft."
+
+#: app/ui/group_connection_dialog.gd
+msgid "Same home Wi-Fi"
+msgstr "Im selben WLAN"
+
+#: app/ui/group_connection_dialog.gd
+msgid "Everyone shares the same Wi-Fi or router. Allows connections on your home network, without an internet address lookup."
+msgstr "Alle sind mit demselben WLAN oder Router verbunden. Erlaubt Verbindungen im Heimnetz, ohne die Internetadresse abzufragen."
+
+#: app/ui/group_connection_dialog.gd
+msgid "Some together, some elsewhere"
+msgstr "Einige zusammen, andere woanders"
+
+#: app/ui/group_connection_dialog.gd
+msgid "Some friends share a Wi-Fi network; others join from another home. Allows both home-network and internet connections."
+msgstr "Einige teilen sich ein WLAN, andere fahren zu Hause an einem anderen Ort. Erlaubt Verbindungen im Heimnetz und über das Internet."
+
+#: app/ui/group_connection_dialog.gd
+msgid "More connection options"
+msgstr "Weitere Verbindungsoptionen"
+
+#: app/ui/group_connection_dialog.gd
+msgid "Helps friends in other homes reach you. Contacts public address lookup services; your ride data and voice are not sent to them. Turn this off only if you know you can connect without it."
+msgstr "Hilft Personen an anderen Orten, dich zu erreichen. Fragt öffentliche Dienste nach deiner Internetadresse; Fahrtdaten und Sprache werden nicht an sie gesendet. Schalte dies nur aus, wenn du ohne die Abfrage eine Verbindung herstellen kannst."
+
+#: app/ui/group_connection_dialog.gd
+msgid "Choose where your group will ride before inviting friends. Friends who join connect the same way."
+msgstr "Wähle vor dem Einladen, wo eure Gruppe fährt. Wer beitritt, verbindet sich genauso."
+
+#: app/ui/group_connection_dialog.gd
+msgid "ORQWA could not create the ride. See Technical details for more information."
+msgstr "ORQWA konnte die Fahrt nicht erstellen. Mehr Informationen findest du unter Technische Details."
+
+#: app/ui/group_connection_dialog.gd
+msgid "STUN servers"
+msgstr "STUN-Server"
+
+#: app/ui/group_connection_dialog.gd
+msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, ORQWA can tell whether friends can reach you."
+msgstr "Die Dienste, die deine Internetadresse ermitteln. Lass das Feld leer für die angezeigten öffentlichen oder gib bis zu vier eigene als Name:Port ein, durch Kommas getrennt. Mit zwei oder mehr erkennt ORQWA, ob dich Personen an anderen Orten erreichen können."
+
+#: app/ui/group_connection_dialog.gd
+msgid "Enter up to four servers, each as name or name:port, separated by commas."
+msgstr "Gib bis zu vier Server ein, jeweils als Name oder Name:Port, durch Kommas getrennt."
+
+#: app/scenes/group_rides_tab.gd
+msgid "As organizer, friends without IPv6 internet might not reach you."
+msgstr "Als organisierende Person wärst du für Freunde ohne IPv6-Internet möglicherweise nicht erreichbar."
+
+#: app/scenes/group_rides_tab.gd
+msgid "As organizer, only friends on your home network could reach you."
+msgstr "Als organisierende Person wärst du nur für Freunde in deinem Heimnetz erreichbar."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Friends at other homes probably cannot reach you: your connection looks like carrier-grade NAT or a similarly strict router. Let a friend at another home create the ride."
+msgstr "Freunde in anderen Haushalten erreichen dich wahrscheinlich nicht: Deine Verbindung sieht nach Carrier-Grade-NAT (CGNAT) oder einem ähnlich strengen Router aus. Lass eine Person aus einem anderen Haushalt die Fahrt erstellen."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Friends at other homes probably could not reach you as organizer: your connection looks like carrier-grade NAT or a similarly strict router."
+msgstr "Als organisierende Person wärst du für Freunde in anderen Haushalten wahrscheinlich nicht erreichbar: Deine Verbindung sieht nach Carrier-Grade-NAT (CGNAT) oder einem ähnlich strengen Router aus."
+
+#: app/scenes/group_rides_tab.gd
+msgid "Friends with IPv6 internet can reach you; others may not. If someone cannot join, let a friend at another home create the ride."
+msgstr "Freunde mit IPv6-Internet erreichen dich, andere möglicherweise nicht. Wenn jemand nicht beitreten kann, lass eine Person aus einem anderen Haushalt die Fahrt erstellen."
+
+#: app/scenes/group_rides_tab.gd
+msgid "How to check"
+msgstr "So prüfst du es"
+
+#: app/scenes/group_rides_tab.gd
+msgid "ORQWA could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
+msgstr "ORQWA konnte nicht feststellen, ob Freunde in anderen Haushalten dich erreichen. Wenn niemand beitreten kann, lass eine Person aus einem anderen Haushalt die Fahrt erstellen."
+
+#: app/scenes/group_rides_tab.gd
+msgid "ORQWA could not tell whether friends at other homes could reach you as organizer."
+msgstr "ORQWA konnte nicht feststellen, ob Freunde in anderen Haushalten dich als organisierende Person erreichen würden."
+msgid "Microphone level"
+msgstr "Mikrofonpegel"
+
+msgid "Voice detected"
+msgstr "Stimme erkannt"
+
+msgid "Listening for voice…"
+msgstr "Warte auf deine Stimme…"
+
+msgid "Allow microphone access in the macOS prompt, then try the microphone again."
+msgstr "Erlaube den Mikrofonzugriff im macOS-Dialog und versuche es dann erneut."
+
+msgid "Microphone access allowed. Try the microphone again when ready."
+msgstr "Mikrofonzugriff erlaubt. Starte den Test oder aktiviere das Mikrofon erneut, wenn du bereit bist."
+
+msgid "Allow ORQWA in macOS System Settings → Privacy & Security → Microphone, then restart ORQWA."
+msgstr "Erlaube ORQWA unter macOS-Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon und starte ORQWA neu."
+
+msgid "Microphone access is restricted by macOS. Check your device's privacy policy."
+msgstr "macOS schränkt den Mikrofonzugriff ein. Prüfe die Datenschutzvorgaben deines Geräts."
+
+msgid "Run the downloaded ORQWA app to request microphone access on macOS."
+msgstr "Starte die heruntergeladene ORQWA-App, um unter macOS den Mikrofonzugriff anzufragen."
+
+msgid "Age"
+msgstr "Alter"
+
+msgid "Calories"
+msgstr "Kalorien"
+
+msgid "Easy effort"
+msgstr "Leichte Belastung"
+
+msgid "Estimated calories based on different sources during this ride."
+msgstr "Geschätzte Kalorien aus verschiedenen Quellen während dieser Fahrt."
+
+msgid "Estimated calories based on heart rate, age, sex and weight."
+msgstr "Geschätzte Kalorien aus Herzfrequenz, Alter, Geschlecht und Gewicht."
+
+msgid "Estimated calories based on power (24% efficiency)."
+msgstr "Geschätzte Kalorien aus der Leistung (24 % Wirkungsgrad)."
+
+msgid "Estimated calories. Uses power first, then heart rate with your age and sex. Without either, you can choose an assumed effort in Rider settings."
+msgstr "Geschätzte Kalorien. Verwendet zuerst die Leistung, dann die Herzfrequenz mit deinem Alter und Geschlecht. Ohne beides kannst du in den Fahrereinstellungen eine Belastung annehmen."
+
+msgid "Female"
+msgstr "Weiblich"
+
+msgid "Hard effort"
+msgstr "Hohe Belastung"
+
+msgid "Male"
+msgstr "Männlich"
+
+msgid "Moderate effort"
+msgstr "Mittlere Belastung"
+
+msgid "No calorie estimate. Connect power, or add your age and sex for heart rate, or choose an assumed effort in Rider settings."
+msgstr "Keine Kalorienschätzung. Verbinde eine Leistungsquelle, ergänze Alter und Geschlecht für die Herzfrequenz oder wähle in den Fahrereinstellungen eine angenommene Belastung."
+
+msgid "No estimate"
+msgstr "Keine Schätzung"
+
+msgid "Not set"
+msgstr "Nicht angegeben"
+
+msgid "Only recorded seconds with enough information are included."
+msgstr "Nur aufgezeichnete Sekunden mit ausreichenden Angaben sind enthalten."
+
+msgid "Optional age for heart-rate calories (18–100). Increases each New Year. 0 means not set."
+msgstr "Optionales Alter für Kalorien aus der Herzfrequenz (18–100). Steigt zu jedem Jahreswechsel. 0 heisst nicht angegeben."
+
+msgid "Optional sex for heart-rate calories. Separate from your avatar, and not needed with power."
+msgstr "Optionales Geschlecht für Kalorien aus der Herzfrequenz. Unabhängig von deinem Avatar. Bei Leistung ist kein Geschlecht nötig."
+
+msgid "Rough calorie estimate based on your assumed effort and weight."
+msgstr "Grobe Kalorienschätzung aus deiner angenommenen Belastung und deinem Gewicht."
+
+msgid "Rough estimate without power or usable heart rate. Counts time even without pedalling."
+msgstr "Grobe Schätzung ohne Leistung oder nutzbare Herzfrequenz. Zählt die Zeit auch ohne Treten."
+
+msgid "Sex"
+msgstr "Geschlecht"
+
+msgid "Support"
+msgstr "Unterstützung"
+
+msgid "Braking"
+msgstr "Bremswirkung"
+
+msgid "Continue ride"
+msgstr "Weiterfahren"
+
+msgid "From start"
+msgstr "Von Anfang an"
+
+msgid "Reset progress"
+msgstr "Fortschritt löschen"
+
+msgid "Saved at %s · %s remaining"
+msgstr "Gespeichert bei %s · noch %s"
+
+msgid "In progress"
+msgstr "Angefangen"
+
+msgid "Could not save the course continuation point."
+msgstr "Die Position zum Weiterfahren konnte nicht gespeichert werden."
+
+msgid "No continuation point is available. Open the course again."
+msgstr "Keine Position zum Weiterfahren verfügbar. Öffne die Strecke erneut."
+
+msgid "Continue another day?"
+msgstr "An einem anderen Tag weiterfahren?"
+
+msgid "You haven't finished this course. Would you like to save your place?"
+msgstr "Du hast diese Route noch nicht beendet. Möchtest du dir deine Position merken?"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Ping %d ms"
+msgstr "Ping %d ms"
+
+msgid "Ping —"
+msgstr "Ping —"
+
+msgid "Round-trip time from you to the organizer. Lower is better."
+msgstr "Zeit für Hin- und Rückweg zwischen dir und dem Organisator. Niedriger ist besser."
+
+msgid "Round-trip time from this friend to the organizer. Lower is better."
+msgstr "Zeit für Hin- und Rückweg zwischen diesem Freund und dem Organisator. Niedriger ist besser."
+
+msgid "%s · %s · %.1f%% to go"
+msgstr "%s · %s · %.1f%% verbleibend"
+
+msgid "%sft"
+msgstr "%sft"
+
+msgid "%sft ascent"
+msgstr "%sft Anstieg"
+
+msgid "%sm"
+msgstr "%sm"
+
+msgid "%sm ascent"
+msgstr "%sm Anstieg"
+
+msgctxt "In-ride group panel"
+msgid "Riders"
+msgstr "Fahrer"
+
+msgid "Elevation colors"
+msgstr "Farben im Höhenprofil"
+
+msgid "By gradient"
+msgstr "Nach Steigung"
+
+msgid "By gradient: green down, yellow flat, red up"
+msgstr "Nach Steigung: grün bergab, gelb flach, rot bergauf"
+
+msgid "Plain"
+msgstr "Schlicht"
+
+msgid "Lost the connection. Their place is kept for five minutes."
+msgstr "Verbindung verloren. Der Platz bleibt fünf Minuten lang frei."
+
+msgid "Has left the group."
+msgstr "Hat die Gruppe verlassen."
+
+msgid "Connection lost"
+msgstr "Verbindung verloren"
+
+msgid "Your ride continues. You are reconnected automatically for up to five minutes."
+msgstr "Deine Fahrt läuft weiter. Die Verbindung wird bis zu fünf Minuten lang automatisch wiederhergestellt."
+
+msgid "Reconnected"
+msgstr "Wieder verbunden"
+
+msgid "You are back with the group."
+msgstr "Du bist wieder bei der Gruppe."
+
+msgid "You can download the new version from the release page."
+msgstr "Du kannst die neue Version von der Release-Seite herunterladen."
+
+msgid "Group ended"
+msgstr "Gruppe beendet"
+
+msgid "Your ride continues alone. Join again in Group Rides."
+msgstr "Deine Fahrt läuft allein weiter. Tritt unter Gruppenfahrten erneut bei."
+
+msgid "The organizer removed you. Your ride continues alone."
+msgstr "Der Organisator hat dich entfernt. Deine Fahrt läuft allein weiter."
+
+msgid "The organizer ended the group. Your ride continues alone."
+msgstr "Der Organisator hat die Gruppe beendet. Deine Fahrt läuft allein weiter."
+
+msgid "They are reconnected automatically. If their network changed, paste the new reply %s sends you."
+msgstr "Die Verbindung wird automatisch wiederhergestellt. Hat sich das Netzwerk geändert, füge die neue Antwort ein, die %s dir schickt."
+
+msgid "%s's new reply"
+msgstr "Neue Antwort von %s"
+
+msgid "Your network changed. Press Join again and send the new reply to %s."
+msgstr "Dein Netzwerk hat sich geändert. Klicke auf Erneut beitreten und schicke die neue Antwort an %s."
+
+msgid "Away %s"
+msgstr "Weg seit %s"
+
+msgid "%s and %d more"
+msgstr "%s und %d weitere"
+
+msgid "%s and %s"
+msgstr "%s und %s"
+
+msgid "Added. Waiting for %s…"
+msgstr "Hinzugefügt. Warte auf %s…"
+
+msgid "Are back in the group."
+msgstr "Sind wieder in der Gruppe."
+
+msgid "Everyone lost the connection"
+msgstr "Alle haben die Verbindung verloren"
+
+msgid "Have left the group."
+msgstr "Haben die Gruppe verlassen."
+
+msgid "Is back in the group after {away}."
+msgstr "Ist nach {away} wieder in der Gruppe."
+
+msgid "Lost the connection. Their places are kept for five minutes."
+msgstr "Verbindung verloren. Die Plätze bleiben fünf Minuten lang frei."
+
+msgid "Your own network has probably dropped. Their places are kept for five minutes."
+msgstr "Wahrscheinlich ist dein eigenes Netzwerk ausgefallen. Die Plätze bleiben fünf Minuten lang frei."
+
+msgid "Withdraw the shared course or workout for everyone"
+msgstr "Geteilte Strecke oder geteiltes Training für alle zurückziehen"
+
+msgid "Could not store the course's 3D world. Check free storage and reopen the course."
+msgstr "Die 3D-Welt der Strecke konnte nicht gespeichert werden. Prüfe den freien Speicherplatz und öffne die Strecke erneut."
+
+msgid "Preparing this course needs about %s more memory; %s is available after reserving %s for Android. Close other apps or lower View distance, then reopen the course."
+msgstr "Die Vorbereitung dieser Strecke benötigt etwa %s zusätzlichen Arbeitsspeicher; %s sind nach einer Reserve von %s für Android verfügbar. Schließe andere Apps oder reduziere die Sichtweite und öffne die Strecke erneut."
+
+msgid "World"
+msgstr "Welt"
+
+msgid "Could not check Android's available memory. Reopen ORQWA and try again."
+msgstr "Der verfügbare Arbeitsspeicher von Android konnte nicht geprüft werden. Öffne ORQWA erneut und versuche es noch einmal."
+
+msgid "Android reports low memory (%s available). Close other apps or lower View distance, then reopen the course."
+msgstr "Android meldet zu wenig Arbeitsspeicher (%s verfügbar). Schließe andere Apps oder reduziere die Sichtweite und öffne die Strecke erneut."
+
+msgid "Segments"
+msgstr "Segmente"
+
+msgid "Add segment"
+msgstr "Segment hinzufügen"
+
+msgid "From GPX…"
+msgstr "Aus GPX …"
+
+msgid "A GPX track of the stretch, such as a segment exported elsewhere"
+msgstr "Ein GPX-Track des Abschnitts, etwa ein anderswo exportiertes Segment"
+
+msgid "Segment name"
+msgstr "Name des Segments"
+
+msgid "From"
+msgstr "Von"
+
+msgid "To"
+msgstr "Bis"
+
+msgid "Drag across the profile to mark a segment, or click its start and end."
+msgstr "Ziehe im Profil über die Strecke, um ein Segment zu markieren, oder klicke auf Start und Ende."
+
+msgid "Drag either end or the middle to adjust it."
+msgstr "Ziehe an einem Ende oder in der Mitte, um es anzupassen."
+
+msgid "from %s"
+msgstr "ab %s"
+
+msgid "best %s"
+msgstr "Bestzeit %s"
+
+msgid "Rename or move the segment"
+msgstr "Segment umbenennen oder verschieben"
+
+msgid "Check ends"
+msgstr "Enden prüfen"
+
+msgid "The course is prepared differently now."
+msgstr "Die Strecke ist jetzt anders aufbereitet."
+
+msgid "Not timed until checked."
+msgstr "Bis zur Prüfung wird keine Zeit gemessen."
+
+msgid "Check that the segment starts and ends where it did, then save."
+msgstr "Prüfe, ob das Segment noch dort beginnt und endet, wo es war, und speichere es dann."
+
+msgid "It is timed again, and its times so far still count."
+msgstr "Danach wird es wieder gemessen, und seine bisherigen Zeiten zählen weiter."
+
+msgid "Remove the segment; its times stay with the rides"
+msgstr "Segment entfernen; seine Zeiten bleiben bei den Fahrten"
+
+msgid "A segment is at least %s long."
+msgstr "Ein Segment ist mindestens %s lang."
+
+msgid "Segment  ·  %s"
+msgstr "Segment  ·  %s"
+
+msgid "Starts in %s"
+msgstr "Beginnt in %s"
+
+msgid "Best %s"
+msgstr "Bestzeit %s"
+
+msgid "%s · %s to go"
+msgstr "%s · noch %s"
+
+msgid "First time"
+msgstr "Zum ersten Mal"
+
+msgid "{name} is done in {time}. Nicely ridden!"
+msgstr "{name} geschafft in {time}. Schön gefahren!"
+
+msgid "That's {name} behind you, in {time}!"
+msgstr "{name} liegt hinter dir, in {time}!"
+
+msgid "{name} in {time}."
+msgstr "{name} in {time}."
+
+msgid "{time} on {name} is your fastest yet!"
+msgstr "{time} auf {name}, so schnell warst du da noch nie!"
+
+msgid "You've never ridden {name} faster, {gain} quicker than your best!"
+msgstr "So schnell bist du {name} noch nie gefahren, {gain} schneller als deine Bestzeit!"
+
+msgid "{name} in {time}, a personal record by {gain}."
+msgstr "{name} in {time}, persönliche Bestzeit um {gain}."
+
+msgid "{name} starts in {distance}, get ready!"
+msgstr "{name} beginnt in {distance}, mach dich bereit!"
+
+msgid "{name} is coming up in {distance}. Time to wind it up!"
+msgstr "In {distance} kommt {name}. Zeit, Tempo aufzunehmen!"
+
+msgid "{name} starts in {distance}."
+msgstr "{name} beginnt in {distance}."
+
+msgid "%s  ·  %.1f km from km %.1f"
+msgstr "%s  ·  %.1f km ab km %.1f"
+
+msgid "Could not save the segment."
+msgstr "Das Segment konnte nicht gespeichert werden."
+
+msgid "The ride is saved, but its segment times could not be saved to %s."
+msgstr "Die Fahrt ist gespeichert, ihre Segmentzeiten konnten aber nicht unter %s gespeichert werden."
+
+msgid "%s does not follow this course."
+msgstr "%s folgt dieser Strecke nicht."
+
+msgid "Climb %d  ·  %.1f mi from mi %.1f"
+msgstr "Anstieg %d  ·  %.1f mi ab mi %.1f"
+
+msgid "%s  ·  %.1f mi from mi %.1f"
+msgstr "%s  ·  %.1f mi ab mi %.1f"
+
+msgid "Camera round to the left"
+msgstr "Kamera nach links schwenken"
+
+msgid "Camera round to the right"
+msgstr "Kamera nach rechts schwenken"
+
+msgid "Camera nearer"
+msgstr "Kamera näher heranholen"
+
+msgid "Camera further away"
+msgstr "Kamera weiter weg bewegen"
+
+msgid "Reverse"
+msgstr "Rückwärts"
+
+msgid "Forward"
+msgstr "Vorwärts"
+
+msgid "Ride from its start to its finish"
+msgstr "Vom Start zum Ziel fahren"
+
+msgid "Ride from its finish to its start"
+msgstr "Vom Ziel zum Start fahren"
+
+msgid "Direction"
+msgstr "Richtung"

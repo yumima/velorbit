@@ -1,0 +1,60 @@
+{
+ "models": {
+  "banana": {
+   "kind": "banana",
+   "height": 3.3
+  },
+  "broadleaf_cluster": {
+   "kind": "broadleaf",
+   "height": 9.3
+  },
+  "broadleaf_round": {
+   "kind": "broadleaf",
+   "height": 9.08
+  },
+  "bush": {
+   "kind": "bush",
+   "height": 1.64
+  },
+  "conifer_broad": {
+   "kind": "conifer",
+   "height": 10.4
+  },
+  "conifer_tall": {
+   "kind": "conifer",
+   "height": 14.0
+  },
+  "fern_spreading": {
+   "kind": "fern",
+   "height": 0.56
+  },
+  "fern_upright": {
+   "kind": "fern",
+   "height": 0.81
+  },
+  "palm_coconut": {
+   "kind": "palm",
+   "height": 10.85
+  },
+  "palm_fan": {
+   "kind": "palm",
+   "height": 8.16
+  },
+  "palm_short": {
+   "kind": "palm",
+   "height": 6.85
+  },
+  "rock_block": {
+   "kind": "rock",
+   "height": 1.15
+  },
+  "rock_pair": {
+   "kind": "rock",
+   "height": 0.96
+  },
+  "tropical_bush": {
+   "kind": "tropical_bush",
+   "height": 1.7
+  }
+ }
+}

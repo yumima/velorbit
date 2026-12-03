@@ -1,0 +1,85 @@
+# Velorbit
+
+**Ride real routes on your smart trainer, from the road to orbit. Free, open source, no subscription.**
+
+Velorbit is a free indoor cycling app for smart trainers. Import a GPX route and ride it through a 3D world
+built from real terrain and OpenStreetMap: climbs get harder on the trainer, descents get easier, and the
+camera goes from the rider's own view down on the road to a drone view high above the route.
+
+Velorbit is a fork of [ORQWA](https://github.com/ORQWA/ORQWA) (GPL-3.0) and builds on its trainer
+connection, physics and 3D world. See [NOTICE](NOTICE).
+
+> [!WARNING]
+> **Early development, ridden at your own risk.** Velorbit and the ORQWA code it builds on are largely
+> written by AI. It comes with no warranty of any kind and no liability for injury or for damage to your
+> trainer, bike or other gear (sections 15 and 16 of the [GPL-3.0](LICENSE)).
+
+## What it does
+
+- **Smart trainers over Bluetooth (FTMS, Tacx FE-C):** Wahoo KICKR CORE 2, Elite Suito-T and other FTMS
+  trainers; heart-rate straps, power meters and cadence sensors.
+- **GPX import:** any route, with elevation from a terrain model when the GPX's own is missing or noisy.
+- **Climbs you feel:** the road's gradient is sent to the trainer (slope simulation), with a trainer
+  difficulty setting like Rouvy's reality level; your speed always follows the real gradient.
+- **Virtual gears for a single Zwift Cog:** 24 gears worked out in the app over standard FTMS, shifted
+  with the keyboard, a phone in the browser, or Shimano Di2.
+- **3D world and cameras:** first person, chase and drone, near or far, from eight sides of the rider.
+- **Also:** video rides, workouts and FTP tests, ghosts and pacers, group rides, ride history, and upload to
+  Strava or intervals.icu.
+
+## Status
+
+| Item | Status |
+|---|---|
+| Linux (x86-64) | Builds and starts from source |
+| KICKR CORE 2 with Zwift Cog | Not ridden yet: first ride test pending |
+| Elite Suito-T with Zwift Cog | Not ridden yet: first ride test pending |
+| Whole-route overview camera (zoom out to see the route and terrain) | Planned |
+| Windows and macOS builds | Planned |
+
+How this project was chosen and what is planned: [docs/velorbit/research-report.md](docs/velorbit/research-report.md).
+
+## Install and start on Linux
+
+Tested on Ubuntu 26.04 (x86-64). Needs a Bluetooth adapter, a GPU with Vulkan, about 3 GB of disk and an
+internet connection for the first build and for preparing new routes.
+
+```sh
+git clone https://github.com/yumima/velorbit.git
+cd velorbit
+scripts/velorbit.sh setup   # once: system packages (asks for sudo), Rust, FFmpeg, Godot under ~/.local
+scripts/velorbit.sh build   # compile (a few minutes the first time)
+scripts/velorbit.sh start   # start Velorbit
+```
+
+To update later: `git pull && scripts/velorbit.sh build`.
+
+## First ride on a trainer
+
+1. Wake the trainer by turning the pedals. Close Zwift, Rouvy or any phone app connected to it: the
+   KICKR and Suito accept one Bluetooth app at a time.
+2. Check that Linux sees it: `scripts/velorbit.sh scan`. The trainer should be in the list.
+3. Check the virtual gears (the Zwift Cog test): `scripts/velorbit.sh gears`, and pedal steadily while it
+   steps through the gears. It reports what the trainer brakes in each gear against what it should.
+4. Start the app with `scripts/velorbit.sh start`. In **Devices**, connect the trainer. In **Profile**, under the bike, choose
+   **Single cog: virtual gears**. In **Courses**, choose **Import…**, pick a GPX and ride it.
+5. While riding: **↑ / ↓** shift gear; the camera button (or Shift + arrows) changes camera, side and
+   distance.
+
+Report what happens (connection drops, resistance that does not follow the climbs, odd gears, low frame
+rate) as a [GitHub issue](https://github.com/yumima/velorbit/issues), with the trainer model.
+
+The usage guide for the features Velorbit inherits is ORQWA's [wiki](https://github.com/ORQWA/ORQWA/wiki).
+
+## Development
+
+Conventions, checks and architecture come from ORQWA: [docs/development.md](docs/development.md),
+[CLAUDE.md](CLAUDE.md), [docs/adr/](docs/adr/). Native builds use `scripts/velorbit.sh`; the full check
+suite runs in the dev container (`scripts/dev.sh scripts/check.sh`, needs Docker).
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE), as ORQWA. Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
+
+Velorbit is an independent project. It is not affiliated with or endorsed by ORQWA, Rouvy, Zwift, Wahoo,
+Elite, Strava or any other company or product named here. All names and trademarks belong to their owners.
