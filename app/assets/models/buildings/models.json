@@ -1,0 +1,698 @@
+{
+ "models": {
+  "castle_l": {
+   "kind": "castle",
+   "roof": "hipped",
+   "length": 34.0,
+   "width": 24.0,
+   "eaves": 13.0,
+   "height": 31.56,
+   "tower": 3.8,
+   "pitch": 45
+  },
+  "castle_m": {
+   "kind": "castle",
+   "roof": "hipped",
+   "length": 22.0,
+   "width": 16.0,
+   "eaves": 11.0,
+   "height": 25.8,
+   "tower": 3.0,
+   "pitch": 48
+  },
+  "castle_s": {
+   "kind": "castle",
+   "roof": "hipped",
+   "length": 14.0,
+   "width": 11.0,
+   "eaves": 10.0,
+   "height": 22.48,
+   "tower": 2.4,
+   "pitch": 50
+  },
+  "chalet_2_m": {
+   "kind": "chalet",
+   "roof": "gable",
+   "length": 12.0,
+   "width": 9.5,
+   "eaves": 6.35,
+   "height": 9.619,
+   "storeys": 2,
+   "pitch": 22
+  },
+  "chalet_2_s": {
+   "kind": "chalet",
+   "roof": "gable",
+   "length": 10.0,
+   "width": 8.0,
+   "eaves": 6.35,
+   "height": 9.398,
+   "storeys": 2,
+   "pitch": 23
+  },
+  "chalet_3_l": {
+   "kind": "chalet",
+   "roof": "gable",
+   "length": 16.0,
+   "width": 12.0,
+   "eaves": 9.25,
+   "height": 12.903,
+   "storeys": 3,
+   "pitch": 21
+  },
+  "chalet_3_m": {
+   "kind": "chalet",
+   "roof": "gable",
+   "length": 13.0,
+   "width": 10.5,
+   "eaves": 9.25,
+   "height": 12.721,
+   "storeys": 3,
+   "pitch": 22
+  },
+  "chapel_m": {
+   "kind": "chapel",
+   "roof": "gable",
+   "length": 11.0,
+   "width": 7.0,
+   "eaves": 5.4,
+   "height": 17.121
+  },
+  "chapel_s": {
+   "kind": "chapel",
+   "roof": "gable",
+   "length": 8.0,
+   "width": 5.5,
+   "eaves": 4.8,
+   "height": 15.627
+  },
+  "church_needle_l": {
+   "kind": "church",
+   "roof": "gable",
+   "length": 39.45,
+   "width": 13.0,
+   "eaves": 10.0,
+   "height": 46.15,
+   "tower": 7.0,
+   "spire": "needle"
+  },
+  "church_needle_m": {
+   "kind": "church",
+   "roof": "gable",
+   "length": 28.3,
+   "width": 10.0,
+   "eaves": 8.4,
+   "height": 36.25,
+   "tower": 5.5,
+   "spire": "needle"
+  },
+  "church_saddle_m": {
+   "kind": "church",
+   "roof": "gable",
+   "length": 31.35,
+   "width": 11.0,
+   "eaves": 8.4,
+   "height": 27.751,
+   "tower": 6.0,
+   "spire": "saddle"
+  },
+  "farmhouse_l": {
+   "kind": "farmhouse",
+   "roof": "hipped",
+   "length": 24.0,
+   "width": 16.0,
+   "eaves": 4.2,
+   "height": 13.106,
+   "storeys": 1,
+   "pitch": 44
+  },
+  "farmhouse_m": {
+   "kind": "farmhouse",
+   "roof": "hipped",
+   "length": 18.0,
+   "width": 13.0,
+   "eaves": 4.2,
+   "height": 11.88,
+   "storeys": 1,
+   "pitch": 45
+  },
+  "farmhouse_xl": {
+   "kind": "farmhouse",
+   "roof": "hipped",
+   "length": 30.0,
+   "width": 18.0,
+   "eaves": 4.2,
+   "height": 13.484,
+   "storeys": 1,
+   "pitch": 42
+  },
+  "french_castle_3_m": {
+   "kind": "french_castle",
+   "roof": "hipped",
+   "length": 23.0,
+   "width": 16.0,
+   "eaves": 10.5,
+   "height": 18.53,
+   "storeys": 3,
+   "pitch": 45
+  },
+  "french_castle_3_s": {
+   "kind": "french_castle",
+   "roof": "hipped",
+   "length": 16.0,
+   "width": 12.0,
+   "eaves": 10.5,
+   "height": 17.01,
+   "storeys": 3,
+   "pitch": 45
+  },
+  "french_castle_4_l": {
+   "kind": "french_castle",
+   "roof": "hipped",
+   "length": 32.0,
+   "width": 22.0,
+   "eaves": 13.5,
+   "height": 22.977,
+   "storeys": 4,
+   "pitch": 42
+  },
+  "french_city_5_m": {
+   "kind": "french_city",
+   "roof": "hipped",
+   "length": 28.0,
+   "width": 16.0,
+   "eaves": 15.1,
+   "height": 20.964,
+   "storeys": 5,
+   "pitch": 40
+  },
+  "french_city_6_l": {
+   "kind": "french_city",
+   "roof": "hipped",
+   "length": 36.0,
+   "width": 20.0,
+   "eaves": 18.0,
+   "height": 24.797,
+   "storeys": 6,
+   "pitch": 40
+  },
+  "french_house_1_m": {
+   "kind": "french_house",
+   "roof": "hipped",
+   "length": 12.0,
+   "width": 9.0,
+   "eaves": 3.5,
+   "height": 7.919,
+   "storeys": 1,
+   "pitch": 36
+  },
+  "french_house_1_s": {
+   "kind": "french_house",
+   "roof": "hipped",
+   "length": 9.5,
+   "width": 7.5,
+   "eaves": 3.5,
+   "height": 7.58,
+   "storeys": 1,
+   "pitch": 38
+  },
+  "french_house_2_l": {
+   "kind": "french_house",
+   "roof": "hipped",
+   "length": 15.0,
+   "width": 10.5,
+   "eaves": 6.4,
+   "height": 11.091,
+   "storeys": 2,
+   "pitch": 34
+  },
+  "french_house_2_m": {
+   "kind": "french_house",
+   "roof": "hipped",
+   "length": 12.0,
+   "width": 9.0,
+   "eaves": 6.4,
+   "height": 10.819,
+   "storeys": 2,
+   "pitch": 36
+  },
+  "garage_m": {
+   "kind": "shed",
+   "roof": "gable",
+   "length": 6.5,
+   "width": 4.2,
+   "eaves": 2.5,
+   "height": 3.196,
+   "pitch": 12
+  },
+  "hotel_3_m": {
+   "kind": "hotel",
+   "roof": "flat",
+   "length": 18.0,
+   "width": 12.0,
+   "eaves": 10.35,
+   "height": 13.85,
+   "storeys": 3
+  },
+  "hotel_4_m": {
+   "kind": "hotel",
+   "roof": "flat",
+   "length": 24.0,
+   "width": 13.0,
+   "eaves": 13.25,
+   "height": 16.75,
+   "storeys": 4
+  },
+  "hotel_6_l": {
+   "kind": "hotel",
+   "roof": "flat",
+   "length": 32.0,
+   "width": 14.0,
+   "eaves": 19.05,
+   "height": 22.55,
+   "storeys": 6
+  },
+  "house_gable_1_m": {
+   "kind": "house",
+   "roof": "gable",
+   "length": 11.0,
+   "width": 8.5,
+   "eaves": 3.45,
+   "height": 8.95,
+   "storeys": 1,
+   "pitch": 45
+  },
+  "house_gable_1_s": {
+   "kind": "house",
+   "roof": "gable",
+   "length": 9.0,
+   "width": 7.5,
+   "eaves": 3.45,
+   "height": 8.45,
+   "storeys": 1,
+   "pitch": 45
+  },
+  "house_gable_2_l": {
+   "kind": "house",
+   "roof": "gable",
+   "length": 15.0,
+   "width": 10.5,
+   "eaves": 6.35,
+   "height": 11.702,
+   "storeys": 2,
+   "pitch": 38
+  },
+  "house_gable_2_m": {
+   "kind": "house",
+   "roof": "gable",
+   "length": 12.0,
+   "width": 9.0,
+   "eaves": 6.35,
+   "height": 11.376,
+   "storeys": 2,
+   "pitch": 40
+  },
+  "house_gable_2_s": {
+   "kind": "house",
+   "roof": "gable",
+   "length": 9.5,
+   "width": 8.0,
+   "eaves": 6.35,
+   "height": 11.202,
+   "storeys": 2,
+   "pitch": 42
+  },
+  "house_gable_3_l": {
+   "kind": "house",
+   "roof": "gable",
+   "length": 16.0,
+   "width": 11.5,
+   "eaves": 9.25,
+   "height": 14.678,
+   "storeys": 3,
+   "pitch": 36
+  },
+  "house_gable_3_m": {
+   "kind": "house",
+   "roof": "gable",
+   "length": 13.0,
+   "width": 10.0,
+   "eaves": 9.25,
+   "height": 14.406,
+   "storeys": 3,
+   "pitch": 38
+  },
+  "house_hipped_2_l": {
+   "kind": "house",
+   "roof": "hipped",
+   "length": 15.0,
+   "width": 12.0,
+   "eaves": 6.35,
+   "height": 11.349,
+   "storeys": 2,
+   "pitch": 32
+  },
+  "house_hipped_2_m": {
+   "kind": "house",
+   "roof": "hipped",
+   "length": 12.0,
+   "width": 10.0,
+   "eaves": 6.35,
+   "height": 10.973,
+   "storeys": 2,
+   "pitch": 34
+  },
+  "house_hipped_3_l": {
+   "kind": "house",
+   "roof": "hipped",
+   "length": 16.0,
+   "width": 13.0,
+   "eaves": 9.25,
+   "height": 14.253,
+   "storeys": 3,
+   "pitch": 30
+  },
+  "japanese_castle_3_m": {
+   "kind": "japanese_castle",
+   "roof": "hipped",
+   "length": 22.0,
+   "width": 16.0,
+   "eaves": 6.4,
+   "height": 15.847,
+   "storeys": 3,
+   "pitch": 28
+  },
+  "japanese_castle_3_s": {
+   "kind": "japanese_castle",
+   "roof": "hipped",
+   "length": 14.0,
+   "width": 11.0,
+   "eaves": 6.4,
+   "height": 15.136,
+   "storeys": 3,
+   "pitch": 28
+  },
+  "japanese_castle_5_l": {
+   "kind": "japanese_castle",
+   "roof": "hipped",
+   "length": 34.0,
+   "width": 24.0,
+   "eaves": 6.4,
+   "height": 22.448,
+   "storeys": 5,
+   "pitch": 28
+  },
+  "japanese_house_1_m": {
+   "kind": "japanese_house",
+   "roof": "gable",
+   "length": 12.0,
+   "width": 9.0,
+   "eaves": 3.5,
+   "height": 6.263,
+   "storeys": 1,
+   "pitch": 28
+  },
+  "japanese_house_1_s": {
+   "kind": "japanese_house",
+   "roof": "gable",
+   "length": 9.5,
+   "width": 7.5,
+   "eaves": 3.5,
+   "height": 5.864,
+   "storeys": 1,
+   "pitch": 28
+  },
+  "japanese_house_2_l": {
+   "kind": "japanese_house",
+   "roof": "gable",
+   "length": 15.0,
+   "width": 10.5,
+   "eaves": 6.4,
+   "height": 9.561,
+   "storeys": 2,
+   "pitch": 28
+  },
+  "japanese_house_2_m": {
+   "kind": "japanese_house",
+   "roof": "gable",
+   "length": 12.0,
+   "width": 9.0,
+   "eaves": 6.4,
+   "height": 9.163,
+   "storeys": 2,
+   "pitch": 28
+  },
+  "japanese_house_2_s": {
+   "kind": "japanese_house",
+   "roof": "gable",
+   "length": 9.5,
+   "width": 8.0,
+   "eaves": 6.4,
+   "height": 8.897,
+   "storeys": 2,
+   "pitch": 28
+  },
+  "japanese_house_hipped_1_m": {
+   "kind": "japanese_house",
+   "roof": "hipped",
+   "length": 14.0,
+   "width": 10.0,
+   "eaves": 3.5,
+   "height": 6.529,
+   "storeys": 1,
+   "pitch": 28
+  },
+  "lighthouse_l": {
+   "kind": "lighthouse",
+   "roof": "flat",
+   "length": 7.8,
+   "width": 7.8,
+   "eaves": 27.0,
+   "height": 34.08
+  },
+  "lighthouse_s": {
+   "kind": "lighthouse",
+   "roof": "flat",
+   "length": 5.0,
+   "width": 5.0,
+   "eaves": 16.0,
+   "height": 22.274
+  },
+  "nordic_castle_3_m": {
+   "kind": "nordic_castle",
+   "roof": "gable",
+   "length": 23.0,
+   "width": 16.0,
+   "eaves": 12.9,
+   "height": 18.624,
+   "storeys": 3,
+   "pitch": 42
+  },
+  "nordic_castle_3_s": {
+   "kind": "nordic_castle",
+   "roof": "gable",
+   "length": 16.0,
+   "width": 12.0,
+   "eaves": 12.9,
+   "height": 17.256,
+   "storeys": 3,
+   "pitch": 42
+  },
+  "nordic_castle_4_l": {
+   "kind": "nordic_castle",
+   "roof": "gable",
+   "length": 32.0,
+   "width": 22.0,
+   "eaves": 16.2,
+   "height": 23.465,
+   "storeys": 4,
+   "pitch": 40
+  },
+  "nordic_house_1_m": {
+   "kind": "nordic_house",
+   "roof": "gable",
+   "length": 12.0,
+   "width": 9.0,
+   "eaves": 3.5,
+   "height": 8.226,
+   "storeys": 1,
+   "pitch": 40
+  },
+  "nordic_house_1_s": {
+   "kind": "nordic_house",
+   "roof": "gable",
+   "length": 9.5,
+   "width": 7.5,
+   "eaves": 3.5,
+   "height": 7.827,
+   "storeys": 1,
+   "pitch": 42
+  },
+  "nordic_house_2_l": {
+   "kind": "nordic_house",
+   "roof": "gable",
+   "length": 15.0,
+   "width": 10.5,
+   "eaves": 6.4,
+   "height": 11.452,
+   "storeys": 2,
+   "pitch": 38
+  },
+  "nordic_house_2_m": {
+   "kind": "nordic_house",
+   "roof": "gable",
+   "length": 12.0,
+   "width": 9.0,
+   "eaves": 6.4,
+   "height": 11.126,
+   "storeys": 2,
+   "pitch": 40
+  },
+  "office_2_xl": {
+   "kind": "office",
+   "roof": "flat",
+   "length": 44.0,
+   "width": 24.0,
+   "eaves": 7.95,
+   "height": 11.45,
+   "storeys": 2
+  },
+  "office_3_m": {
+   "kind": "office",
+   "roof": "flat",
+   "length": 20.0,
+   "width": 14.0,
+   "eaves": 11.35,
+   "height": 14.85,
+   "storeys": 3
+  },
+  "office_4_l": {
+   "kind": "office",
+   "roof": "flat",
+   "length": 30.0,
+   "width": 16.0,
+   "eaves": 14.75,
+   "height": 18.25,
+   "storeys": 4
+  },
+  "office_6_l": {
+   "kind": "office",
+   "roof": "flat",
+   "length": 34.0,
+   "width": 17.0,
+   "eaves": 21.55,
+   "height": 25.05,
+   "storeys": 6
+  },
+  "public_flat_2_l": {
+   "kind": "public",
+   "roof": "flat",
+   "length": 38.0,
+   "width": 16.0,
+   "eaves": 6.35,
+   "height": 10.35,
+   "storeys": 2
+  },
+  "public_flat_3_xl": {
+   "kind": "public",
+   "roof": "flat",
+   "length": 48.0,
+   "width": 18.0,
+   "eaves": 9.25,
+   "height": 13.25,
+   "storeys": 3
+  },
+  "public_flat_4_l": {
+   "kind": "public",
+   "roof": "flat",
+   "length": 36.0,
+   "width": 17.0,
+   "eaves": 12.15,
+   "height": 16.15,
+   "storeys": 4
+  },
+  "public_hipped_2_m": {
+   "kind": "public",
+   "roof": "hipped",
+   "length": 26.0,
+   "width": 13.0,
+   "eaves": 6.35,
+   "height": 10.853,
+   "storeys": 2,
+   "pitch": 30
+  },
+  "public_hipped_3_l": {
+   "kind": "public",
+   "roof": "hipped",
+   "length": 36.0,
+   "width": 15.0,
+   "eaves": 9.25,
+   "height": 13.988,
+   "storeys": 3,
+   "pitch": 28
+  },
+  "shed_m": {
+   "kind": "shed",
+   "roof": "gable",
+   "length": 5.0,
+   "width": 3.6,
+   "eaves": 2.3,
+   "height": 3.277
+  },
+  "shed_s": {
+   "kind": "shed",
+   "roof": "gable",
+   "length": 3.2,
+   "width": 2.6,
+   "eaves": 2.3,
+   "height": 3.075
+  },
+  "tropical_flat_1_m": {
+   "kind": "tropical",
+   "roof": "flat",
+   "length": 11.0,
+   "width": 9.0,
+   "eaves": 3.45,
+   "height": 5.05,
+   "storeys": 1
+  },
+  "tropical_flat_2_l": {
+   "kind": "tropical",
+   "roof": "flat",
+   "length": 15.0,
+   "width": 11.5,
+   "eaves": 6.35,
+   "height": 7.95,
+   "storeys": 2
+  },
+  "tropical_flat_2_m": {
+   "kind": "tropical",
+   "roof": "flat",
+   "length": 12.0,
+   "width": 9.5,
+   "eaves": 6.35,
+   "height": 7.95,
+   "storeys": 2
+  },
+  "tropical_hipped_1_m": {
+   "kind": "tropical",
+   "roof": "hipped",
+   "length": 12.5,
+   "width": 10.0,
+   "eaves": 3.45,
+   "height": 6.126,
+   "storeys": 1,
+   "pitch": 24
+  },
+  "tropical_hipped_1_s": {
+   "kind": "tropical",
+   "roof": "hipped",
+   "length": 9.5,
+   "width": 8.0,
+   "eaves": 3.45,
+   "height": 5.681,
+   "storeys": 1,
+   "pitch": 24
+  }
+ }
+}
