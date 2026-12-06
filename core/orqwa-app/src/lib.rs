@@ -18,6 +18,7 @@ mod continuation;
 mod detail;
 #[cfg(test)]
 mod detail_tests;
+pub mod downloads;
 pub mod hud;
 mod import;
 mod kept;
