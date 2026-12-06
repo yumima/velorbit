@@ -18,14 +18,16 @@ connection, physics and 3D world. See [NOTICE](NOTICE).
 
 - **Smart trainers over Bluetooth (FTMS, Tacx FE-C):** Wahoo KICKR CORE 2, Elite Suito-T and other FTMS
   trainers; heart-rate straps, power meters and cadence sensors.
-- **GPX import:** any route, with elevation from a terrain model when the GPX's own is missing or noisy.
+- **Routes from anywhere:** GPX, TCX or FIT files exported from Ride with GPS, Strava, Komoot or Garmin
+  Connect: pick with **Import** or drop the file on the window. Elevation comes from a terrain model
+  where the file's own is missing or noisy.
 - **Climbs you feel:** the road's gradient is sent to the trainer (slope simulation), with a trainer
   difficulty setting like Rouvy's reality level; your speed always follows the real gradient.
 - **Virtual gears for a single Zwift Cog:** 24 gears worked out in the app over standard FTMS, shifted
   with the keyboard, a phone in the browser, or Shimano Di2.
 - **3D world and cameras:** first person, chase and drone, near or far, from eight sides of the rider.
 - **Also:** video rides, workouts and FTP tests, ghosts and pacers, group rides, ride history, and upload to
-  Strava or intervals.icu.
+  Strava, Ride with GPS or intervals.icu.
 
 ## Status
 
@@ -70,6 +72,25 @@ Report what happens (connection drops, resistance that does not follow the climb
 rate) as a [GitHub issue](https://github.com/yumima/velorbit/issues), with the trainer model.
 
 The usage guide for the features Velorbit inherits is ORQWA's [wiki](https://github.com/ORQWA/ORQWA/wiki).
+
+## When Velorbit needs the internet
+
+Riding, Bluetooth devices, saved workouts, history and analysis work offline. Velorbit has no
+account or tracking service of its own; map and terrain requests reveal a route's area.
+
+| Server | Used for |
+|---|---|
+| `tiles.openfreemap.org` | Maps, when a route is prepared |
+| `tiles.mapterhorn.com`, `s3.amazonaws.com` | Terrain heights, when a route is prepared |
+| `ridewithgps.com` | Sign-in, routes and uploads, once connected |
+| `www.strava.com` | Sign-in and uploads, once connected |
+| `intervals.icu` | Uploads and today's planned workouts, once connected |
+| `download.geofabrik.de` | Map detail for regions you add under **Settings → Courses** |
+| `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Checking for and downloading updates |
+| `stun.l.google.com:19302`, `stun.cloudflare.com:3478` (UDP), other riders' addresses | Group rides and voice chat |
+
+During the Strava sign-in, Velorbit briefly receives the browser's reply at `127.0.0.1`, on
+your own computer only. The phone remote listens on your local network at port 8571.
 
 ## Development
 

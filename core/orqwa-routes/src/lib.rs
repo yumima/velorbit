@@ -7,6 +7,7 @@ mod gpx;
 mod passes;
 mod profile;
 mod projection;
+pub mod route_file;
 pub mod segments;
 mod snap;
 mod structures;
@@ -61,6 +62,9 @@ pub enum RouteError {
     /// The file is not valid GPX.
     #[error("invalid GPX: {0}")]
     InvalidGpx(String),
+    /// The file is no GPX, TCX or FIT route, or holds no positions.
+    #[error("invalid route file: {0}")]
+    InvalidRouteFile(String),
     /// The file has fewer than two distinct points.
     #[error("route needs at least two distinct points")]
     TooShort,

@@ -2177,10 +2177,12 @@ dependencies = [
 name = "orqwa-routes"
 version = "0.7.0"
 dependencies = [
+ "embedded-io-adapters",
  "orqwa-domain",
  "orqwa-osm",
  "orqwa-terrain",
  "quick-xml",
+ "rustyfit",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

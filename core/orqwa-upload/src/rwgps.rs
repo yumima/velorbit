@@ -1,0 +1,893 @@
+//! Ride with GPS (R1, R29): the rider's routes to ride, and their rides uploaded as trips.
+//!
+//! Its OAuth needs a client secret, which an open-source app cannot keep, and Ride with GPS
+//! serves no route, not even a public one, without a signed-in user. So the rider connects
+//! with an API key of their own (an API client on Ride with GPS, free and without review) and
+//! signs in once with their email and password, which Ride with GPS trades for an
+//! authentication token: the API's documented way for an application of one user. ORQWA
+//! keeps the key and the token on the rider's computer; the password is sent once and never
+//! stored. Tokens do not expire, so nothing is renewed.
+
+use std::time::Duration;
+
+use reqwest::StatusCode;
+use serde_json::Value;
+
+use crate::{
+    Account, Activity, ActivityUploader, BoxFuture, Browser, Credentials, Field, RemoteRoute,
+    RouteCollection, RouteLink, RoutePage, RouteSource, UploadError, Uploaded, cannot_reach,
+    client, describe, multipart, query,
+};
+use orqwa_domain::units::Meters;
+
+const NAME: &str = "Ride with GPS";
+const SITE: &str = "https://ridewithgps.com";
+/// The keys the API key and the token are stored under.
+const API_KEY: &str = "api_key";
+const AUTH_TOKEN: &str = "auth_token";
+/// What the rider types in, only to sign in.
+const EMAIL: &str = "email";
+const PASSWORD: &str = "password";
+/// Routes per page of the rider's list: one screen of cards, few requests.
+const PAGE_SIZE: &str = "50";
+/// How long an upload's processing is waited for, in polls, and how often.
+const POLLS: u32 = 30;
+const POLL: Duration = Duration::from_secs(2);
+// Labels and help are translated by the front end.
+// i18n-begin
+const FIELDS: &[Field] = &[
+    Field {
+        key: API_KEY,
+        label: "API key",
+        secret: true,
+    },
+    Field {
+        key: EMAIL,
+        label: "Email",
+        secret: false,
+    },
+    Field {
+        key: PASSWORD,
+        label: "Password",
+        secret: true,
+    },
+];
+const HELP: &str = "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password.";
+// i18n-end
+
+/// The rider's routes on Ride with GPS, and uploads there.
+#[derive(Debug, Clone)]
+pub struct RideWithGps {
+    site: String,
+    poll: Duration,
+}
+
+impl Default for RideWithGps {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl RideWithGps {
+    /// Ride with GPS itself.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            site: SITE.to_owned(),
+            poll: POLL,
+        }
+    }
+
+    /// Ride with GPS at another address, e.g. a stand-in for tests, polled without waiting.
+    #[must_use]
+    pub fn with_site(site: &str) -> Self {
+        Self {
+            site: site.trim_end_matches('/').to_owned(),
+            poll: Duration::ZERO,
+        }
+    }
+
+    /// Trades the rider's email and password for a token of the API key `key`; the rider's
+    /// name and the token.
+    async fn sign_in(
+        &self,
+        key: &str,
+        email: &str,
+        password: &str,
+    ) -> Result<(String, String), UploadError> {
+        let body = serde_json::json!({ "user": { "email": email, "password": password } });
+        let answer = client()?
+            .post(format!("{}/api/v1/auth_tokens.json", self.site))
+            .header("x-rwgps-api-key", key)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(body.to_string())
+            .send()
+            .await
+            .map_err(|e| cannot_reach(NAME, &e))?;
+        if answer.status() == StatusCode::UNAUTHORIZED {
+            return Err(UploadError::Unauthorized(format!(
+                "{NAME} does not accept this API key, email and password: check them and try \
+                 again."
+            )));
+        }
+        let json = answered(answer).await?;
+        let token = json.get("auth_token").unwrap_or(&Value::Null);
+        let auth_token = text(token, "auth_token")
+            .filter(|t| !t.is_empty())
+            .ok_or_else(|| unexpected("no sign-in token"))?;
+        let user = token.get("user").unwrap_or(&Value::Null);
+        let full_name = [text(user, "first_name"), text(user, "last_name")]
+            .into_iter()
+            .flatten()
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let label = text(user, "display_name")
+            .map(str::trim)
+            .filter(|n| !n.is_empty())
+            .map(ToOwned::to_owned)
+            .or_else(|| (!full_name.is_empty()).then_some(full_name))
+            .unwrap_or_else(|| email.to_owned());
+        Ok((label, auth_token.to_owned()))
+    }
+
+    /// A GET of `path` (with its query) as the rider with `credentials`.
+    async fn get(
+        &self,
+        credentials: &Credentials,
+        path: &str,
+    ) -> Result<reqwest::Response, UploadError> {
+        let (key, token) = signed_in(credentials)?;
+        client()?
+            .get(format!("{}{path}", self.site))
+            .header("x-rwgps-api-key", key)
+            .header("x-rwgps-auth-token", token)
+            .send()
+            .await
+            .map_err(|e| cannot_reach(NAME, &e))
+    }
+
+    async fn get_json(&self, credentials: &Credentials, path: &str) -> Result<Value, UploadError> {
+        answered(self.get(credentials, path).await?).await
+    }
+
+    async fn send(
+        &self,
+        credentials: &Credentials,
+        activity: &Activity,
+    ) -> Result<Uploaded, UploadError> {
+        let (key, token) = signed_in(credentials)?;
+        let (content_type, body) = multipart(
+            &[("name", &activity.name)],
+            (
+                "file",
+                &format!("{}.fit", activity.external_id),
+                &activity.fit,
+            ),
+        );
+        let answer = client()?
+            .post(format!("{}/api/v1/trips.json", self.site))
+            .header("x-rwgps-api-key", key)
+            .header("x-rwgps-auth-token", token)
+            .header(reqwest::header::CONTENT_TYPE, content_type)
+            .body(body)
+            .send()
+            .await
+            .map_err(|e| cannot_reach(NAME, &e))?;
+        let mut task = answered(answer)
+            .await?
+            .get("task")
+            .cloned()
+            .ok_or_else(|| unexpected("no upload task"))?;
+        // Ride with GPS processes the file in the background; the task tells when it is done.
+        let id = number(&task, "id").ok_or_else(|| unexpected("an upload task without id"))?;
+        let mut polls = 0;
+        // Ride with GPS documents `pending` and `completed`; anything but pending is final.
+        while text(&task, "status") == Some("pending") {
+            if polls == POLLS {
+                return Err(UploadError::Rejected(format!(
+                    "{NAME} is still processing the ride: try the upload again later."
+                )));
+            }
+            polls += 1;
+            tokio::time::sleep(self.poll).await;
+            task = self
+                .get_json(credentials, &format!("/api/v1/tasks/{id}.json"))
+                .await?
+                .get("task")
+                .cloned()
+                .ok_or_else(|| unexpected("no upload task"))?;
+        }
+        self.trip_of(&task)
+    }
+
+    /// The trip a completed upload `task` made, or the one Ride with GPS already had.
+    fn trip_of(&self, task: &Value) -> Result<Uploaded, UploadError> {
+        let trip = |entry: &Value| {
+            (text(entry, "item_type") == Some("trip"))
+                .then(|| number(entry, "item_id"))
+                .flatten()
+        };
+        let list = |key: &str| {
+            task.get(key)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+        };
+        // A ride uploaded before is a duplicate that names the trip it already is.
+        let existing = list("errors").find(|e| text(e, "code") == Some("duplicate"));
+        if let Some(id) = list("items")
+            .find_map(trip)
+            .or_else(|| existing.and_then(trip))
+        {
+            return Ok(Uploaded {
+                url: format!("{}/trips/{id}", self.site),
+                id,
+            });
+        }
+        let why = list("errors")
+            .find_map(|e| text(e, "message"))
+            .unwrap_or("it made no trip of the file");
+        Err(UploadError::Rejected(format!(
+            "{NAME} refused the ride: {why}."
+        )))
+    }
+
+    /// The routes of a page of the rider's list, or of a collection.
+    fn routes_in(&self, list: Option<&Value>) -> Vec<RemoteRoute> {
+        list.and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|route| {
+                let id = number(route, "id")?;
+                let place = [text(route, "locality"), text(route, "administrative_area")]
+                    .into_iter()
+                    .flatten()
+                    .map(str::trim)
+                    .filter(|part| !part.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let metres =
+                    |key: &str| Meters(route.get(key).and_then(Value::as_f64).unwrap_or(0.0));
+                Some(RemoteRoute {
+                    name: text(route, "name").unwrap_or("Route").to_owned(),
+                    place,
+                    distance: metres("distance"),
+                    elevation_gain: metres("elevation_gain"),
+                    url: text(route, "html_url")
+                        .map_or_else(|| format!("{}/routes/{id}", self.site), ToOwned::to_owned),
+                    id,
+                })
+            })
+            .collect()
+    }
+}
+
+/// A text field of a JSON object, if it is there.
+fn text<'a>(json: &'a Value, key: &str) -> Option<&'a str> {
+    json.get(key).and_then(Value::as_str)
+}
+
+/// An id field of a JSON object as text; Ride with GPS's ids are numbers.
+fn number(json: &Value, key: &str) -> Option<String> {
+    match json.get(key)? {
+        Value::Number(number) => Some(number.to_string()),
+        Value::String(id) if !id.is_empty() => Some(id.clone()),
+        _ => None,
+    }
+}
+
+fn unexpected(what: &str) -> UploadError {
+    UploadError::Rejected(format!("{NAME} answered something unexpected ({what})."))
+}
+
+/// The API key and token in `credentials`, if the account is signed in.
+fn signed_in(credentials: &Credentials) -> Result<(&str, &str), UploadError> {
+    let get = |key: &str| {
+        credentials
+            .get(key)
+            .map(|value| value.trim())
+            .filter(|value| !value.is_empty())
+    };
+    get(API_KEY)
+        .zip(get(AUTH_TOKEN))
+        .ok_or_else(|| UploadError::Unauthorized(format!("Connect your {NAME} account.")))
+}
+
+/// The JSON of a successful answer, or what went wrong.
+async fn answered(answer: reqwest::Response) -> Result<Value, UploadError> {
+    let status = answer.status();
+    let body = answer.text().await.map_err(|e| cannot_reach(NAME, &e))?;
+    accepted(status, &body)?;
+    serde_json::from_str(&body).map_err(|e| unexpected(&e.to_string()))
+}
+
+/// What went wrong, unless the answer is a success.
+fn accepted(status: StatusCode, body: &str) -> Result<(), UploadError> {
+    match status {
+        StatusCode::UNAUTHORIZED => Err(UploadError::Unauthorized(format!(
+            "{NAME} no longer accepts the sign-in: connect the account again."
+        ))),
+        StatusCode::FORBIDDEN => Err(UploadError::Rejected(format!(
+            "{NAME} does not allow this to your account ({status})."
+        ))),
+        status if status.is_success() => Ok(()),
+        status => Err(UploadError::Rejected(format!(
+            "{NAME} refused: {} ({status}).",
+            describe(body)
+        ))),
+    }
+}
+
+/// The route a Ride with GPS link points to: `ridewithgps.com/routes/<id>`, with or without
+/// the scheme and `www.`, and the `privacy_code` a shared link to a private route carries.
+fn parse_link(text: &str) -> Option<RouteLink> {
+    let text = text.trim();
+    let rest = text
+        .strip_prefix("https://")
+        .or_else(|| text.strip_prefix("http://"))
+        .unwrap_or(text);
+    let rest = rest.strip_prefix("www.").unwrap_or(rest);
+    let rest = rest.strip_prefix("ridewithgps.com/routes/")?;
+    let (path, params) = rest.split_once('?').unwrap_or((rest, ""));
+    let id: String = path.chars().take_while(char::is_ascii_digit).collect();
+    let after = &path[id.len()..];
+    if id.is_empty() || !(after.is_empty() || after.starts_with(['/', '#', '.'])) {
+        return None;
+    }
+    let privacy_code = params
+        .split(['&', '#'])
+        .find_map(|pair| pair.strip_prefix("privacy_code="))
+        .map(crate::decode)
+        .filter(|code| !code.is_empty());
+    Some(RouteLink { id, privacy_code })
+}
+
+impl ActivityUploader for RideWithGps {
+    fn id(&self) -> &'static str {
+        "rwgps"
+    }
+
+    fn name(&self) -> &'static str {
+        NAME
+    }
+
+    fn fields(&self) -> &'static [Field] {
+        FIELDS
+    }
+
+    fn help(&self) -> &'static str {
+        HELP
+    }
+
+    fn help_url(&self) -> &'static str {
+        "https://ridewithgps.com/api/api_clients"
+    }
+
+    fn connect(
+        &self,
+        entered: Credentials,
+        _browser: Browser,
+    ) -> BoxFuture<'_, Result<Account, UploadError>> {
+        Box::pin(async move {
+            let field = |key: &str| entered.get(key).map_or("", |v| v.trim());
+            let (key, email) = (field(API_KEY), field(EMAIL));
+            // A password may begin or end with a space.
+            let password = entered.get(PASSWORD).map_or("", String::as_str);
+            if key.is_empty() || email.is_empty() || password.is_empty() {
+                return Err(UploadError::Unauthorized(format!(
+                    "Enter your {NAME} API key, email and password."
+                )));
+            }
+            let (label, token) = self.sign_in(key, email, password).await?;
+            Ok(Account {
+                label,
+                credentials: Credentials::from([
+                    (API_KEY.to_owned(), key.to_owned()),
+                    (AUTH_TOKEN.to_owned(), token),
+                ]),
+            })
+        })
+    }
+
+    fn upload<'a>(
+        &'a self,
+        credentials: &'a mut Credentials,
+        activity: &'a Activity,
+    ) -> BoxFuture<'a, Result<Uploaded, UploadError>> {
+        Box::pin(async move { self.send(credentials, activity).await })
+    }
+
+    fn route_source(&self) -> Option<&dyn RouteSource> {
+        Some(self)
+    }
+}
+
+impl RouteSource for RideWithGps {
+    fn routes<'a>(
+        &'a self,
+        credentials: &'a mut Credentials,
+        page: u32,
+        name: &'a str,
+    ) -> BoxFuture<'a, Result<RoutePage, UploadError>> {
+        Box::pin(async move {
+            let page = page.max(1).to_string();
+            let mut pairs = vec![("page", page.as_str()), ("page_size", PAGE_SIZE)];
+            if !name.trim().is_empty() {
+                pairs.push(("name", name.trim()));
+            }
+            let json = self
+                .get_json(
+                    credentials,
+                    &format!("/api/v1/routes.json?{}", query(&pairs)),
+                )
+                .await?;
+            let more = json
+                .pointer("/meta/pagination/next_page_url")
+                .is_some_and(|next| !next.is_null());
+            Ok(RoutePage {
+                routes: self.routes_in(json.get("routes")),
+                more,
+            })
+        })
+    }
+
+    fn collections<'a>(
+        &'a self,
+        credentials: &'a mut Credentials,
+    ) -> BoxFuture<'a, Result<Vec<RouteCollection>, UploadError>> {
+        Box::pin(async move {
+            let json = self
+                .get_json(credentials, "/api/v1/collections.json?page_size=200")
+                .await?;
+            Ok(json
+                .get("collections")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|collection| {
+                    Some(RouteCollection {
+                        id: number(collection, "id")?,
+                        name: text(collection, "name")
+                            .filter(|n| !n.trim().is_empty())
+                            .unwrap_or("Collection")
+                            .to_owned(),
+                    })
+                })
+                .collect())
+        })
+    }
+
+    fn collection_routes<'a>(
+        &'a self,
+        credentials: &'a mut Credentials,
+        id: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<RemoteRoute>, UploadError>> {
+        Box::pin(async move {
+            if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(unexpected("a collection id that is not a number"));
+            }
+            let json = self
+                .get_json(credentials, &format!("/api/v1/collections/{id}.json"))
+                .await?;
+            Ok(self.routes_in(json.pointer("/collection/routes")))
+        })
+    }
+
+    fn route_link(&self, text: &str) -> Option<RouteLink> {
+        parse_link(text)
+    }
+
+    fn route_gpx<'a>(
+        &'a self,
+        credentials: &'a mut Credentials,
+        link: &'a RouteLink,
+    ) -> BoxFuture<'a, Result<Vec<u8>, UploadError>> {
+        Box::pin(async move {
+            if link.id.is_empty() || !link.id.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(unexpected("a route id that is not a number"));
+            }
+            let mut path = format!("/api/v1/routes/{}.gpx", link.id);
+            if let Some(code) = &link.privacy_code {
+                path.push('?');
+                path.push_str(&query(&[("privacy_code", code)]));
+            }
+            let answer = self.get(credentials, &path).await?;
+            let status = answer.status();
+            if matches!(status, StatusCode::FORBIDDEN | StatusCode::NOT_FOUND) {
+                return Err(UploadError::Rejected(format!(
+                    "{NAME} does not show this route to your account: it may be private, or \
+                     the link may lack its privacy code."
+                )));
+            }
+            let bytes = answer.bytes().await.map_err(|e| cannot_reach(NAME, &e))?;
+            accepted(status, &String::from_utf8_lossy(&bytes))?;
+            Ok(bytes.to_vec())
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::serve;
+
+    fn no_browser() -> Browser {
+        Browser {
+            open: Box::new(|url| panic!("opened {url}")),
+            connected_page: String::new(),
+            failed_page: String::new(),
+        }
+    }
+
+    fn entered(key: &str, email: &str, password: &str) -> Credentials {
+        Credentials::from([
+            (API_KEY.to_owned(), key.to_owned()),
+            (EMAIL.to_owned(), email.to_owned()),
+            (PASSWORD.to_owned(), password.to_owned()),
+        ])
+    }
+
+    fn signed_in_as() -> Credentials {
+        Credentials::from([
+            (API_KEY.to_owned(), "k3y".to_owned()),
+            (AUTH_TOKEN.to_owned(), "t0ken".to_owned()),
+        ])
+    }
+
+    fn request_text(raw: &[u8]) -> String {
+        String::from_utf8_lossy(raw).into_owned()
+    }
+
+    fn activity() -> Activity {
+        Activity {
+            fit: vec![14, 16, 0xD4, 0x08, b'.', b'F', b'I', b'T'],
+            name: "Hawk Hill".to_owned(),
+            external_id: "orqwa-20261206-071500".to_owned(),
+            along_route: true,
+        }
+    }
+
+    #[tokio::test]
+    async fn connecting_signs_in_once_and_keeps_the_token_but_never_the_password() {
+        let (site, served) = serve(vec![(
+            "201 Created",
+            r#"{"auth_token":{"auth_token":"t0ken","api_key":"k3y",
+                "user":{"id":7,"first_name":"Ann","last_name":"Rider","display_name":"Ann R."}}}"#
+                .to_owned(),
+        )])
+        .await;
+
+        let account = RideWithGps::with_site(&site)
+            .connect(entered(" k3y ", "ann@example.com", "pa ss"), no_browser())
+            .await
+            .unwrap();
+
+        assert_eq!(account.label, "Ann R.");
+        assert_eq!(account.credentials, signed_in_as());
+        let request = request_text(&served.await.unwrap()[0]);
+        assert!(request.starts_with("POST /api/v1/auth_tokens.json "));
+        assert!(request.contains("x-rwgps-api-key: k3y\r\n"));
+        assert!(request.contains(r#""password":"pa ss""#), "sent as typed");
+    }
+
+    #[tokio::test]
+    async fn a_wrong_password_asks_to_check_the_fields() {
+        let (site, _served) = serve(vec![("401 Unauthorized", "{}".to_owned())]).await;
+
+        let error = RideWithGps::with_site(&site)
+            .connect(entered("k3y", "ann@example.com", "wrong"), no_browser())
+            .await
+            .unwrap_err();
+
+        assert!(matches!(error, UploadError::Unauthorized(_)));
+    }
+
+    #[tokio::test]
+    async fn connecting_needs_every_field() {
+        let error = RideWithGps::new()
+            .connect(entered("k3y", "", "pw"), no_browser())
+            .await
+            .unwrap_err();
+
+        assert!(matches!(error, UploadError::Unauthorized(_)));
+    }
+
+    #[tokio::test]
+    async fn routes_are_listed_a_page_at_a_time_with_their_place_and_size() {
+        let (site, served) = serve(vec![(
+            "200 OK",
+            r#"{"routes":[{"id":123,"name":"Forest Park loop","locality":"Portland",
+                "administrative_area":"OR","distance":40237,"elevation_gain":457,
+                "html_url":"https://ridewithgps.com/routes/123"},{"name":"no id"}],
+                "meta":{"pagination":{"next_page_url":"https://ridewithgps.com/api/v1/routes.json?page=3"}}}"#
+                .to_owned(),
+        )])
+        .await;
+
+        let page = RideWithGps::with_site(&site)
+            .routes(&mut signed_in_as(), 2, " Forest park ")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            page.routes,
+            [RemoteRoute {
+                id: "123".to_owned(),
+                name: "Forest Park loop".to_owned(),
+                place: "Portland, OR".to_owned(),
+                distance: Meters(40237.0),
+                elevation_gain: Meters(457.0),
+                url: "https://ridewithgps.com/routes/123".to_owned(),
+            }]
+        );
+        assert!(page.more);
+        let request = request_text(&served.await.unwrap()[0]);
+        assert!(
+            request.starts_with("GET /api/v1/routes.json?page=2&page_size=50&name=Forest%20park ")
+        );
+        assert!(request.contains("x-rwgps-auth-token: t0ken\r\n"));
+    }
+
+    #[tokio::test]
+    async fn the_last_page_says_so() {
+        let (site, _served) = serve(vec![(
+            "200 OK",
+            r#"{"routes":[],"meta":{"pagination":{"next_page_url":null}}}"#.to_owned(),
+        )])
+        .await;
+
+        let page = RideWithGps::with_site(&site)
+            .routes(&mut signed_in_as(), 1, "")
+            .await
+            .unwrap();
+
+        assert!(!page.more);
+    }
+
+    #[tokio::test]
+    async fn saved_routes_come_from_collections() {
+        let (site, served) = serve(vec![
+            (
+                "200 OK",
+                r#"{"collections":[{"id":5,"name":"Alps"},{"id":6,"name":null}]}"#.to_owned(),
+            ),
+            (
+                "200 OK",
+                r#"{"collection":{"id":5,"routes":[{"id":9,"name":"Galibier","distance":18100,
+                    "elevation_gain":1245}]}}"#
+                    .to_owned(),
+            ),
+        ])
+        .await;
+        let rwgps = RideWithGps::with_site(&site);
+        let mut credentials = signed_in_as();
+
+        let collections = rwgps.collections(&mut credentials).await.unwrap();
+        let routes = rwgps
+            .collection_routes(&mut credentials, "5")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            collections,
+            [
+                RouteCollection {
+                    id: "5".to_owned(),
+                    name: "Alps".to_owned()
+                },
+                RouteCollection {
+                    id: "6".to_owned(),
+                    name: "Collection".to_owned()
+                },
+            ]
+        );
+        assert_eq!(routes[0].name, "Galibier");
+        assert_eq!(routes[0].url, format!("{site}/routes/9"));
+        let requests = served.await.unwrap();
+        assert!(request_text(&requests[1]).starts_with("GET /api/v1/collections/5.json "));
+    }
+
+    #[test]
+    fn links_to_routes_are_recognised_as_riders_paste_them() {
+        let link = |id: &str, code: Option<&str>| {
+            Some(RouteLink {
+                id: id.to_owned(),
+                privacy_code: code.map(ToOwned::to_owned),
+            })
+        };
+        assert_eq!(
+            parse_link("https://ridewithgps.com/routes/123"),
+            link("123", None)
+        );
+        assert_eq!(
+            parse_link(" ridewithgps.com/routes/123/ "),
+            link("123", None)
+        );
+        assert_eq!(
+            parse_link("http://www.ridewithgps.com/routes/123#map"),
+            link("123", None)
+        );
+        assert_eq!(
+            parse_link("https://ridewithgps.com/routes/123?privacy_code=aB%2Bc&lang=en"),
+            link("123", Some("aB+c"))
+        );
+        assert_eq!(
+            parse_link("https://ridewithgps.com/trips/123"),
+            None,
+            "a trip"
+        );
+        assert_eq!(parse_link("https://ridewithgps.com/routes/12x"), None);
+        assert_eq!(parse_link("https://example.com/routes/123"), None);
+        assert_eq!(parse_link("123"), None);
+    }
+
+    #[tokio::test]
+    async fn a_route_downloads_as_gpx_with_its_privacy_code() {
+        let (site, served) = serve(vec![("200 OK", "<gpx/>".to_owned())]).await;
+
+        let gpx = RideWithGps::with_site(&site)
+            .route_gpx(
+                &mut signed_in_as(),
+                &RouteLink {
+                    id: "123".to_owned(),
+                    privacy_code: Some("a b".to_owned()),
+                },
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(gpx, b"<gpx/>");
+        let request = request_text(&served.await.unwrap()[0]);
+        assert!(request.starts_with("GET /api/v1/routes/123.gpx?privacy_code=a%20b "));
+    }
+
+    #[tokio::test]
+    async fn a_route_not_shown_to_the_rider_is_refused_not_a_reason_to_reconnect() {
+        let (site, _served) = serve(vec![("403 Forbidden", "{}".to_owned())]).await;
+
+        let error = RideWithGps::with_site(&site)
+            .route_gpx(
+                &mut signed_in_as(),
+                &RouteLink {
+                    id: "123".to_owned(),
+                    privacy_code: None,
+                },
+            )
+            .await
+            .unwrap_err();
+
+        assert!(matches!(error, UploadError::Rejected(_)));
+    }
+
+    #[tokio::test]
+    async fn a_ride_uploads_as_a_trip_once_processed() {
+        let (site, served) = serve(vec![
+            (
+                "202 Accepted",
+                r#"{"task":{"id":77,"status":"pending","items":[],"errors":[]}}"#.to_owned(),
+            ),
+            (
+                "200 OK",
+                r#"{"task":{"id":77,"status":"completed",
+                    "items":[{"item_type":"trip","item_id":4242}],"errors":[]}}"#
+                    .to_owned(),
+            ),
+        ])
+        .await;
+
+        let uploaded = RideWithGps::with_site(&site)
+            .upload(&mut signed_in_as(), &activity())
+            .await
+            .unwrap();
+
+        assert_eq!(uploaded.id, "4242");
+        assert_eq!(uploaded.url, format!("{site}/trips/4242"));
+        let requests = served.await.unwrap();
+        let first = request_text(&requests[0]);
+        assert!(first.starts_with("POST /api/v1/trips.json "));
+        assert!(first.contains("filename=\"orqwa-20261206-071500.fit\""));
+        assert!(first.contains("name=\"name\"\r\n\r\nHawk Hill\r\n"));
+        assert!(request_text(&requests[1]).starts_with("GET /api/v1/tasks/77.json "));
+    }
+
+    #[tokio::test]
+    async fn a_task_that_ends_otherwise_than_completed_says_why_at_once() {
+        let (site, served) = serve(vec![
+            (
+                "202 Accepted",
+                r#"{"task":{"id":77,"status":"pending","items":[],"errors":[]}}"#.to_owned(),
+            ),
+            (
+                "200 OK",
+                r#"{"task":{"id":77,"status":"failed","items":[],
+                    "errors":[{"code":"parse_failed","message":"Unreadable file"}]}}"#
+                    .to_owned(),
+            ),
+        ])
+        .await;
+
+        let error = RideWithGps::with_site(&site)
+            .upload(&mut signed_in_as(), &activity())
+            .await
+            .unwrap_err();
+
+        assert_eq!(
+            error,
+            UploadError::Rejected("Ride with GPS refused the ride: Unreadable file.".to_owned())
+        );
+        assert_eq!(served.await.unwrap().len(), 2, "no further polls");
+    }
+
+    #[tokio::test]
+    async fn a_task_completed_at_the_last_poll_still_counts() {
+        let pending = r#"{"task":{"id":77,"status":"pending","items":[],"errors":[]}}"#;
+        let mut answers = vec![("202 Accepted", pending.to_owned())];
+        answers.extend((1..POLLS).map(|_| ("200 OK", pending.to_owned())));
+        answers.push((
+            "200 OK",
+            r#"{"task":{"id":77,"status":"completed",
+                "items":[{"item_type":"trip","item_id":5}],"errors":[]}}"#
+                .to_owned(),
+        ));
+        let (site, _served) = serve(answers).await;
+
+        let uploaded = RideWithGps::with_site(&site)
+            .upload(&mut signed_in_as(), &activity())
+            .await
+            .unwrap();
+
+        assert_eq!(uploaded.id, "5");
+    }
+
+    #[tokio::test]
+    async fn a_ride_already_there_counts_as_uploaded() {
+        let (site, _served) = serve(vec![(
+            "202 Accepted",
+            r#"{"task":{"id":77,"status":"completed","items":[],
+                "errors":[{"code":"duplicate","message":"This trip already exists",
+                "item_type":"trip","item_id":4242}]}}"#
+                .to_owned(),
+        )])
+        .await;
+
+        let uploaded = RideWithGps::with_site(&site)
+            .upload(&mut signed_in_as(), &activity())
+            .await
+            .unwrap();
+
+        assert_eq!(uploaded.id, "4242");
+    }
+
+    #[tokio::test]
+    async fn a_file_ride_with_gps_cannot_take_says_why() {
+        let (site, _served) = serve(vec![(
+            "202 Accepted",
+            r#"{"task":{"id":77,"status":"completed","items":[],
+                "errors":[{"code":"time_data_missing","message":"No timestamps"}]}}"#
+                .to_owned(),
+        )])
+        .await;
+
+        let error = RideWithGps::with_site(&site)
+            .upload(&mut signed_in_as(), &activity())
+            .await
+            .unwrap_err();
+
+        assert_eq!(
+            error,
+            UploadError::Rejected("Ride with GPS refused the ride: No timestamps.".to_owned())
+        );
+    }
+
+    #[tokio::test]
+    async fn an_account_not_signed_in_is_asked_to_connect() {
+        let error = RideWithGps::new()
+            .routes(&mut Credentials::new(), 1, "")
+            .await
+            .unwrap_err();
+
+        assert!(matches!(error, UploadError::Unauthorized(_)));
+    }
+}
