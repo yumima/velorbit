@@ -167,6 +167,10 @@ msgstr ""
 msgid "%s has not agreed to stand in."
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "%s holds no route Velorbit can read. Still waiting for one."
+msgstr ""
+
 #: app/ui/group_activity_picker.gd
 msgid "%s is choosing the ride"
 msgstr ""
@@ -2899,6 +2903,10 @@ msgstr ""
 msgid "Open the release page"
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "Opens Ride with GPS in your browser. Export a route there and Velorbit prepares it."
+msgstr ""
+
 #: app/ui/fitness_chart.gd
 msgid "Optimal"
 msgstr ""
@@ -3317,6 +3325,10 @@ msgstr ""
 
 #: app/scenes/course_edit_dialog.gd
 msgid "Ride this course along a video of it"
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Ride with GPS"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -3757,6 +3769,14 @@ msgstr ""
 
 #: app/ui/course_settings.gd
 msgid "Stop"
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Stop waiting"
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Stopped waiting for a route from Ride with GPS after half an hour."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs core/orqwa-upload/src/strava.rs
@@ -4227,6 +4247,10 @@ msgstr ""
 msgid "VO2max"
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Version %s"
 msgstr ""
@@ -4345,6 +4369,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Waiting for a phone or tablet…"
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Waiting for a route from Ride with GPS: open it there, choose Export, then GPX Track, TCX or FIT."
 msgstr ""
 
 #: app/scenes/ride_screen.gd

@@ -263,6 +263,8 @@ pub struct OrqwaApp {
     updated_at: Instant,
     /// The loaded world's distant land split by its chunks (#560), made with `horizon_meshes`.
     horizon_parts: orqwa_world::HorizonParts,
+    /// The wait for a route the rider exports in their browser (R324), while there is one.
+    download_watch: Option<orqwa_app::downloads::DownloadWatch>,
 }
 
 #[godot_api]
@@ -306,6 +308,7 @@ impl INode for OrqwaApp {
             startup_failure,
             updated_at: Instant::now(),
             horizon_parts: orqwa_world::HorizonParts::default(),
+            download_watch: None,
         }
     }
 
@@ -635,6 +638,44 @@ impl OrqwaApp {
         if let Some(app) = self.app.as_mut() {
             app.cancel_loading();
         }
+    }
+
+    /// Starts waiting for a route file in the folder `dir`, the rider's Downloads (R324); what
+    /// is there already does not count. Replaces an earlier wait.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn watch_downloads(&mut self, dir: GString) {
+        self.download_watch = Some(orqwa_app::downloads::DownloadWatch::new(
+            std::path::Path::new(&dir.to_string()),
+        ));
+    }
+
+    /// The route file that has arrived since [`Self::watch_downloads`], once its download has
+    /// finished: `{path, route}`, `route` false for a file with a route file's name that holds
+    /// no route; empty while there is none. Call every second or so, only when the file can be
+    /// taken: each is given once.
+    #[func]
+    fn poll_downloads(&mut self) -> VarDictionary {
+        use orqwa_app::downloads::Arrival;
+        let mut arrived = VarDictionary::new();
+        let (path, route) = match self
+            .download_watch
+            .as_mut()
+            .and_then(orqwa_app::downloads::DownloadWatch::poll)
+        {
+            Some(Arrival::Route(path)) => (path, true),
+            Some(Arrival::Unreadable(path)) => (path, false),
+            None => return arrived,
+        };
+        arrived.set("path", &GString::from(path.to_string_lossy().as_ref()));
+        arrived.set("route", route);
+        arrived
+    }
+
+    /// Stops waiting for a route file.
+    #[func]
+    fn stop_watching_downloads(&mut self) {
+        self.download_watch = None;
     }
 
     /// File extensions `load_route` accepts, for file dialogs and dropped files: route files
