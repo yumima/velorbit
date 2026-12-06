@@ -3666,3 +3666,24 @@ msgstr "Passwort"
 
 msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password."
 msgstr "Öffne auf Ride with GPS die Seite \"API clients\" und lege einen Client an (der Name ist beliebig), dann kopiere seinen API-Schlüssel hierher. Melde dich einmal mit deiner E-Mail-Adresse und deinem Passwort von Ride with GPS an: Velorbit behält auf diesem Computer ein Anmelde-Token, nie das Passwort."
+
+msgid "Ride with GPS"
+msgstr "Ride with GPS"
+
+msgid "Opens Ride with GPS in your browser. Export a route there and Velorbit prepares it."
+msgstr "Öffnet Ride with GPS in deinem Browser. Exportiere dort eine Route, und Velorbit bereitet sie vor."
+
+msgid "Stop waiting"
+msgstr "Nicht mehr warten"
+
+msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
+msgstr "Velorbit findet deinen Download-Ordner nicht. Exportiere die Route und nimm dann \"Importieren\"."
+
+msgid "Waiting for a route from Ride with GPS: open it there, choose Export, then GPX Track, TCX or FIT."
+msgstr "Warte auf eine Route von Ride with GPS: Öffne sie dort, wähle \"Export\" und dann \"GPX Track\", TCX oder FIT."
+
+msgid "Stopped waiting for a route from Ride with GPS after half an hour."
+msgstr "Nach einer halben Stunde wird nicht mehr auf eine Route von Ride with GPS gewartet."
+
+msgid "%s holds no route Velorbit can read. Still waiting for one."
+msgstr "%s enthält keine Route, die Velorbit lesen kann. Es wird weiter gewartet."

@@ -2,9 +2,10 @@
 
 **Ride real routes on your smart trainer, from the road to orbit. Free, open source, no subscription.**
 
-Velorbit is a free indoor cycling app for smart trainers. Import a GPX route and ride it through a 3D world
-built from real terrain and OpenStreetMap: climbs get harder on the trainer, descents get easier, and the
-camera goes from the rider's own view down on the road to a drone view high above the route.
+Velorbit is a free indoor cycling app for smart trainers. Bring a route from Ride with GPS or any GPX, TCX or
+FIT file and ride it through a 3D world built from real terrain and OpenStreetMap: climbs get harder on the
+trainer, descents get easier, and the camera goes from the rider's own view down on the road to a drone view
+high above the route.
 
 Velorbit is a fork of [ORQWA](https://github.com/ORQWA/ORQWA) (GPL-3.0) and builds on its trainer
 connection, physics and 3D world. See [NOTICE](NOTICE).
@@ -18,6 +19,8 @@ connection, physics and 3D world. See [NOTICE](NOTICE).
 
 - **Smart trainers over Bluetooth (FTMS, Tacx FE-C):** Wahoo KICKR CORE 2, Elite Suito-T and other FTMS
   trainers; heart-rate straps, power meters and cadence sensors.
+- **Routes from Ride with GPS in one step:** **Courses → Ride with GPS** opens the site in your browser;
+  export a route there and Velorbit picks it up from your Downloads and prepares it.
 - **Routes from anywhere:** GPX, TCX or FIT files exported from Ride with GPS, Strava, Komoot or Garmin
   Connect: pick with **Import** or drop the file on the window. Elevation comes from a terrain model
   where the file's own is missing or noisy.
@@ -64,7 +67,9 @@ To update later: `git pull && scripts/velorbit.sh build`.
 3. Check the virtual gears (the Zwift Cog test): `scripts/velorbit.sh gears`, and pedal steadily while it
    steps through the gears. It reports what the trainer brakes in each gear against what it should.
 4. Start the app with `scripts/velorbit.sh start`. In **Devices**, connect the trainer. In **Profile**, under the bike, choose
-   **Single cog: virtual gears**. In **Courses**, choose **Import…**, pick a GPX and ride it.
+   **Single cog: virtual gears**. In **Courses**, choose **Ride with GPS**, open a route there and
+   choose **Export** (GPX Track, TCX or FIT): Velorbit prepares it as soon as the download finishes. Or
+   choose **Import** for a route file you have.
 5. While riding: **↑ / ↓** shift gear; the camera button (or Shift + arrows) changes camera, side and
    distance.
 

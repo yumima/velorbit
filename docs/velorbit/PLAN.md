@@ -62,7 +62,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 1. Route files: GPX, TCX and FIT import; drop a file on the window (R323)
 - [x] 2. Ride with GPS connected app: sign-in and trip uploads (R325); routes, collections,
       links and route download in the core, for task 4
-- [ ] 3. Find on Ride with GPS: the Downloads pickup (R324)
+- [x] 3. Find on Ride with GPS: the Downloads pickup (R324)
 - [ ] 4. Connected apps: the screen, Ride with GPS routes in Courses, automatic uploads by
       default, retries (R326, R328)
 - [ ] 5. Zwift Ride smart frame controllers
