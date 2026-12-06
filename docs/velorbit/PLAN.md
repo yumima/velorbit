@@ -68,7 +68,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [ ] 5. Zwift Ride smart frame controllers
 - [ ] 6. Logo and Velorbit name in the app, installers and docs (R327)
 - [ ] 7. Contributing: CLA, code owners, Copilot review, owner approval
-- [ ] 8. Packages: Linux AppImage with install script, Windows MSI, macOS app; first release
+- [ ] 8. Packages: Linux AppImage with install script, Windows MSI, macOS app; first release.
+      After it, CI checks that each new Windows installer upgrades the last release in place.
 - [ ] 9. Website: yumima.github.io/velorbit
 
 ## Needs the rider or the maintainer
