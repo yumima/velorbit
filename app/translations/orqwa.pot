@@ -1475,6 +1475,10 @@ msgstr ""
 msgid "Disconnect"
 msgstr ""
 
+#: app/ui/found_devices.gd
+msgid "Disconnects the one in use and connects this one"
+msgstr ""
+
 #: app/ui/failure_details.gd
 msgid "Dismiss"
 msgstr ""
@@ -2255,6 +2259,10 @@ msgstr ""
 msgid "Its file is deleted; your rides on it are kept."
 msgstr ""
 
+#: app/ui/found_devices.gd
+msgid "Its power and cadence count instead of the trainer's"
+msgstr ""
+
 #: app/ui/ui_theme.gd
 msgid "Jan"
 msgstr ""
@@ -2441,6 +2449,10 @@ msgstr ""
 
 #: app/scenes/account_dialog.gd
 msgid "Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Look for devices"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -3571,14 +3583,6 @@ msgstr ""
 msgid "Saved to your workouts."
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "Scan again"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Scan for all devices"
-msgstr ""
-
 #: app/scenes/remote_dialog.gd
 msgid "Scan the code with a phone or tablet on the same Wi-Fi, or open the address in its browser."
 msgstr ""
@@ -4235,6 +4239,10 @@ msgstr ""
 msgid "Tree density"
 msgstr ""
 
+#: app/scenes/devices_tab.gd app/ui/found_devices.gd
+msgid "Try again"
+msgstr ""
+
 #: app/ui/group_next_step.gd
 msgid "Trying for another %s. You keep your place in the group."
 msgstr ""
@@ -4325,6 +4333,10 @@ msgstr ""
 
 #: app/scenes/analysis_tab.gd app/scenes/history_screen.gd
 msgid "Use %d W"
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Use instead"
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -4929,6 +4941,10 @@ msgstr ""
 
 #: app/translations/extra-msgids.txt
 msgid "points"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "power from the power meter"
 msgstr ""
 
 #: app/scenes/devices_tab.gd

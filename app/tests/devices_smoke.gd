@@ -283,6 +283,32 @@ func _found_devices() -> void:
 		_lines(list)[2] == "Heart-rate monitor | Polar H9 | Good signal | Connected | Disconnect",
 		"a connected device: %s" % _lines(list)[2]
 	)
+	# With the near trainer in use, the other one switches to it in one click; a trainer that
+	# measures power says when the pedals' power counts instead.
+	tab._expected[DevicesTab.TRAINER] = "KICKR CORE"
+	tab._set_state(DevicesTab.TRAINER, "connected")
+	tab._set_state(DevicesTab.POWER_METER, "connected")
+	_check(
+		(
+			_lines(list).slice(0, 2)
+			== PackedStringArray(
+				[
+					(
+						"Smart trainer | KICKR CORE | Strong signal"
+						+ " | Connected · power from the power meter | Disconnect"
+					),
+					"Smart trainer | Tacx Neo 2T |  |  | Use instead",
+				]
+			)
+		),
+		"switching trainers: %s" % _lines(list).slice(0, 2)
+	)
+	tab._set_state(DevicesTab.POWER_METER, "")
+	# One that did not connect is tried again from its line.
+	tab._set_state(DevicesTab.TRAINER, "failed")
+	_check(_lines(list)[0].ends_with("| Try again"), "a failed trainer: %s" % _lines(list)[0])
+	tab._expected.erase(DevicesTab.TRAINER)
+	tab._set_state(DevicesTab.TRAINER, "")
 	# Connected, it stops advertising: the next scan misses it, the list keeps it.
 	tab._on_devices_found([near_trainer])
 	_check(
