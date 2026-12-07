@@ -420,7 +420,7 @@ func _course_gallery() -> void:
 	_as_if_courses(tab)
 	await process_frame
 	await process_frame
-	var heading: Label = tab.get("_heading")
+	var heading: Control = tab.get("_heading")
 	var filters: Button = tab.get("_filters")
 	var search: LineEdit = tab.get("_search")
 	var sort: OptionButton = tab.get("_sort")
@@ -580,7 +580,7 @@ func _course_gallery() -> void:
 ## The toolbar as a library with courses shows it, whatever the test's library holds.
 func _as_if_courses(tab: CoursesTab) -> void:
 	var toolbar: HFlowContainer = tab.get("_toolbar")
-	var heading: Label = tab.get("_heading")
+	var heading: Control = tab.get("_heading")
 	toolbar.show()
 	heading.size_flags_horizontal = Control.SIZE_FILL
 

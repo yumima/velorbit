@@ -1282,9 +1282,6 @@ msgstr "Nicht verbunden"
 msgid "Nothing"
 msgstr "Nichts"
 
-msgid "Nothing in your library matches this search and these filters."
-msgstr "Keine deiner Routen passt zu dieser Suche und diesen Filtern."
-
 msgid "Nothing recorded."
 msgstr "Nichts aufgezeichnet."
 
@@ -2010,9 +2007,6 @@ msgstr "Deine Bestzeit auf dieser Strecke"
 
 msgid "Your best time on this route: %s"
 msgstr "Deine Bestzeit auf dieser Strecke: %s"
-
-msgid "Your courses"
-msgstr "Deine Routen"
 
 msgid "Your last 90 days show an FTP of about %d W: critical power, W′ %.1f kJ. Now %d W."
 msgstr "Deine letzten 90 Tage ergeben eine FTP von etwa %d W: kritische Leistung, W′ %.1f kJ. Aktuell eingestellt: %d W."
@@ -3902,3 +3896,102 @@ msgstr "Beim Start von Velorbit, dann alle paar Stunden, nie während einer Fahr
 
 msgid "Velorbit could not restart. The new version opens the next time you start it."
 msgstr "Velorbit konnte nicht neu starten. Die neue Version öffnet sich, wenn du Velorbit das nächste Mal startest."
+
+msgid "%d new routes in the public library."
+msgstr "%d neue Routen in der öffentlichen Bibliothek."
+
+msgid "Add to My routes"
+msgstr "Zu meinen Routen hinzufügen"
+
+msgid "Check for new routes"
+msgstr "Nach neuen Routen sehen"
+
+msgid "Could not get the public route library: %s"
+msgstr "Die öffentliche Routenbibliothek ist nicht zu bekommen: %s"
+
+msgid "Downloading %s from Ride with GPS…"
+msgstr "%s wird von Ride with GPS geladen …"
+
+msgid "Getting the public library…"
+msgstr "Die öffentliche Bibliothek wird geladen …"
+
+msgid "In My routes"
+msgstr "In meinen Routen"
+
+msgid "It is in My routes."
+msgstr "Sie ist in deinen Routen."
+
+msgid "Loop"
+msgstr "Runde"
+
+msgid "My routes"
+msgstr "Meine Routen"
+
+msgid "No route matches this search and these filters."
+msgstr "Keine Route passt zu dieser Suche und diesen Filtern."
+
+msgid "Not ridden yet"
+msgstr "Noch nicht gefahren"
+
+msgid "Open in My routes"
+msgstr "In meinen Routen öffnen"
+
+msgid "Open on Ride with GPS"
+msgstr "Auf Ride with GPS öffnen"
+
+msgid "Out and back"
+msgstr "Hin und zurück"
+
+msgid "Point to point"
+msgstr "Von A nach B"
+
+msgid "Public library"
+msgstr "Öffentliche Bibliothek"
+
+msgid "Report a problem"
+msgstr "Problem melden"
+
+msgid "Ridden"
+msgstr "Gefahren"
+
+msgid "Routes shared with every Velorbit rider, to find and ride"
+msgstr "Routen für alle, die mit Velorbit fahren: zum Finden und Fahren"
+
+msgid "Routes you imported, pasted or made: on this computer only"
+msgstr "Routen, die du importiert, eingefügt oder erstellt hast: nur auf diesem Computer"
+
+msgid "Search by name, place or creator"
+msgstr "Nach Name, Ort oder Urheber suchen"
+
+msgid "Share a route on Ride with GPS with every rider: a form on GitHub, reviewed before it is listed"
+msgstr "Teile eine Route von Ride with GPS mit allen: ein Formular auf GitHub, geprüft, bevor sie aufgenommen wird"
+
+msgid "Share to the public library"
+msgstr "Mit der öffentlichen Bibliothek teilen"
+
+msgid "Starts in"
+msgstr "Start in"
+
+msgid "Suggest a route"
+msgstr "Route vorschlagen"
+
+msgid "The public library could not be reached. Check the connection, then try again."
+msgstr "Die öffentliche Bibliothek ist nicht erreichbar. Prüfe die Verbindung und versuche es noch einmal."
+
+msgid "The public library has no routes yet. Suggest one!"
+msgstr "Die öffentliche Bibliothek hat noch keine Routen. Schlag eine vor!"
+
+msgid "The public library is up to date: %d routes."
+msgstr "Die öffentliche Bibliothek ist aktuell: %d Routen."
+
+msgid "This route cannot be downloaded."
+msgstr "Diese Route lässt sich nicht laden."
+
+msgid "Velorbit downloads it from Ride with GPS and adds it to My routes."
+msgstr "Velorbit lädt sie von Ride with GPS und fügt sie deinen Routen hinzu."
+
+msgid "Wait for the route being downloaded, then try again."
+msgstr "Warte, bis die Route geladen ist, und versuche es dann noch einmal."
+
+msgid "You have ridden this route."
+msgstr "Du bist diese Route schon gefahren."

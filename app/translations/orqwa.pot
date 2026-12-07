@@ -35,6 +35,10 @@ msgstr ""
 msgid "%d min"
 msgstr ""
 
+#: app/scenes/library_finder.gd
+msgid "%d new routes in the public library."
+msgstr ""
+
 #: app/ui/hud_editor.gd
 msgid "%d of %d figures. The first one is shown large. Values are examples."
 msgstr ""
@@ -155,7 +159,7 @@ msgstr ""
 msgid "%s has no GPS track. Import its GPX route, then add the video to the course."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/no_gps_dialog.gd
 msgid "%s has no GPS, so it cannot become a course by itself."
 msgstr ""
 
@@ -251,7 +255,7 @@ msgstr ""
 msgid "+%d earlier"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/no_gps_dialog.gd
 msgid "1. Import the GPX route of the ride shown in the video."
 msgstr ""
 
@@ -259,7 +263,7 @@ msgstr ""
 msgid "2 × 8-minute test"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/no_gps_dialog.gd
 msgid "2. Open that course."
 msgstr ""
 
@@ -271,7 +275,7 @@ msgstr ""
 msgid "20-minute test"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/no_gps_dialog.gd
 msgid "3. Press the pencil beside its name, then Add video…, and place the route in the video."
 msgstr ""
 
@@ -385,6 +389,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "Add segment"
+msgstr ""
+
+#: app/scenes/library_route_dialog.gd
+msgid "Add to My routes"
 msgstr ""
 
 #: app/scenes/course_edit_dialog.gd
@@ -703,7 +711,7 @@ msgstr ""
 msgid "Building the world · %d %%"
 msgstr ""
 
-#: app/scenes/course_detail.gd
+#: app/scenes/course_detail.gd app/scenes/library_route_dialog.gd
 msgid "By %s"
 msgstr ""
 
@@ -779,7 +787,7 @@ msgstr ""
 msgid "Camera: %s"
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/scenes/main.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
+#: app/scenes/main.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/import_progress.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
 msgid "Cancel"
 msgstr ""
 
@@ -837,6 +845,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "Check ends"
+msgstr ""
+
+#: app/scenes/library_finder.gd
+msgid "Check for new routes"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -1165,6 +1177,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "Could not fetch the route from %s: %s"
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Could not get the public route library: %s"
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1529,6 +1545,10 @@ msgstr ""
 
 #: app/ui/group_next_step.gd
 msgid "Download stopped. Try again when you're ready."
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Downloading %s from Ride with GPS…"
 msgstr ""
 
 #: app/ui/course_settings.gd
@@ -1999,6 +2019,10 @@ msgstr ""
 msgid "Getting ready"
 msgstr ""
 
+#: app/scenes/library_finder.gd
+msgid "Getting the public library…"
+msgstr ""
+
 #: app/ui/group_next_step.gd
 msgid "Getting your ride ready…"
 msgstr ""
@@ -2215,6 +2239,10 @@ msgstr ""
 msgid "In 3D"
 msgstr ""
 
+#: app/ui/course_card.gd
+msgid "In My routes"
+msgstr ""
+
 #: app/ui/video_align_dialog.gd
 msgid "In between, the video follows your distance evenly."
 msgstr ""
@@ -2265,6 +2293,10 @@ msgstr ""
 
 #: app/ui/desktop_install.gd
 msgid "It is added to your applications menu and dock, and keeps itself up to date."
+msgstr ""
+
+#: app/scenes/library_route_dialog.gd
+msgid "It is in My routes."
 msgstr ""
 
 #: app/ui/update_dialog.gd
@@ -2511,6 +2543,10 @@ msgstr ""
 msgid "Looking: %s"
 msgstr ""
 
+#: app/scenes/library_route_dialog.gd
+msgid "Loop"
+msgstr ""
+
 #: app/ui/group_notices.gd
 msgid "Lost the connection. Their place is kept for five minutes."
 msgstr ""
@@ -2667,6 +2703,10 @@ msgstr ""
 msgid "Mute all sound"
 msgstr ""
 
+#: app/scenes/library_finder.gd
+msgid "My routes"
+msgstr ""
+
 #: app/scenes/course_edit_dialog.gd app/scenes/courses_tab.gd app/scenes/profile_dialog.gd app/ui/workout_editor.gd
 msgid "Name"
 msgstr ""
@@ -2787,6 +2827,10 @@ msgstr ""
 msgid "No route is loaded."
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "No route matches this search and these filters."
+msgstr ""
+
 #: app/scenes/route_browser.gd
 msgid "No routes here yet."
 msgstr ""
@@ -2871,6 +2915,10 @@ msgstr ""
 msgid "Not ready"
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "Not ridden yet"
+msgstr ""
+
 #: app/ui/profile_form.gd
 msgid "Not set"
 msgstr ""
@@ -2881,10 +2929,6 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Nothing"
-msgstr ""
-
-#: app/scenes/courses_tab.gd
-msgid "Nothing in your library matches this search and these filters."
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -2979,6 +3023,14 @@ msgstr ""
 msgid "Open a route on %s, copy its link from your browser's address bar and paste it here. No account needed for routes shared publicly; connect %s under Profile, Connected apps to see your own routes."
 msgstr ""
 
+#: app/scenes/library_route_dialog.gd
+msgid "Open in My routes"
+msgstr ""
+
+#: app/scenes/library_route_dialog.gd
+msgid "Open on Ride with GPS"
+msgstr ""
+
 #: app/scenes/account_dialog.gd
 msgid "Open the login again"
 msgstr ""
@@ -3001,6 +3053,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Organizer"
+msgstr ""
+
+#: app/scenes/library_route_dialog.gd
+msgid "Out and back"
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -3123,6 +3179,10 @@ msgstr ""
 msgid "Point"
 msgstr ""
 
+#: app/scenes/library_route_dialog.gd
+msgid "Point to point"
+msgstr ""
+
 #: app/ui/video_align_dialog.gd core/orqwa-app/src/failure.rs
 msgid "Points must follow each other on the route and in the video."
 msgstr ""
@@ -3205,6 +3265,10 @@ msgstr ""
 
 #: app/scenes/analysis_tab.gd app/scenes/courses_tab.gd
 msgid "Progress"
+msgstr ""
+
+#: app/scenes/library_finder.gd
+msgid "Public library"
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -3351,6 +3415,10 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
+#: app/scenes/library_route_dialog.gd
+msgid "Report a problem"
+msgstr ""
+
 #: app/scenes/course_detail.gd
 msgid "Reset progress"
 msgstr ""
@@ -3373,6 +3441,10 @@ msgstr ""
 
 #: app/ui/ride_options.gd
 msgid "Reverse"
+msgstr ""
+
+#: app/ui/course_card.gd
+msgid "Ridden"
 msgstr ""
 
 #: app/scenes/profile_dialog.gd app/scenes/profile_tab.gd app/scenes/ride_settings_dialog.gd
@@ -3551,6 +3623,14 @@ msgstr ""
 msgid "Routes of worlds cannot be ridden in group rides."
 msgstr ""
 
+#: app/scenes/library_finder.gd
+msgid "Routes shared with every Velorbit rider, to find and ride"
+msgstr ""
+
+#: app/scenes/library_finder.gd
+msgid "Routes you imported, pasted or made: on this computer only"
+msgstr ""
+
 #: app/ui/picked_file.gd
 msgid "Routes, videos, courses and worlds"
 msgstr ""
@@ -3656,6 +3736,10 @@ msgid "Search by name, or paste a route's link"
 msgstr ""
 
 #: app/scenes/courses_tab.gd
+msgid "Search by name, place or creator"
+msgstr ""
+
+#: app/scenes/courses_tab.gd
 msgid "Search courses"
 msgstr ""
 
@@ -3711,8 +3795,16 @@ msgstr ""
 msgid "Shadows"
 msgstr ""
 
+#: app/scenes/library_finder.gd
+msgid "Share a route on Ride with GPS with every rider: a form on GitHub, reviewed before it is listed"
+msgstr ""
+
 #: app/ui/ride_options.gd
 msgid "Share of the road gradient you feel on the trainer"
+msgstr ""
+
+#: app/scenes/course_detail.gd
+msgid "Share to the public library"
 msgstr ""
 
 #: app/ui/group_activity_picker.gd
@@ -3867,7 +3959,11 @@ msgstr ""
 msgid "Starting in %s seconds…"
 msgstr ""
 
-#: app/ui/segment_panel.gd
+#: app/ui/course_card.gd
+msgid "Starts in"
+msgstr ""
+
+#: app/scenes/library_route_dialog.gd app/ui/segment_panel.gd
 msgid "Starts in %s"
 msgstr ""
 
@@ -3917,6 +4013,10 @@ msgstr ""
 
 #: app/ui/workout_options.gd app/ui/workout_panel.gd
 msgid "Structured workout"
+msgstr ""
+
+#: app/scenes/library_finder.gd
+msgid "Suggest a route"
 msgstr ""
 
 #: core/orqwa-domain/src/season.rs
@@ -4087,6 +4187,18 @@ msgstr ""
 msgid "The period before"
 msgstr ""
 
+#: app/scenes/library_finder.gd
+msgid "The public library could not be reached. Check the connection, then try again."
+msgstr ""
+
+#: app/scenes/library_finder.gd
+msgid "The public library has no routes yet. Suggest one!"
+msgstr ""
+
+#: app/scenes/library_finder.gd
+msgid "The public library is up to date: %d routes."
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "The regions downloaded are deleted: %s."
 msgstr ""
@@ -4187,6 +4299,10 @@ msgstr ""
 msgid "This ride hasn't been saved."
 msgstr ""
 
+#: app/scenes/library_finder.gd
+msgid "This route cannot be downloaded."
+msgstr ""
+
 #: core/orqwa-app/src/failure.rs
 msgid "This video follows its GPS data and does not need manual synchronization."
 msgstr ""
@@ -4207,7 +4323,7 @@ msgstr ""
 msgid "Time at %d %% FTP"
 msgstr ""
 
-#: app/ui/course_card.gd
+#: app/scenes/library_route_dialog.gd app/ui/course_card.gd
 msgid "Time estimate"
 msgstr ""
 
@@ -4467,6 +4583,10 @@ msgstr ""
 msgid "Velorbit could not tell whether friends at other homes could reach you as organizer."
 msgstr ""
 
+#: app/scenes/library_route_dialog.gd
+msgid "Velorbit downloads it from Ride with GPS and adds it to My routes."
+msgstr ""
+
 #: app/scenes/account_dialog.gd
 msgid "Velorbit is connected. You can close this page."
 msgstr ""
@@ -4543,7 +4663,7 @@ msgstr ""
 msgid "Video removed: this course is ridden in 3D."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/no_gps_dialog.gd
 msgid "Video without GPS"
 msgstr ""
 
@@ -4601,6 +4721,10 @@ msgstr ""
 
 #: core/orqwa-app/src/hud.rs
 msgid "W/kg"
+msgstr ""
+
+#: app/scenes/library_finder.gd
+msgid "Wait for the route being downloaded, then try again."
 msgstr ""
 
 #: app/ui/group_next_step.gd
@@ -4807,6 +4931,10 @@ msgstr ""
 msgid "You can download the new version from the release page."
 msgstr ""
 
+#: app/scenes/library_route_dialog.gd
+msgid "You have ridden this route."
+msgstr ""
+
 #: app/ui/continuation_dialog.gd
 msgid "You haven't finished this course. Would you like to save your place?"
 msgstr ""
@@ -4869,10 +4997,6 @@ msgstr ""
 
 #: app/scenes/course_detail.gd
 msgid "Your best time on this route: %s"
-msgstr ""
-
-#: app/scenes/courses_tab.gd
-msgid "Your courses"
 msgstr ""
 
 #: app/ui/moment_lines.gd

@@ -367,13 +367,11 @@ func _video_alignment() -> void:
 	_check(dialog.marks().size() == 2, "the start stays")
 	dialog.free()
 	# Importing a video without GPS explains how to add it to its course instead.
-	var courses: CoursesTab = CoursesTab.new()
-	var steps: String = courses.no_gps_steps("ride.mp4")
+	var steps: String = NoGpsDialog.steps("ride.mp4")
 	_check(
 		steps.begins_with("ride.mp4 has no GPS") and steps.contains("Add video…"),
 		"steps for a video without GPS: %s" % steps
 	)
-	courses.free()
 
 
 ## Course cards (R37, R39) from a course preview: figures one per row, no elevation strip.

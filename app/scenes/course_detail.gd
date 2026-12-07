@@ -61,6 +61,8 @@ var _reversed_figures: Dictionary = {}
 ## the estimated time and Ride wait for the route.
 var _spinner: LogoSpinner = LogoSpinner.new()
 var _delete_button: Button = Button.new()
+## Offers a course prepared from Ride with GPS to the public library (R346).
+var _share_button: Button = Button.new()
 var _confirm_delete: ConfirmationDialog = ConfirmationDialog.new()
 ## A world's route (R282): its world, publisher and licence.
 var _world: Label = Label.new()
@@ -233,6 +235,11 @@ func _init() -> void:
 	_delete_button.focus_mode = Control.FOCUS_NONE
 	_delete_button.pressed.connect(_confirm_delete.popup_centered)
 	UiTheme.danger_button(_delete_button)
+	_share_button.icon = UiIcons.texture("upload")
+	_share_button.tooltip_text = tr("Share to the public library")
+	_share_button.focus_mode = Control.FOCUS_NONE
+	_share_button.pressed.connect(_share)
+	_title.add_action(_share_button)
 	# Beside the pencil, as on a ride in the history (#190).
 	_title.add_action(_delete_button)
 	left.add_child(_title)
@@ -427,6 +434,8 @@ func _show_world(world: Dictionary) -> void:
 	_world.visible = not world.is_empty()
 	_title.set_editable(world.is_empty())
 	_delete_button.visible = world.is_empty()
+	var path: String = _course.get("path", "")
+	_share_button.visible = world.is_empty() and not _orqwa.library_share_page(path).is_empty()
 	if world.is_empty():
 		return
 	var parts: PackedStringArray = PackedStringArray()
@@ -808,3 +817,11 @@ func _remove_video() -> void:
 		_status.text = tr("Video removed: this course is ridden in 3D.")
 		_show_option_groups()
 		course_changed.emit()
+
+
+## Opens the form that suggests this course's route for the public library, filled in.
+func _share() -> void:
+	var path: String = _course.get("path", "")
+	var page: String = _orqwa.library_share_page(path)
+	if not page.is_empty():
+		OS.shell_open(page)
