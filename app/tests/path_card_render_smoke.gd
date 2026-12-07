@@ -35,6 +35,23 @@ func _run() -> void:
 	var fallback: Image = viewport.get_texture().get_image()
 	_check(fallback.get_pixel(0, 0).a < 0.1, "the route-only card stays rounded")
 	_check(fallback.get_pixel(120, 72).a > 0.95, "the route-only track stays visible")
+	# R347: the line shows where the road climbs and falls, not one colour throughout.
+	var track: PackedVector2Array = PackedVector2Array(
+		[Vector2.ZERO, Vector2(1000.0, 0.0), Vector2(2000.0, 0.0), Vector2(3000.0, 0.0)]
+	)
+	var profile: PackedVector2Array = PackedVector2Array(
+		[
+			Vector2(0.0, 100.0),
+			Vector2(1000.0, 200.0),
+			Vector2(2000.0, 200.0),
+			Vector2(3000.0, 100.0)
+		]
+	)
+	var colors: PackedColorArray = PathCard.grade_colors(track, profile)
+	_check(colors.size() == track.size(), "every point of the track has a colour")
+	_check(colors[0].r > colors[0].g, "a 10 % climb is drawn red")
+	_check(colors[3].b > colors[3].r, "a 10 % descent is drawn blue")
+	_check(colors[0] != colors[3], "climbs and descents differ")
 	viewport.queue_free()
 	await process_frame
 	if not _failed:

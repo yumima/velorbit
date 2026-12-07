@@ -98,6 +98,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   verified by SHA-256 (R345)
 - [x] 13. Public route library beside My routes: searched and filtered like courses, updated
   daily, contributed through GitHub, seeded from the maintainer's collection (R346, ADR 0102)
+- [x] 14. Route lines on cards coloured by gradient (R347)
+- [ ] 15. Light and dark appearance, chosen in Settings (R348)
 
 ## Needs the rider or the maintainer
 

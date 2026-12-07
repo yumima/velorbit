@@ -1,14 +1,29 @@
 class_name PathCard
 extends Control
-## A course's route image (R37): the track in the logo blue on the course's map where it has
-## one (#192), else on black, start and finish marked. The elevation profile is shown
-## separately, on the course page.
+## A course's route image (R37): the track on the course's map where it has one (#192), else on
+## a dark card, start and finish marked. With the route's elevation profile the track is drawn in
+## the colours of its gradient, as the profile is; without, in the logo blue.
 
 ## The pointer moved onto segment `id` on the map, or off them (`""`).
 signal segment_hovered(id: String)
 
 const BLUE: Color = Color("#2EB0FF")
-const BACKGROUND: Color = Color.BLACK
+const BACKGROUND: Color = Color(0.08, 0.1, 0.13)
+## How far either side of a point its gradient is taken for the line's colour: about a city
+## block, so a climb reads as one colour and a single noisy sample does not.
+const GRADE_REACH_M: float = 150.0
+## The line's colour at each gradient in percent, blended between: the elevation profile's
+## order (green down, yellow flat, red up), in brighter shades that stand out on the dark card
+## and the map, and spread so ordinary climbs already show orange and red.
+const GRADE_STOPS: Array[Array] = [
+	[-8.0, Color("#38bdf8")],
+	[-3.0, Color("#34d399")],
+	[0.0, Color("#a3e635")],
+	[3.0, Color("#facc15")],
+	[6.0, Color("#fb923c")],
+	[9.0, Color("#f43f5e")],
+	[13.0, Color("#d946ef")],
+]
 const START: Color = Color(0.3, 0.85, 0.45)
 const FINISH: Color = Color.WHITE
 ## Laid over the route where the course has segments, so they stand out in their own colour as
@@ -23,6 +38,10 @@ const RADIUS: int = 10
 
 ## Metres east/north of the start.
 var _track: PackedVector2Array = PackedVector2Array()
+## The route's elevation profile (distance, elevation), for the track's colours; empty for blue.
+var _profile: PackedVector2Array = PackedVector2Array()
+## Each track point's colour from [member _profile], worked out when either changes.
+var _colors: PackedColorArray = PackedColorArray()
 ## The course's map with the track on it, drawn when the course was prepared (#192).
 var _map: TextureRect = TextureRect.new()
 ## Draws the track over the map; clipped to the rounded card with it.
@@ -93,7 +112,84 @@ func set_track(track: PackedVector2Array) -> void:
 	_track = track
 	_marker = {}
 	_ends_frame = Rect2()
+	_colors = grade_colors(_track, _profile)
 	_lines.queue_redraw()
+
+
+## Colours the track by the gradient of `profile` (distance, elevation), the same route's, set
+## with or after [method set_track]; empty draws it in blue.
+func set_profile(profile: PackedVector2Array) -> void:
+	_profile = profile
+	_colors = grade_colors(_track, _profile)
+	_lines.queue_redraw()
+
+
+## A colour for each point of `track`, from the gradient of `profile` where the point lies along
+## the route: the track and the profile are thinned apart, so each track point is placed by its
+## share of the track's length. Empty when either is too short to tell.
+static func grade_colors(
+	track: PackedVector2Array, profile: PackedVector2Array
+) -> PackedColorArray:
+	var colors: PackedColorArray = PackedColorArray()
+	if track.size() < 2 or profile.size() < 2:
+		return colors
+	var along: PackedFloat32Array = PackedFloat32Array([0.0])
+	for i: int in range(1, track.size()):
+		along.append(along[i - 1] + track[i].distance_to(track[i - 1]))
+	var length: float = along[along.size() - 1]
+	var distance: float = profile[profile.size() - 1].x - profile[0].x
+	if length <= 0.0 or distance <= 0.0:
+		return colors
+	var reach: float = minf(GRADE_REACH_M, distance / 4.0)
+	for i: int in range(track.size()):
+		var at: float = profile[0].x + along[i] / length * distance
+		var from: float = maxf(at - reach, profile[0].x)
+		var to: float = minf(at + reach, profile[profile.size() - 1].x)
+		var grade: float = 0.0
+		if to > from:
+			grade = (
+				(_elevation_at(profile, to) - _elevation_at(profile, from)) / (to - from) * 100.0
+			)
+		colors.append(grade_color(grade))
+	return colors
+
+
+## The line's colour for `grade_percent`, from [constant GRADE_STOPS].
+static func grade_color(grade_percent: float) -> Color:
+	var first: Array = GRADE_STOPS[0]
+	var first_grade: float = first[0]
+	var first_color: Color = first[1]
+	if grade_percent <= first_grade:
+		return first_color
+	for i: int in range(1, GRADE_STOPS.size()):
+		var low: Array = GRADE_STOPS[i - 1]
+		var high: Array = GRADE_STOPS[i]
+		if grade_percent <= high[0]:
+			var low_grade: float = low[0]
+			var high_grade: float = high[0]
+			var low_color: Color = low[1]
+			var high_color: Color = high[1]
+			return low_color.lerp(
+				high_color, (grade_percent - low_grade) / (high_grade - low_grade)
+			)
+	var last: Color = GRADE_STOPS[GRADE_STOPS.size() - 1][1]
+	return last
+
+
+## The elevation of `profile` at `distance`, between its points.
+static func _elevation_at(profile: PackedVector2Array, distance: float) -> float:
+	var low: int = 0
+	var high: int = profile.size() - 1
+	while high - low > 1:
+		var middle: int = (low + high) / 2
+		if profile[middle].x <= distance:
+			low = middle
+		else:
+			high = middle
+	var span: float = profile[high].x - profile[low].x
+	if span <= 0.0:
+		return profile[low].y
+	return lerpf(profile[low].y, profile[high].y, (distance - profile[low].x) / span)
 
 
 ## Marks the track's start and finish over the map picture's, placed by `frame`
@@ -150,6 +246,8 @@ func _draw_lines() -> void:
 	# The map picture carries the track already, placed to its own fit.
 	if _track.size() >= 2 and not _map.visible:
 		_draw_track(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
+	elif _segments.is_empty() and _track.size() >= 2 and not _colors.is_empty():
+		_color_map_track()
 	elif not _segments.is_empty() and _track.size() >= 2:
 		_veil_map_track()
 	elif _ends_frame.has_area() and _track.size() >= 2:
@@ -260,6 +358,23 @@ func _veil_map_track() -> void:
 	_lines.draw_circle(points[0], MapPreview.MARKER_RADIUS * unit, START)
 
 
+## The route in its gradient's colours over the map picture's blue line, at its width, with
+## the start and finish (a turned course's where it starts now) over the picture's.
+func _color_map_track() -> void:
+	var frame: Rect2 = _ends_frame if _ends_frame.has_area() else _frame
+	var points: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in _track:
+		points.append(_card_position(point, frame))
+	if not points[0].is_finite():
+		return
+	var unit: float = _map_unit()
+	_lines.draw_polyline(points, Color(0, 0, 0, 0.55), 7.0 * unit, true)
+	_lines.draw_polyline_colors(points, _colors, 4.5 * unit, true)
+	var radius: float = MapPreview.MARKER_RADIUS * unit
+	_lines.draw_circle(points[points.size() - 1], radius, FINISH)
+	_lines.draw_circle(points[0], radius, START)
+
+
 ## The ends of a turned course over the picture's: each covers the other's mark, a little larger
 ## so none of the picture's shows round it.
 func _mark_map_ends() -> void:
@@ -284,8 +399,16 @@ func _draw_track(area: Rect2) -> void:
 	var line: Color = BLUE
 	if not _segments.is_empty():
 		line = BLUE.lerp(Color(ROUTE_VEIL, 1.0), ROUTE_VEIL.a)
-	_lines.draw_polyline(points, Color(line, 0.25), 7.0, true)
-	_lines.draw_polyline(points, line, 2.5, true)
+	if _segments.is_empty() and not _colors.is_empty():
+		# Glow in each stretch's own colour, then the line.
+		var glow: PackedColorArray = PackedColorArray()
+		for color: Color in _colors:
+			glow.append(Color(color, 0.22))
+		_lines.draw_polyline_colors(points, glow, 8.0, true)
+		_lines.draw_polyline_colors(points, _colors, 3.0, true)
+	else:
+		_lines.draw_polyline(points, Color(line, 0.25), 7.0, true)
+		_lines.draw_polyline(points, line, 2.5, true)
 	_lines.draw_circle(points[points.size() - 1], 5.0, FINISH)
 	_lines.draw_circle(points[0], 5.0, START)
 

@@ -77,8 +77,9 @@ func open(card: Dictionary) -> void:
 	_byline.visible = not parts.is_empty()
 	var track: PackedVector2Array = card.get("track", PackedVector2Array())
 	_path_card.set_track(track)
-	_profile.gradient_colours = _orqwa.profile().get("gradient_colours", false)
 	var profile: PackedVector2Array = card.get("profile", PackedVector2Array())
+	_path_card.set_profile(profile)
+	_profile.gradient_colours = _orqwa.profile().get("gradient_colours", false)
 	_profile.set_profile(profile)
 	_profile.visible = not profile.is_empty()
 	for child: Node in _figures.get_children():
