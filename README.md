@@ -19,6 +19,8 @@ connection, physics and 3D world. See [NOTICE](NOTICE).
 
 - **Smart trainers over Bluetooth (FTMS, Tacx FE-C):** Wahoo KICKR CORE 2, Elite Suito-T and other FTMS
   trainers; heart-rate straps, power meters and cadence sensors.
+- **Zwift Ride controllers:** the Ride smart frame's two controllers as one shifter, all fourteen
+  buttons assignable under **Devices**; the Zwift Click and Click v2 and Shimano Di2 too.
 - **Routes from Ride with GPS in one step:** connect Ride with GPS once under **Profile → Connected
   apps**, and **Courses → Ride with GPS** lists your routes and collections: search, or paste a
   route's link, and pick one to ride. Not connected, the same button opens the site in your browser;
@@ -43,6 +45,7 @@ connection, physics and 3D world. See [NOTICE](NOTICE).
 | Linux (x86-64) | Builds and starts from source |
 | KICKR CORE 2 with Zwift Cog | Not ridden yet: first ride test pending |
 | Elite Suito-T with Zwift Cog | Not ridden yet: first ride test pending |
+| Zwift Ride smart frame controllers | Built from the community's protocol notes: first ride test pending |
 | Whole-route overview camera (zoom out to see the route and terrain) | Planned |
 | Windows and macOS builds | Planned |
 
