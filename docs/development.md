@@ -736,15 +736,18 @@ uninstalling, which deletes app data. Export rides before switching.
 
 The artifacts contain these archives:
 
-The `macos` CI job builds `Velorbit-macos-arm64.zip` and `orqwa-cli-macos-arm64.tar.gz`. To test
+The `macos` CI job builds `Velorbit-macos-arm64.zip`, the disk image riders download
+(`Velorbit-macos-arm64.dmg`: the app beside a link to Applications, R340) and
+`orqwa-cli-macos-arm64.tar.gz`. To test
 real trainers on macOS, use the CLI built by CI: see the [command-line guide](command-line-tool.md).
 
 Windows builds come from the `windows` CI job: `Velorbit-windows-x86_64.zip` (`Velorbit.exe` with
 `orqwa_gd.dll` beside it; keep both in one folder), the installer `Velorbit-windows-x86_64.msi`
 and `orqwa-cli-windows-x86_64.zip`, all under the run's artifacts. The installer is built from
 `scripts/release/Velorbit.wxs` with WiX and its matching UI and Util extensions
-([ADR 0023](adr/0023-windows-installer.md)). The job checks silent install and uninstall and
-upgrades a previous release in passive mode, as the in-app updater does. Windows builds run
+([ADR 0023](adr/0023-windows-installer.md)). The job checks silent install and uninstall; checking that
+it upgrades the previous release in passive mode, as the in-app updater does, returns once
+Velorbit has a release to upgrade. Windows builds run
 natively on the runner (MSVC, with MSYS2's `sh` and `make` for FFmpeg).
 FFmpeg's libraries come from `scripts/build-ffmpeg.sh` (a pinned, verified release; ADR 0010):
 built into the dev image, and once per platform in CI.
@@ -761,8 +764,9 @@ editor on the host loads it to render the views in seconds instead of lavapipe's
 for development only; the released Windows app is CI's.
 
 Linux builds come from the `linux` CI job, for x86_64 and arm64: `Velorbit-linux-<arch>.tar.gz`
-(a `Velorbit` folder with `Velorbit.<arch>` and `liborqwa_gd.so`; keep both together) and
-`orqwa-cli-linux-<arch>.tar.gz`. They are built on Ubuntu 22.04 so they run on any distribution
+(a `Velorbit` folder with `Velorbit.<arch>`, `liborqwa_gd.so`, the icon and `install.sh`, which
+installs it under the rider's home with a menu entry; R340, ADR 0012) and
+`orqwa-cli-linux-<arch>.tar.gz`. CI installs and uninstalls each tarball in a fresh home folder. They are built on Ubuntu 22.04 so they run on any distribution
 with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+), not only on ones as new as
 the dev container ([ADR 0012](adr/0012-linux-builds.md)). CI starts the exported app
 headless to check that it loads.
@@ -988,10 +992,9 @@ with the release's version in its name (`Velorbit-0.5.2-windows-x86_64.msi`,
 artifacts keep plain names. Only that job has
 `contents: write`, using the automatic `GITHUB_TOKEN`.
 
-The APK of a tag is signed with ORQWA's release key, from the repository secrets
-`ANDROID_KEYSTORE` (the keystore, base64) and `ANDROID_KEYSTORE_PASSWORD` (the signing alias is read from the keystore); the
-signing fails without them. Every Android update must carry the same key, so its owner keeps a
-copy outside GitHub. Other builds are signed with a debug key. The `android` job builds the APK
+Velorbit releases no APK until Android has a release key of its own (ADR 0100), so a tag skips
+the `android-sign` job and no release key is ever decoded; every other build's APK is signed
+with a debug key, for testing. The `android` job builds the APK
 unsigned with no secret in reach; the `android-sign` job, which builds nothing, signs it
 ([ADR 0024](adr/0024-android.md#amendment-2026-11-30-signing-apart-from-the-build)).
 
