@@ -826,14 +826,14 @@ mod tests {
         gates.fail(
             cpal::Error::with_message(
                 cpal::ErrorKind::DeviceNotAvailable,
-                "AAudio device disconnected",
+                "audio device disconnected",
             ),
             INPUT,
         );
         assert_ne!(gates.invalidated.load(Ordering::Acquire) & PERMANENT, 0);
         let cause = gates.failure.lock().unwrap().take().unwrap().to_string();
         assert!(
-            cause.contains("voice audio callback") && cause.contains("AAudio device disconnected")
+            cause.contains("voice audio callback") && cause.contains("audio device disconnected")
         );
     }
     #[test]

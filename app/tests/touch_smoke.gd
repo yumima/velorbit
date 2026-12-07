@@ -1,6 +1,6 @@
 extends SceneTree
-## Touch gestures through the viewport, including the mouse events Godot makes on Android
-## (#381). A swipe over a control scrolls the page and cancels its pending action.
+## Touch gestures through the viewport, including the mouse events Godot makes from touch on
+## touchscreens (#381). A swipe over a control scrolls the page and cancels its pending action.
 
 var _failed: bool = false
 

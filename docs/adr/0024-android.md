@@ -1,6 +1,6 @@
 # ADR 0024 — ORQWA on Android tablets
 
-- Status: accepted (phases A–E done; removable as below)
+- Status: superseded in Velorbit (2026-12-07, R351): removed, see the last amendment
 - Date: 2026-10-19
 
 ## Context
@@ -335,3 +335,25 @@ to ORQWA.
 - **Unchanged.** The release key and its alias, and the signature: scheme v2 only, as Godot's
   Gradle build signed 0.7.0, so riders' updates install as before. A tag's APK is still
   Godot's release export and every other build its debug export.
+
+## Amendment 2026-12-07: removed from Velorbit (R351)
+
+Velorbit is released for laptops and desktops only: Windows, macOS and Linux. It never published
+an APK (ADR 0100), and building one cost every CI run about 14 minutes and most of the
+repository's build cache. So Android is removed, as "Removing it" above planned:
+
+- Gone: `android/` (the image, the Godot plugin, the export preset), `scripts/android.sh`,
+  `scripts/build-android.sh`, `scripts/sign-android.sh`, the `android` branch of
+  `scripts/build-ffmpeg.sh`, the `android` and `android-sign` CI jobs, and every
+  `cfg(target_os = "android")` path with the `jni` and `ndk-context` dependencies.
+- Gone with them, as only Android used them: the free-memory admission before 3D (R255,
+  `orqwa_app::memory`), the free-storage check before a world is built and the required world
+  store (R254, R240's Android sentence), Android's data folder in shared storage (R148),
+  installing an APK update (R103), the video permission button (R149), picture-in-picture for
+  the overlay, and copying files picked through `content://` addresses (`PickedCopy`).
+  A world whose store cannot be written is held in memory, as on desktops before (ADR 0040).
+- Kept: swiping over page controls (#381), which touchscreen laptops use too, and the phone
+  remote (ADR 0019), a page in the phone's browser.
+
+Nothing a released format means changes: worlds, courses and rides read as before.
+

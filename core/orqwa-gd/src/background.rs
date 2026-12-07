@@ -4,7 +4,7 @@
 
 use std::ffi::c_int;
 
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(target_os = "linux")]
 unsafe extern "C" {
     fn setpriority(which: c_int, who: std::ffi::c_uint, priority: c_int) -> c_int;
 }
@@ -23,10 +23,10 @@ unsafe extern "C" {
 
 /// Lowers the calling thread's priority below the drawing's. Left as it is where that fails.
 pub fn lower_this_thread() {
-    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg(target_os = "linux")]
     {
         const PRIO_PROCESS: c_int = 0;
-        // Android's THREAD_PRIORITY_BACKGROUND.
+        // The nice value of background work, as desktop schedulers treat it.
         const BACKGROUND: c_int = 10;
         // SAFETY: scalars only. Linux keeps a nice value per thread, and `who` 0 names the
         // calling one.

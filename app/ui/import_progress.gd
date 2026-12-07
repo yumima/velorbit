@@ -52,11 +52,6 @@ func start(text: String, cancelable: bool = true, steady: bool = true) -> void:
 	show()
 
 
-## Fills the bar to `share` of the whole.
-func set_share(share: float) -> void:
-	_bar.value = share
-
-
 ## The core is at `done` of `total` `unit`s of `step`, in its words.
 func step(step_name: String, unit: String, done: int, total: int) -> void:
 	var share: Vector2 = STEP_WEIGHTS.get(step_name, Vector2(0.0, 1.0))

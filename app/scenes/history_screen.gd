@@ -546,9 +546,8 @@ func _export(to: String) -> void:
 	var ride: Dictionary = _rides[_selected]
 	var path: String = ride["path"]
 	_exporting = true
-	var written: String = PickedFile.save_path(to)
-	if _orqwa.export_ride(path, written) and PickedFile.save(written, to):
-		_show_status(tr("Saved as %s") % PickedFile.name_of(to))
+	if _orqwa.export_ride(path, to):
+		_show_status(tr("Saved as %s") % to)
 	_exporting = false
 
 

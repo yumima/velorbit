@@ -623,7 +623,7 @@ async fn startup_failures_preserve_their_causes_and_leave_microphones_gated_off(
     let failed = VoiceChat::with_audio(port.clone(), |_| {
         Err(VoiceDeviceError::new(
             "opening speakers",
-            "AAudio permission denied",
+            "speaker permission denied",
         ))
     })
     .await;
@@ -631,11 +631,11 @@ async fn startup_failures_preserve_their_causes_and_leave_microphones_gated_off(
     assert!(
         error
             .to_string()
-            .contains("opening speakers: AAudio permission denied")
+            .contains("opening speakers: speaker permission denied")
     );
     assert!(port.transmitting().is_none());
     let failed = VoiceChat::with_audio(port.clone(), |_| {
-        panic!("android context was not initialized")
+        panic!("the audio backend was not initialized")
     })
     .await;
     let error = failed
@@ -644,7 +644,7 @@ async fn startup_failures_preserve_their_causes_and_leave_microphones_gated_off(
     assert!(
         error
             .to_string()
-            .contains("android context was not initialized")
+            .contains("the audio backend was not initialized")
     );
     assert!(port.transmitting().is_none());
     host.close().await;

@@ -125,3 +125,8 @@ figures when its complete layout is taller than the remaining space (R199).
 The window checks cover a temporary oversized content minimum, resizing while open, and every
 settings tab in English and German, including all 13 HUD figures. Input checks reach the last
 available figure with the wheel and add it through window input; touch swipes still cancel taps.
+
+## Amendment 2026-12-07: no Android (R351)
+
+Velorbit has no Android app (ADR 0024's last amendment), so the Android branch, the screen's
+DPI over 160, is gone. Windows, macOS, Wayland and X11 scale as above.
