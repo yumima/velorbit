@@ -313,8 +313,13 @@ jobs:
           mkdir -p "$staging"
           ditto -x -k dist/Velorbit-macos-universal.zip "$staging"
           ln -s /Applications "$staging/Applications"
-          hdiutil create -volname Velorbit -srcfolder "$staging" -fs HFS+ -format UDZO \
-            -ov dist/Velorbit-macos-universal.dmg
+          # hdiutil on the runners sometimes answers "Resource busy" (v0.8.0's tag run): try again.
+          for attempt in 1 2 3 4; do
+            hdiutil create -volname Velorbit -srcfolder "$staging" -fs HFS+ -format UDZO \
+              -ov dist/Velorbit-macos-universal.dmg && break
+            [ "$attempt" -lt 4 ] || exit 1
+            sleep $((attempt * 15))
+          done
           hdiutil verify dist/Velorbit-macos-universal.dmg
           codesign --verify --deep --strict "$staging/Velorbit.app"
       # Both files are archives already; upload them as-is instead of zipping them again.
