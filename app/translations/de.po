@@ -3787,11 +3787,7 @@ msgstr "Deine Routen auf Ride with GPS, sobald es verbunden ist; sonst die Route
 msgid "Waiting for a route from Ride with GPS: open it there and paste its link with the Ride with GPS button, or, signed in there, choose Export, then GPX Track, TCX or FIT."
 msgstr "Warte auf eine Route von Ride with GPS: Öffne sie dort und füge ihren Link über die Schaltfläche Ride with GPS ein, oder wähle dort angemeldet Exportieren, dann GPX Track, TCX oder FIT."
 
-msgid "Velorbit looks for devices nearby when you open this page."
-msgstr "Velorbit sucht Geräte in der Nähe, sobald du diese Seite öffnest."
 
-msgid "The ones used last connect by themselves. Wake them first: pedal, put on the strap."
-msgstr "Die zuletzt genutzten verbinden sich von selbst. Wecke sie zuerst: tritt in die Pedale, leg den Gurt an."
 
 msgid "Smart trainer"
 msgstr "Smarter Rollentrainer"
@@ -3828,3 +3824,45 @@ msgstr "Seine Leistung und Trittfrequenz zählen statt der des Trainers"
 
 msgid "Disconnects the one in use and connects this one"
 msgstr "Trennt das verwendete Gerät und verbindet dieses"
+
+msgid "Devices nearby are found as this page opens; those used last connect by themselves."
+msgstr "Geräte in der Nähe werden beim Öffnen dieser Seite gefunden; die zuletzt genutzten verbinden sich von selbst."
+
+msgid "Uninstall Velorbit…"
+msgstr "Velorbit deinstallieren…"
+
+msgid "Install Velorbit"
+msgstr "Velorbit installieren"
+
+msgid "Install Velorbit on this computer?"
+msgstr "Velorbit auf diesem Computer installieren?"
+
+msgid "It is added to your applications menu and dock, and keeps itself up to date."
+msgstr "Es erscheint im Anwendungsmenü und im Dock und hält sich selbst aktuell."
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Not now"
+msgstr "Nicht jetzt"
+
+msgid "Uninstall Velorbit"
+msgstr "Velorbit deinstallieren"
+
+msgid "Velorbit is removed from this computer and quits."
+msgstr "Velorbit wird von diesem Computer entfernt und beendet."
+
+msgid "Also delete my rides, courses and settings"
+msgstr "Auch meine Fahrten, Strecken und Einstellungen löschen"
+
+msgid "Uninstall"
+msgstr "Deinstallieren"
+
+msgid "Velorbit"
+msgstr "Velorbit"
+
+msgid "Velorbit could not install itself: %s"
+msgstr "Velorbit konnte sich nicht installieren: %s"
+
+msgid "Velorbit could not be uninstalled: %s"
+msgstr "Velorbit konnte nicht deinstalliert werden: %s"

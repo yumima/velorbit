@@ -138,3 +138,25 @@ On a successful interactive install or upgrade, the WiX UI extension shows **Lau
 checked by default. **Finish** calls the Util extension's unelevated shell action when the box
 is checked, so ORQWA opens as the signed-in user. Passive and silent installs skip the dialog.
 The in-app updater starts ORQWA itself after a successful passive upgrade.
+
+## Amendment 2026-12-06: installing and uninstalling like a desktop app (R343)
+
+- **Linux: an AppImage instead of the tarball.** The tarball needed a terminal to install. One
+  `Velorbit-<version>-linux-<arch>.AppImage` now runs where it is downloaded and offers to
+  install itself into `~/Applications`, with a menu entry, icon, GNOME dock pin and `velorbit`
+  command (finterm's model). The earlier objection, that an AppImage needs FUSE 2, no longer
+  holds: the static type2 runtime uses `fusermount3` and, without FUSE, unpacks itself.
+- **A one-line installer** on the website downloads the AppImage, checks it against
+  `SHA256SUMS.txt`, which each release now carries, and installs it the same way.
+- **Updating Linux** replaces the installed AppImage through a file beside it renamed into
+  place (checked to be an ELF program first), then starts it once the old one has quit. The
+  R268 folder swap and its `tar` are gone.
+- **Uninstalling from Velorbit**, Settings → About, on every desktop, the rider's data kept
+  unless they tick otherwise. Windows runs `msiexec /x` with the product code the MSI now
+  records under `HKLM\Software\Velorbit`; macOS moves the app to the Trash; Linux removes only
+  what its install made (its desktop entry carries `X-Velorbit-Installed=true`, and the command
+  only when it points at the AppImage). The system's own ways keep working.
+- **Release notes** open with a table of which file is for which computer.
+- **No new dependency in the app.** appimagetool and the runtime are build tools CI downloads
+  at pinned versions and checksums.
+

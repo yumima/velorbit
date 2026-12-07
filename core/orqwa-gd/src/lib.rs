@@ -128,6 +128,53 @@ impl OrqwaCore {
             .collect()
     }
 
+    /// How Velorbit sits in the desktop (R343): `installed`, `installable` (an AppImage
+    /// started from where it was downloaded) or `unmanaged` (a build from source).
+    #[func]
+    fn desktop_state() -> GString {
+        match orqwa_app::updates::desktop_state() {
+            orqwa_app::updates::DesktopState::Installed => "installed",
+            orqwa_app::updates::DesktopState::Installable => "installable",
+            orqwa_app::updates::DesktopState::Unmanaged => "unmanaged",
+        }
+        .into()
+    }
+
+    /// Installs the running AppImage into the desktop (R343): `{ok, path, missed, error}`,
+    /// `missed` naming what could not be added, `error` why nothing was.
+    #[func]
+    fn install_into_desktop() -> VarDictionary {
+        let mut answer = VarDictionary::new();
+        match orqwa_app::updates::install_into_desktop() {
+            Ok((path, missed)) => {
+                answer.set("ok", true);
+                answer.set("path", path.to_string_lossy().as_ref());
+                answer.set("missed", missed.join(", "));
+                answer.set("error", "");
+            }
+            Err(error) => {
+                answer.set("ok", false);
+                answer.set("path", "");
+                answer.set("missed", "");
+                answer.set("error", error);
+            }
+        }
+        answer
+    }
+
+    /// Uninstalls Velorbit (R343), first deleting the rider's data and `engine_dir` when
+    /// `remove_data`; "" when done, and the app quits at once, else why not.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn uninstall(remove_data: bool, engine_dir: GString) -> GString {
+        let engine = engine_dir.to_string();
+        let engine = (!engine.is_empty()).then(|| PathBuf::from(engine));
+        match orqwa_app::updates::uninstall(remove_data, engine) {
+            Ok(()) => GString::new(),
+            Err(error) => GString::from(error.as_str()),
+        }
+    }
+
     /// Version of the ORQWA core.
     #[func]
     fn version() -> GString {

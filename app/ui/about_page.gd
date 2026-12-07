@@ -13,6 +13,8 @@ var _orqwa: OrqwaApp
 var _check_at_start: CheckBox = CheckBox.new()
 var _check_now: Button = Button.new()
 var _update_status: Label = Label.new()
+var _uninstall: Button = Button.new()
+var _desktop: DesktopInstall = DesktopInstall.new()
 var _engine: Label = Label.new()
 var _free: Label = Label.new()
 ## The parts of the app with a notice, and the selected part's notice.
@@ -53,6 +55,13 @@ func _init() -> void:
 	_update_status.add_theme_color_override("font_color", UiTheme.MUTED)
 	updates.add_child(_update_status)
 	add_child(updates)
+	# Installed Velorbit is uninstalled here, as other apps are from their own settings (R343).
+	_uninstall.focus_mode = Control.FOCUS_NONE
+	_uninstall.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_uninstall.visible = DesktopInstall.can_uninstall()
+	_uninstall.pressed.connect(_desktop.ask_uninstall)
+	add_child(_uninstall)
+	add_child(_desktop)
 	_engine.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_engine.text = "Godot Engine %s" % Engine.get_version_info()["string"]
 	_engine.add_theme_color_override("font_color", UiTheme.MUTED)
@@ -125,6 +134,7 @@ func _translate() -> void:
 	_copy.tooltip_text = tr("Copy the version, e.g. for a bug report")
 	_check_at_start.text = tr("Look for updates when Velorbit starts")
 	_check_now.text = tr("Check for updates")
+	_uninstall.text = tr("Uninstall Velorbit…")
 	_free.text = tr("Velorbit is free software under the GNU General Public License, version 3:")
 	var selected: PackedInt32Array = _parts.get_selected_items()
 	_parts.clear()

@@ -171,12 +171,9 @@ func _init() -> void:
 	heading.add_theme_font_size_override("font_size", 22)
 	add_child(heading)
 	var note: Label = Label.new()
-	note.text = (
-		tr("Velorbit looks for devices nearby when you open this page.")
-		+ " "
-		+ tr("The ones used last connect by themselves. Wake them first: pedal, put on the strap.")
+	note.text = tr(
+		"Devices nearby are found as this page opens; those used last connect by themselves."
 	)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(note)
 	var grid: GridContainer = GridContainer.new()
@@ -256,7 +253,12 @@ func _init() -> void:
 	_found_list.connect_wanted.connect(_on_connect_wanted)
 	_found_list.disconnect_wanted.connect(_on_disconnect_wanted)
 	_found_list.retry_wanted.connect(_on_scan_pressed)
-	add_child(_found_list)
+	# However many devices are around, the page keeps to the window: the list scrolls (R94).
+	var found_scroll: ScrollContainer = ScrollContainer.new()
+	found_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	found_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	found_scroll.add_child(_found_list)
+	add_child(found_scroll)
 	visibility_changed.connect(_scan_when_shown)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
 	_power_meter.tooltip_text = tr(
@@ -279,6 +281,7 @@ func _init() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
 	add_child(_status)
+	move_child(_status, found_scroll.get_index())
 	_reset_options()
 	add_child(_button_dialog)
 	add_child(_remote_dialog)

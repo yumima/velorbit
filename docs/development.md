@@ -763,10 +763,16 @@ It puts `orqwa_gd.dll` (MinGW, linked statically) into `app/bin/`, where the por
 editor on the host loads it to render the views in seconds instead of lavapipe's minutes. It is
 for development only; the released Windows app is CI's.
 
-Linux builds come from the `linux` CI job, for x86_64 and arm64: `Velorbit-linux-<arch>.tar.gz`
-(a `Velorbit` folder with `Velorbit.<arch>`, `liborqwa_gd.so`, the icon and `install.sh`, which
-installs it under the rider's home with a menu entry; R340, ADR 0012) and
-`orqwa-cli-linux-<arch>.tar.gz`. CI installs and uninstalls each tarball in a fresh home folder. They are built on Ubuntu 22.04 so they run on any distribution
+Linux builds come from the `linux` CI job, for x86_64 and arm64:
+`Velorbit-linux-<arch>.AppImage` and `orqwa-cli-linux-<arch>.tar.gz`.
+`scripts/release/linux/appimage.sh` packs the export (`Velorbit.<arch>`, `liborqwa_gd.so`) with
+an `AppRun`, the icon and a desktop entry, using appimagetool and the static type2 runtime at
+pinned, checksummed releases (no FUSE 2). Opened, the AppImage offers to install itself;
+`--install` and `--uninstall [--remove-data]` do it without a window (`AppRun` runs the app
+headless for them, and `DesktopInstall.run_command_line` answers in JSON). The work is in
+`orqwa_update::desktop` (R343). CI installs and uninstalls each AppImage in a fresh home folder,
+as `scripts/release/linux/install.sh`, the one-line installer the website serves, does.
+They are built on Ubuntu 22.04 so they run on any distribution
 with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+), not only on ones as new as
 the dev container ([ADR 0012](adr/0012-linux-builds.md)). CI starts the exported app
 headless to check that it loads.

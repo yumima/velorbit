@@ -471,6 +471,10 @@ msgstr ""
 msgid "Along the video"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Also delete my rides, courses and settings"
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Ambient occlusion"
 msgstr ""
@@ -775,7 +779,7 @@ msgstr ""
 msgid "Camera: %s"
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/scenes/main.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
+#: app/scenes/courses_tab.gd app/scenes/main.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
 msgid "Cancel"
 msgstr ""
 
@@ -1457,6 +1461,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd app/scenes/ride_settings_dialog.gd app/scenes/start_page.gd
 msgid "Devices"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Devices nearby are found as this page opens; those used last connect by themselves."
 msgstr ""
 
 #: app/ui/ride_options.gd
@@ -2215,6 +2223,18 @@ msgstr ""
 msgid "In progress"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Install"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Install Velorbit"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Install Velorbit on this computer?"
+msgstr ""
+
 #: app/ui/update_dialog.gd
 msgid "Installing Velorbit %s…"
 msgstr ""
@@ -2237,6 +2257,10 @@ msgstr ""
 
 #: app/ui/group_notices.gd
 msgid "Is back in the group after {away}."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "It is added to your applications menu and dock, and keeps itself up to date."
 msgstr ""
 
 #: app/ui/segment_list.gd
@@ -2825,6 +2849,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Not found: %s. Wake the devices, then scan again."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Not now"
 msgstr ""
 
 #: app/ui/course_settings.gd app/ui/group_pill.gd
@@ -4011,10 +4039,6 @@ msgstr ""
 msgid "The course is prepared differently now."
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "The ones used last connect by themselves. Wake them first: pedal, put on the strap."
-msgstr ""
-
 #: app/scenes/profile_tab.gd core/orqwa-app/src/failure.rs
 msgid "The only rider cannot be deleted"
 msgstr ""
@@ -4275,6 +4299,18 @@ msgstr ""
 msgid "Ultra"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Uninstall"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Uninstall Velorbit"
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "Uninstall Velorbit…"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Units"
 msgstr ""
@@ -4351,6 +4387,10 @@ msgstr ""
 msgid "VO2max"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Velorbit"
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Velorbit %s is available."
 msgstr ""
@@ -4363,12 +4403,20 @@ msgstr ""
 msgid "Velorbit cannot open %s: it opens %s files."
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Velorbit could not be uninstalled: %s"
+msgstr ""
+
 #: app/scenes/account_dialog.gd
 msgid "Velorbit could not connect. Go back to Velorbit to try again."
 msgstr ""
 
 #: app/ui/group_connection_dialog.gd
 msgid "Velorbit could not create the ride. See Technical details for more information."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Velorbit could not install itself: %s"
 msgstr ""
 
 #: app/ui/group_join_card.gd
@@ -4395,16 +4443,16 @@ msgstr ""
 msgid "Velorbit is free software under the GNU General Public License, version 3:"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Velorbit is removed from this computer and quits."
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Velorbit is up to date."
 msgstr ""
 
 #: app/translations/extra-msgids.txt
 msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. If an update changes how the world looks, regenerate it from the course page."
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Velorbit looks for devices nearby when you open this page."
 msgstr ""
 
 #: app/scenes/remote_dialog.gd

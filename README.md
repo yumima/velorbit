@@ -12,15 +12,16 @@ connected, uploads it there. It runs entirely on the local machine: no Velorbit 
 server.
 
 <p>
-  <img src="docs/images/readme/twann-chasseral-climb.jpg" alt="A rider climbing from Twann above Lake Biel towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%">
+  <a href="https://yumima.github.io/velorbit/#twann-chasseral-climb"><img src="docs/images/readme/twann-chasseral-climb.jpg" alt="A rider climbing from Twann above Lake Biel towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%"></a>
 </p>
 <p>
-  <img src="docs/images/readme/chasseral-drone-evening.jpg" alt="Drone view of the road over the Chasseral's high pastures at sunset" width="49%">
-  <img src="docs/images/readme/page-mill-climb.jpg" alt="A rider climbing Page Mill Road between oaks in the Santa Cruz Mountains" width="49%">
+  <a href="https://yumima.github.io/velorbit/#chasseral-drone-evening"><img src="docs/images/readme/chasseral-drone-evening.jpg" alt="Drone view of the road over the Chasseral's high pastures at sunset" width="49%"></a>
+  <a href="https://yumima.github.io/velorbit/#page-mill-climb"><img src="docs/images/readme/page-mill-climb.jpg" alt="A rider climbing Page Mill Road between oaks in the Santa Cruz Mountains" width="49%"></a>
 </p>
 
 <sub>Twann to the Chasseral, Switzerland, and Page Mill Road, California (a public Ride with GPS
-route opened from its link), rendered from OpenStreetMap and terrain data.</sub>
+route opened from its link), rendered from OpenStreetMap and terrain data. Click a picture to
+see it large.</sub>
 
 > [!NOTE]
 > Written by AI. Free to use, at your own risk.
@@ -75,11 +76,25 @@ Packages are on the [latest release](https://github.com/yumima/velorbit/releases
 Requirements: Bluetooth LE, a GPU with Vulkan or Metal, about 3 GB of disk, and internet access
 while a new route is prepared.
 
-| System | Package | Install | Uninstall |
-|---|---|---|---|
-| Windows 10 or 11 (x86-64) | `Velorbit-<version>-windows-x86_64.msi` | Run the MSI. SmartScreen: **More info → Run anyway**. | **Settings → Apps → Installed apps → Velorbit** |
-| macOS 11 or later (Apple silicon) | `Velorbit-<version>-macos-arm64.dmg` | Drag Velorbit to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. | Move Velorbit to the Trash. |
-| Linux (x86-64, arm64) | `Velorbit-<version>-linux-<arch>.tar.gz` | Unpack and run `Velorbit/install.sh` (no root). | `~/.local/opt/Velorbit/install.sh --uninstall [--remove-data]` |
+| System | Package | Install |
+|---|---|---|
+| Windows 10 or 11 (x86-64) | `Velorbit-<version>-windows-x86_64.msi` | Open it. SmartScreen: **More info → Run anyway**. |
+| macOS 11 or later (Apple silicon) | `Velorbit-<version>-macos-arm64.dmg` | Drag Velorbit to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. |
+| Linux (x86-64, arm64) | `Velorbit-<version>-linux-<arch>.AppImage` | Allow it to run as a program, open it and choose **Install**. No root. |
+
+On Linux, a terminal can do the same:
+
+```sh
+curl -fsSL https://yumima.github.io/velorbit/install.sh | sh
+```
+
+Installed on Linux, Velorbit lives in `~/Applications/Velorbit.AppImage`, with a menu entry, a
+dock icon on GNOME and a `velorbit` command. Without FUSE (`fuse3`), it unpacks itself at each
+start, which is slower.
+
+To uninstall: **Settings → About → Uninstall Velorbit…**, which asks whether your rides go too.
+Installed apps (Windows), the Trash (macOS) and `velorbit --uninstall [--remove-data]` (Linux)
+work as well.
 
 The packages are not signed yet, hence the Windows and macOS prompts. Windows and Linux builds
 update themselves on request; macOS opens the release page.
@@ -90,7 +105,7 @@ update themselves on request; macOS opens the release page.
 | Built worlds, map downloads | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
 | Logs, shader cache | `%APPDATA%\Godot\app_userdata\Velorbit` | `~/Library/Application Support/Godot/app_userdata/Velorbit` | `~/.local/share/godot/app_userdata/Velorbit` |
 
-Updating or uninstalling keeps these folders.
+Updating keeps these folders; uninstalling keeps them unless you ask otherwise.
 
 ### Build from source (Linux)
 
