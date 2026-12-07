@@ -235,7 +235,9 @@ func _init() -> void:
 	_build_toolbar()
 	header.add_child(_toolbar)
 	_import_button.text = tr("Import")
-	_import_button.tooltip_text = tr("Route files (GPX, TCX, FIT), videos with GPS, route videos and course files")
+	_import_button.tooltip_text = tr(
+		"Route files (GPX, TCX, FIT), videos with GPS, route videos and course files"
+	)
 	_import_button.custom_minimum_size = Vector2(160, 44)
 	_import_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_import_button.pressed.connect(func() -> void: _file_dialog.popup_centered_ratio(0.7))
@@ -298,11 +300,7 @@ func _init() -> void:
 		[
 			(
 				"%s, *.oqc, *.oqx, %s ; %s"
-				% [
-					", ".join(routes),
-					", ".join(videos),
-					tr("Routes, videos, courses and worlds")
-				]
+				% [", ".join(routes), ", ".join(videos), tr("Routes, videos, courses and worlds")]
 			),
 			", ".join(routes) + " ; " + tr("Route files (GPX, TCX, FIT)"),
 			(
