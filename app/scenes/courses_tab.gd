@@ -290,7 +290,7 @@ func _init() -> void:
 	_active.add_child(_clear_active)
 	_active.hide()
 	add_child(_active)
-	_empty.text = tr("No courses yet. Import a GPX route or a video to prepare your first course.")
+	_empty.text = tr("No courses yet. Paste a Ride with GPS link or import a route file or video.")
 	_empty.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(_empty)
 	_build_no_match()

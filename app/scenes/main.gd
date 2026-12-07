@@ -17,6 +17,7 @@ var _failures: FailureDetails = FailureDetails.new()
 var _update: UpdateDialog = UpdateDialog.new()
 var _fallback_consent: GroupFallbackConsentDialog = GroupFallbackConsentDialog.new()
 var _quick_summary: RideSummaryDialog = RideSummaryDialog.new()
+var _desktop: DesktopInstall = DesktopInstall.new()
 ## A newer ORQWA found during a ride, offered once back on the start page (R99).
 var _pending_update: Array = []
 ## On Android: the ride's HUD shows in a small window on top of other apps.
@@ -35,6 +36,12 @@ var _quit_dialog: AcceptDialog
 func _ready() -> void:
 	var build: String = OrqwaCore.build()
 	print("Velorbit %s" % OrqwaCore.version() + ("" if build.is_empty() else " (%s)" % build))
+	# `--install` and `--uninstall`, from the one-line installer or a terminal (R343).
+	if DesktopInstall.run_command_line():
+		# Nothing else starts: the world is never bound, so it must not draw its first frame.
+		process_mode = Node.PROCESS_MODE_DISABLED
+		get_tree().quit()
+		return
 	UiScale.apply(get_window())
 	UiScale.size_new(get_window())
 	add_child(_idle_pointer)
@@ -108,6 +115,9 @@ func _ready() -> void:
 	# from the editor and the checks never contact GitHub on their own.
 	if not OS.is_debug_build():
 		_orqwa.check_for_updates(false)
+	# Opened from its downloaded AppImage, Velorbit offers to install itself (R343).
+	add_child(_desktop)
+	_desktop.offer_if_installable.call_deferred()
 
 
 func _on_ride_started(options: Dictionary) -> void:

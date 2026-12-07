@@ -3477,6 +3477,22 @@ impl App {
         self.forget(DeviceRole::PowerMeter)
     }
 
+    /// Lets the cadence sensor go and no longer reconnects it (R342): cadence comes from the
+    /// power meter or the trainer again.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if the choice cannot be saved.
+    pub fn disconnect_cadence_sensor(&mut self) -> Result<(), AppError> {
+        self.let_go(DeviceRole::CadenceSensor);
+        self.forget(DeviceRole::CadenceSensor)
+    }
+
+    /// Lets the trainer go for now, so another app may use it (R342), but keeps it as the
+    /// rider's trainer: the next ride, or the next start, connects it again.
+    pub fn release_trainer(&mut self) {
+        self.let_go(DeviceRole::Trainer);
+    }
+
     /// Lets the shifter go and no longer reconnects it (R76); the keyboard keeps shifting.
     ///
     /// # Errors
@@ -8328,6 +8344,45 @@ mod tests {
 
     fn linked_id(app: &App, role: DeviceRole) -> Option<String> {
         app.linked(role).map(|(id, _)| id.to_owned())
+    }
+
+    #[test]
+    fn a_trainer_let_go_stays_the_riders_and_a_cadence_sensor_disconnected_is_forgotten() {
+        let dir = temp_dir("let-go-devices");
+        let data = dir.join("data");
+        let mut app = App::new(data.clone(), dir.join("cache")).unwrap();
+        let rider = app.profile().id.clone();
+        for (role, id, name) in [
+            (DeviceRole::Trainer, "kickr", "KICKR CORE"),
+            (DeviceRole::CadenceSensor, "cad", "Wahoo CADENCE"),
+        ] {
+            let device = profiles::RememberedDevice {
+                id: id.to_owned(),
+                name: name.to_owned(),
+            };
+            profiles::remember_device(&data, &rider, role, device).unwrap();
+            link(&mut app, role, id);
+        }
+
+        app.release_trainer();
+        app.disconnect_cadence_sensor().unwrap();
+
+        assert_eq!(
+            linked_id(&app, DeviceRole::Trainer),
+            None,
+            "free for another app"
+        );
+        assert_eq!(linked_id(&app, DeviceRole::CadenceSensor), None);
+        let remembered = profiles::remembered_devices(&data, &rider);
+        assert!(
+            remembered.trainer.is_some(),
+            "the trainer reconnects next time"
+        );
+        assert!(
+            remembered.cadence_sensor.is_none(),
+            "the sensor is not looked for again"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

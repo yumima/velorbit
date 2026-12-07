@@ -162,7 +162,7 @@ jobs:
         run: sudo chown -R "$(id -u):$(id -g)" core/target core/fuzz ~/.cargo/registry
 
   macos:
-    name: macOS app (arm64)
+    name: macOS app (universal)
     # Docker on macOS has no Bluetooth/Metal, so macOS builds happen natively on the runner.
     runs-on: macos-latest
     timeout-minutes: 45
@@ -177,6 +177,9 @@ jobs:
       # Third-party actions run in the jobs that build release binaries: pinned to a commit, not
       # a branch or tag their owners can move.
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          # One app for Apple silicon and Intel Macs (R344).
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
       - name: Check native music-control scripts
         run: |
           rustc --edition=2024 --test -D warnings core/orqwa-app/src/media/commands.rs -o "$RUNNER_TEMP/music-tests"
@@ -197,29 +200,49 @@ jobs:
       - name: Test native voice pacing and simulated conversations
         # Each conversation already stresses up to eight riders and owns real-time audio threads.
         run: cargo test --manifest-path core/Cargo.toml -p orqwa-voice --locked -- --test-threads=1
-      - id: ffmpeg
+      # FFmpeg's libraries for each processor, built once per release and cached (ADR 0010).
+      - id: ffmpeg-arm64
         uses: actions/cache@v6
         with:
-          path: ${{ runner.temp }}/ffmpeg
-          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
-      - name: Build FFmpeg
-        if: steps.ffmpeg.outputs.cache-hit != 'true'
-        run: scripts/build-ffmpeg.sh "$RUNNER_TEMP/ffmpeg"
-      - run: echo "FFMPEG_DIR=$RUNNER_TEMP/ffmpeg" >> "$GITHUB_ENV"
+          path: ${{ runner.temp }}/ffmpeg-arm64
+          key: ffmpeg-macos-arm64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+      - name: Build FFmpeg (Apple silicon)
+        if: steps.ffmpeg-arm64.outputs.cache-hit != 'true'
+        run: scripts/build-ffmpeg.sh "$RUNNER_TEMP/ffmpeg-arm64" macos-arm64
+      - id: ffmpeg-x86_64
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/ffmpeg-x86_64
+          key: ffmpeg-macos-x86_64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+      - name: Build FFmpeg (Intel)
+        if: steps.ffmpeg-x86_64.outputs.cache-hit != 'true'
+        run: scripts/build-ffmpeg.sh "$RUNNER_TEMP/ffmpeg-x86_64" macos-x86_64
+      - run: |
+          echo "FFMPEG_DIR_ARM64=$RUNNER_TEMP/ffmpeg-arm64" >> "$GITHUB_ENV"
+          echo "FFMPEG_DIR_X86_64=$RUNNER_TEMP/ffmpeg-x86_64" >> "$GITHUB_ENV"
+          echo "FFMPEG_DIR=$RUNNER_TEMP/ffmpeg-arm64" >> "$GITHUB_ENV"
       - name: Build GDExtension
-        run: scripts/build-gdext.sh release
+        run: scripts/build-gdext.sh release universal
       - name: Build CLI
         run: |
-          cargo build --manifest-path core/Cargo.toml -p orqwa-cli --release --locked
+          for triple in aarch64-apple-darwin x86_64-apple-darwin; do
+            case "$triple" in aarch64*) ffmpeg="$FFMPEG_DIR_ARM64" ;; *) ffmpeg="$FFMPEG_DIR_X86_64" ;; esac
+            FFMPEG_DIR="$ffmpeg" MACOSX_DEPLOYMENT_TARGET=11.0 cargo build \
+              --manifest-path core/Cargo.toml -p orqwa-cli --release --locked --target "$triple"
+          done
+          mkdir -p dist/cli
+          lipo -create core/target/aarch64-apple-darwin/release/orqwa-cli \
+            core/target/x86_64-apple-darwin/release/orqwa-cli -output dist/cli/orqwa-cli
           # A release opens no world sealed with the development keys (ADR 0043).
-          if core/target/release/orqwa-cli world-check core/fixtures/worlds/test-loop.oqx; then
+          if dist/cli/orqwa-cli world-check core/fixtures/worlds/test-loop.oqx; then
             echo "the release trusts the development keys" >&2
             exit 1
           fi
-          mkdir -p dist
+          # The Intel half too, where Rosetta is there to run it: it must start, not only link.
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then arch -x86_64 dist/cli/orqwa-cli --help >/dev/null; fi
           # Artifacts drop the executable bit; a tarball keeps it.
-          cp core/orqwa-cli/notices/VOICE-LICENSES.txt core/target/release/
-          tar -czf dist/orqwa-cli-macos-arm64.tar.gz -C core/target/release orqwa-cli VOICE-LICENSES.txt
+          cp core/orqwa-cli/notices/VOICE-LICENSES.txt dist/cli/
+          tar -czf dist/orqwa-cli-macos-universal.tar.gz -C dist/cli orqwa-cli VOICE-LICENSES.txt
       - name: Install Godot and export templates
         run: |
           base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
@@ -239,35 +262,71 @@ jobs:
           # (godotengine/godot#123723), but only after .godot/ has been seeded; warm runs work.
           "$godot" --headless --path app --import || echo "Cold import crashed (known 4.7.2 issue), continuing"
           test -d app/.godot
-          "$godot" --headless --path app --export-release "macOS" "$PWD/dist/Velorbit-macos-arm64.zip"
-          test -s dist/Velorbit-macos-arm64.zip
+          "$godot" --headless --path app --export-release "macOS" "$PWD/dist/Velorbit-macos-universal.zip"
+          test -s dist/Velorbit-macos-universal.zip
       - name: Check exported microphone privacy metadata
         run: |
-          ditto -x -k dist/Velorbit-macos-arm64.zip "$RUNNER_TEMP/macos-privacy"
+          ditto -x -k dist/Velorbit-macos-universal.zip "$RUNNER_TEMP/macos-privacy"
           python3 scripts/release/macos_privacy.py "$RUNNER_TEMP/macos-privacy/Velorbit.app"
+      # As finterm checks its own: every program and library in the app runs on both processors,
+      # on the oldest macOS the app supports (11).
+      - name: Check every binary is universal and runs on macOS 11
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/macos-privacy/Velorbit.app"
+          bad=0; n=0
+          while IFS= read -r -d '' f; do
+            file -b "$f" | grep -q '^Mach-O' || continue
+            n=$((n + 1))
+            archs="$(lipo -archs "$f" 2>/dev/null || true)"
+            for a in arm64 x86_64; do
+              case " $archs " in *" $a "*) ;; *) echo "::error::no $a in ${f#$app/} ($archs)"; bad=1; continue ;; esac
+              # awk reads to the end: an early exit would end otool with SIGPIPE.
+              minos="$(otool -arch "$a" -l "$f" | awk '!m && /LC_BUILD_VERSION/{b=1} !m && b && /minos/{m=$2} !m && /LC_VERSION_MIN_MACOSX/{v=1} !m && v && /version/{m=$2} END{print m}')"
+              if [ -n "$minos" ] && [ "$(printf '%s\n11.0\n' "$minos" | sort -V | tail -1)" != "11.0" ]; then
+                echo "::error::$a needs macOS $minos (the app supports 11.0): ${f#$app/}"; bad=1
+              fi
+            done
+          done < <(find "$app" -type f -print0)
+          echo "$n Mach-O files checked"
+          [ "$n" -gt 0 ] && [ "$bad" -eq 0 ]
+      # The Intel half of the app, under Rosetta: it starts, loads the extension and quits.
+      - name: Start the app as on an Intel Mac
+        run: |
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            echo "::notice::no Rosetta on this runner; the Intel half was checked by its architecture only"
+            exit 0
+          fi
+          set +e
+          output="$(arch -x86_64 "$RUNNER_TEMP/macos-privacy/Velorbit.app/Contents/MacOS/Velorbit" --headless --quit-after 10 2>&1)"
+          status=$?
+          set -e
+          echo "$output" | tail -n 40
+          [ "$status" -eq 0 ] && echo "$output" | grep -q "^Velorbit "
       # What riders download (R340): the app beside a link to Applications, to drag it onto.
       - name: Build disk image
         run: |
           staging="$RUNNER_TEMP/dmg"
           mkdir -p "$staging"
-          ditto -x -k dist/Velorbit-macos-arm64.zip "$staging"
+          ditto -x -k dist/Velorbit-macos-universal.zip "$staging"
           ln -s /Applications "$staging/Applications"
           hdiutil create -volname Velorbit -srcfolder "$staging" -fs HFS+ -format UDZO \
-            -ov dist/Velorbit-macos-arm64.dmg
-          hdiutil verify dist/Velorbit-macos-arm64.dmg
+            -ov dist/Velorbit-macos-universal.dmg
+          hdiutil verify dist/Velorbit-macos-universal.dmg
           codesign --verify --deep --strict "$staging/Velorbit.app"
       # Both files are archives already; upload them as-is instead of zipping them again.
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/Velorbit-macos-arm64.zip
+          path: dist/Velorbit-macos-universal.zip
           archive: false
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/Velorbit-macos-arm64.dmg
+          path: dist/Velorbit-macos-universal.dmg
           archive: false
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/orqwa-cli-macos-arm64.tar.gz
+          path: dist/orqwa-cli-macos-universal.tar.gz
           archive: false
 
   windows:
@@ -426,9 +485,13 @@ jobs:
           foreach ($path in "$installed\Velorbit.exe", "$installed\orqwa_gd.dll", $shortcut) {
             if (-not (Test-Path $path)) { throw "not installed: $path" }
           }
+          # What Velorbit's own uninstall reads (R343).
+          $code = (Get-ItemProperty 'HKLM:\Software\Velorbit').ProductCode
+          if ($code -notmatch '^\{[0-9A-F-]{36}\}$') { throw "no product code recorded: $code" }
           $run = Start-Process msiexec -Wait -PassThru -ArgumentList '/x', "`"$msi`"", '/qn'
           if ($run.ExitCode) { throw "uninstall failed: $($run.ExitCode)" }
           if (Test-Path "$installed\Velorbit.exe") { throw "uninstall left Velorbit.exe" }
+          if (Test-Path 'HKLM:\Software\Velorbit') { throw "uninstall left the registry key" }
       - uses: actions/upload-artifact@v7
         with:
           path: dist/Velorbit-windows-x86_64.zip
@@ -524,24 +587,30 @@ jobs:
             "$PWD/dist/Velorbit/Velorbit.${{ matrix.arch }}"
           test -x "dist/Velorbit/Velorbit.${{ matrix.arch }}"
           test -s dist/Velorbit/liborqwa_gd.so
-          # The installer and the icon of its menu entry (R340).
-          cp scripts/release/linux/install.sh dist/Velorbit/
-          cp app/icon.svg dist/Velorbit/velorbit.svg
-          tar -czf "dist/Velorbit-linux-${{ matrix.arch }}.tar.gz" -C dist Velorbit
-      - name: Install and uninstall the tarball
+          # One file a rider opens, which installs itself into the desktop (R343).
+          scripts/release/linux/appimage.sh dist/Velorbit "${{ matrix.arch }}" \
+            "dist/Velorbit-linux-${{ matrix.arch }}.AppImage"
+      # As the one-line installer does it, in a fresh home: no FUSE needed, no window.
+      - name: Install and uninstall the AppImage
         run: |
           home="$RUNNER_TEMP/rider"
           mkdir -p "$home/Downloads"
-          tar -xzf "dist/Velorbit-linux-${{ matrix.arch }}.tar.gz" -C "$home/Downloads"
-          HOME="$home" "$home/Downloads/Velorbit/install.sh"
+          cp "dist/Velorbit-linux-${{ matrix.arch }}.AppImage" "$home/Downloads/"
+          image="$home/Downloads/Velorbit-linux-${{ matrix.arch }}.AppImage"
+          HOME="$home" XDG_DATA_HOME= APPIMAGE_EXTRACT_AND_RUN=1 "$image" --install | tee install.json
+          grep -q '"ok":true' install.json
+          installed="$home/Applications/Velorbit.AppImage"
           desktop="$home/.local/share/applications/io.github.yumima.velorbit.desktop"
-          grep -qx "Exec=\"$home/.local/opt/Velorbit/Velorbit.${{ matrix.arch }}\"" "$desktop"
-          test -s "$home/.local/share/icons/hicolor/scalable/apps/io.github.yumima.velorbit.svg"
-          test -x "$home/.local/bin/velorbit"
+          test -x "$installed"
+          grep -q "^Exec=\"$installed\"" "$desktop"
+          test -s "$home/.local/share/icons/hicolor/256x256/apps/io.github.yumima.velorbit.png"
+          test "$(readlink "$home/.local/bin/velorbit")" = "$installed"
           if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$desktop"; fi
           mkdir -p "$home/.local/share/velorbit/rides"
-          HOME="$home" "$home/.local/opt/Velorbit/install.sh" --uninstall
-          test ! -e "$home/.local/opt/Velorbit" && test ! -e "$desktop" && test ! -e "$home/.local/bin/velorbit"
+          HOME="$home" XDG_DATA_HOME= APPIMAGE_EXTRACT_AND_RUN=1 "$installed" --uninstall | tee uninstall.json
+          grep -q '"ok":true' uninstall.json
+          test ! -e "$installed" && test ! -e "$desktop" && test ! -e "$home/.local/bin/velorbit"
+          # Rides stay unless the rider asks otherwise.
           test -d "$home/.local/share/velorbit/rides"
       # The exported app itself, not the editor: it must start, load the extension and run the
       # main scene without errors on the oldest glibc it is built for.
@@ -571,7 +640,7 @@ jobs:
           core/target/release/orqwa-cli --help >/dev/null
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/Velorbit-linux-${{ matrix.arch }}.tar.gz
+          path: dist/Velorbit-linux-${{ matrix.arch }}.AppImage
           archive: false
       - uses: actions/upload-artifact@v7
         with:

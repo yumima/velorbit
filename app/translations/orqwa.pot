@@ -471,6 +471,10 @@ msgstr ""
 msgid "Along the video"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Also delete my rides, courses and settings"
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Ambient occlusion"
 msgstr ""
@@ -715,6 +719,10 @@ msgstr ""
 msgid "Cadence"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Cadence sensor"
+msgstr ""
+
 #: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Calories"
 msgstr ""
@@ -771,7 +779,7 @@ msgstr ""
 msgid "Camera: %s"
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/scenes/main.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
+#: app/scenes/courses_tab.gd app/scenes/main.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
 msgid "Cancel"
 msgstr ""
 
@@ -1003,7 +1011,7 @@ msgstr ""
 msgid "Communication with the power meter failed."
 msgstr ""
 
-#: app/scenes/account_dialog.gd
+#: app/scenes/account_dialog.gd app/ui/found_devices.gd
 msgid "Connect"
 msgstr ""
 
@@ -1455,6 +1463,10 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Devices nearby are found as this page opens; those used last connect by themselves."
+msgstr ""
+
 #: app/ui/ride_options.gd
 msgid "Direction"
 msgstr ""
@@ -1467,8 +1479,12 @@ msgstr ""
 msgid "Discard ride?"
 msgstr ""
 
-#: app/scenes/profile_tab.gd
+#: app/scenes/profile_tab.gd app/ui/found_devices.gd
 msgid "Disconnect"
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Disconnects the one in use and connects this one"
 msgstr ""
 
 #: app/ui/failure_details.gd
@@ -1987,6 +2003,10 @@ msgstr ""
 msgid "Getting your ride ready…"
 msgstr ""
 
+#: app/ui/found_devices.gd
+msgid "Good signal"
+msgstr ""
+
 #: core/orqwa-app/src/hud.rs
 msgid "Grade"
 msgstr ""
@@ -2099,6 +2119,10 @@ msgstr ""
 msgid "Heart rate %d bpm"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Heart-rate monitor"
+msgstr ""
+
 #: app/ui/workout_options.gd core/orqwa-app/src/hud.rs
 msgid "Heart-rate zone"
 msgstr ""
@@ -2199,6 +2223,18 @@ msgstr ""
 msgid "In progress"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Install"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Install Velorbit"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Install Velorbit on this computer?"
+msgstr ""
+
 #: app/ui/update_dialog.gd
 msgid "Installing Velorbit %s…"
 msgstr ""
@@ -2223,6 +2259,10 @@ msgstr ""
 msgid "Is back in the group after {away}."
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "It is added to your applications menu and dock, and keeps itself up to date."
+msgstr ""
+
 #: app/ui/segment_list.gd
 msgid "It is timed again, and its times so far still count."
 msgstr ""
@@ -2241,6 +2281,10 @@ msgstr ""
 
 #: app/scenes/course_detail.gd
 msgid "Its file is deleted; your rides on it are kept."
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Its power and cadence count instead of the trainer's"
 msgstr ""
 
 #: app/ui/ui_theme.gd
@@ -2429,6 +2473,10 @@ msgstr ""
 
 #: app/scenes/account_dialog.gd
 msgid "Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Look for devices"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -2696,7 +2744,7 @@ msgid "No courses match"
 msgstr ""
 
 #: app/scenes/courses_tab.gd
-msgid "No courses yet. Import a GPX route or a video to prepare your first course."
+msgid "No courses yet. Paste a Ride with GPS link or import a route file or video."
 msgstr ""
 
 #: app/ui/ride_devices.gd
@@ -2801,6 +2849,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Not found: %s. Wake the devices, then scan again."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Not now"
 msgstr ""
 
 #: app/ui/course_settings.gd app/ui/group_pill.gd
@@ -3559,10 +3611,6 @@ msgstr ""
 msgid "Saved to your workouts."
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "Scan for all devices"
-msgstr ""
-
 #: app/scenes/remote_dialog.gd
 msgid "Scan the code with a phone or tablet on the same Wi-Fi, or open the address in its browser."
 msgstr ""
@@ -3731,6 +3779,10 @@ msgstr ""
 msgid "Smaller (−)"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Smart trainer"
+msgstr ""
+
 #: app/ui/group_connection_dialog.gd
 msgid "Some friends share a Wi-Fi network; others join from another home. Allows both home-network and internet connections."
 msgstr ""
@@ -3841,6 +3893,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs core/orqwa-upload/src/strava.rs
 msgid "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again."
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Strong signal"
 msgstr ""
 
 #: app/ui/workout_options.gd app/ui/workout_panel.gd
@@ -3981,10 +4037,6 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "The course is prepared differently now."
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "The devices used last connect by themselves. Search beside a row to find one of that kind."
 msgstr ""
 
 #: app/scenes/profile_tab.gd core/orqwa-app/src/failure.rs
@@ -4211,6 +4263,10 @@ msgstr ""
 msgid "Tree density"
 msgstr ""
 
+#: app/scenes/devices_tab.gd app/ui/found_devices.gd
+msgid "Try again"
+msgstr ""
+
 #: app/ui/group_next_step.gd
 msgid "Trying for another %s. You keep your place in the group."
 msgstr ""
@@ -4241,6 +4297,18 @@ msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "Ultra"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Uninstall"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Uninstall Velorbit"
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "Uninstall Velorbit…"
 msgstr ""
 
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
@@ -4303,6 +4371,10 @@ msgstr ""
 msgid "Use %d W"
 msgstr ""
 
+#: app/ui/found_devices.gd
+msgid "Use instead"
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "V-Sync"
 msgstr ""
@@ -4313,6 +4385,10 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "VO2max"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Velorbit"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -4327,12 +4403,20 @@ msgstr ""
 msgid "Velorbit cannot open %s: it opens %s files."
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Velorbit could not be uninstalled: %s"
+msgstr ""
+
 #: app/scenes/account_dialog.gd
 msgid "Velorbit could not connect. Go back to Velorbit to try again."
 msgstr ""
 
 #: app/ui/group_connection_dialog.gd
 msgid "Velorbit could not create the ride. See Technical details for more information."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Velorbit could not install itself: %s"
 msgstr ""
 
 #: app/ui/group_join_card.gd
@@ -4357,6 +4441,10 @@ msgstr ""
 
 #: app/ui/about_page.gd
 msgid "Velorbit is free software under the GNU General Public License, version 3:"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Velorbit is removed from this computer and quits."
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -4513,6 +4601,10 @@ msgstr ""
 
 #: core/orqwa-session/src/workout.rs
 msgid "Warm-up: easy at first, then a little harder"
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Weak signal"
 msgstr ""
 
 #: app/ui/ride_options.gd
@@ -4897,6 +4989,10 @@ msgstr ""
 
 #: app/translations/extra-msgids.txt
 msgid "points"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "power from the power meter"
 msgstr ""
 
 #: app/scenes/devices_tab.gd

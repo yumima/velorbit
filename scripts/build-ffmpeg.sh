@@ -3,16 +3,17 @@
 # static, with only the parts used (demuxing, decoding, scaling), installed under the given
 # prefix for ffmpeg-sys-next to find through FFMPEG_DIR. Native builds, or for Windows from
 # Linux with MinGW (`windows`, for the dev image's Windows extension, ADR 0021), or for 64-bit
-# ARM Android with the NDK in $ANDROID_NDK_ROOT (`android`, for the Android image, ADR 0024); on
-# Windows itself run it from MSYS2's sh with MSVC's cl and link on PATH.
-# Usage: scripts/build-ffmpeg.sh <prefix> [windows|android]
+# ARM Android with the NDK in $ANDROID_NDK_ROOT (`android`, for the Android image, ADR 0024), or
+# on a Mac for one of its processors (`macos-arm64`, `macos-x86_64`: the two halves of the
+# universal app, R344); on Windows itself run it from MSYS2's sh with MSVC's cl and link on PATH.
+# Usage: scripts/build-ffmpeg.sh <prefix> [windows|android|macos-arm64|macos-x86_64]
 set -eu
 
 version="9.0.2"
 # Of https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.gz; FFmpeg publishes PGP signatures rather
 # than checksums, so this is the download's own, taken 2026-10-08.
 sha256="84960df915059e8754fef2cd7c9afeb614062b1b5458ec471eecee619ee04e98"
-prefix="${1:?usage: $0 <prefix> [windows|android]}"
+prefix="${1:?usage: $0 <prefix> [windows|android|macos-arm64|macos-x86_64]}"
 target="${2:-native}"
 
 work="$(mktemp -d)"
@@ -49,6 +50,13 @@ elif [ "$target" = android ]; then
         --cc="$ndk/aarch64-linux-android24-clang" --cxx="$ndk/aarch64-linux-android24-clang++" \
         --ar="$ndk/llvm-ar" --ranlib="$ndk/llvm-ranlib" --nm="$ndk/llvm-nm" \
         --strip="$ndk/llvm-strip" --enable-pthreads
+elif [ "$target" = macos-arm64 ] || [ "$target" = macos-x86_64 ]; then
+    # Either processor from the same Mac, for the oldest macOS the app supports (11).
+    arch="${target#macos-}"
+    case "$arch" in arm64) ff_arch=aarch64 ;; *) ff_arch=x86_64 ;; esac
+    flags="-arch $arch -mmacosx-version-min=11.0"
+    set -- "$@" --enable-cross-compile --target-os=darwin --arch="$ff_arch" --cc=clang \
+        --extra-cflags="$flags" --extra-ldflags="$flags" --enable-pthreads
 else
     case "$(uname -s)" in
         MINGW* | MSYS* | CYGWIN*) set -- "$@" --toolchain=msvc ;;

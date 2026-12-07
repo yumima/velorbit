@@ -651,7 +651,7 @@ exports the project's resource pack in the container with the tool as its main l
 signature and a throwaway `HOME`: the rider's own profile, rides, settings and kept worlds stay
 untouched, and the copy does not look for updates. The copy brings its own Rust extension, so
 the installed app measures GDScript changes; for a Rust change set `APP` to the macOS app CI
-built from the branch (the run's `Velorbit-macos-arm64.zip`).
+built from the branch (the run's `Velorbit-macos-universal.zip`).
 
 ```sh
 scripts/dev.sh scripts/perf/pack.sh               # screenshots/perf/measure.pck
@@ -736,9 +736,12 @@ uninstalling, which deletes app data. Export rides before switching.
 
 The artifacts contain these archives:
 
-The `macos` CI job builds `Velorbit-macos-arm64.zip`, the disk image riders download
-(`Velorbit-macos-arm64.dmg`: the app beside a link to Applications, R340) and
-`orqwa-cli-macos-arm64.tar.gz`. To test
+The `macos` CI job builds one app for Apple silicon and Intel (R344): FFmpeg and the Rust
+extension and CLI for each processor, joined with `lipo`; Godot's templates are universal
+already. CI checks every binary in the app carries both and needs no macOS newer than 11. It
+builds `Velorbit-macos-universal.zip`, the disk image riders download
+(`Velorbit-macos-universal.dmg`: the app beside a link to Applications, R340) and
+`orqwa-cli-macos-universal.tar.gz`. To test
 real trainers on macOS, use the CLI built by CI: see the [command-line guide](command-line-tool.md).
 
 Windows builds come from the `windows` CI job: `Velorbit-windows-x86_64.zip` (`Velorbit.exe` with
@@ -763,10 +766,16 @@ It puts `orqwa_gd.dll` (MinGW, linked statically) into `app/bin/`, where the por
 editor on the host loads it to render the views in seconds instead of lavapipe's minutes. It is
 for development only; the released Windows app is CI's.
 
-Linux builds come from the `linux` CI job, for x86_64 and arm64: `Velorbit-linux-<arch>.tar.gz`
-(a `Velorbit` folder with `Velorbit.<arch>`, `liborqwa_gd.so`, the icon and `install.sh`, which
-installs it under the rider's home with a menu entry; R340, ADR 0012) and
-`orqwa-cli-linux-<arch>.tar.gz`. CI installs and uninstalls each tarball in a fresh home folder. They are built on Ubuntu 22.04 so they run on any distribution
+Linux builds come from the `linux` CI job, for x86_64 and arm64:
+`Velorbit-linux-<arch>.AppImage` and `orqwa-cli-linux-<arch>.tar.gz`.
+`scripts/release/linux/appimage.sh` packs the export (`Velorbit.<arch>`, `liborqwa_gd.so`) with
+an `AppRun`, the icon and a desktop entry, using appimagetool and the static type2 runtime at
+pinned, checksummed releases (no FUSE 2). Opened, the AppImage offers to install itself;
+`--install` and `--uninstall [--remove-data]` do it without a window (`AppRun` runs the app
+headless for them, and `DesktopInstall.run_command_line` answers in JSON). The work is in
+`orqwa_update::desktop` (R343). CI installs and uninstalls each AppImage in a fresh home folder,
+as `scripts/release/linux/install.sh`, the one-line installer the website serves, does.
+They are built on Ubuntu 22.04 so they run on any distribution
 with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+), not only on ones as new as
 the dev container ([ADR 0012](adr/0012-linux-builds.md)). CI starts the exported app
 headless to check that it loads.

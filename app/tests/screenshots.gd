@@ -826,8 +826,8 @@ func _unfold_rider(start: StartPage) -> void:
 			return
 
 
-## What a scan found, behind its result (R107), as wiki/Devices-and-riding.md tells: made-up
-## devices, listed without connecting any, then the tab as it was.
+## What a scan found, listed under it (R107, R342): made-up devices, the strap among them
+## connected, then the tab as it was.
 func _found_devices(devices_tab: DevicesTab, out_dir: String) -> void:
 	var found: Array = [
 		_scanned("KICKR CORE 2", "trainer", -52),
@@ -836,17 +836,20 @@ func _found_devices(devices_tab: DevicesTab, out_dir: String) -> void:
 		_scanned("ASSIOMA34567L", "power_meter", -64),
 		_scanned("Venu 3", "heart_rate", -73),
 	]
+	devices_tab._scanned_at = Time.get_ticks_msec()
+	devices_tab._expected[DevicesTab.HEART_RATE] = "Polar H9 A1B2C3D4"
+	devices_tab._states[DevicesTab.HEART_RATE] = "connected"
 	devices_tab._show_scan(tr("Found %d device(s)") % found.size(), found)
-	# Laid out first, as before a click: the list opens under the result where it is drawn.
-	await process_frame
-	devices_tab._open_found()
 	await create_timer(0.5).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("start-devices-found.png"))
+	devices_tab._expected.erase(DevicesTab.HEART_RATE)
+	devices_tab._states[DevicesTab.HEART_RATE] = ""
+	devices_tab._found = []
 	devices_tab._show_scan(tr("Wake the devices first."))
 
 
 static func _scanned(device_name: String, kind: String, rssi: int) -> Dictionary:
-	return {"name": device_name, "kind": kind, "rssi": rssi}
+	return {"index": 0, "name": device_name, "kind": kind, "rssi": rssi}
 
 
 ## Presses Connect… on the unfolded rider's account number `which`; the dialog it opens, if

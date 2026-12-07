@@ -12,7 +12,7 @@ pub fn data_dir() -> PathBuf {
     if cfg!(target_os = "android") {
         return android_dirs(&std::env::temp_dir()).0;
     }
-    let env = |key: &str| std::env::var_os(key).map(PathBuf::from);
+    let env = env_dir;
     let home = env("HOME").or_else(|| env("USERPROFILE"));
     let base = if cfg!(target_os = "macos") {
         home.map(|h| h.join("Library/Application Support"))
@@ -37,7 +37,7 @@ pub fn cache_dir() -> PathBuf {
     if cfg!(target_os = "android") {
         return android_dirs(&std::env::temp_dir()).1;
     }
-    let env = |key: &str| std::env::var_os(key).map(PathBuf::from);
+    let env = env_dir;
     let home = env("HOME").or_else(|| env("USERPROFILE"));
     let base = if cfg!(target_os = "macos") {
         home.map(|h| h.join("Library/Caches"))
@@ -48,6 +48,17 @@ pub fn cache_dir() -> PathBuf {
     };
     let base = base.unwrap_or_else(std::env::temp_dir);
     base.join("velorbit")
+}
+
+/// The folder an environment variable names. Unset, empty or relative, it names none: the XDG
+/// base directory rules say so, and a relative one would make Velorbit's data, and an uninstall
+/// that deletes it (R343), depend on the folder it was started from.
+fn env_dir(key: &str) -> Option<PathBuf> {
+    absolute(std::env::var_os(key))
+}
+
+fn absolute(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.map(PathBuf::from).filter(|p| p.is_absolute())
 }
 
 /// ORQWA's data and cache directories on Android (ADR 0024), from the app's cache directory that
@@ -162,6 +173,15 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+
+    #[test]
+    fn an_empty_or_relative_folder_variable_names_no_folder() {
+        assert_eq!(absolute(None), None);
+        assert_eq!(absolute(Some("".into())), None);
+        assert_eq!(absolute(Some("data".into())), None);
+        let home = std::env::temp_dir().join("rider");
+        assert_eq!(absolute(Some(home.clone().into())), Some(home));
+    }
 
     #[test]
     fn on_android_data_stays_out_of_the_cache() {

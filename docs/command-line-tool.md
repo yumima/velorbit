@@ -13,7 +13,7 @@ releases, use a successful [CI run on main](https://github.com/ORQWA/ORQWA/actio
 
 | System | Download | Notes |
 |---|---|---|
-| macOS | `orqwa-cli-<version>-macos-arm64.tar.gz` | Unsigned: run `xattr -d com.apple.quarantine orqwa-cli`, and allow your terminal Bluetooth access |
+| macOS | `orqwa-cli-<version>-macos-universal.tar.gz` | Unsigned: run `xattr -d com.apple.quarantine orqwa-cli`, and allow your terminal Bluetooth access |
 | Windows | `orqwa-cli-<version>-windows-x86_64.zip` | Run `.\orqwa-cli.exe` in PowerShell; Bluetooth must be on |
 | Linux | `orqwa-cli-<version>-linux-<arch>.tar.gz` | glibc 2.35+ and the ALSA runtime (`libasound.so.2`); the `bluetooth` service running, adapter on (`bluetoothctl power on`) |
 
