@@ -68,7 +68,10 @@ impl Changes {
     fn print(&self) {
         for (title, names) in [
             ("Added", &self.added),
-            ("Prepared again (changed on Ride with GPS, or prepared differently now)", &self.updated),
+            (
+                "Prepared again (changed on Ride with GPS, or prepared differently now)",
+                &self.updated,
+            ),
             ("Removed (gone or private)", &self.removed),
             ("Left out (on foot)", &self.skipped),
             (
