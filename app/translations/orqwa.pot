@@ -715,6 +715,10 @@ msgstr ""
 msgid "Cadence"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Cadence sensor"
+msgstr ""
+
 #: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Calories"
 msgstr ""
@@ -1003,7 +1007,7 @@ msgstr ""
 msgid "Communication with the power meter failed."
 msgstr ""
 
-#: app/scenes/account_dialog.gd
+#: app/scenes/account_dialog.gd app/ui/found_devices.gd
 msgid "Connect"
 msgstr ""
 
@@ -1467,7 +1471,7 @@ msgstr ""
 msgid "Discard ride?"
 msgstr ""
 
-#: app/scenes/profile_tab.gd
+#: app/scenes/profile_tab.gd app/ui/found_devices.gd
 msgid "Disconnect"
 msgstr ""
 
@@ -1987,6 +1991,10 @@ msgstr ""
 msgid "Getting your ride ready…"
 msgstr ""
 
+#: app/ui/found_devices.gd
+msgid "Good signal"
+msgstr ""
+
 #: core/orqwa-app/src/hud.rs
 msgid "Grade"
 msgstr ""
@@ -2097,6 +2105,10 @@ msgstr ""
 
 #: app/ui/workout_options.gd
 msgid "Heart rate %d bpm"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Heart-rate monitor"
 msgstr ""
 
 #: app/ui/workout_options.gd core/orqwa-app/src/hud.rs
@@ -3560,6 +3572,10 @@ msgid "Saved to your workouts."
 msgstr ""
 
 #: app/scenes/devices_tab.gd
+msgid "Scan again"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
 msgid "Scan for all devices"
 msgstr ""
 
@@ -3731,6 +3747,10 @@ msgstr ""
 msgid "Smaller (−)"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Smart trainer"
+msgstr ""
+
 #: app/ui/group_connection_dialog.gd
 msgid "Some friends share a Wi-Fi network; others join from another home. Allows both home-network and internet connections."
 msgstr ""
@@ -3841,6 +3861,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs core/orqwa-upload/src/strava.rs
 msgid "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again."
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Strong signal"
 msgstr ""
 
 #: app/ui/workout_options.gd app/ui/workout_panel.gd
@@ -3984,7 +4008,7 @@ msgid "The course is prepared differently now."
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "The devices used last connect by themselves. Search beside a row to find one of that kind."
+msgid "The ones used last connect by themselves. Wake them first: pedal, put on the strap."
 msgstr ""
 
 #: app/scenes/profile_tab.gd core/orqwa-app/src/failure.rs
@@ -4367,6 +4391,10 @@ msgstr ""
 msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. If an update changes how the world looks, regenerate it from the course page."
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Velorbit looks for devices nearby when you open this page."
+msgstr ""
+
 #: app/scenes/remote_dialog.gd
 msgid "Velorbit remote"
 msgstr ""
@@ -4513,6 +4541,10 @@ msgstr ""
 
 #: core/orqwa-session/src/workout.rs
 msgid "Warm-up: easy at first, then a little harder"
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Weak signal"
 msgstr ""
 
 #: app/ui/ride_options.gd

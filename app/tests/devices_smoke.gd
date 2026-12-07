@@ -231,15 +231,15 @@ func _missed_devices() -> void:
 	tab.free()
 
 
-## A scan's result lists what it found when clicked or tapped (R107): each device with its
-## signal, under its row's caption once, in the rows' order and as the scan heard them within
-## a row (the nearest first).
+## A scan lists what it found under it (R107, R342): one device a line, in the rows' order and
+## the nearest first within a kind, with what kind of device it is, its name, how well it is
+## heard, how it is doing and a button to connect it or let it go; a device connected but no
+## longer advertising stays listed.
 func _found_devices() -> void:
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
-	var result: LinkButton = tab.find_children("*", "LinkButton", true, false)[0]
-	var panel: PopupPanel = tab.find_children("*", "PopupPanel", true, false)[0]
-	_check(not result.visible, "nothing to list before a scan")
+	var list: FoundDevices = tab.find_children("*", "FoundDevices", true, false)[0]
+	_check(not list.visible, "nothing to list before a scan")
 	var strap: Dictionary = {
 		"index": 1,
 		"name": "Polar H9",
@@ -265,30 +265,58 @@ func _found_devices() -> void:
 		"remembered": false,
 	}
 	tab._on_devices_found([_click(), near_trainer, strap, far_trainer])
-	_check(result.visible and result.text == "Found 4 device(s)", "a link: %s" % result.text)
-	result.pressed.emit()
-	_check(panel.visible, "the link opens the list")
-	# Each line's caption, name and signal.
-	var cells: PackedStringArray = PackedStringArray()
-	for cell: Label in panel.find_children("*", "Label", true, false):
-		cells.append(cell.text)
-	var lines: PackedStringArray = PackedStringArray()
-	for i: int in range(0, cells.size(), 3):
-		lines.append(" | ".join(cells.slice(i, i + 3)))
+	_check(tab._scan_label.text == "Found 4 device(s)", "says so: %s" % tab._scan_label.text)
+	_check(list.visible, "and lists them")
 	var expected: PackedStringArray = PackedStringArray(
 		[
-			"Trainer | KICKR CORE | -48 dBm",
-			" | Tacx Neo 2T | ",
-			"Heart rate | Polar H9 | -62 dBm",
-			"Shifter | Zwift Click | -50 dBm",
+			"Smart trainer | KICKR CORE | Strong signal |  | Connect",
+			"Smart trainer | Tacx Neo 2T |  |  | Connect",
+			"Heart-rate monitor | Polar H9 | Good signal |  | Connect",
+			"Shifter | Zwift Click | Strong signal |  | Connect",
 		]
 	)
-	_check(lines == expected, "what was found: %s" % lines)
-	panel.hide()
+	_check(_lines(list) == expected, "what was found: %s" % _lines(list))
+	# The strap connects: its line says so and offers to let it go.
+	tab._expected[DevicesTab.HEART_RATE] = "Polar H9"
+	tab._set_state(DevicesTab.HEART_RATE, "connected")
+	_check(
+		_lines(list)[2] == "Heart-rate monitor | Polar H9 | Good signal | Connected | Disconnect",
+		"a connected device: %s" % _lines(list)[2]
+	)
+	# Connected, it stops advertising: the next scan misses it, the list keeps it.
+	tab._on_devices_found([near_trainer])
+	_check(
+		(
+			_lines(list)
+			== PackedStringArray(
+				[
+					"Smart trainer | KICKR CORE | Strong signal |  | Connect",
+					"Heart-rate monitor | Polar H9 |  | Connected | Disconnect",
+				]
+			)
+		),
+		"what is connected stays listed: %s" % _lines(list)
+	)
+	tab._expected.erase(DevicesTab.HEART_RATE)
+	tab._set_state(DevicesTab.HEART_RATE, "")
 	tab._on_devices_found([])
-	_check(not result.visible, "nothing to list when nothing was found")
+	_check(not list.visible, "nothing to list when nothing was found")
 	_check(tab._scan_label.text == "Found 0 device(s)", "says so: %s" % tab._scan_label.text)
 	tab.free()
+
+
+## The list's lines, each cell's text joined.
+static func _lines(list: FoundDevices) -> PackedStringArray:
+	var cells: PackedStringArray = PackedStringArray()
+	for cell: Node in list.get_children():
+		if cell.is_queued_for_deletion():
+			continue
+		var text: String = cell.get("text")
+		cells.append(text)
+	var lines: PackedStringArray = PackedStringArray()
+	for i: int in range(0, cells.size(), list.columns):
+		lines.append(" | ".join(cells.slice(i, i + list.columns)))
+	return lines
 
 
 ## Each rider has their own devices (R82): switching riders starts the rows afresh with the

@@ -547,9 +547,6 @@ msgstr "Suchen"
 msgid "Scan for all devices"
 msgstr "Alle Geräte suchen"
 
-msgid "The devices used last connect by themselves. Search beside a row to find one of that kind."
-msgstr "Zuletzt genutzte Geräte verbinden sich von selbst. Suche neben einer Zeile nach einem Gerät dieser Art."
-
 msgid "Kept worlds"
 msgstr "Behaltene Welten"
 
@@ -3792,3 +3789,30 @@ msgstr "Deine Routen auf Ride with GPS, sobald es verbunden ist; sonst die Route
 
 msgid "Waiting for a route from Ride with GPS: open it there and paste its link with the Ride with GPS button, or, signed in there, choose Export, then GPX Track, TCX or FIT."
 msgstr "Warte auf eine Route von Ride with GPS: Öffne sie dort und füge ihren Link über die Schaltfläche Ride with GPS ein, oder wähle dort angemeldet Exportieren, dann GPX Track, TCX oder FIT."
+
+msgid "Velorbit looks for devices nearby when you open this page."
+msgstr "Velorbit sucht Geräte in der Nähe, sobald du diese Seite öffnest."
+
+msgid "The ones used last connect by themselves. Wake them first: pedal, put on the strap."
+msgstr "Die zuletzt genutzten verbinden sich von selbst. Wecke sie zuerst: tritt in die Pedale, leg den Gurt an."
+
+msgid "Scan again"
+msgstr "Erneut suchen"
+
+msgid "Smart trainer"
+msgstr "Smarter Rollentrainer"
+
+msgid "Cadence sensor"
+msgstr "Trittfrequenzsensor"
+
+msgid "Heart-rate monitor"
+msgstr "Herzfrequenzmesser"
+
+msgid "Strong signal"
+msgstr "Starkes Signal"
+
+msgid "Good signal"
+msgstr "Gutes Signal"
+
+msgid "Weak signal"
+msgstr "Schwaches Signal"

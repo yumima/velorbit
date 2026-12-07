@@ -2907,6 +2907,22 @@ impl OrqwaApp {
         self.command(App::disconnect_power_meter)
     }
 
+    /// Lets the cadence sensor go and forgets it (R342).
+    #[func]
+    fn disconnect_cadence_sensor(&mut self) -> bool {
+        self.command(App::disconnect_cadence_sensor)
+    }
+
+    /// Lets the trainer go for now, so another app may use it, and keeps it as the rider's
+    /// trainer (R342).
+    #[func]
+    fn release_trainer(&mut self) -> bool {
+        self.command(|app| {
+            app.release_trainer();
+            Ok(())
+        })
+    }
+
     /// Lets the shifter go and forgets it (R76); the keyboard keeps shifting.
     #[func]
     fn disconnect_controller(&mut self) -> bool {
