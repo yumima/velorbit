@@ -18,7 +18,12 @@ Windows and macOS build caches out: those builds then ran cold, three times as l
 ## Decision
 
 - **CI runs on demand** (ADR 0101's amendment of 2026-12-07): `gh workflow run ci.yml --ref
-  <branch>` or Actions → CI → Run workflow, on a pull request's branch when it is ready.
+  <branch>` or Actions → CI → Run workflow, on a pull request's branch when it is ready. Such
+  a run checks the code in the dev container only (formatting, clippy, tests, licences, lint,
+  the Godot smoke tests); `-f full=true` adds the Windows, macOS and Linux packages and the
+  fuzzing, for a change with a platform risk (amended 2026-12-07, after 0.9.1). Platform
+  breakage otherwise shows in the release run, which is always full: fix it on main and run
+  the release again. Jobs a run leaves out count as passed for the required checks.
 - **A release is a CI run on main with `release` set**, started by
   `scripts/release/release.sh <version>`. A release holds whatever was merged since the last;
   any number of pull requests. The script sets the version when main does not say it yet (a
@@ -29,7 +34,7 @@ Windows and macOS build caches out: those builds then ran cold, three times as l
   release, only after every check and build passed. A draft left by a failed upload takes the
   next run's commit.
 - **A release run builds what a release ships**: the checks and the macOS, Windows and Linux
-  packages. Fuzzing runs in ordinary runs only.
+  packages. Fuzzing runs in full runs only.
 - **Rust build caches are saved from main only**, where every branch can read them.
 - **Windows may take 90 minutes**: 35 is usual on a cold cache, and a slow runner should not
   fail a release.

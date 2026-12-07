@@ -1,9 +1,11 @@
 name: CI
 
 # Run on demand (Actions → CI → Run workflow, or `gh workflow run ci.yml --ref <branch>`), not
-# on every push: a full run builds every platform, and most pushes do not need one. The checks
-# a run reports belong to the commit it ran on, so a pull request's branch run by hand meets the
-# required checks. A release is a run on main with `release` set (scripts/release/release.sh):
+# on every push, to keep runs and platform builds few (ADR 0103). A run checks the code in the
+# dev container; `full` adds the Windows, macOS and Linux packages and the fuzzing, for a change
+# with a platform risk. The checks a run reports belong to the commit it ran on, and a job left
+# out counts as passed, so a pull request's branch run by hand meets the required checks. A
+# release is a run on main with `release` set (scripts/release/release.sh), always full:
 # it builds and checks main, then tags it v<version> and publishes, so no tag ever names a
 # commit that did not build, and the build caches it saves are main's, which every later run
 # can read.
@@ -12,6 +14,10 @@ on:
     inputs:
       release:
         description: Publish main as release v<version in core/Cargo.toml>
+        type: boolean
+        default: false
+      full:
+        description: Also build the Windows, macOS and Linux packages, and fuzz
         type: boolean
         default: false
 
@@ -123,7 +129,7 @@ jobs:
     name: Fuzz untrusted decoders (dev container)
     # Not part of a release: fuzzing finds what it finds over time, and a release's own code
     # is what the checks job tests.
-    if: ${{ !inputs.release }}
+    if: ${{ inputs.full && !inputs.release }}
     needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -173,6 +179,7 @@ jobs:
 
   macos:
     name: macOS app (universal)
+    if: ${{ inputs.release || inputs.full }}
     # Docker on macOS has no Bluetooth/Metal, so macOS builds happen natively on the runner.
     runs-on: macos-latest
     # Both processors' FFmpeg and Rust builds (R344): about 40 minutes when no cache fits, as
@@ -351,6 +358,7 @@ jobs:
 
   windows:
     name: Windows app (x86_64)
+    if: ${{ inputs.release || inputs.full }}
     # Built natively with MSVC, like the macOS one: the extension is a Windows DLL with
     # Windows' Bluetooth behind it.
     runs-on: windows-latest
@@ -568,6 +576,7 @@ jobs:
 
   linux:
     name: Linux app (${{ matrix.arch }})
+    if: ${{ inputs.release || inputs.full }}
     # Built on the oldest supported runner rather than in the dev container (Debian 13): the
     # binaries need the glibc they were linked against or newer, so 22.04's lets them run on
     # Ubuntu 22.04+, Debian 12+ and their peers (ADR 0012).
