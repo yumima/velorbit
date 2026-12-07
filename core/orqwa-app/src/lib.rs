@@ -453,6 +453,8 @@ pub enum AppEvent {
     UpdateReady {
         /// Its version, e.g. `0.9.0`.
         version: String,
+        /// Its release page, with what changed.
+        page: String,
         /// Whether it goes in only as Velorbit quits.
         on_quit: bool,
     },

@@ -180,10 +180,11 @@ also looks again every 6 hours while it runs, never during a ride.
 
 - **Only the release's very file.** A download that installs itself needs more than the right
   size: GitHub's release API lists each file's SHA-256 (`digest`), and the download is kept
-  only when it matches. The hash comes from the TLS library Velorbit already ships (rustls with
+  only when it matches; a release without one is offered instead. The hash comes from the TLS library Velorbit already ships (rustls with
   aws-lc-rs), so there is no new dependency.
-- **Linux** replaces the AppImage at once, as R268 did, but without restarting: the running
-  Velorbit goes on from its open copy and the new one opens next time.
+- **Linux** replaces the AppImage at once, as R268 did, but off the frame, so a ride never
+  stalls, and without restarting: the running Velorbit goes on from its open copy and the new
+  one opens next time.
 - **Windows** cannot replace files that are in use, so the MSI runs as the rider quits, with no
   restart. Windows' permission prompt then appears after the window has closed, which is easier
   to understand than one in the middle of riding.

@@ -4451,6 +4451,10 @@ msgstr ""
 msgid "Velorbit could not join with this invitation. See Technical details for more information."
 msgstr ""
 
+#: app/ui/update_dialog.gd
+msgid "Velorbit could not restart. The new version opens the next time you start it."
+msgstr ""
+
 #: core/orqwa-app/src/failure.rs
 msgid "Velorbit could not start."
 msgstr ""

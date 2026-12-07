@@ -3899,3 +3899,6 @@ msgstr "Velorbit %s ist bereit."
 
 msgid "When Velorbit starts, then every few hours, never during a ride"
 msgstr "Beim Start von Velorbit, dann alle paar Stunden, nie während einer Fahrt"
+
+msgid "Velorbit could not restart. The new version opens the next time you start it."
+msgstr "Velorbit konnte nicht neu starten. Die neue Version öffnet sich, wenn du Velorbit das nächste Mal startest."

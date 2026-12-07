@@ -400,8 +400,7 @@ func _offer_update(version: String, page: String, installable: bool) -> void:
 
 
 ## A newer Velorbit installed without asking (R345): told on the start page, or after the ride.
-func _on_update_ready(version: String, on_quit: bool) -> void:
-	var page: String = "https://github.com/yumima/velorbit/releases/tag/v" + version
+func _on_update_ready(version: String, page: String, on_quit: bool) -> void:
 	if _start.visible:
 		_update.ready_to_use(version, on_quit, page)
 	else:

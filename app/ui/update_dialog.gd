@@ -125,6 +125,12 @@ func _on_confirmed() -> void:
 	if _ready_to_use:
 		if _orqwa != null and _orqwa.install_update():
 			quit_requested.emit()
+			return
+		# The update is still in place for the next start: only restarting failed.
+		get_ok_button().disabled = true
+		dialog_text = tr(
+			"Velorbit could not restart. The new version opens the next time you start it."
+		)
 		return
 	if not _installable:
 		OS.shell_open(_page)

@@ -523,10 +523,10 @@ impl OrqwaApp {
     #[signal]
     fn update_downloaded();
 
-    /// Newer `version` was installed without asking (R345): it opens next time, or, with
-    /// `on_quit`, goes in as Velorbit quits. `install_update` restarts into it now.
+    /// Newer `version` (release `page`) was installed without asking (R345): it opens next
+    /// time, or, with `on_quit`, goes in as Velorbit quits. `install_update` restarts into it now.
     #[signal]
-    fn update_ready(version: GString, on_quit: bool);
+    fn update_ready(version: GString, page: GString, on_quit: bool);
 
     /// Looking for or downloading an update failed, for the reason in `message`.
     #[signal]
@@ -4797,10 +4797,15 @@ impl OrqwaApp {
             }
             AppEvent::UpToDate => self.signals().up_to_date().emit(),
             AppEvent::UpdateDownloaded => self.signals().update_downloaded().emit(),
-            AppEvent::UpdateReady { version, on_quit } => self
-                .signals()
-                .update_ready()
-                .emit(&GString::from(version.as_str()), on_quit),
+            AppEvent::UpdateReady {
+                version,
+                page,
+                on_quit,
+            } => self.signals().update_ready().emit(
+                &GString::from(version.as_str()),
+                &GString::from(page.as_str()),
+                on_quit,
+            ),
             AppEvent::UpdateFailed(failure) => {
                 let summary = self.record_failure(&failure);
                 self.signals().update_failed().emit(&summary);

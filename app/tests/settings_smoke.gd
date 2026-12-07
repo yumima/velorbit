@@ -575,7 +575,7 @@ func _automatic_updates(
 	_check(auto.disabled, "nothing to install without looking")
 	at_start.button_pressed = true
 	_check(not auto.disabled, "looking again")
-	orqwa.update_ready.emit("99.0.0", false)
+	orqwa.update_ready.emit("99.0.0", "https://example.org/v99.0.0", false)
 	_check(offer.visible and offer.title == "Update ready", "told on the start page")
 	_check(offer.dialog_text.contains("next time"), "opens next time: %s" % offer.dialog_text)
 	_check(offer.ok_button_text == "Restart now", "or at once")
@@ -584,7 +584,7 @@ func _automatic_updates(
 	offer.hide()
 	var start: StartPage = main.get_node("StartPage")
 	start.hide()
-	orqwa.update_ready.emit("99.0.0", true)
+	orqwa.update_ready.emit("99.0.0", "https://example.org/v99.0.0", true)
 	_check(not offer.visible, "not during a ride")
 	main.call("_back_home")
 	_check(offer.visible and offer.dialog_text.contains("quit"), "after it, installed on quit")

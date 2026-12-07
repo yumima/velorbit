@@ -114,7 +114,7 @@ func bind(orqwa: OrqwaApp) -> void:
 	_auto_update.set_pressed_no_signal(orqwa.updates_automatically())
 	_auto_update.disabled = not orqwa.checks_for_updates()
 	orqwa.update_ready.connect(
-		func(version: String, _on_quit: bool) -> void:
+		func(version: String, _page: String, _on_quit: bool) -> void:
 			_update_status.text = tr("Velorbit %s is ready.") % version
 	)
 	orqwa.up_to_date.connect(func() -> void: _update_status.text = tr("Velorbit is up to date."))
