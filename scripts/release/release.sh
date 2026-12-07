@@ -65,7 +65,10 @@ if [ "$(main_version)" != "$version" ]; then
         gh pr create --head "$branch" --title "chore: Velorbit $version" \
             --body "Sets the version to $version for its release (\`scripts/release/release.sh\`)."
     fi
-    gh pr merge "$branch" --squash --admin --delete-branch
+    # The repository deletes a merged branch itself: --delete-branch would then fail.
+    gh pr merge "$branch" --squash --admin
+    git switch --quiet --detach origin/main 2>/dev/null || true
+    git branch --quiet -D "$branch" 2>/dev/null || true
     git fetch --quiet origin main
     [ "$(main_version)" = "$version" ] || {
         echo "main does not say $version after the merge." >&2
