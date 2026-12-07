@@ -35,6 +35,8 @@ func _init(course: Dictionary, imperial: bool, interactive: bool = true) -> void
 	_path_card.resized.connect(_fit_map)
 	var track: PackedVector2Array = course.get("track", PackedVector2Array())
 	_path_card.set_track(track)
+	var profile: PackedVector2Array = course.get("profile", PackedVector2Array())
+	_path_card.set_profile(profile)
 	rows.add_child(_path_card)
 	# A library route (R346) tells whether the rider has it or has ridden it.
 	var about: Dictionary = course.get("library", {})

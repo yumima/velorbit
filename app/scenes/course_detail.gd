@@ -682,6 +682,7 @@ func _show_direction(frame: Rect2 = Rect2()) -> void:
 		track.reverse()
 		profile = _turned_profile(profile)
 	_path_card.set_track(track)
+	_path_card.set_profile(profile)
 	if _reversed:
 		_path_card.mark_ends(frame)
 	_profile.set_profile(profile)

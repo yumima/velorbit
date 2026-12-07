@@ -293,14 +293,14 @@ func _run() -> void:
 	var guest: String = _orqwa.save_profile("", {"name": "Guest"})
 	var guest_drivetrain: String = _orqwa.profile()["drivetrain"]
 	_check(guest_drivetrain == "single_cog", "a new rider shifts virtual gears (R98)")
-	# Elevation colours are the rider's choice, off until they opt in (R242).
-	var plain: bool = _orqwa.profile()["gradient_colours"]
-	_check(not plain, "a new rider sees the plain profile")
-	var colourful: Dictionary = _orqwa.profile().duplicate()
-	colourful["gradient_colours"] = true
-	_orqwa.save_profile(guest, colourful)
-	var opted_in: bool = _orqwa.profile()["gradient_colours"]
-	_check(opted_in, "the rider opted in to gradient colours")
+	# The elevation profile is coloured by gradient unless the rider chooses plain (R349).
+	var coloured: bool = _orqwa.profile()["gradient_colours"]
+	_check(coloured, "a new rider sees the profile coloured by gradient")
+	var plain: Dictionary = _orqwa.profile().duplicate()
+	plain["gradient_colours"] = false
+	_orqwa.save_profile(guest, plain)
+	var chose_plain: bool = not _orqwa.profile()["gradient_colours"]
+	_check(chose_plain, "the rider chose the plain profile")
 	_check(_orqwa.delete_profile(guest), "a rider is deleted")
 	var active: String = _orqwa.profile()["id"]
 	var gone: bool = _orqwa.profiles().all(func(p: Dictionary) -> bool: return p["id"] != guest)
@@ -739,23 +739,31 @@ func _write_route(path: String) -> void:
 	file.close()
 
 
-## The profile's area is yellow on the flat, green going down and red going up, darker the
-## steeper, and no darker beyond the steepest shade (R241).
+## The profile's area and the route line share one scale (R241, R347, R349): lime on the flat,
+## green and then blue going down, yellow, orange and red going up, magenta for walls, and no
+## further change beyond the steepest stop.
 func _check_grade_colors() -> void:
 	var flat: Color = ElevationProfile.grade_color(0.0)
-	_check(flat.r > 0.9 and flat.g > 0.8 and flat.b < 0.4, "flat is yellow: %s" % flat)
-	for grade: float in [3.0, 10.0, 25.0]:
-		var up: Color = ElevationProfile.grade_color(grade)
-		var down: Color = ElevationProfile.grade_color(-grade)
-		_check(up.r > up.g and up.r > up.b, "%.0f%% up is red: %s" % [grade, up])
-		_check(down.g > down.r and down.g > down.b, "%.0f%% down is green: %s" % [grade, down])
-	for pair: Vector2 in [Vector2(3, 10), Vector2(10, 20), Vector2(-3, -10), Vector2(-10, -20)]:
-		var gentle: Color = ElevationProfile.grade_color(pair.x)
-		var steep: Color = ElevationProfile.grade_color(pair.y)
-		_check(steep.get_luminance() < gentle.get_luminance(), "steeper is darker: %s" % pair)
+	_check(flat.g > flat.r and flat.g > flat.b and flat.b < 0.4, "flat is lime: %s" % flat)
+	var gentle_down: Color = ElevationProfile.grade_color(-3.0)
+	_check(gentle_down.g > gentle_down.r and gentle_down.g > gentle_down.b, "-3% is green")
+	var steep_down: Color = ElevationProfile.grade_color(-10.0)
+	_check(steep_down.b > steep_down.g and steep_down.b > steep_down.r, "-10% is blue")
+	var gentle_up: Color = ElevationProfile.grade_color(3.0)
+	_check(gentle_up.r > 0.9 and gentle_up.g > 0.7 and gentle_up.b < 0.3, "3% is yellow")
+	var steady_up: Color = ElevationProfile.grade_color(6.0)
+	_check(steady_up.r > steady_up.g and steady_up.g > steady_up.b, "6% is orange")
+	var steep_up: Color = ElevationProfile.grade_color(9.0)
+	_check(steep_up.r > 0.9 and steep_up.g < 0.4, "9%% is red: %s" % steep_up)
+	var wall: Color = ElevationProfile.grade_color(15.0)
+	_check(wall.r > wall.g and wall.b > wall.g, "15%% is magenta: %s" % wall)
 	_check(
-		ElevationProfile.grade_color(40.0) == ElevationProfile.grade_color(25.0),
-		"25% and steeper share the darkest red"
+		ElevationProfile.grade_color(40.0) == ElevationProfile.grade_color(13.0),
+		"13% and steeper share the last colour"
+	)
+	_check(
+		ElevationProfile.grade_color(-30.0) == ElevationProfile.grade_color(-8.0),
+		"-8% and steeper share the last colour"
 	)
 	# Each point's colour comes from the road around it, so a steady climb is one colour and
 	# metres of elevation noise do not make the area flicker between colours.

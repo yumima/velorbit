@@ -64,8 +64,10 @@ struct ProfileFile {
     avatar: AvatarFile,
     map_style: MapStyleFile,
     voice: VoiceFile,
-    /// Off for older files, so nobody sees the colours without choosing them.
-    gradient_colours: bool,
+    /// Whether the rider chose the plain elevation profile (R349); off, so coloured by
+    /// gradient, unless chosen. Replaces `gradient_colours` (R242), which every file wrote as
+    /// off before colours were the default, and which is therefore no longer read.
+    plain_elevation: bool,
     /// 0 for none.
     rides_per_week: u8,
     drivetrain: DrivetrainFile,
@@ -204,7 +206,7 @@ impl From<&Profile> for ProfileFile {
                 Voice::Plain => VoiceFile::Plain,
                 Voice::Off => VoiceFile::Off,
             },
-            gradient_colours: p.gradient_colours,
+            plain_elevation: !p.gradient_colours,
             rides_per_week: p.rides_per_week.unwrap_or(0),
             drivetrain: match p.drivetrain {
                 Drivetrain::Cassette => DrivetrainFile::Cassette,
@@ -259,7 +261,7 @@ impl ProfileFile {
                 VoiceFile::Plain => Voice::Plain,
                 VoiceFile::Off => Voice::Off,
             },
-            gradient_colours: f.gradient_colours,
+            gradient_colours: !f.plain_elevation,
             rides_per_week: Some(f.rides_per_week).filter(|n| *n > 0),
             drivetrain: match f.drivetrain {
                 DrivetrainFile::Cassette => Drivetrain::Cassette,
@@ -1598,6 +1600,29 @@ mod tests {
     }
 
     #[test]
+    fn the_elevation_profile_is_coloured_unless_the_rider_chose_plain() {
+        let data = temp_dir("elevation-colours");
+        std::fs::create_dir_all(data.join("profiles/old")).unwrap();
+        let file = data.join("profiles/old/profile.toml");
+        // Every file before R349 wrote the old opt-in as off, chosen or not.
+        std::fs::write(&file, "name = \"Old\"\ngradient_colours = false\n").unwrap();
+        assert!(load(&data, "old").unwrap().gradient_colours, "R349");
+
+        let mut profile = load(&data, "old").unwrap();
+        profile.gradient_colours = false;
+        save(&data, "old", &profile).unwrap();
+        assert!(
+            std::fs::read_to_string(&file)
+                .unwrap()
+                .contains("plain_elevation = true")
+        );
+        assert!(
+            !load(&data, "old").unwrap().gradient_colours,
+            "the plain profile is kept"
+        );
+    }
+
+    #[test]
     fn files_missing_newer_fields_still_load() {
         let data = temp_dir("partial");
         std::fs::create_dir_all(data.join("profiles/old")).unwrap();
@@ -1620,8 +1645,8 @@ mod tests {
         );
         assert_eq!(profile.rides_per_week, None);
         assert!(
-            !profile.gradient_colours,
-            "elevation colours stay off until the rider opts in (R242)"
+            profile.gradient_colours,
+            "the elevation profile is coloured by gradient unless the rider chooses plain (R349)"
         );
         assert_eq!(
             profile.drivetrain,
