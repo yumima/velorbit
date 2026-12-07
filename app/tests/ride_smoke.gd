@@ -754,9 +754,9 @@ func _check_grade_colors() -> void:
 	var steady_up: Color = ElevationProfile.grade_color(6.0)
 	_check(steady_up.r > steady_up.g and steady_up.g > steady_up.b, "6% is orange")
 	var steep_up: Color = ElevationProfile.grade_color(9.0)
-	_check(steep_up.r > 0.9 and steep_up.g < 0.4, "9% is red: %s" % steep_up)
+	_check(steep_up.r > 0.9 and steep_up.g < 0.4, "9%% is red: %s" % steep_up)
 	var wall: Color = ElevationProfile.grade_color(15.0)
-	_check(wall.r > wall.g and wall.b > wall.g, "15% is magenta: %s" % wall)
+	_check(wall.r > wall.g and wall.b > wall.g, "15%% is magenta: %s" % wall)
 	_check(
 		ElevationProfile.grade_color(40.0) == ElevationProfile.grade_color(13.0),
 		"13% and steeper share the last colour"
