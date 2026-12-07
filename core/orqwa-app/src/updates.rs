@@ -5,6 +5,7 @@
 //! Velorbit into the desktop and uninstalling it (R343).
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use orqwa_storage::computer;
 use orqwa_update::{Release, UpdateError};
@@ -58,9 +59,26 @@ pub(crate) struct UpdateState {
     release: Option<Release>,
     /// A check or download is under way.
     busy: bool,
-    /// The newer release's installer, downloaded.
+    /// The installer the rider chose to download, with "Update now".
     downloaded: Option<PathBuf>,
+    /// When Velorbit last looked by itself; it looks again every [`CHECK_EVERY`] (R345). Only
+    /// a look nobody asked for sets it, and release builds alone make those.
+    last_check: Option<Instant>,
+    /// An update installed without asking that waits to be used (R345).
+    ready: Option<Ready>,
 }
+
+/// An update installed without asking (R345).
+#[derive(Debug, Clone)]
+pub(crate) struct Ready {
+    /// Its release.
+    release: Release,
+    /// On Windows, the installer to run as Velorbit quits; on Linux it is in place already.
+    on_quit: Option<PathBuf>,
+}
+
+/// How often a running Velorbit looks for a newer release again (R345).
+pub(crate) const CHECK_EVERY: Duration = Duration::from_hours(6);
 
 impl Default for UpdateState {
     fn default() -> Self {
@@ -69,19 +87,27 @@ impl Default for UpdateState {
             release: None,
             busy: false,
             downloaded: None,
+            last_check: None,
+            ready: None,
         }
     }
 }
 
-/// Background work on updates, done.
+/// What a background update job found.
 pub(crate) enum Done {
     /// The latest release, looked for at start-up or because the rider `asked`.
     Checked {
         asked: bool,
         result: Result<Release, UpdateError>,
     },
-    /// The installer, downloaded.
+    /// The installer the rider asked for, downloaded.
     Downloaded(Result<PathBuf, UpdateError>),
+    /// `release` installed without asking (R345): on Linux put in place, on Windows the
+    /// installer to run on quit.
+    Prepared {
+        release: Release,
+        result: Result<PathBuf, UpdateError>,
+    },
 }
 
 impl App {
@@ -100,11 +126,44 @@ impl App {
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
     }
 
+    /// Whether this computer installs a newer release without asking (R345); yes unless
+    /// turned off.
+    #[must_use]
+    pub fn updates_automatically(&self) -> bool {
+        computer::auto_update(&self.computer)
+    }
+
+    /// Turns installing updates without asking on or off for this computer.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be saved.
+    pub fn set_updates_automatically(&mut self, on: bool) -> Result<(), AppError> {
+        computer::set_auto_update(&self.computer, on)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+    }
+
+    /// Looks again every [`CHECK_EVERY`] once Velorbit looked by itself at start-up: only
+    /// release builds do, so development builds and the checks never contact GitHub (R345).
+    pub(crate) fn poll_updates(&mut self) {
+        if self
+            .updates
+            .last_check
+            .is_some_and(|last| last.elapsed() >= CHECK_EVERY)
+        {
+            // Turned off, or riding: the next try is a period later, not every frame.
+            self.updates.last_check = Some(Instant::now());
+            self.check_for_updates(false);
+        }
+    }
+
     /// Looks for a newer release in the background; whether it does. At start-up (`asked`
     /// false) only if this computer looks for updates, and then only a newer version is told:
     /// a failure goes to the log, as the rider asked for nothing. When the rider `asked`, being
     /// up to date and failures are told too. Never during a ride or while already looking.
     pub fn check_for_updates(&mut self, asked: bool) -> bool {
+        if !asked {
+            self.updates.last_check = Some(Instant::now());
+        }
         if self.updates.busy || self.ride.is_some() || (!asked && !self.checks_for_updates()) {
             return false;
         }
@@ -148,12 +207,56 @@ impl App {
         true
     }
 
-    /// Starts installing the downloaded update over ORQWA, which then starts again; the front
-    /// end quits at once after this succeeds, so the installer can replace ORQWA's files.
+    /// Whether `release` may be installed without asking (R345): on Windows and Linux, by a
+    /// Velorbit that can install itself, and only a file whose SHA-256 the release lists.
+    fn installs_by_itself(&self, release: &Release) -> bool {
+        cfg!(any(windows, target_os = "linux"))
+            && self.updates_automatically()
+            && release
+                .installer
+                .as_ref()
+                .is_some_and(|installer| installer.sha256.is_some())
+            && orqwa_update::can_install()
+    }
+
+    /// Downloads `release` in the background and, on Linux, puts it in place, all off the
+    /// frame, so a ride that starts meanwhile never stalls; whether it started.
+    fn prepare_update(&mut self, release: Release) -> bool {
+        let Some(installer) = release.installer.clone() else {
+            return false;
+        };
+        if self.updates.busy || self.ride.is_some() {
+            return false;
+        }
+        self.updates.busy = true;
+        let dir = self.cache_dir.join("updates");
+        let name = orqwa_update::download_name(release.version);
+        let tx = self.jobs_tx.clone();
+        self.runtime.spawn(async move {
+            let mut result = orqwa_update::download(&installer, &dir, &name).await;
+            if cfg!(not(windows))
+                && let Ok(path) = result
+            {
+                // Windows' files are in use until Velorbit quits; an AppImage goes in now.
+                result = tokio::task::spawn_blocking(move || {
+                    let app =
+                        std::env::current_exe().map_err(|e| UpdateError::Install(e.to_string()))?;
+                    orqwa_update::install(&path, &app, false).map(|()| path)
+                })
+                .await
+                .unwrap_or_else(|e| Err(UpdateError::Install(e.to_string())));
+            }
+            let _ = tx.send(JobResult::Update(Done::Prepared { release, result }));
+        });
+        true
+    }
+
+    /// Starts using the update: the one the rider downloaded is installed, then Velorbit
+    /// starts again; one installed without asking is started (Linux) or installed and
+    /// started (Windows). The front end quits at once after this succeeds.
     ///
     /// # Errors
-    /// [`AppError::Reported`] without a downloaded update, during a ride, or if the installer
-    /// cannot be started.
+    /// [`AppError::Reported`] without an update, during a ride, or if it cannot be started.
     pub fn install_update(&mut self) -> Result<(), AppError> {
         let failed = |cause: &dyn std::fmt::Display| {
             AppError::Reported(Failure::new(Kind::InstallUpdate, cause))
@@ -161,15 +264,55 @@ impl App {
         if self.ride.is_some() {
             return Err(failed(&"not during a ride"));
         }
-        let installer = self
+        let app = std::env::current_exe().map_err(|e| failed(&e))?;
+        if let Some(installer) = self.updates.downloaded.clone() {
+            orqwa_update::install(&installer, &app, true).map_err(|e| failed(&e))?;
+            // The rider's choice replaces one that waited for quitting.
+            self.updates.ready = None;
+            info!(installer = %installer.display(), "installing the update");
+            return Ok(());
+        }
+        let ready = self
             .updates
-            .downloaded
+            .ready
             .clone()
             .ok_or_else(|| failed(&"nothing downloaded"))?;
-        let app = std::env::current_exe().map_err(|e| failed(&e))?;
-        orqwa_update::install(&installer, &app).map_err(|e| failed(&e))?;
-        info!(installer = %installer.display(), "installing the update");
+        match &ready.on_quit {
+            Some(installer) => {
+                orqwa_update::install(installer, &app, true).map_err(|e| failed(&e))?;
+                self.updates.ready = None;
+            }
+            None => orqwa_update::start_again_when_quit().map_err(|e| failed(&e))?,
+        }
+        info!(version = %ready.release.version, "restarting into the update");
         Ok(())
+    }
+
+    /// Installs an update downloaded without asking as Velorbit quits, the new version opening
+    /// next time (Windows, R345); nothing when none waits. The front end calls it as it quits.
+    pub fn install_update_on_quit(&mut self) {
+        let Some(installer) = self
+            .updates
+            .ready
+            .as_mut()
+            .and_then(|ready| ready.on_quit.take())
+        else {
+            return;
+        };
+        let started = std::env::current_exe()
+            .map_err(|e| UpdateError::Install(e.to_string()))
+            .and_then(|app| orqwa_update::install(&installer, &app, false));
+        match started {
+            Ok(()) => info!(installer = %installer.display(), "installing the update on quit"),
+            Err(error) => warn!(%error, "cannot install the update on quit"),
+        }
+    }
+
+    /// Whether an update installed without asking waits to be used (R345): in place for the
+    /// next start, or to be installed as Velorbit quits.
+    #[must_use]
+    pub fn update_ready(&self) -> bool {
+        self.updates.ready.is_some()
     }
 
     /// Removes what an update left beside the running ORQWA once it started again: on Linux
@@ -185,6 +328,14 @@ impl App {
         self.updates.downloaded.as_deref()
     }
 
+    fn ready_event(ready: &Ready) -> AppEvent {
+        AppEvent::UpdateReady {
+            version: ready.release.version.to_string(),
+            page: ready.release.page.clone(),
+            on_quit: ready.on_quit.is_some(),
+        }
+    }
+
     /// Tells what a background update job found.
     pub(crate) fn update_done(&mut self, done: Done) -> Option<AppEvent> {
         self.updates.busy = false;
@@ -196,13 +347,24 @@ impl App {
                 if !release.is_newer_than(orqwa_domain::version()) {
                     return asked.then_some(AppEvent::UpToDate);
                 }
-                let event = AppEvent::UpdateAvailable {
+                // Already waiting to be used: only the rider who asks hears of it again.
+                if let Some(ready) = &self.updates.ready
+                    && ready.release.version == release.version
+                {
+                    return asked.then(|| Self::ready_event(ready));
+                }
+                self.updates.release = Some(release.clone());
+                // The rider who asks chooses; a release that may not install itself, or one
+                // found during a ride, is offered as without automatic updates.
+                if !asked && self.installs_by_itself(&release) && self.prepare_update(release) {
+                    return None;
+                }
+                let release = self.updates.release.as_ref()?;
+                Some(AppEvent::UpdateAvailable {
                     version: release.version.to_string(),
                     page: release.page.clone(),
                     installable: orqwa_update::can_install() && release.installer.is_some(),
-                };
-                self.updates.release = Some(release);
-                Some(event)
+                })
             }
             Done::Checked {
                 asked,
@@ -210,6 +372,31 @@ impl App {
             } => {
                 warn!(%error, "cannot look for updates");
                 asked.then(|| AppEvent::UpdateFailed(Failure::new(Kind::CheckUpdate, error)))
+            }
+            Done::Prepared {
+                release,
+                result: Ok(path),
+            } => {
+                let on_quit = cfg!(windows).then_some(path);
+                // An earlier one waiting for quitting gives way only now the newer is sure.
+                if let Some(earlier) = self.updates.ready.take().and_then(|r| r.on_quit)
+                    && Some(&earlier) != on_quit.as_ref()
+                {
+                    let _ = std::fs::remove_file(earlier);
+                }
+                info!(version = %release.version, "update ready");
+                let ready = Ready { release, on_quit };
+                let event = Self::ready_event(&ready);
+                self.updates.ready = Some(ready);
+                Some(event)
+            }
+            Done::Prepared {
+                release,
+                result: Err(error),
+            } => {
+                // Nobody asked: tried again at the next look, an earlier one still waiting.
+                warn!(%error, version = %release.version, "cannot prepare the update");
+                None
             }
             Done::Downloaded(Ok(path)) => {
                 self.updates.downloaded = Some(path);
@@ -374,6 +561,217 @@ mod tests {
             app.download_update(),
             orqwa_update::can_install(),
             "elsewhere the rider gets the release page"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn turned_off_a_newer_release_is_only_offered() {
+        let mut app = app("update-manual", vec![release("v99.0.0")]);
+        app.set_updates_automatically(false).unwrap();
+
+        assert!(!app.updates_automatically());
+        assert!(app.check_for_updates(false));
+        let events = settle(&mut app);
+
+        assert!(
+            matches!(events.as_slice(), [AppEvent::UpdateAvailable { .. }]),
+            "offered, not downloaded (R345): {events:?}"
+        );
+        assert!(!app.update_ready());
+        app.shutdown();
+    }
+
+    #[test]
+    fn asking_offers_the_update_even_when_it_installs_itself() {
+        let mut app = app("update-asked-auto", vec![release("v99.0.0")]);
+        assert!(app.updates_automatically(), "on unless turned off (R345)");
+
+        assert!(app.check_for_updates(true));
+        let events = settle(&mut app);
+
+        assert!(
+            matches!(events.as_slice(), [AppEvent::UpdateAvailable { .. }]),
+            "the rider who asks chooses: {events:?}"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn where_velorbit_cannot_install_itself_the_update_is_offered() {
+        if orqwa_update::can_install() {
+            return;
+        }
+        let mut app = app("update-not-here", vec![release("v99.0.0")]);
+
+        assert!(app.check_for_updates(false));
+        let events = settle(&mut app);
+
+        assert!(
+            matches!(
+                events.as_slice(),
+                [AppEvent::UpdateAvailable {
+                    installable: false,
+                    ..
+                }]
+            ),
+            "{events:?}"
+        );
+        assert!(!app.update_ready());
+        app.shutdown();
+    }
+
+    #[test]
+    fn velorbit_looks_again_while_it_runs() {
+        let mut app = app(
+            "update-again",
+            vec![
+                release(&format!("v{}", orqwa_domain::version())),
+                release("v99.0.0"),
+            ],
+        );
+        app.set_updates_automatically(false).unwrap();
+        assert!(app.check_for_updates(false));
+        let same = settle(&mut app);
+        assert!(same.is_empty(), "the running version: {same:?}");
+
+        app.poll_updates();
+        assert!(!app.updates.busy, "not before the period is over");
+        app.updates.last_check = Instant::now().checked_sub(CHECK_EVERY);
+        app.poll_updates();
+        let events = settle(&mut app);
+
+        assert!(
+            matches!(events.as_slice(), [AppEvent::UpdateAvailable { version, .. }] if version == "99.0.0"),
+            "{events:?}"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn turned_off_velorbit_does_not_look_again_each_frame() {
+        let mut app = app("update-again-off", vec![]);
+        app.set_checks_for_updates(false).unwrap();
+        app.updates.last_check = Instant::now().checked_sub(CHECK_EVERY);
+
+        app.poll_updates();
+
+        assert!(!app.updates.busy);
+        assert!(
+            app.updates
+                .last_check
+                .is_some_and(|last| last.elapsed() < CHECK_EVERY),
+            "the next try waits a period"
+        );
+        app.shutdown();
+    }
+
+    fn found(tag: &str, sha256: Option<[u8; 32]>) -> Release {
+        Release {
+            version: orqwa_update::Version::parse(tag).unwrap(),
+            page: format!("https://example.org/{tag}"),
+            installer: Some(orqwa_update::Installer {
+                url: "https://example.org/installer".to_owned(),
+                size: 4,
+                sha256,
+            }),
+        }
+    }
+
+    #[test]
+    fn a_ready_update_never_swallows_what_the_rider_asked_for() {
+        let mut app = app("update-ready-then-asked", vec![]);
+        let ready = app.update_done(Done::Prepared {
+            release: found("v98.0.0", Some([0; 32])),
+            result: Ok(PathBuf::from("/nowhere/Velorbit-98.0.0.msi")),
+        });
+        assert!(
+            matches!(&ready, Some(AppEvent::UpdateReady { version, page, .. })
+                if version == "98.0.0" && page.ends_with("v98.0.0")),
+            "{ready:?}"
+        );
+        assert!(app.update_ready());
+
+        // "Update now" on a newer one the rider was offered: its failure is told.
+        let failed = app.update_done(Done::Downloaded(Err(UpdateError::Download("cut".into()))));
+
+        assert!(
+            matches!(failed, Some(AppEvent::UpdateFailed(ref f)) if f.kind == Kind::DownloadUpdate),
+            "{failed:?}"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_waiting_update_stays_until_a_newer_one_is_sure() {
+        let mut app = app("update-ready-kept", vec![]);
+        app.updates.ready = Some(Ready {
+            release: found("v98.0.0", Some([0; 32])),
+            on_quit: Some(PathBuf::from("/nowhere/Velorbit-98.0.0.msi")),
+        });
+
+        let quiet = app.update_done(Done::Prepared {
+            release: found("v99.0.0", Some([0; 32])),
+            result: Err(UpdateError::Download("SHA-256 differs".into())),
+        });
+
+        assert!(quiet.is_none(), "nobody asked: {quiet:?}");
+        let ready = app.updates.ready.as_ref().expect("still waiting");
+        assert_eq!(ready.release.version.to_string(), "98.0.0");
+        assert!(ready.on_quit.is_some(), "still installed as Velorbit quits");
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_waiting_update_is_told_again_only_when_asked() {
+        let mut app = app("update-ready-again", vec![]);
+        app.updates.ready = Some(Ready {
+            release: found("v99.0.0", Some([0; 32])),
+            on_quit: None,
+        });
+
+        let quiet = app.update_done(Done::Checked {
+            asked: false,
+            result: Ok(found("v99.0.0", Some([0; 32]))),
+        });
+        let asked = app.update_done(Done::Checked {
+            asked: true,
+            result: Ok(found("v99.0.0", Some([0; 32]))),
+        });
+
+        assert!(quiet.is_none(), "{quiet:?}");
+        assert!(
+            matches!(asked, Some(AppEvent::UpdateReady { on_quit: false, .. })),
+            "{asked:?}"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn only_a_release_naming_its_sha256_installs_itself() {
+        let mut app = app("update-needs-sha", vec![]);
+
+        assert!(
+            !app.installs_by_itself(&found("v99.0.0", None)),
+            "checked by size alone, it is offered instead (R345)"
+        );
+        assert_eq!(
+            app.installs_by_itself(&found("v99.0.0", Some([0; 32]))),
+            cfg!(any(windows, target_os = "linux")) && orqwa_update::can_install()
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn asking_alone_never_starts_looking_by_itself() {
+        let mut app = app("update-asked-only", vec![release("v99.0.0")]);
+
+        assert!(app.check_for_updates(true));
+        settle(&mut app);
+
+        assert!(
+            app.updates.last_check.is_none(),
+            "a development build where the rider pressed the button stays quiet"
         );
         app.shutdown();
     }

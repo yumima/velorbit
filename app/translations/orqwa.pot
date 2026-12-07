@@ -2235,6 +2235,10 @@ msgstr ""
 msgid "Install Velorbit on this computer?"
 msgstr ""
 
+#: app/ui/about_page.gd
+msgid "Install updates automatically"
+msgstr ""
+
 #: app/ui/update_dialog.gd
 msgid "Installing Velorbit %s…"
 msgstr ""
@@ -2263,12 +2267,20 @@ msgstr ""
 msgid "It is added to your applications menu and dock, and keeps itself up to date."
 msgstr ""
 
+#: app/ui/update_dialog.gd
+msgid "It is installed when you quit Velorbit (Windows asks for your permission) and opens next time."
+msgstr ""
+
 #: app/ui/segment_list.gd
 msgid "It is timed again, and its times so far still count."
 msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "It is under Security & privacy; then check for updates again."
+msgstr ""
+
+#: app/ui/update_dialog.gd
+msgid "It opens the next time you start Velorbit."
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -2480,7 +2492,7 @@ msgid "Look for devices"
 msgstr ""
 
 #: app/ui/about_page.gd
-msgid "Look for updates when Velorbit starts"
+msgid "Look for updates"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -3343,6 +3355,10 @@ msgstr ""
 msgid "Reset progress"
 msgstr ""
 
+#: app/ui/update_dialog.gd
+msgid "Restart now"
+msgstr ""
+
 #: app/scenes/overlay_hud.gd app/scenes/remote_dialog.gd app/ui/ride_bar.gd
 msgid "Resume"
 msgstr ""
@@ -4039,6 +4055,10 @@ msgstr ""
 msgid "The course is prepared differently now."
 msgstr ""
 
+#: app/ui/about_page.gd
+msgid "The new version is downloaded in the background and opens the next time you start Velorbit"
+msgstr ""
+
 #: app/scenes/profile_tab.gd core/orqwa-app/src/failure.rs
 msgid "The only rider cannot be deleted"
 msgstr ""
@@ -4343,6 +4363,10 @@ msgstr ""
 msgid "Update now"
 msgstr ""
 
+#: app/ui/update_dialog.gd
+msgid "Update ready"
+msgstr ""
+
 #: app/scenes/history_screen.gd
 msgid "Upload"
 msgstr ""
@@ -4395,6 +4419,10 @@ msgstr ""
 msgid "Velorbit %s is available."
 msgstr ""
 
+#: app/ui/about_page.gd app/ui/update_dialog.gd
+msgid "Velorbit %s is ready."
+msgstr ""
+
 #: app/scenes/rwgps_finder.gd
 msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
 msgstr ""
@@ -4421,6 +4449,10 @@ msgstr ""
 
 #: app/ui/group_join_card.gd
 msgid "Velorbit could not join with this invitation. See Technical details for more information."
+msgstr ""
+
+#: app/ui/update_dialog.gd
+msgid "Velorbit could not restart. The new version opens the next time you start it."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -4653,6 +4685,10 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "What's new"
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "When Velorbit starts, then every few hours, never during a ride"
 msgstr ""
 
 #: app/scenes/route_browser.gd app/scenes/workouts_tab.gd

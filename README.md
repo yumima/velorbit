@@ -97,7 +97,9 @@ Installed apps (Windows), the Trash (macOS) and `velorbit --uninstall [--remove-
 work as well.
 
 The packages are not signed yet, hence the Windows and macOS prompts. Windows and Linux builds
-update themselves on request; macOS opens the release page.
+keep themselves up to date: a new version downloads in the background and opens the next time
+you start Velorbit (on Windows it installs as you quit). Turn this off under **Settings → About
+→ Install updates automatically**. macOS opens the release page.
 
 | Data | Windows | macOS | Linux |
 |---|---|---|---|
@@ -148,7 +150,7 @@ route's area.
 | `www.strava.com` | Sign-in and uploads, once connected |
 | `intervals.icu` | Uploads and planned workouts, once connected |
 | `download.geofabrik.de` | Map regions added under **Settings → Courses** |
-| `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Update check (can be turned off under **Settings → About**) and downloads |
+| `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Update check at start and every 6 hours (can be turned off under **Settings → About**) and downloads |
 | `stun.l.google.com:19302`, `stun.cloudflare.com:3478` (UDP), other riders' addresses | Group rides and voice chat |
 
 The Strava sign-in receives the browser's reply on `127.0.0.1`. The phone remote listens on the

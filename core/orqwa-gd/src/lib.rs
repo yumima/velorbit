@@ -523,6 +523,11 @@ impl OrqwaApp {
     #[signal]
     fn update_downloaded();
 
+    /// Newer `version` (release `page`) was installed without asking (R345): it opens next
+    /// time, or, with `on_quit`, goes in as Velorbit quits. `install_update` restarts into it now.
+    #[signal]
+    fn update_ready(version: GString, page: GString, on_quit: bool);
+
     /// Looking for or downloading an update failed, for the reason in `message`.
     #[signal]
     fn update_failed(message: GString);
@@ -2261,6 +2266,27 @@ impl OrqwaApp {
     #[func]
     fn set_checks_for_updates(&mut self, on: bool) {
         self.command(|app| app.set_checks_for_updates(on));
+    }
+
+    /// Whether this computer installs a newer version without asking (R345).
+    #[func]
+    fn updates_automatically(&self) -> bool {
+        self.app.as_ref().is_some_and(App::updates_automatically)
+    }
+
+    /// Turns installing updates without asking on or off for this computer.
+    #[func]
+    fn set_updates_automatically(&mut self, on: bool) {
+        self.command(|app| app.set_updates_automatically(on));
+    }
+
+    /// Installs an update downloaded without asking as Velorbit quits (Windows, R345); called
+    /// by the front end just before quitting.
+    #[func]
+    fn install_update_on_quit(&mut self) {
+        if let Some(app) = self.app.as_mut() {
+            app.install_update_on_quit();
+        }
     }
 
     /// Whether this computer keeps the courses' worlds once built, so that riding one again
@@ -4771,6 +4797,15 @@ impl OrqwaApp {
             }
             AppEvent::UpToDate => self.signals().up_to_date().emit(),
             AppEvent::UpdateDownloaded => self.signals().update_downloaded().emit(),
+            AppEvent::UpdateReady {
+                version,
+                page,
+                on_quit,
+            } => self.signals().update_ready().emit(
+                &GString::from(version.as_str()),
+                &GString::from(page.as_str()),
+                on_quit,
+            ),
             AppEvent::UpdateFailed(failure) => {
                 let summary = self.record_failure(&failure);
                 self.signals().update_failed().emit(&summary);
@@ -5065,6 +5100,7 @@ impl OrqwaApp {
             event @ (AppEvent::UpdateAvailable { .. }
             | AppEvent::UpToDate
             | AppEvent::UpdateDownloaded
+            | AppEvent::UpdateReady { .. }
             | AppEvent::UpdateFailed(_)) => self.emit_update(event),
             event @ (AppEvent::RegionOffers(_)
             | AppEvent::RegionSize { .. }
