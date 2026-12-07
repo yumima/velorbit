@@ -499,6 +499,36 @@ jobs:
           if ($run.ExitCode) { throw "uninstall failed: $($run.ExitCode)" }
           if (Test-Path "$installed\Velorbit.exe") { throw "uninstall left Velorbit.exe" }
           if (Test-Path 'HKLM:\Software\Velorbit') { throw "uninstall left the registry key" }
+      # Riders update over the release they have: the new installer must replace it, leaving one
+      # Velorbit under Installed apps and its own files and product code (ADR 0023).
+      - name: Upgrade the last release in place
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $msi = "$PWD\dist\Velorbit-windows-x86_64.msi"
+          $installed = "$env:ProgramFiles\Velorbit"
+          $previous = gh release list --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' |
+            Where-Object { $_ -ne $env:GITHUB_REF_NAME } | Select-Object -First 1
+          if (-not $previous) { Write-Output "::notice::no earlier release to upgrade"; exit 0 }
+          gh release download $previous --pattern 'Velorbit-*-windows-x86_64.msi' --dir previous
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $old = (Get-ChildItem previous\*.msi).FullName
+          foreach ($step in @(@($old, 'old.log'), @($msi, 'upgrade.log'))) {
+            $run = Start-Process msiexec -Wait -PassThru -ArgumentList '/i', "`"$($step[0])`"", '/qn', '/l*v', $step[1]
+            if ($run.ExitCode) { Get-Content $step[1] -Tail 40; throw "installing $($step[0]) failed: $($run.ExitCode)" }
+          }
+          $entries = @(Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
+            Get-ItemProperty | Where-Object { $_.DisplayName -eq 'Velorbit' })
+          if ($entries.Count -ne 1) { throw "Installed apps lists Velorbit $($entries.Count) times after upgrading $previous" }
+          if ((Get-FileHash "$installed\Velorbit.exe").Hash -ne (Get-FileHash dist\Velorbit\Velorbit.exe).Hash) {
+            throw "upgrading $previous left its Velorbit.exe"
+          }
+          $code = (Get-ItemProperty 'HKLM:\Software\Velorbit').ProductCode
+          if ($entries[0].PSChildName -ne $code) { throw "the recorded product code $code is not the installed $($entries[0].PSChildName)" }
+          $run = Start-Process msiexec -Wait -PassThru -ArgumentList '/x', $code, '/qn'
+          if ($run.ExitCode) { throw "uninstall after the upgrade failed: $($run.ExitCode)" }
+          if (Test-Path "$installed\Velorbit.exe") { throw "uninstall after the upgrade left Velorbit.exe" }
+          Write-Output "Upgraded $previous in place"
       - uses: actions/upload-artifact@v7
         with:
           path: dist/Velorbit-windows-x86_64.zip

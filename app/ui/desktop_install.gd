@@ -16,13 +16,25 @@ var _problem: AcceptDialog = AcceptDialog.new()
 ## was one: the caller then quits.
 static func run_command_line() -> bool:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	# The JSON line is for the one-line installer; the sentence after it for the rider.
 	if args.has("--install"):
 		var answer: Dictionary = OrqwaCore.install_into_desktop()
 		print(JSON.stringify(answer))
+		if answer["ok"]:
+			print("Velorbit is installed: open it from your applications menu.")
+		else:
+			printerr("Velorbit could not install itself: %s" % answer["error"])
 		return true
 	if args.has("--uninstall"):
-		var error: String = OrqwaCore.uninstall(args.has("--remove-data"), OS.get_user_data_dir())
+		var remove_data: bool = args.has("--remove-data")
+		var error: String = OrqwaCore.uninstall(remove_data, OS.get_user_data_dir())
 		print(JSON.stringify({"ok": error.is_empty(), "error": error}))
+		if not error.is_empty():
+			printerr("Velorbit could not be uninstalled: %s" % error)
+		elif remove_data:
+			print("Velorbit is uninstalled, with your rides, courses and settings.")
+		else:
+			print("Velorbit is uninstalled. Your rides, courses and settings are kept.")
 		return true
 	return false
 
