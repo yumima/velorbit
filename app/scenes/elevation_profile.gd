@@ -26,8 +26,6 @@ const HANDLE_PX: float = 8.0
 const PADDING: float = 2.0
 ## The smallest elevation range drawn, so flat routes do not look mountainous.
 const MIN_RANGE_M: float = 40.0
-const OUTLINE: Color = Color(1, 1, 1, 0.75)
-const AHEAD: Color = Color(1, 1, 1, 0.13)
 ## The colour at each gradient in percent (R241, R349), blended between: green down, yellow
 ## flat and red up, as before, in brighter shades that read on dark screens and over the map,
 ## spread so ordinary climbs already show orange and red, with blue for steep descents and
@@ -69,6 +67,8 @@ const DIMMED: float = 0.4
 ## route line's reach either side (R347), so the profile and the line agree.
 const SMOOTHING_M: float = 2.0 * PathCard.GRADE_REACH_M
 const SMOOTHING_SHARE: float = 1.0 / 300.0
+static var _ahead: Color = Color(UiTheme.INK, 0.13)
+static var _outline: Color = Color(UiTheme.INK, 0.75)
 
 ## With gradient colours, during a ride the part still ahead is translucent; a course view shows
 ## all of it solid. The ride screen's scene turns it on.
@@ -220,7 +220,7 @@ func _draw() -> void:
 		var from: Vector2 = _profile[i]
 		var to: Vector2 = _profile[i + 1]
 		if not gradient_colours:
-			var plain: Color = ridden_color if from.x < _rider_distance else AHEAD
+			var plain: Color = ridden_color if from.x < _rider_distance else _ahead
 			_fill(outline[i], outline[i + 1], bottom, plain, plain)
 			continue
 		# A segment the rider is on splits there, so the ridden part ends exactly at the rider.
@@ -240,7 +240,7 @@ func _draw() -> void:
 	if gradient_colours:
 		_draw_gradient_line(outline)
 	else:
-		draw_polyline(outline, OUTLINE, 1.5, true)
+		draw_polyline(outline, _outline, 1.5, true)
 	for climb: Array in _climbs:
 		var start_m: float = climb[0]
 		var end_m: float = climb[1]

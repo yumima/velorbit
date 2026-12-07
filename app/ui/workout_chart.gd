@@ -6,12 +6,12 @@ extends Control
 
 ## Upper bounds of power zones 1–6 as a share of FTP (Coggan), as in the core's profile.
 const ZONE_BOUNDS: Array[float] = [0.55, 0.75, 0.90, 1.05, 1.20, 1.50]
-const FREE_COLOR: Color = Color(1, 1, 1, 0.12)
 ## Free steps show at this share of FTP: low, as they ask nothing.
 const FREE_SHARE: float = 0.3
 ## All-out parts ask everything the rider has, but no set power: see-through.
 const ALL_OUT_ALPHA: float = 0.55
 const DONE_SHADE: Color = Color(0, 0, 0, 0.45)
+static var _free_color: Color = Color(UiTheme.INK, 0.12)
 
 ## Time into the workout, in seconds; the part before it is dimmed. Negative: none.
 var progress_s: float = -1.0:
@@ -58,7 +58,7 @@ func _draw() -> void:
 		var right: float = (start + duration) / _duration * size.x
 		var from_w: float = _ftp_w * FREE_SHARE
 		var to_w: float = from_w
-		var color: Color = FREE_COLOR
+		var color: Color = _free_color
 		if step["from_w"] != null:
 			from_w = step["from_w"]
 			to_w = step["to_w"]

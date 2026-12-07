@@ -1,8 +1,8 @@
 class_name GraphicsSettings
 extends VBoxContainer
 ## How the app looks on this computer (R78), on the settings' Graphics tab (R83): how
-## detailed the 3D world is drawn (R43), the details set apart from that preset (R90) and full
-## screen or a window (#218).
+## detailed the 3D world is drawn (R43), the details set apart from that preset (R90), full
+## screen or a window (#218) and light or dark screens (R348).
 
 ## How detailed the 3D world is drawn on this computer (R43).
 var _quality: OptionButton = OptionButton.new()
@@ -12,6 +12,11 @@ var _benchmark_note: Label = Label.new()
 ## Full screen or a window (#218), as F11 switches it too.
 var _fullscreen: CheckBox = CheckBox.new()
 var _fullscreen_on: bool = false
+## Light or dark screens (R348): applied at the next start, offered at once.
+var _appearance: OptionButton = OptionButton.new()
+var _appearance_started: String = ""
+var _restart_note: Label = Label.new()
+var _restart: Button = Button.new()
 ## The details (R90): option name → its choice, "auto" first.
 var _details: Dictionary[String, OptionButton] = {}
 var _details_grid: GridContainer = GridContainer.new()
@@ -25,6 +30,10 @@ func bind(orqwa: OrqwaApp) -> void:
 		if _quality.get_item_metadata(i) == current:
 			_quality.select(i)
 	_show_quality_note()
+	_appearance_started = OrqwaCore.appearance()
+	for i: int in range(_appearance.item_count):
+		if _appearance.get_item_metadata(i) == _appearance_started:
+			_appearance.select(i)
 	_build_details()
 	_remember_upload_radius()
 
@@ -76,6 +85,7 @@ func _init() -> void:
 	)
 	screen_row.add_child(_fullscreen)
 	add_child(screen_row)
+	add_child(_appearance_row())
 	var details_caption: Label = Label.new()
 	details_caption.text = tr("Details")
 	details_caption.add_theme_color_override("font_color", UiTheme.MUTED)
@@ -89,6 +99,63 @@ func _init() -> void:
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(_reset_details)
 	add_child(reset)
+
+
+func _appearance_row() -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var caption: Label = Label.new()
+	caption.text = tr("Appearance")
+	caption.custom_minimum_size = Vector2(180, 0)
+	row.add_child(caption)
+	# i18n-begin
+	for choice: Array in [
+		["system", "As the system"], ["dark", "Dark mode"], ["light", "Light mode"]
+	]:
+		# i18n-end
+		var key: String = choice[0]
+		var label: String = choice[1]
+		_appearance.add_item(tr(label))
+		_appearance.set_item_metadata(_appearance.item_count - 1, key)
+	_appearance.custom_minimum_size = Vector2(240, 0)
+	_appearance.item_selected.connect(_on_appearance_selected)
+	row.add_child(_appearance)
+	_restart_note.text = tr("Applies when Velorbit restarts.")
+	_restart_note.add_theme_color_override("font_color", UiTheme.MUTED)
+	_restart_note.visible = false
+	row.add_child(_restart_note)
+	_restart.text = tr("Restart now")
+	_restart.visible = false
+	_restart.pressed.connect(_restart_app)
+	row.add_child(_restart)
+	return row
+
+
+func _on_appearance_selected(index: int) -> void:
+	var choice: String = _appearance.get_item_metadata(index)
+	_orqwa.set_appearance(choice)
+	var changed: bool = choice != _appearance_started
+	_restart_note.visible = changed
+	_restart.visible = changed
+
+
+## Quits as the window's close button does, then starts again. An AppImage is started from its
+## file: the copy it runs from is unmounted once this one has quit.
+func _restart_app() -> void:
+	var args: PackedStringArray = OS.get_cmdline_args()
+	# Godot leaves these out of the arguments it reports: a run from the project (not an
+	# exported Velorbit) needs its path, and the arguments after "--" are Velorbit's own.
+	if not OS.has_feature("template"):
+		args = PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) + args
+	var own: PackedStringArray = OS.get_cmdline_user_args()
+	if not own.is_empty():
+		args = args + PackedStringArray(["--"]) + own
+	var app_image: String = OS.get_environment("APPIMAGE")
+	if app_image.is_empty():
+		OS.set_restart_on_exit(true, args)
+	else:
+		OS.create_process(app_image, args)
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 
 func _ready() -> void:

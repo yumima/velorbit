@@ -8,7 +8,7 @@ const LEFT: float = 44.0
 const RIGHT: float = 10.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
-const GRID: Color = Color(1, 1, 1, 0.07)
+static var _grid: Color = Color(UiTheme.INK, 0.07)
 
 ## The values' unit; "W/kg" shows them with one decimal.
 var unit: String = "W"
@@ -70,7 +70,7 @@ func _draw() -> void:
 	for share: float in [0.0, 0.5, 1.0]:
 		var value: float = lerpf(span.x, span.y, share)
 		var y: float = _y(value, span)
-		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), GRID)
+		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), _grid)
 		draw_string(
 			font,
 			Vector2(0.0, y + FONT_SIZE * 0.35),
@@ -142,7 +142,7 @@ func _draw_periods(font: Font) -> void:
 ## A line at the hovered week or month and, above the chart, each series' value there.
 func _draw_readout(font: Font, plot: Rect2) -> void:
 	var x: float = _x(_hover)
-	draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), Color(1, 1, 1, 0.35))
+	draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), Color(UiTheme.INK, 0.35))
 	var parts: Array[Array] = [[_period_name(_hover, true), UiTheme.TEXT]]
 	for series: Dictionary in _series:
 		var values: PackedFloat64Array = series["values"]

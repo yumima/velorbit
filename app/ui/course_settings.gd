@@ -143,8 +143,8 @@ func _info_button() -> Button:
 	button.add_theme_color_override("icon_hover_color", UiTheme.TEXT)
 	button.add_theme_color_override("icon_focus_color", UiTheme.TEXT)
 	button.add_theme_stylebox_override("normal", UiTheme.icon_button(Color.TRANSPARENT))
-	button.add_theme_stylebox_override("hover", UiTheme.icon_button(Color(1, 1, 1, 0.08)))
-	button.add_theme_stylebox_override("pressed", UiTheme.icon_button(Color(1, 1, 1, 0.13)))
+	button.add_theme_stylebox_override("hover", UiTheme.icon_button(Color(UiTheme.INK, 0.08)))
+	button.add_theme_stylebox_override("pressed", UiTheme.icon_button(Color(UiTheme.INK, 0.13)))
 	return button
 
 

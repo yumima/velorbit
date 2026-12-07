@@ -3995,3 +3995,18 @@ msgstr "Warte, bis die Route geladen ist, und versuche es dann noch einmal."
 
 msgid "You have ridden this route."
 msgstr "Du bist diese Route schon gefahren."
+
+msgid "Appearance"
+msgstr "Darstellung"
+
+msgid "As the system"
+msgstr "Wie das System"
+
+msgid "Dark mode"
+msgstr "Dunkler Modus"
+
+msgid "Light mode"
+msgstr "Heller Modus"
+
+msgid "Applies when Velorbit restarts."
+msgstr "Gilt nach einem Neustart von Velorbit."

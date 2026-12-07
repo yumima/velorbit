@@ -28,6 +28,7 @@ func _run() -> void:
 	var profile: PackedVector2Array = _orqwa.elevation_profile(100)
 	_check(profile.size() >= 2, "elevation profile available")
 	_check_grade_colors()
+	_check_appearance()
 	# How long the rider would take (R66): at a share of their FTP, no quicker with descents
 	# ridden flat.
 	var estimate: Dictionary = _orqwa.estimated_time(false)
@@ -737,6 +738,23 @@ func _write_route(path: String) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(xml)
 	file.close()
+
+
+## Dark and light screens (R348) each keep text readable on their page and panels, and draw
+## overlays and grids in the opposite of the page.
+func _check_appearance() -> void:
+	var was_light: bool = UiTheme.LIGHT
+	for light: bool in [false, true]:
+		UiTheme.use_light(light)
+		var mode: String = "light" if light else "dark"
+		var page: float = UiTheme.PAGE.get_luminance()
+		var text: float = UiTheme.TEXT.get_luminance()
+		_check(absf(text - page) > 0.6, "%s: text stands out from the page" % mode)
+		_check(absf(UiTheme.MUTED.get_luminance() - page) > 0.3, "%s: muted text reads" % mode)
+		var panel: float = UiTheme.PANEL.get_luminance()
+		_check(absf(text - panel) > 0.6, "%s: text stands out from panels" % mode)
+		_check((UiTheme.INK.get_luminance() > 0.5) != light, "%s: overlays tint away" % mode)
+	UiTheme.use_light(was_light)
 
 
 ## The profile's area and the route line share one scale (R241, R347, R349): lime on the flat,

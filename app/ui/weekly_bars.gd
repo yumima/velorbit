@@ -8,7 +8,7 @@ const LEFT: float = 52.0
 const RIGHT: float = 10.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
-const GRID: Color = Color(1, 1, 1, 0.07)
+static var _grid: Color = Color(UiTheme.INK, 0.07)
 
 ## Per week: the start of its Monday (Unix seconds) and its stacked values.
 var _starts: PackedInt64Array = PackedInt64Array()
@@ -71,7 +71,7 @@ func _draw() -> void:
 		top = 1.0
 	for share: float in [0.0, 0.5, 1.0]:
 		var y: float = plot.end.y - share * plot.size.y
-		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), GRID)
+		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), _grid)
 		var text: String = _format.call(top * share)
 		draw_string(
 			font,

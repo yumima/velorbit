@@ -11,11 +11,9 @@ const BOTTOM: float = 20.0
 ## The share of the height for fitness and fatigue; form gets the rest.
 const UPPER: float = 0.6
 const GAP: float = 16.0
-const GRID: Color = Color(1, 1, 1, 0.07)
 const FITNESS_COLOR: Color = UiTheme.POWER_COLOR
 const FATIGUE_COLOR: Color = Color(0.8, 0.45, 0.95)
 const FORM_COLOR: Color = Color(0.98, 0.8, 0.2)
-const STRESS_COLOR: Color = Color(1, 1, 1, 0.12)
 ## Form at least this far above and below zero, so its bands show.
 const FORM_RANGE: float = 40.0
 ## The bands of form, as intervals.icu names them: from, to, name and colour.
@@ -28,6 +26,8 @@ const FORM_BANDS: Array[Array] = [
 	[-INF, -30.0, "High risk", Color(0.95, 0.3, 0.3, 0.12)],
 ]
 # i18n-end
+static var _stress_color: Color = Color(UiTheme.INK, 0.12)
+static var _grid: Color = Color(UiTheme.INK, 0.07)
 
 var _days: PackedInt64Array = PackedInt64Array()
 var _stress: PackedFloat64Array = PackedFloat64Array()
@@ -128,7 +128,7 @@ func _draw() -> void:
 			UiTheme.MUTED
 		)
 	var zero: float = _form_y(0.0, lower, form_range)
-	draw_line(Vector2(lower.position.x, zero), Vector2(lower.end.x, zero), GRID)
+	draw_line(Vector2(lower.position.x, zero), Vector2(lower.end.x, zero), _grid)
 	for value: float in [-form_range, 0.0, form_range]:
 		_value_label(
 			font, "%+d" % roundi(value) if value != 0.0 else "0", _form_y(value, lower, form_range)
@@ -136,7 +136,7 @@ func _draw() -> void:
 	# Fitness and fatigue over the days' stress.
 	for value: float in [0.0, top_load / 2.0, top_load]:
 		var y: float = _load_y(value, upper, top_load)
-		draw_line(Vector2(upper.position.x, y), Vector2(upper.end.x, y), GRID)
+		draw_line(Vector2(upper.position.x, y), Vector2(upper.end.x, y), _grid)
 		_value_label(font, "%d" % roundi(value), y)
 	var step: float = upper.size.x / _days.size()
 	for i: int in range(_days.size()):
@@ -145,7 +145,7 @@ func _draw() -> void:
 		var y: float = _load_y(_stress[i], upper, top_load)
 		draw_rect(
 			Rect2(upper.position.x + i * step, y, maxf(step - 1.0, 1.0), upper.end.y - y),
-			STRESS_COLOR
+			_stress_color
 		)
 	_draw_line(
 		_fitness,
@@ -207,7 +207,7 @@ func _draw_dates(font: Font, pane: Rect2) -> void:
 func _draw_readout(font: Font, upper: Rect2, lower: Rect2) -> void:
 	var step: float = upper.size.x / _days.size()
 	var x: float = upper.position.x + (_hover + 0.5) * step
-	draw_line(Vector2(x, upper.position.y), Vector2(x, lower.end.y), Color(1, 1, 1, 0.35))
+	draw_line(Vector2(x, upper.position.y), Vector2(x, lower.end.y), Color(UiTheme.INK, 0.35))
 	var parts: Array[Array] = [
 		[UiTheme.date(_days[_hover]).get_slice(",", 0), UiTheme.TEXT],
 		[tr("Fitness %d") % roundi(_fitness[_hover]), FITNESS_COLOR],

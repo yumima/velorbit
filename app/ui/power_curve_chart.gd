@@ -12,7 +12,7 @@ const LEFT: float = 40.0
 const RIGHT: float = 10.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
-const GRID: Color = Color(1, 1, 1, 0.07)
+static var _grid: Color = Color(UiTheme.INK, 0.07)
 
 ## The values' unit; "W/kg" shows them with one decimal.
 var unit: String = "W":
@@ -103,7 +103,7 @@ func _draw() -> void:
 	var value: float = 0.0
 	while value <= _top_value():
 		var y: float = _y(value)
-		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), GRID)
+		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), _grid)
 		var text: String = _format(value, false)
 		draw_string(
 			font,
@@ -119,7 +119,7 @@ func _draw() -> void:
 		if tick > _longest:
 			break
 		var x: float = _x(tick)
-		draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), GRID)
+		draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), _grid)
 		var label: String = duration_label(tick)
 		var width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		draw_string(
@@ -150,7 +150,7 @@ func _draw() -> void:
 func _draw_readout(font: Font) -> void:
 	var x: float = _x(_hover_s)
 	var plot: Rect2 = _plot()
-	draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), Color(1, 1, 1, 0.35))
+	draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), Color(UiTheme.INK, 0.35))
 	var parts: Array[Array] = []
 	var shown_s: float = -1.0
 	for curve: Dictionary in _curves:

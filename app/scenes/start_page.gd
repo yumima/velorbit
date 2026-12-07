@@ -85,6 +85,9 @@ func ride_options() -> Dictionary:
 
 
 func _ready() -> void:
+	($Background as ColorRect).color = UiTheme.PAGE
+	if UiTheme.LIGHT:
+		(%Wordmark as TextureRect).texture = load("res://assets/brand/velorbit-wordmark-light.svg")
 	(%Rows as VBoxContainer).add_child(_tabs)
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.tabs_visible = false

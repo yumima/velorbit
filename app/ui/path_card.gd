@@ -365,7 +365,11 @@ func _draw_track(area: Rect2) -> void:
 	var line: Color = BLUE
 	if not _segments.is_empty():
 		line = BLUE.lerp(Color(ROUTE_VEIL, 1.0), ROUTE_VEIL.a)
-	if _segments.is_empty() and not _colors.is_empty():
+	if _segments.is_empty() and not _colors.is_empty() and UiTheme.LIGHT:
+		# A glow is lost on a light card, and the yellows with it: a dark casing instead.
+		_lines.draw_polyline(points, Color(0.1, 0.12, 0.16, 0.55), 6.0, true)
+		_lines.draw_polyline_colors(points, _colors, 3.5, true)
+	elif _segments.is_empty() and not _colors.is_empty():
 		# Glow in each stretch's own colour, then the line.
 		var glow: PackedColorArray = PackedColorArray()
 		for color: Color in _colors:
@@ -375,6 +379,8 @@ func _draw_track(area: Rect2) -> void:
 	else:
 		_lines.draw_polyline(points, Color(line, 0.25), 7.0, true)
 		_lines.draw_polyline(points, line, 2.5, true)
+	if UiTheme.LIGHT:
+		_lines.draw_circle(points[points.size() - 1], 6.5, UiTheme.TEXT)
 	_lines.draw_circle(points[points.size() - 1], 5.0, FINISH)
 	_lines.draw_circle(points[0], 5.0, START)
 

@@ -7,8 +7,8 @@ const FONT_SIZE: int = 12
 ## Room around the rim for the labels.
 const MARGIN: float = 56.0
 const RINGS: Array[float] = [0.25, 0.5, 0.75, 1.0]
-const GRID: Color = Color(1, 1, 1, 0.08)
-const RIM: Color = Color(1, 1, 1, 0.3)
+static var _rim: Color = Color(UiTheme.INK, 0.3)
+static var _grid: Color = Color(UiTheme.INK, 0.08)
 
 ## Per spoke: `label`, `share` (0–1, negative without data) and `value` (text under the share).
 var _spokes: Array[Dictionary] = []
@@ -37,9 +37,9 @@ func _draw() -> void:
 		var outline: PackedVector2Array = PackedVector2Array()
 		for i: int in range(count + 1):
 			outline.append(center + _direction(i % count, count) * radius * ring)
-		draw_polyline(outline, RIM if ring == 1.0 else GRID, 1.0, true)
+		draw_polyline(outline, _rim if ring == 1.0 else _grid, 1.0, true)
 	for i: int in range(count):
-		draw_line(center, center + _direction(i, count) * radius, GRID)
+		draw_line(center, center + _direction(i, count) * radius, _grid)
 	var corners: PackedVector2Array = PackedVector2Array()
 	for i: int in range(count):
 		var share: float = _spokes[i]["share"]
