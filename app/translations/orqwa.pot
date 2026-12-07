@@ -1800,6 +1800,10 @@ msgid "Find a preset for smooth 60 fps. Takes about 30 seconds and resets detail
 msgstr ""
 
 #: app/scenes/route_browser.gd
+msgid "Find a route on %s"
+msgstr ""
+
+#: app/scenes/route_browser.gd
 msgid "Find a route on %s instead"
 msgstr ""
 
@@ -2907,6 +2911,10 @@ msgstr ""
 msgid "Open a route file, video, ORQWA course or world"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Open a route on %s, copy its link from your browser's address bar and paste it here. No account needed for routes shared publicly; connect %s under Profile, Connected apps to see your own routes."
+msgstr ""
+
 #: app/scenes/account_dialog.gd
 msgid "Open the login again"
 msgstr ""
@@ -2953,6 +2961,10 @@ msgstr ""
 
 #: core/orqwa-upload/src/rwgps.rs
 msgid "Password"
+msgstr ""
+
+#: app/scenes/route_browser.gd
+msgid "Paste a route's link, such as https://ridewithgps.com/routes/…"
 msgstr ""
 
 #: app/ui/group_join_card.gd
@@ -3297,6 +3309,10 @@ msgstr ""
 
 #: app/scenes/profile_dialog.gd app/scenes/profile_tab.gd app/scenes/ride_settings_dialog.gd
 msgid "Ride HUD"
+msgstr ""
+
+#: app/scenes/route_browser.gd
+msgid "Ride a route from %s"
 msgstr ""
 
 #: app/scenes/profile_tab.gd
@@ -4476,7 +4492,7 @@ msgid "Waiting for a phone or tablet…"
 msgstr ""
 
 #: app/scenes/rwgps_finder.gd
-msgid "Waiting for a route from Ride with GPS: open it there, choose Export, then GPX Track, TCX or FIT."
+msgid "Waiting for a route from Ride with GPS: open it there and paste its link with the Ride with GPS button, or, signed in there, choose Export, then GPX Track, TCX or FIT."
 msgstr ""
 
 #: app/scenes/ride_screen.gd
@@ -4792,7 +4808,7 @@ msgid "Your routes on %s"
 msgstr ""
 
 #: app/scenes/rwgps_finder.gd
-msgid "Your routes on Ride with GPS once it is connected; otherwise opens Ride with GPS in your browser, where Velorbit takes the route you export."
+msgid "Your routes on Ride with GPS once it is connected; otherwise the route a link you paste points to."
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
