@@ -2720,7 +2720,7 @@ msgid "No courses match"
 msgstr ""
 
 #: app/scenes/courses_tab.gd
-msgid "No courses yet. Import a GPX route or a video to prepare your first course."
+msgid "No courses yet. Paste a Ride with GPS link or import a route file or video."
 msgstr ""
 
 #: app/ui/ride_devices.gd

@@ -1231,8 +1231,8 @@ msgstr "Kein Land"
 msgid "No courses match"
 msgstr "Keine passenden Routen"
 
-msgid "No courses yet. Import a GPX route or a video to prepare your first course."
-msgstr "Noch keine Routen. Importiere eine GPX-Route oder ein Video, um deine erste Route vorzubereiten."
+msgid "No courses yet. Paste a Ride with GPS link or import a route file or video."
+msgstr "Noch keine Strecken. Füge einen Ride-with-GPS-Link ein oder importiere eine Streckendatei oder ein Video."
 
 msgid "No music player responded."
 msgstr "Keine Reaktion vom Musikplayer."

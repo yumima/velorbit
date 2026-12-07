@@ -88,12 +88,13 @@ and two public STUN servers that help connect to them.
 
 | Item | Status |
 |---|---|
-| Linux (x86-64) | Builds and starts from source |
+| Windows, macOS (Apple silicon) and Linux packages | Built and tested by CI for every release |
 | KICKR CORE 2 with Zwift Cog | Not ridden yet: first ride test pending |
 | Elite Suito-T with Zwift Cog | Not ridden yet: first ride test pending |
 | Zwift Ride smart frame controllers | Built from the community's protocol notes: first ride test pending |
+| Heart-rate straps, power meters, cadence sensors | Standard Bluetooth profiles, from ORQWA |
 | Whole-route overview camera (zoom out to see the route and terrain) | Planned |
-| Windows and macOS builds | Planned |
+| Signed installers (no "unknown publisher" warning) | Planned |
 
 How this project was chosen and what is planned: [docs/velorbit/research-report.md](docs/velorbit/research-report.md).
 
