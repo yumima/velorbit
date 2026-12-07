@@ -22,8 +22,7 @@ on the local machine: no Velorbit account or server.
 route opened from its link), rendered from OpenStreetMap and terrain data.</sub>
 
 > [!NOTE]
-> Velorbit's code, like the code it started from, is written largely by AI, with human direction
-> and review.
+> Written by AI. Free to use, at your own risk.
 
 ## Features
 
