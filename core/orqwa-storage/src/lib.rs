@@ -10,6 +10,7 @@ pub mod course;
 pub mod index;
 pub mod profiles;
 pub mod rides;
+pub mod route_library;
 pub mod segments;
 pub mod upload_queue;
 pub mod world;

@@ -42,6 +42,11 @@ const GPX_SMOOTHING: f64 = 100.0;
 /// goes on and is kept, and so is a hill the road rolls over gently on one side.
 const SPIKE_GRADE: f64 = 0.18;
 const SPIKE_WIDTH: f64 = 400.0;
+/// Steeper than any road, even for one sample: a route's first or last elevations that far off
+/// their neighbours are the terrain model's cell beside a river bank or a cliff, or a recorder
+/// still finding its height, and nothing comes back to cut a spike across, so the ends take the
+/// level the road reaches instead (R346).
+const END_SPIKE_GRADE: f64 = 0.4;
 /// Where the terrain model departs from the file's own elevations by more than this, beyond
 /// the offset between the two along the stretch, the model is wrong there and the file wins:
 /// a planner's profile is corrected already, and a recorder's barometer drifts by metres, never
@@ -302,6 +307,9 @@ impl Route {
         if source == ElevationSource::Terrain {
             trust_the_file_where_the_model_jumps(&mut raw, &file_elevations);
             cut_spikes(&mut raw);
+        }
+        if source != ElevationSource::World {
+            level_ends(&mut raw);
         }
         let mut smoothed = smooth(&raw, window);
         passes::join(&points, &surfaces, &mut smoothed);
@@ -791,6 +799,35 @@ fn cut_spikes(values: &mut [f64]) {
         }
         i = j;
     }
+}
+
+/// Levels the ends of a profile that start or finish with steps no road has (more than
+/// `END_SPIKE_GRADE` from one sample to the next), within `SPIKE_WIDTH` of the end: they take
+/// the elevation of the first sample past them. Smoothing keeps the ends as they are, so left
+/// alone they would make the first or last metres a wall.
+fn level_ends(values: &mut [f64]) {
+    let room = END_SPIKE_GRADE * SPACING;
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a positive count
+    let width = (SPIKE_WIDTH / SPACING).round() as usize;
+    let level = |values: &mut [f64]| {
+        let steep = values
+            .windows(2)
+            .take(width)
+            .take_while(|pair| (pair[1] - pair[0]).abs() > room)
+            .count();
+        // A wall the whole way is the road, however unlikely.
+        if steep > 0 && steep < values.len() - 1 && steep < width {
+            let reached = values[steep];
+            values[..steep].fill(reached);
+        }
+    };
+    if values.len() < 3 {
+        return;
+    }
+    level(values);
+    values.reverse();
+    level(values);
+    values.reverse();
 }
 
 /// Where the model's `values` depart from the `file`'s elevations by more than
@@ -1359,6 +1396,57 @@ mod tests {
             let rise = (1.0 - (north - 1000.0).abs() / 1000.0).max(0.0);
             std::future::ready(Ok(500.0 + 80.0 * rise))
         }
+    }
+
+    #[test]
+    fn a_wall_at_either_end_takes_the_level_the_road_reaches() {
+        // Climbs 42 m in its first three steps, and ends with one sample 30 m above the road.
+        let mut values: Vec<f64> = vec![25.0, 47.0, 57.0, 67.0, 70.0, 71.0, 72.0, 73.0, 103.0];
+        level_ends(&mut values);
+        assert_eq!(
+            values,
+            [67.0, 67.0, 67.0, 67.0, 70.0, 71.0, 72.0, 73.0, 73.0]
+        );
+        // A 25 % wall from the start is a road: it stays.
+        let mut steep: Vec<f64> = (0..10).map(|i| 100.0 + 2.5 * f64::from(i)).collect();
+        let before = steep.clone();
+        level_ends(&mut steep);
+        assert_eq!(steep, before);
+    }
+
+    #[tokio::test]
+    async fn a_route_starting_on_a_river_bank_starts_at_road_grade() {
+        struct Bank;
+        impl ElevationModel for Bank {
+            fn elevation(
+                &mut self,
+                lat: f64,
+                _lon: f64,
+            ) -> impl std::future::Future<Output = Result<f64, String>> + Send {
+                let north = (lat - 46.0) * EARTH_RADIUS.to_radians();
+                std::future::ready(Ok(if north < 1.0 {
+                    25.0
+                } else {
+                    70.0 + north / 100.0
+                }))
+            }
+        }
+        // No file elevations; the model has the first sample down by the river.
+        let elevations: Vec<Option<f64>> = vec![None; 101];
+
+        let route = Route::from_gpx_with(
+            &gpx_north(&elevations, 10.0),
+            Some(&mut Bank),
+            &MapData::default(),
+        )
+        .await
+        .unwrap();
+
+        assert!(
+            route.max_grade().0 < 5.0,
+            "steepest {:?}",
+            route.max_grade()
+        );
     }
 
     #[test]

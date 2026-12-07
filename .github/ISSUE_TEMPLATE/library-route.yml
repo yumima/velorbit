@@ -1,0 +1,42 @@
+name: Suggest a route for the library
+description: Share a route or ride on Ride with GPS with every Velorbit rider (R346).
+title: "Library: "
+labels: [library]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Routes in Velorbit's public library are listed for every rider to find and ride. A
+        workflow reads the route from Ride with GPS, prepares it as Velorbit does and proposes it
+        in a pull request; the maintainer reviews it before it is listed. Only the link, the
+        route's figures and a simplified line of it go into the library: riders download the
+        route itself from Ride with GPS when they ride it.
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: >-
+        The route (ridewithgps.com/routes/…) or recorded ride (ridewithgps.com/trips/…). It
+        must be public, or shared by a link that carries its privacy code.
+      placeholder: https://ridewithgps.com/routes/12345678
+    validations:
+      required: true
+  - type: input
+    id: creator
+    attributes:
+      label: Who made it
+      description: The name the library credits, as its creator shows themselves on Ride with GPS.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Permission
+      options:
+        - label: I made this route, or its creator agreed to share it in Velorbit's library.
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything riders should know
+      description: Optional, e.g. the best season, or a climb worth it.

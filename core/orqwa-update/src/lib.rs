@@ -155,6 +155,60 @@ fn client(timeout: Duration) -> Result<reqwest::Client, UpdateError> {
         .map_err(|e| UpdateError::Unreachable(format!("no HTTP client: {e}")))
 }
 
+/// The public route library's catalogue (ADR 0102), as the Velorbit repository publishes it.
+pub const ROUTE_LIBRARY: &str =
+    "https://raw.githubusercontent.com/yumima/velorbit/main/library/routes.json";
+
+/// A file asked for again with the tag its last copy came with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fetched {
+    /// It has not changed since the copy tagged so.
+    Unchanged,
+    /// It is new or changed: its bytes, and the tag to ask with next time.
+    Changed {
+        /// The file.
+        body: Vec<u8>,
+        /// Its `ETag`, if the server gave one.
+        tag: Option<String>,
+    },
+}
+
+/// The file at `url` (normally [`ROUTE_LIBRARY`]), unless it is the copy tagged `tag`: the
+/// server then answers without sending it again.
+///
+/// # Errors
+/// [`UpdateError::Unreachable`] without an answer or with an error status.
+pub async fn fetch_if_changed(url: &str, tag: Option<&str>) -> Result<Fetched, UpdateError> {
+    let mut request = client(Duration::from_secs(30))?.get(url);
+    if let Some(tag) = tag {
+        request = request.header(reqwest::header::IF_NONE_MATCH, tag);
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|e| UpdateError::Unreachable(e.to_string()))?;
+    if response.status() == reqwest::StatusCode::NOT_MODIFIED {
+        return Ok(Fetched::Unchanged);
+    }
+    if !response.status().is_success() {
+        return Err(UpdateError::Unreachable(format!(
+            "the server answered {}",
+            response.status()
+        )));
+    }
+    let tag = response
+        .headers()
+        .get(reqwest::header::ETAG)
+        .and_then(|value| value.to_str().ok())
+        .map(ToOwned::to_owned);
+    let body = response
+        .bytes()
+        .await
+        .map_err(|e| UpdateError::Unreachable(e.to_string()))?
+        .to_vec();
+    Ok(Fetched::Changed { body, tag })
+}
+
 /// Asks `url` (normally [`LATEST_RELEASE`]) for the latest release.
 ///
 /// # Errors
@@ -397,6 +451,45 @@ mod tests {
             }
         });
         site
+    }
+
+    #[tokio::test]
+    async fn the_catalogue_is_sent_again_only_once_it_has_changed() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let site = format!("http://{}/routes.json", listener.local_addr().unwrap());
+        let asked = tokio::spawn(async move {
+            let mut requests = Vec::new();
+            for head in [
+                "200 OK\r\nETag: \"v1\"\r\nContent-Length: 2",
+                "304 Not Modified\r\nContent-Length: 0",
+            ] {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut request = [0; 4096];
+                let read = socket.read(&mut request).await.unwrap();
+                requests.push(String::from_utf8_lossy(&request[..read]).to_lowercase());
+                let body = if head.starts_with("200") { "{}" } else { "" };
+                let answer = format!("HTTP/1.1 {head}\r\nConnection: close\r\n\r\n{body}");
+                socket.write_all(answer.as_bytes()).await.unwrap();
+            }
+            requests
+        });
+
+        let first = fetch_if_changed(&site, None).await.unwrap();
+        let Fetched::Changed { body, tag } = first else {
+            panic!("the first copy is sent: {first:?}");
+        };
+        let again = fetch_if_changed(&site, tag.as_deref()).await.unwrap();
+
+        assert_eq!(body, b"{}");
+        assert_eq!(tag.as_deref(), Some("\"v1\""));
+        assert_eq!(again, Fetched::Unchanged);
+        let requests = asked.await.unwrap();
+        assert!(!requests[0].contains("if-none-match"));
+        assert!(
+            requests[1].contains("if-none-match: \"v1\""),
+            "{}",
+            requests[1]
+        );
     }
 
     #[test]

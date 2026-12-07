@@ -31,6 +31,7 @@ pub mod paths;
 pub mod remote;
 mod remote_routes;
 mod resuming;
+pub mod route_library;
 pub mod segments;
 mod traffic;
 pub mod updates;
@@ -460,6 +461,16 @@ pub enum AppEvent {
     },
     /// Looking for, or downloading, an update failed.
     UpdateFailed(Failure),
+    /// The public route library's catalogue arrived (R346): new, or asked for by the rider.
+    RouteLibraryUpdated {
+        /// How many routes it lists.
+        routes: usize,
+        /// How many of them are new since the copy before; 0 for the first copy.
+        new: usize,
+    },
+    /// The route library's catalogue could not be had, when the rider asked for it or has no
+    /// copy to browse.
+    RouteLibraryFailed(Failure),
     /// The regions Geofabrik offers, for map detail (ADR 0033).
     RegionOffers(Vec<RegionOffer>),
     /// How large a region's download is; `None` if the server did not tell.
@@ -604,6 +615,8 @@ enum JobResult {
     VideoKept(PathBuf, PathBuf),
     Upload(Box<uploads::Done>),
     Update(updates::Done),
+    /// The route library's catalogue was asked for (R346).
+    Library(route_library::Done),
     /// Map detail's work, by the number of its job (0 for none).
     Detail(u64, detail::Done),
     /// The countries of the course at the path, prepared at the given time, were found
@@ -962,6 +975,7 @@ pub struct App {
     /// The training platforms rides can be uploaded to and the uploads under way (R29).
     uploads: uploads::UploadState,
     updates: updates::UpdateState,
+    route_library: route_library::LibraryState,
     /// Map detail's downloads (ADR 0033).
     detail: detail::DetailState,
     data_dir: PathBuf,
@@ -1074,6 +1088,7 @@ impl App {
             calendar_year: orqwa_domain::calendar::utc_year(SystemTime::now()).unwrap_or(0),
             uploads: uploads::UploadState::new(uploads::platforms()),
             updates: updates::UpdateState::default(),
+            route_library: route_library::LibraryState::default(),
             detail: detail::DetailState::default(),
             data_dir,
             cache_dir,
@@ -2173,42 +2188,11 @@ impl App {
     #[must_use]
     pub fn course_library(&mut self, query: &library::CourseQuery) -> library::Gallery {
         let ridden = self.last_ridden();
-        let basis = (
-            self.rider_setup(),
-            estimate::planned_power(self.profile.profile.ftp),
-        );
-        if self.estimates.basis != Some(basis) {
-            self.estimates = Estimates {
-                basis: Some(basis),
-                times: HashMap::new(),
-            };
-        }
-        let (setup, power) = basis;
         let courses: Vec<CourseEntry> = self.courses();
         let courses = courses
             .into_iter()
             .map(|entry| {
-                let estimated = *self
-                    .estimates
-                    .times
-                    .entry(EstimateKey::of(&entry))
-                    .or_insert_with(|| {
-                        let profile = entry
-                            .manifest
-                            .profile
-                            .iter()
-                            .map(|&[d, e]| (Meters(f64::from(d)), Meters(f64::from(e))));
-                        ElevationProfile::new(profile).and_then(|profile| {
-                            estimate::time_to_finish(
-                                &profile,
-                                &setup,
-                                DescentMode::Coast,
-                                Meters(0.0),
-                                MetersPerSecond(0.0),
-                                power,
-                            )
-                        })
-                    });
+                let estimated = self.card_estimate(&entry);
                 let last_ridden = entry
                     .manifest
                     .route_key
@@ -2220,10 +2204,49 @@ impl App {
                     estimated,
                     last_ridden,
                     in_progress,
+                    keywords: String::new(),
                 }
             })
             .collect();
         library::gallery(courses, query, self.profile.profile.units)
+    }
+
+    /// How long the active rider is estimated to take over `entry` at the planned share of
+    /// their FTP (R66), from the profile its card keeps, coasting the descents; `None` if that
+    /// power would not get them there. Kept until the rider's setup or FTP changes.
+    pub(crate) fn card_estimate(&mut self, entry: &CourseEntry) -> Option<Duration> {
+        let basis = (
+            self.rider_setup(),
+            estimate::planned_power(self.profile.profile.ftp),
+        );
+        if self.estimates.basis != Some(basis) {
+            self.estimates = Estimates {
+                basis: Some(basis),
+                times: HashMap::new(),
+            };
+        }
+        let (setup, power) = basis;
+        *self
+            .estimates
+            .times
+            .entry(EstimateKey::of(entry))
+            .or_insert_with(|| {
+                let profile = entry
+                    .manifest
+                    .profile
+                    .iter()
+                    .map(|&[d, e]| (Meters(f64::from(d)), Meters(f64::from(e))));
+                ElevationProfile::new(profile).and_then(|profile| {
+                    estimate::time_to_finish(
+                        &profile,
+                        &setup,
+                        DescentMode::Coast,
+                        Meters(0.0),
+                        MetersPerSecond(0.0),
+                        power,
+                    )
+                })
+            })
     }
 
     /// How the Courses tab was left (R67): its order and groups, the defaults for names this
@@ -2247,13 +2270,31 @@ impl App {
             sort: view.sort.name().to_owned(),
             descending: view.descending,
             group: view.group.name().to_owned(),
+            public: profiles::courses_view(&self.data_dir).public,
         };
         profiles::set_courses_view(&self.data_dir, &stored)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
     }
 
+    /// Whether Courses was left showing the public route library (R346).
+    #[must_use]
+    pub fn courses_public(&self) -> bool {
+        profiles::courses_view(&self.data_dir).public
+    }
+
+    /// Remembers whether Courses shows the public route library or the rider's own courses.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be saved.
+    pub fn set_courses_public(&mut self, public: bool) -> Result<(), AppError> {
+        let mut stored = profiles::courses_view(&self.data_dir);
+        stored.public = public;
+        profiles::set_courses_view(&self.data_dir, &stored)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+    }
+
     /// When the active rider last started a ride, by the key of its route.
-    fn last_ridden(&self) -> HashMap<String, SystemTime> {
+    pub(crate) fn last_ridden(&self) -> HashMap<String, SystemTime> {
         let mut last: HashMap<String, SystemTime> = HashMap::new();
         for (_, record) in self.ride_records() {
             if let Some(key) = record.route_key {
@@ -4891,6 +4932,7 @@ impl App {
     #[allow(clippy::too_many_lines)] // exhaustive job dispatch, including stale failure results
     fn poll_jobs(&mut self, events: &mut Vec<AppEvent>) {
         self.poll_updates();
+        self.poll_route_library();
         while let Ok(result) = self.jobs_rx.try_recv() {
             match result {
                 JobResult::Scan(Ok((bluetooth, devices))) => {
@@ -4980,6 +5022,7 @@ impl App {
                 }
                 JobResult::Upload(done) => events.push(self.upload_work_done(*done)),
                 JobResult::Update(done) => events.extend(self.update_done(done)),
+                JobResult::Library(done) => events.extend(self.route_library_done(done)),
                 JobResult::Detail(serial, done) => events.extend(self.detail_done(serial, done)),
                 JobResult::Countries(found) => self.countries_found(found, events),
                 JobResult::Scan(Err(message)) => self.scan_failed(message, events),
@@ -7118,14 +7161,18 @@ mod tests {
             group: library::GroupKey::Terrain,
         };
 
+        assert!(!app.courses_public(), "the rider's own courses first");
+        app.set_courses_public(true).unwrap();
         app.set_courses_view(view).unwrap();
         assert_eq!(app.courses_view(), view);
+        assert!(app.courses_public(), "kept with the view (R346)");
 
         // A choice only a newer ORQWA knows.
         let newer = profiles::CoursesView {
             sort: "colour".to_owned(),
             descending: true,
             group: "terrain".to_owned(),
+            public: false,
         };
         profiles::set_courses_view(&dir.join("data"), &newer).unwrap();
         assert_eq!(app.courses_view().sort, library::SortKey::Name);

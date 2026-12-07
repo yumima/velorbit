@@ -44,20 +44,20 @@ EOF_BUILT
 (cd dist && for file in "$@"; do sha256sum "${file#dist/}"; done) >dist/SHA256SUMS.txt
 set -- "$@" dist/SHA256SUMS.txt
 
-# What riders read first: which file is theirs. GitHub's list of changes follows.
+# The release body: one row per package, then GitHub's generated list of changes.
 base="https://github.com/$GH_REPO/releases/download/$RELEASE_TAG"
 cat >dist/release-notes.md <<EOF_NOTES
-## Download
+## Packages
 
-| Computer | Download | Then |
+| System | File | Install |
 |---|---|---|
-| Windows 10 or 11 | [Velorbit-$version-windows-x86_64.msi]($base/Velorbit-$version-windows-x86_64.msi) | Open it. If Windows says it protected your PC: **More info → Run anyway**. |
-| Mac (Apple silicon or Intel) | [Velorbit-$version-macos-universal.dmg]($base/Velorbit-$version-macos-universal.dmg) | Open it and drag Velorbit to Applications. The first time: **System Settings → Privacy & Security → Open Anyway**. |
-| Linux (most PCs) | [Velorbit-$version-linux-x86_64.AppImage]($base/Velorbit-$version-linux-x86_64.AppImage) | Allow it to run as a program (file properties, or \`chmod +x\`), open it, choose **Install**. Or in a terminal: \`curl -fsSL https://yumima.github.io/velorbit/install.sh \| sh\` |
-| Linux on ARM | [Velorbit-$version-linux-arm64.AppImage]($base/Velorbit-$version-linux-arm64.AppImage) | As above. |
+| Windows 10/11 x86-64 | [Velorbit-$version-windows-x86_64.msi]($base/Velorbit-$version-windows-x86_64.msi) | Run the MSI. Unsigned: SmartScreen → **More info → Run anyway**. |
+| macOS 11+ (arm64, x86-64) | [Velorbit-$version-macos-universal.dmg]($base/Velorbit-$version-macos-universal.dmg) | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
+| Linux x86-64 | [Velorbit-$version-linux-x86_64.AppImage]($base/Velorbit-$version-linux-x86_64.AppImage) | \`chmod +x\`, run, choose **Install**. Or: \`curl -fsSL https://yumima.github.io/velorbit/install.sh \| sh\` |
+| Linux arm64 | [Velorbit-$version-linux-arm64.AppImage]($base/Velorbit-$version-linux-arm64.AppImage) | As x86-64. |
 
-Already have Velorbit? It updates itself when you agree (on a Mac it opens this page). Your rides and settings stay.
-The \`orqwa-cli\` files are a command-line tool for testing trainers; most riders don't need them.
+\`SHA256SUMS.txt\`: checksums of all files. \`orqwa-cli-*\`: command-line tool for trainer diagnostics.
+Existing installs update in place (Windows, Linux) or link here (macOS); user data is kept.
 
 EOF_NOTES
 

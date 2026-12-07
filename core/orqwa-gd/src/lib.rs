@@ -6,7 +6,7 @@
 // `#[gdextension]` macro drops item-level attributes, so the allow must be crate-wide.
 #![allow(unsafe_code)]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -18,10 +18,11 @@ use orqwa_app::failure::{Failure, Kind};
 use orqwa_app::hud::{MetricKind, Zones};
 use orqwa_app::media::MediaCommand;
 use orqwa_app::moments::Moment;
+use orqwa_app::route_library::{LibraryRoute, Shape};
 use orqwa_app::{
     App, AppEvent, DetailStep, GhostChoice, RideVolumes, TrainerChoice, WinterMask, paths,
 };
-use orqwa_app::{library, view};
+use orqwa_app::{library, route_library, view};
 use orqwa_devices::ble::{ControllerModel, DeviceKind};
 use orqwa_devices::fake::{FakeHeart, FakeRider};
 use orqwa_domain::profile::{
@@ -531,6 +532,16 @@ impl OrqwaApp {
     /// Looking for or downloading an update failed, for the reason in `message`.
     #[signal]
     fn update_failed(message: GString);
+
+    /// The public route library's catalogue arrived (R346), listing `routes` routes, `new` of
+    /// them since the copy before (0 for the first copy): new, or asked for by the rider.
+    #[signal]
+    fn route_library_updated(routes: i64, new: i64);
+
+    /// The route library could not be had, for the reason in `message`: when the rider asked,
+    /// or has no copy to browse.
+    #[signal]
+    fn route_library_failed(message: GString);
 
     /// The regions Geofabrik offers for map detail (ADR 0033), asked for with
     /// `load_region_offers`: `[{id, name, parent}]`, `parent` "" for a continent.
@@ -1299,96 +1310,127 @@ impl OrqwaApp {
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     fn course_library(&mut self, query: VarDictionary) -> VarDictionary {
-        let text = |key: &str| {
-            query
-                .get(key)
-                .and_then(|v| v.try_to::<GString>().ok())
-                .map(|s| s.to_string())
-                .unwrap_or_default()
-        };
-        let chips = |key: &str| -> Vec<String> {
-            query
-                .get(key)
-                .and_then(|v| v.try_to::<PackedStringArray>().ok())
-                .map(|names| names.as_slice().iter().map(ToString::to_string).collect())
-                .unwrap_or_default()
-        };
-        let query = library::CourseQuery {
-            view: library::View {
-                sort: library::SortKey::from_name(&text("sort")).unwrap_or_default(),
-                descending: query
-                    .get("descending")
-                    .and_then(|v| v.try_to::<bool>().ok())
-                    .unwrap_or(false),
-                group: library::GroupKey::from_name(&text("group")).unwrap_or_default(),
-            },
-            search: text("search"),
-            kinds: chips("kinds")
-                .iter()
-                .filter_map(|n| library::CourseKind::from_name(n))
-                .collect(),
-            terrains: chips("terrains")
-                .iter()
-                .filter_map(|n| library::Terrain::from_name(n))
-                .collect(),
-            lengths: chips("lengths")
-                .iter()
-                .filter_map(|n| library::LengthBand::from_name(n))
-                .collect(),
-            countries: chips("countries"),
-            in_progress: query
-                .get("in_progress")
-                .and_then(|value| value.try_to::<bool>().ok())
-                .unwrap_or(false),
-            locale: locale(),
-        };
+        let query = course_query(&query);
         let gallery = self
             .app
             .as_mut()
             .map(|app| app.course_library(&query))
             .unwrap_or_default();
-        let mut groups = VarArray::new();
-        for group in &gallery.groups {
-            let courses: VarArray = group
-                .cards
-                .iter()
-                .map(|card| library_card_dict(card, &query.locale).to_variant())
-                .collect();
-            let label = if group.label == group.group.name() {
-                // A country the map named only by its code.
-                country_name_or_godots(&group.label)
-            } else {
-                group.label.clone()
+        gallery_dict(&gallery, &query.locale, |_, _| {})
+    }
+
+    /// The public route library as Courses shows it (R346), for `query` as `course_library()`
+    /// takes it, `unridden` included, and in the same shape. Each card also holds `library`:
+    /// `{id, link, creator, place, region, shape, added, own}`, its `link` on Ride with GPS to
+    /// fetch it by as a pasted link is, `shape` one of `loop`, `out_and_back`,
+    /// `point_to_point` or empty, `added` as `YYYY-MM-DD`, and `own` the path of the rider's
+    /// course prepared from it, empty if none.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn route_library(&mut self, query: VarDictionary) -> VarDictionary {
+        let query = course_query(&query);
+        let Some(app) = self.app.as_mut() else {
+            return gallery_dict(&library::Gallery::default(), &query.locale, |_, _| {});
+        };
+        let gallery = app.route_library(&query);
+        let routes: HashMap<String, (LibraryRoute, String)> = gallery
+            .groups
+            .iter()
+            .flat_map(|group| &group.cards)
+            .filter_map(|card| {
+                let id = card.summary.entry.manifest.source.clone()?;
+                let route = app.library_route(&id)?;
+                let own = app
+                    .library_course(&id)
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                Some((id, (route, own)))
+            })
+            .collect();
+        gallery_dict(&gallery, &query.locale, |card, dict| {
+            let Some((route, own)) = card
+                .summary
+                .entry
+                .manifest
+                .source
+                .as_ref()
+                .and_then(|id| routes.get(id))
+            else {
+                return;
             };
-            groups.push(
-                &vdict! {
-                    "group" => group.group.name(),
-                    "label" => label.as_str(),
-                    "courses" => &courses,
-                }
-                .to_variant(),
-            );
-        }
-        let mut countries = VarArray::new();
-        for choice in &gallery.countries {
-            let name = if choice.name == choice.code {
-                country_name_or_godots(&choice.code)
-            } else {
-                choice.name.clone()
+            let shape = match route.shape {
+                Some(Shape::Loop) => "loop",
+                Some(Shape::OutAndBack) => "out_and_back",
+                Some(Shape::PointToPoint) => "point_to_point",
+                None => "",
             };
-            countries.push(
+            dict.set(
+                "library",
                 &vdict! {
-                    "code" => choice.code.as_str(),
-                    "name" => name.as_str(),
-                }
-                .to_variant(),
+                    "id" => route.id.as_str(),
+                    "link" => route.link.as_str(),
+                    "creator" => route.creator.as_str(),
+                    "place" => route.place.as_str(),
+                    "region" => route.region.as_str(),
+                    "shape" => shape,
+                    "added" => route.added.as_str(),
+                    "own" => own.as_str(),
+                },
             );
-        }
-        vdict! {
-            "total" => i64::try_from(gallery.total).unwrap_or(i64::MAX),
-            "groups" => &groups,
-            "countries" => &countries,
-        }
+        })
+    }
+
+    /// Asks for the route library's catalogue (R346) unless it was asked for today and the
+    /// rider did not ask (`asked`); whether it does. `route_library_updated` or
+    /// `route_library_failed` follows when there is something to tell.
+    #[func]
+    fn refresh_route_library(&mut self, asked: bool) -> bool {
+        self.app
+            .as_mut()
+            .is_some_and(|app| app.refresh_route_library(asked))
+    }
+
+    /// Whether the route library's catalogue is kept on this computer, to browse.
+    #[func]
+    fn has_route_library(&mut self) -> bool {
+        self.app.as_mut().is_some_and(App::has_route_library)
+    }
+
+    /// Whether the route library's catalogue is being asked for.
+    #[func]
+    fn route_library_busy(&self) -> bool {
+        self.app.as_ref().is_some_and(App::route_library_busy)
+    }
+
+    /// The page that shares the rider's course at `path` with the route library (R346); empty
+    /// for a course not prepared from a route on Ride with GPS, or one listed already.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn library_share_page(&mut self, path: GString) -> GString {
+        let page = self
+            .app
+            .as_mut()
+            .and_then(|app| app.library_share_page(Path::new(&path.to_string())))
+            .unwrap_or_default();
+        GString::from(&page)
+    }
+
+    /// The page that suggests a route for the library (R346), with `link` filled in if not
+    /// empty.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn library_suggest_page(link: GString) -> GString {
+        GString::from(&route_library::suggest_page(&link.to_string()))
+    }
+
+    /// The page that reports a problem with the library's route `id` named `name` (R346).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn library_report_page(id: GString, name: GString) -> GString {
+        GString::from(&route_library::report_page(
+            &id.to_string(),
+            &name.to_string(),
+        ))
     }
 
     /// What the Courses tab offers (R67), in the order to list it: `sorts` as `[{name,
@@ -1434,15 +1476,24 @@ impl OrqwaApp {
         }
     }
 
-    /// How the Courses tab was left (R67): `{sort, descending, group}`.
+    /// How the Courses tab was left (R67): `{sort, descending, group, public}`, `public` true
+    /// when it showed the public route library (R346).
     #[func]
     fn courses_view(&self) -> VarDictionary {
         let view = self.app.as_ref().map(App::courses_view).unwrap_or_default();
+        let public = self.app.as_ref().is_some_and(App::courses_public);
         vdict! {
             "sort" => view.sort.name(),
             "descending" => view.descending,
             "group" => view.group.name(),
+            "public" => public,
         }
+    }
+
+    /// Remembers whether the Courses tab shows the public route library (R346).
+    #[func]
+    fn set_courses_public(&mut self, public: bool) {
+        self.command(|app| app.set_courses_public(public));
     }
 
     /// Remembers how the Courses tab orders and groups the library; names it does not know
@@ -5102,6 +5153,16 @@ impl OrqwaApp {
             | AppEvent::UpdateDownloaded
             | AppEvent::UpdateReady { .. }
             | AppEvent::UpdateFailed(_)) => self.emit_update(event),
+            AppEvent::RouteLibraryUpdated { routes, new } => {
+                let count = |n: usize| i64::try_from(n).unwrap_or(i64::MAX);
+                self.signals()
+                    .route_library_updated()
+                    .emit(count(routes), count(new));
+            }
+            AppEvent::RouteLibraryFailed(failure) => {
+                let summary = self.record_failure(&failure);
+                self.signals().route_library_failed().emit(&summary);
+            }
             event @ (AppEvent::RegionOffers(_)
             | AppEvent::RegionSize { .. }
             | AppEvent::MapDetailProgress { .. }
@@ -5455,6 +5516,108 @@ fn course_dict(course: &orqwa_app::CourseEntry, locale: &str) -> VarDictionary {
         "countries" => &countries,
         // A world's route (R282): its world, licence and every route deleted with it.
         "world" => &course.world.as_ref().map_or_else(VarDictionary::new, authored::info),
+    }
+}
+
+/// The gallery query a Courses tab's `query` dictionary asks for (R67, R346).
+fn course_query(query: &VarDictionary) -> library::CourseQuery {
+    let text = |key: &str| {
+        query
+            .get(key)
+            .and_then(|v| v.try_to::<GString>().ok())
+            .map(|s| s.to_string())
+            .unwrap_or_default()
+    };
+    let flag = |key: &str| {
+        query
+            .get(key)
+            .and_then(|v| v.try_to::<bool>().ok())
+            .unwrap_or(false)
+    };
+    let chips = |key: &str| -> Vec<String> {
+        query
+            .get(key)
+            .and_then(|v| v.try_to::<PackedStringArray>().ok())
+            .map(|names| names.as_slice().iter().map(ToString::to_string).collect())
+            .unwrap_or_default()
+    };
+    library::CourseQuery {
+        view: library::View {
+            sort: library::SortKey::from_name(&text("sort")).unwrap_or_default(),
+            descending: flag("descending"),
+            group: library::GroupKey::from_name(&text("group")).unwrap_or_default(),
+        },
+        search: text("search"),
+        kinds: chips("kinds")
+            .iter()
+            .filter_map(|n| library::CourseKind::from_name(n))
+            .collect(),
+        terrains: chips("terrains")
+            .iter()
+            .filter_map(|n| library::Terrain::from_name(n))
+            .collect(),
+        lengths: chips("lengths")
+            .iter()
+            .filter_map(|n| library::LengthBand::from_name(n))
+            .collect(),
+        countries: chips("countries"),
+        in_progress: flag("in_progress"),
+        unridden: flag("unridden"),
+        locale: locale(),
+    }
+}
+
+/// `gallery` as the Courses tab takes it, each card's dictionary finished by `finish`.
+fn gallery_dict(
+    gallery: &library::Gallery,
+    locale: &str,
+    finish: impl Fn(&library::LibraryCard, &mut VarDictionary),
+) -> VarDictionary {
+    let mut groups = VarArray::new();
+    for group in &gallery.groups {
+        let courses: VarArray = group
+            .cards
+            .iter()
+            .map(|card| {
+                let mut dict = library_card_dict(card, locale);
+                finish(card, &mut dict);
+                dict.to_variant()
+            })
+            .collect();
+        let label = if group.label == group.group.name() {
+            // A country the map named only by its code.
+            country_name_or_godots(&group.label)
+        } else {
+            group.label.clone()
+        };
+        groups.push(
+            &vdict! {
+                "group" => group.group.name(),
+                "label" => label.as_str(),
+                "courses" => &courses,
+            }
+            .to_variant(),
+        );
+    }
+    let mut countries = VarArray::new();
+    for choice in &gallery.countries {
+        let name = if choice.name == choice.code {
+            country_name_or_godots(&choice.code)
+        } else {
+            choice.name.clone()
+        };
+        countries.push(
+            &vdict! {
+                "code" => choice.code.as_str(),
+                "name" => name.as_str(),
+            }
+            .to_variant(),
+        );
+    }
+    vdict! {
+        "total" => i64::try_from(gallery.total).unwrap_or(i64::MAX),
+        "groups" => &groups,
+        "countries" => &countries,
     }
 }
 

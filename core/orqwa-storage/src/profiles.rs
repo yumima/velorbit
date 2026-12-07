@@ -325,6 +325,8 @@ pub struct CoursesView {
     pub descending: bool,
     /// What it is grouped by.
     pub group: String,
+    /// Whether the public route library is shown rather than the rider's own courses (R346).
+    pub public: bool,
 }
 
 /// What the shifter's buttons do (#139): for each button (a Di2's D-Fly channel, a Click's
@@ -1316,6 +1318,7 @@ mod tests {
             sort: "added".to_owned(),
             descending: true,
             group: "terrain".to_owned(),
+            public: true,
         };
 
         set_courses_view(&dir, &view).unwrap();

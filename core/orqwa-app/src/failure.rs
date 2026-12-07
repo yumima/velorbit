@@ -156,6 +156,8 @@ pub enum Kind {
     DownloadUpdate,
     /// Could not start the update's installer.
     InstallUpdate,
+    /// Could not get the public route library: %s
+    RouteLibrary,
     /// Could not load the regions to download.
     LoadRegions,
     /// Could not download the map detail of %s.
@@ -281,6 +283,7 @@ impl Kind {
             Self::CheckUpdate => "Could not look for a newer version of Velorbit.",
             Self::DownloadUpdate => "Could not download the update.",
             Self::InstallUpdate => "Could not start the update's installer.",
+            Self::RouteLibrary => "Could not get the public route library: %s",
             Self::LoadRegions => "Could not load the regions to download.",
             Self::DownloadRegion => "Could not download the map detail of %s.",
             Self::PrepareRegion => "Could not prepare the map detail of %s.",

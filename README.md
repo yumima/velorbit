@@ -5,58 +5,38 @@
   </picture>
 </h1>
 
-Velorbit is an indoor cycling app for Bluetooth smart trainers. It turns a route (a Ride with
-GPS link, or a GPX, TCX or FIT file) into a 3D world built from OpenStreetMap and terrain data,
-sends the road's gradient to the trainer, records the ride as a FIT file and, once Strava is
-connected, uploads it there. It runs entirely on the local machine: no Velorbit account or
-server.
+Indoor cycling application for Bluetooth LE smart trainers. Converts a route (Ride with GPS
+link, GPX, TCX or FIT) into a 3D scene generated from OpenStreetMap and terrain data, sends the
+route gradient to the trainer and records the ride as FIT. Runs locally; no Velorbit account or
+server. Windows, macOS, Linux. GPL-3.0-or-later.
 
 <p>
-  <a href="https://yumima.github.io/velorbit/#twann-chasseral-climb"><img src="docs/images/readme/twann-chasseral-climb.jpg" alt="A rider climbing from Twann above Lake Biel towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%"></a>
-</p>
-<p>
-  <a href="https://yumima.github.io/velorbit/#chasseral-drone-evening"><img src="docs/images/readme/chasseral-drone-evening.jpg" alt="Drone view of the road over the Chasseral's high pastures at sunset" width="49%"></a>
-  <a href="https://yumima.github.io/velorbit/#page-mill-climb"><img src="docs/images/readme/page-mill-climb.jpg" alt="A rider climbing Page Mill Road between oaks in the Santa Cruz Mountains" width="49%"></a>
+  <img src="docs/images/readme/twann-chasseral-climb.jpg" alt="Climb from Twann towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%">
 </p>
 
-<sub>Twann to the Chasseral, Switzerland, and Page Mill Road, California (a public Ride with GPS
-route opened from its link), rendered from OpenStreetMap and terrain data. Click a picture to
-see it large.</sub>
-
-> [!NOTE]
-> Written by AI. Free to use, at your own risk.
+Software written with AI assistance. No warranty.
 
 ## Features
 
-- **Trainers and sensors (Bluetooth LE):** FTMS and Tacx FE-C trainers (target trainers: Wahoo
-  KICKR CORE 2, Elite Suito-T); heart-rate, power-meter and cadence sensors over their standard
-  GATT profiles. **Devices** scans when opened and lists each device with its kind, signal and
-  state; one button connects it, switches to it from another of its kind, disconnects it, or
-  tries again.
-- **Shifters:** Zwift Ride smart frame controllers, Zwift Click and Click v2, Shimano Di2
-  (D-Fly), the keyboard, or a phone over the local network. Buttons are assignable.
-- **Resistance:** slope simulation from the route's gradient, scaled by a trainer difficulty
-  setting; speed follows the real gradient. 24 virtual gears over standard FTMS for a single
-  Zwift Cog.
-- **Routes:** a Ride with GPS route link (public routes need no account); a connected Ride with
-  GPS account's routes and collections; GPX, TCX and FIT files by import or drag and drop.
-  Missing or noisy elevation is replaced from a terrain model.
-- **3D world:** terrain, roads, buildings and vegetation from OpenStreetMap and Mapterhorn
-  terrain, with time of day, weather and seasons; first-person, chase and drone cameras.
-- **Recording:** one FIT record per second with time, position, altitude, grade, distance, speed,
-  power, cadence and heart rate.
-- **Uploads:** Strava, Ride with GPS and intervals.icu, each with the rider's own account or API
-  keys; failed uploads are retried.
-- **Also:** structured workouts and FTP tests, video rides, ghosts and pacers, peer-to-peer group
-  rides with voice chat, ride history and training analysis.
+| Area | Support |
+|---|---|
+| Trainers | FTMS, Tacx FE-C over BLE. Simulation mode from route gradient, scaled by a difficulty setting. 24 virtual gears for single-cog drivetrains (Zwift Cog). |
+| Sensors | Heart rate, cycling power, cycling speed and cadence (standard GATT profiles). |
+| Shift inputs | Zwift Ride, Zwift Click and Click v2, Shimano Di2 (D-Fly), keyboard, phone on the local network. Assignable buttons. |
+| Routes | Ride with GPS link (public routes without account), Ride with GPS account routes and collections, GPX/TCX/FIT import. Missing or noisy elevation replaced from a terrain model. |
+| Route library | Public catalogue beside the rider's own routes. Search by name, place, creator; filter by length, climbing, terrain, country, not ridden. Updated daily. Submissions via GitHub issue form, reviewed before listing. |
+| 3D scene | Terrain, roads, buildings, vegetation from OpenStreetMap and Mapterhorn. Time of day, weather, seasons. First-person, chase and drone cameras. |
+| Recording | FIT, 1 Hz: time, position, altitude, grade, distance, speed, power, cadence, heart rate. |
+| Uploads | Strava, Ride with GPS, intervals.icu, with the rider's own credentials. Failed uploads retried. |
+| Other | Structured workouts, FTP tests, video rides, ghosts and pacers, peer-to-peer group rides with voice, ride history and analysis. |
 
 ## Architecture
 
 | Part | Technology |
 |---|---|
-| Core: physics, devices, routes, world generation, storage, uploads (`core/`) | Rust, tokio |
-| App: presentation only (`app/`) | Godot 4.7, GDScript, bound to the core through GDExtension |
-| Data | TOML settings, JSON metadata, FIT rides, local files only |
+| Core (`core/`): physics, devices, routes, world generation, storage, uploads | Rust, tokio |
+| App (`app/`): presentation only | Godot 4.7, GDScript, GDExtension |
+| Data | TOML settings, JSON metadata, FIT activities, local files |
 
 Details: [docs/development.md](docs/development.md), [docs/adr/](docs/adr/).
 
@@ -64,54 +44,50 @@ Details: [docs/development.md](docs/development.md), [docs/adr/](docs/adr/).
 
 | Item | Status |
 |---|---|
-| Windows (x86-64), macOS (universal: Apple silicon and Intel), Linux (x86-64, arm64) packages | Built by CI for each release |
-| KICKR CORE 2 and Elite Suito-T with Zwift Cog | Not yet ridden on the hardware |
-| Zwift Ride smart frame controllers | From community protocol notes; not yet ridden on the hardware |
-| Whole-route overview camera | Planned |
-| Signed installers | Planned |
+| Windows x86-64, macOS universal, Linux x86-64 and arm64 packages | Built by CI per release |
+| KICKR CORE 2, Elite Suito-T with Zwift Cog | Not yet tested on hardware |
+| Zwift Ride controllers | Implemented from community protocol notes; not yet tested on hardware |
+| Code signing | Not implemented |
 
 ## Install
 
-Packages are on the [latest release](https://github.com/yumima/velorbit/releases/latest).
-Requirements: Bluetooth LE, a GPU with Vulkan or Metal, about 3 GB of disk, and internet access
-while a new route is prepared.
+Packages: [latest release](https://github.com/yumima/velorbit/releases/latest).
+Requirements: Bluetooth LE, Vulkan or Metal GPU, ~3 GB disk, internet access while a new route
+is prepared.
 
 | System | Package | Install |
 |---|---|---|
-| Windows 10 or 11 (x86-64) | `Velorbit-<version>-windows-x86_64.msi` | Open it. SmartScreen: **More info → Run anyway**. |
-| macOS 11 or later (Apple silicon or Intel) | `Velorbit-<version>-macos-universal.dmg` | Drag Velorbit to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. |
-| Linux (x86-64, arm64) | `Velorbit-<version>-linux-<arch>.AppImage` | Allow it to run as a program, open it and choose **Install**. No root. |
+| Windows 10/11 x86-64 | `Velorbit-<version>-windows-x86_64.msi` | Run the MSI. Unsigned: SmartScreen → **More info → Run anyway**. |
+| macOS 11+ (arm64, x86-64) | `Velorbit-<version>-macos-universal.dmg` | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
+| Linux x86-64, arm64 | `Velorbit-<version>-linux-<arch>.AppImage` | `chmod +x`, run, choose **Install**. No root. |
 
-On Linux, a terminal can do the same:
+Linux, scripted:
 
 ```sh
 curl -fsSL https://yumima.github.io/velorbit/install.sh | sh
 ```
 
-Installed on Linux, Velorbit lives in `~/Applications/Velorbit.AppImage`, with a menu entry, a
-dock icon on GNOME and a `velorbit` command. Without FUSE (`fuse3`), it unpacks itself at each
-start, which is slower.
+Installs to `~/Applications/Velorbit.AppImage` with a desktop entry and a `velorbit` command.
+Without FUSE (`fuse3`) the AppImage extracts itself on each start.
 
-To uninstall: **Settings → About → Uninstall Velorbit…**, which asks whether your rides go too.
-Installed apps (Windows), the Trash (macOS) and `velorbit --uninstall [--remove-data]` (Linux)
-work as well.
+Updates: Windows and Linux download new releases in the background and apply them on next start
+(Windows: on quit). Disable under **Settings → About → Install updates automatically**. macOS
+opens the release page.
 
-The packages are not signed yet, hence the Windows and macOS prompts. Windows and Linux builds
-keep themselves up to date: a new version downloads in the background and opens the next time
-you start Velorbit (on Windows it installs as you quit). Turn this off under **Settings → About
-→ Install updates automatically**. macOS opens the release page.
+Uninstall: **Settings → About → Uninstall Velorbit…**, the OS uninstaller, or
+`velorbit --uninstall [--remove-data]` on Linux.
 
 | Data | Windows | macOS | Linux |
 |---|---|---|---|
 | Rides, courses, settings | `%APPDATA%\Velorbit` | `~/Library/Application Support/Velorbit` | `~/.local/share/velorbit` |
-| Built worlds, map downloads | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
+| Generated worlds, map downloads | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
 | Logs, shader cache | `%APPDATA%\Godot\app_userdata\Velorbit` | `~/Library/Application Support/Godot/app_userdata/Velorbit` | `~/.local/share/godot/app_userdata/Velorbit` |
 
-Updating keeps these folders; uninstalling keeps them unless you ask otherwise.
+Updates keep these directories; uninstall keeps them unless removal is requested.
 
 ### Build from source (Linux)
 
-Tested on Ubuntu 26.04 (x86-64).
+Tested on Ubuntu 26.04 x86-64.
 
 ```sh
 git clone https://github.com/yumima/velorbit.git
@@ -121,61 +97,53 @@ scripts/velorbit.sh build
 scripts/velorbit.sh start
 ```
 
-`scripts/velorbit.sh scan` lists nearby Bluetooth devices; `scripts/velorbit.sh gears` checks a
-trainer's virtual gears while pedalling steadily.
+`scripts/velorbit.sh scan` lists BLE devices; `scripts/velorbit.sh gears` tests a trainer's
+virtual gears.
 
-## First ride
+## Quick start
 
-1. Wake the trainer and close other apps connected to it (most trainers accept one Bluetooth
-   connection).
-2. **Devices:** connect the trainer and any sensors.
-3. **Profile:** for a single cog, set the drivetrain to **Single cog: virtual gears**.
-4. **Courses → Ride with GPS:** paste a route link; or **Import** a route file.
-5. Riding: **↑ / ↓** shift; the camera button or Shift + arrows change the camera.
+1. Disconnect the trainer from other apps (most accept one BLE connection).
+2. **Devices:** connect trainer and sensors.
+3. **Profile:** single cog → drivetrain **Single cog: virtual gears**.
+4. **Courses:** paste a Ride with GPS link, **Import** a file, or **Public library → Add to My
+   routes**.
+5. While riding: **↑ / ↓** shift; Shift + arrows or the camera button change camera.
 
-Report problems as a [GitHub issue](https://github.com/yumima/velorbit/issues) with the trainer
-model. The usage guide for features shared with ORQWA is ORQWA's
-[wiki](https://github.com/ORQWA/ORQWA/wiki).
+Issues: [GitHub](https://github.com/yumima/velorbit/issues), with trainer model. Usage guide for
+features shared with ORQWA: ORQWA [wiki](https://github.com/ORQWA/ORQWA/wiki).
 
 ## Network access
 
 Riding, devices, workouts, history and analysis work offline. Map and terrain requests reveal a
 route's area.
 
-| Server | Used for |
+| Host | Purpose |
 |---|---|
-| `tiles.openfreemap.org` | Maps, when a route is prepared |
-| `tiles.mapterhorn.com`, `s3.amazonaws.com` | Terrain heights, when a route is prepared |
-| `ridewithgps.com` | A pasted route link; sign-in, routes and uploads once connected |
+| `tiles.openfreemap.org` | Map tiles, when a route is prepared |
+| `tiles.mapterhorn.com`, `s3.amazonaws.com` | Terrain tiles, when a route is prepared |
+| `ridewithgps.com` | Pasted route links and library routes added to My routes; sign-in, routes and uploads once connected |
 | `www.strava.com` | Sign-in and uploads, once connected |
 | `intervals.icu` | Uploads and planned workouts, once connected |
 | `download.geofabrik.de` | Map regions added under **Settings → Courses** |
-| `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Update check at start and every 6 hours (can be turned off under **Settings → About**) and downloads |
-| `stun.l.google.com:19302`, `stun.cloudflare.com:3478` (UDP), other riders' addresses | Group rides and voice chat |
+| `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Update check at start and every 6 h (**Settings → About**), downloads |
+| `raw.githubusercontent.com` | Route library catalogue, at most daily, after the library is first opened |
+| `stun.l.google.com:19302`, `stun.cloudflare.com:3478` (UDP), peer addresses | Group rides and voice |
 
-The Strava sign-in receives the browser's reply on `127.0.0.1`. The phone remote listens on the
-local network, port 8571.
+Local listeners: `127.0.0.1` (Strava OAuth callback), port 8571 on the LAN (phone remote).
 
 ## Development
 
-Native builds use `scripts/velorbit.sh`; the full check suite runs in the dev container
-(`scripts/dev.sh scripts/check.sh`, needs Docker). Conventions: [CLAUDE.md](CLAUDE.md).
-Contributions: [CONTRIBUTING.md](CONTRIBUTING.md); pull requests need the [CLA](CLA.md), a
-Copilot review and the maintainer's approval.
+Native builds: `scripts/velorbit.sh`. Full checks in the dev container:
+`scripts/dev.sh scripts/check.sh` (Docker). Conventions: [CLAUDE.md](CLAUDE.md).
+Contributions: [CONTRIBUTING.md](CONTRIBUTING.md); PRs require the [CLA](CLA.md), a Copilot
+review and maintainer approval.
 
 ## Licence and origin
 
-Velorbit is free software under the [GNU General Public License, version 3 or later](LICENSE)
-(GPL-3.0-or-later).
+[GPL-3.0-or-later](LICENSE). Derived from [ORQWA](https://github.com/ORQWA/ORQWA) (same
+licence): trainer connection, physics, 3D world. See [NOTICE](NOTICE). Data directories are
+separate from ORQWA's; both can be installed side by side, and Velorbit opens ORQWA courses and
+worlds. Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
 
-Velorbit started from the source of [ORQWA](https://github.com/ORQWA/ORQWA), an open-source
-indoor cycling app under the same licence, and builds on its trainer connection, physics and 3D
-world; ORQWA's history and contributors are in its own repository. See [NOTICE](NOTICE).
-Velorbit keeps its data apart from ORQWA's, so both can be installed side by side, and opens the
-courses and worlds ORQWA makes.
-
-Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
-
-Velorbit is an independent project, not affiliated with or endorsed by ORQWA, Ride with GPS,
-Strava, Zwift, Wahoo, Elite, Shimano, Tacx or any other company or product named here. Names and trademarks belong to
-their owners.
+Not affiliated with or endorsed by ORQWA, Ride with GPS, Strava, Zwift, Wahoo, Elite, Shimano,
+Tacx or any other company or product named here. Trademarks belong to their owners.

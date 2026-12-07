@@ -28,6 +28,7 @@ orqwa-routes.workspace = true
 orqwa-session.workspace = true
 orqwa-storage.workspace = true
 orqwa-terrain.workspace = true
+orqwa-upload.workspace = true
 orqwa-video.workspace = true
 orqwa-workouts.workspace = true
 orqwa-world.workspace = true
