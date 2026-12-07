@@ -115,7 +115,9 @@ your own computer only. The phone remote listens on your local network at port 8
 
 Conventions, checks and architecture come from ORQWA: [docs/development.md](docs/development.md),
 [CLAUDE.md](CLAUDE.md), [docs/adr/](docs/adr/). Native builds use `scripts/velorbit.sh`; the full check
-suite runs in the dev container (`scripts/dev.sh scripts/check.sh`, needs Docker).
+suite runs in the dev container (`scripts/dev.sh scripts/check.sh`, needs Docker). To contribute,
+see [CONTRIBUTING.md](CONTRIBUTING.md): pull requests need the [CLA](CLA.md), a Copilot review and
+the maintainer's approval.
 
 ## Licence
 

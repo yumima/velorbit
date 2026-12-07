@@ -6,7 +6,28 @@ did and what happened.
 Code: setup and checks are in [docs/development.md](docs/development.md), conventions in
 [CLAUDE.md](CLAUDE.md), architecture decisions in [docs/adr/](docs/adr/) and third-party assets in
 [docs/CREDITS.md](docs/CREDITS.md). Contributions are accepted under the project's licence,
-GPL-3.0-or-later; no contributor licence agreement is needed.
+GPL-3.0-or-later.
+
+## Before your pull request is merged
+
+1. **Accept the [Contributor License Agreement](CLA.md)**, once: comment on your pull request with
+   this line, on a line of its own (it then counts on all your pull requests):
+
+   ```
+   I have read the Velorbit CLA and I agree to it.
+   ```
+
+   You keep your copyright; the agreement lets Velorbit stay under the GPL as it changes. The
+   pull request's **CLA** check tells you who still needs to accept it, co-authors named in
+   `Co-authored-by:` lines included. Commit with an email address linked to your GitHub account,
+   so the check knows the commits are yours.
+2. **Pass the checks.** CI builds and tests every platform; run `scripts/check.sh` first (see
+   [docs/development.md](docs/development.md)).
+3. **Review.** GitHub Copilot reviews every push, and the maintainer approves the change. Answer
+   or resolve every review thread.
+
+Pull requests are squash-merged, so write the title as a
+[Conventional Commit](https://www.conventionalcommits.org/) (`feat: …`, `fix: …`, `docs: …`).
 
 If you submit something that isn't your own work, such as vendored code, models or map data, name its
 source and licence in the pull request.
