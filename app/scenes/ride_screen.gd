@@ -198,7 +198,7 @@ func _ready() -> void:
 	# also takes its transparency.
 	var map_panel: Panel = _minimap.get_parent() as Panel
 	var opaque: StyleBoxFlat = UiTheme.panel()
-	opaque.bg_color = Color(0.1, 0.11, 0.12)
+	opaque.bg_color = UiTheme.RAISED
 	map_panel.add_theme_stylebox_override("panel", opaque)
 	_build_backdrop()
 	_workout_panel.hide()
@@ -566,7 +566,7 @@ func _on_abort_requested() -> void:
 
 
 func _build_backdrop() -> void:
-	_backdrop.color = Color(0.07, 0.08, 0.1)
+	_backdrop.color = UiTheme.PAGE
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.hide()

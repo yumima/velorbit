@@ -1,12 +1,10 @@
 class_name UiTheme
 extends RefCounted
-## The app's visual style: dark translucent panels, pill buttons and the brand accent.
+## The app's visual style: translucent panels, pill buttons and the brand accent, on dark or
+## light screens (R348).
 
 const ACCENT: Color = Color(0.04, 0.61, 0.96)
-const TEXT: Color = Color(0.94, 0.95, 0.97)
-const MUTED: Color = Color(0.64, 0.68, 0.74)
-const PANEL: Color = Color(0.06, 0.07, 0.09, 0.72)
-const SURFACE: Color = Color(1, 1, 1, 0.07)
+
 ## Actions that delete something, and devices not found or failed (R76).
 const DANGER: Color = Color(0.93, 0.33, 0.36)
 ## Something on its way, e.g. a device connecting (R76).
@@ -53,6 +51,51 @@ const POWER_COLOR: Color = Color(0.04, 0.61, 0.96)
 const HEART_RATE_COLOR: Color = Color(0.95, 0.33, 0.38)
 const CADENCE_COLOR: Color = Color(0.36, 0.82, 0.56)
 
+# The palette depends on the appearance chosen in Settings (R348), so it is set when the class
+# is first used, before any screen is built, rather than being constants; the screens bake
+# these colours as they are built, which is why a new choice applies at the next start. The
+# names stay those of the constants they replace.
+# gdlint: disable=class-variable-name
+## Whether the screens are light.
+static var LIGHT: bool = false
+static var TEXT: Color
+static var MUTED: Color
+static var PANEL: Color
+static var SURFACE: Color
+## What overlays, lines and grids are tinted from: white on dark screens, black on light.
+static var INK: Color
+## The page behind everything, e.g. the start page.
+static var PAGE: Color
+## Dialogs, menus and popovers, which sit over the page.
+static var RAISED: Color
+# gdlint: enable=class-variable-name
+
+
+static func _static_init() -> void:
+	var choice: String = OrqwaCore.appearance()
+	use_light(choice == "light" or (choice == "system" and not DisplayServer.is_dark_mode()))
+
+
+## Sets the palette for light or dark screens; only before screens are built, as they keep the
+## colours they were built with.
+static func use_light(light: bool) -> void:
+	LIGHT = light
+	if light:
+		TEXT = Color(0.09, 0.1, 0.12)
+		MUTED = Color(0.36, 0.4, 0.46)
+		PANEL = Color(0.99, 0.99, 1.0, 0.86)
+		INK = Color.BLACK
+		PAGE = Color(0.94, 0.95, 0.96)
+		RAISED = Color(0.99, 0.99, 1.0)
+	else:
+		TEXT = Color(0.94, 0.95, 0.97)
+		MUTED = Color(0.64, 0.68, 0.74)
+		PANEL = Color(0.06, 0.07, 0.09, 0.72)
+		INK = Color.WHITE
+		PAGE = Color(0.07, 0.08, 0.1)
+		RAISED = Color(0.09, 0.1, 0.12)
+	SURFACE = Color(INK, 0.06 if light else 0.07)
+
 
 static func build() -> Theme:
 	var theme: Theme = Theme.new()
@@ -67,12 +110,14 @@ static func build() -> Theme:
 		theme.set_color("font_color", type, TEXT)
 		theme.set_color("font_hover_color", type, TEXT)
 		theme.set_color("font_pressed_color", type, Color.WHITE)
+		# Dialogs focus their main button: Godot draws it white, lost on light screens.
+		theme.set_color("font_focus_color", type, TEXT)
 		theme.set_color("font_disabled_color", type, Color(TEXT, 0.35))
 	for type: String in ["Button", "OptionButton"]:
 		theme.set_stylebox("normal", type, _button_box(SURFACE))
-		theme.set_stylebox("hover", type, _button_box(Color(1, 1, 1, 0.13)))
+		theme.set_stylebox("hover", type, _button_box(Color(INK, 0.13)))
 		theme.set_stylebox("pressed", type, _button_box(Color(ACCENT, 0.85)))
-		theme.set_stylebox("disabled", type, _button_box(Color(1, 1, 1, 0.04)))
+		theme.set_stylebox("disabled", type, _button_box(Color(INK, 0.04)))
 	# The focus a keyboard or the remote moves (#228); a click shows none (the project's
 	# gui/common/show_focus_state_on_pointer_event).
 	for type: String in ["Button", "OptionButton", "CheckBox", "CheckButton"]:
@@ -90,8 +135,13 @@ static func build() -> Theme:
 
 	var field: StyleBoxFlat = _box(SURFACE, 10, 12, 8)
 	theme.set_stylebox("normal", "LineEdit", field)
-	theme.set_stylebox("focus", "LineEdit", _box(Color(1, 1, 1, 0.12), 10, 12, 8))
+	theme.set_stylebox("focus", "LineEdit", _box(Color(INK, 0.12), 10, 12, 8))
 	theme.set_color("font_color", "LineEdit", TEXT)
+	# Godot's own are light greys: lost on light screens, e.g. a read-only title.
+	theme.set_color("font_uneditable_color", "LineEdit", TEXT)
+	theme.set_color("font_placeholder_color", "LineEdit", Color(MUTED, 0.8))
+	theme.set_color("caret_color", "LineEdit", TEXT)
+	theme.set_color("selection_color", "LineEdit", Color(ACCENT, 0.35))
 	# Long texts to read, such as the licences, and lists to pick from beside them.
 	theme.set_stylebox("normal", "TextEdit", field)
 	theme.set_stylebox("read_only", "TextEdit", field)
@@ -111,10 +161,10 @@ static func build() -> Theme:
 	theme.set_constant("v_separation", "ItemList", 6)
 	theme.set_color("guide_color", "ItemList", Color(0, 0, 0, 0))
 
-	theme.set_stylebox("background", "ProgressBar", _box(Color(1, 1, 1, 0.1), 6, 0, 4))
+	theme.set_stylebox("background", "ProgressBar", _box(Color(INK, 0.1), 6, 0, 4))
 	theme.set_stylebox("fill", "ProgressBar", _box(ACCENT, 6, 0, 4))
 
-	theme.set_stylebox("slider", "HSlider", _box(Color(1, 1, 1, 0.14), 4, 0, 3))
+	theme.set_stylebox("slider", "HSlider", _box(Color(INK, 0.14), 4, 0, 3))
 	theme.set_stylebox("grabber_area", "HSlider", _box(ACCENT, 4, 0, 3))
 	theme.set_stylebox("grabber_area_highlight", "HSlider", _box(ACCENT, 4, 0, 3))
 
@@ -122,19 +172,21 @@ static func build() -> Theme:
 	# Square: the frame rounds the window; rounded corners here would let the window's grey
 	# background show through. Not anti-aliased either: that fades the outermost pixels, and
 	# the grey showed through them as thin lines along the dialog's edges (#48).
-	var dialog: StyleBoxFlat = _box(Color(0.09, 0.1, 0.12), 0, 20, 16)
+	var dialog: StyleBoxFlat = _box(RAISED, 0, 20, 16)
 	dialog.anti_aliasing = false
 	theme.set_stylebox("panel", "AcceptDialog", dialog)
-	var frame: StyleBoxFlat = _box(Color(0.09, 0.1, 0.12), RADIUS, 0, 0)
+	var frame: StyleBoxFlat = _box(RAISED, RADIUS, 0, 0)
 	frame.expand_margin_top = 32
 	frame.expand_margin_left = 6
 	frame.expand_margin_right = 6
 	frame.expand_margin_bottom = 6
-	frame.border_color = Color(1, 1, 1, 0.08)
+	frame.border_color = Color(INK, 0.08)
 	frame.set_border_width_all(1)
 	theme.set_stylebox("embedded_border", "Window", frame)
 	theme.set_stylebox("embedded_unfocused_border", "Window", frame)
 	theme.set_color("title_color", "Window", TEXT)
+	theme.set_icon("close", "Window", UiIcons.texture("cross", 16, MUTED))
+	theme.set_icon("close_pressed", "Window", UiIcons.texture("cross", 16, TEXT))
 
 	# Tabs: plain captions, the current one underlined in the accent colour.
 	var tab: StyleBoxFlat = _box(Color(0, 0, 0, 0), 0, 14, 8)
@@ -155,24 +207,24 @@ static func build() -> Theme:
 		theme.set_color("font_hovered_color", tabs, TEXT)
 	theme.set_stylebox("tabbar_background", "TabContainer", StyleBoxEmpty.new())
 	var tab_panel: StyleBoxFlat = _box(Color(0, 0, 0, 0), 0, 0, 16)
-	tab_panel.border_color = Color(1, 1, 1, 0.08)
+	tab_panel.border_color = Color(INK, 0.08)
 	tab_panel.border_width_top = 1
 	theme.set_stylebox("panel", "TabContainer", tab_panel)
 
 	# Scroll bars: a slim light thumb, no track.
 	for bar: String in ["VScrollBar", "HScrollBar"]:
 		theme.set_stylebox("scroll", bar, _box(Color(0, 0, 0, 0), 3, 3, 3))
-		theme.set_stylebox("grabber", bar, _box(Color(1, 1, 1, 0.18), 3, 3, 3))
-		theme.set_stylebox("grabber_highlight", bar, _box(Color(1, 1, 1, 0.3), 3, 3, 3))
+		theme.set_stylebox("grabber", bar, _box(Color(INK, 0.18), 3, 3, 3))
+		theme.set_stylebox("grabber_highlight", bar, _box(Color(INK, 0.3), 3, 3, 3))
 		theme.set_stylebox("grabber_pressed", bar, _box(Color(ACCENT, 0.6), 3, 3, 3))
 
-	var popup: StyleBoxFlat = _box(Color(0.09, 0.1, 0.12, 0.98), 10, 6, 6)
+	var popup: StyleBoxFlat = _box(Color(RAISED, 0.98), 10, 6, 6)
 	theme.set_stylebox("panel", "PopupMenu", popup)
 	theme.set_stylebox("hover", "PopupMenu", _box(Color(ACCENT, 0.35), 6, 8, 4))
 	theme.set_color("font_color", "PopupMenu", TEXT)
 	# A panel opening under a button, e.g. the gallery's filters (R85).
-	var popover: StyleBoxFlat = _box(Color(0.09, 0.1, 0.12, 0.98), 12, 16, 14)
-	popover.border_color = Color(1, 1, 1, 0.1)
+	var popover: StyleBoxFlat = _box(Color(RAISED, 0.98), 12, 16, 14)
+	popover.border_color = Color(INK, 0.1)
 	popover.set_border_width_all(1)
 	theme.set_stylebox("panel", "PopupPanel", popover)
 	return theme
@@ -189,9 +241,9 @@ static func group_color(id: int) -> Color:
 ## over other windows rather than the 3D scene.
 static func panel(alpha: float = PANEL.a) -> StyleBoxFlat:
 	var box: StyleBoxFlat = _box(Color(PANEL, alpha), RADIUS, 16, 14)
-	box.border_color = Color(1, 1, 1, 0.07)
+	box.border_color = Color(INK, 0.07)
 	box.set_border_width_all(1)
-	box.shadow_color = Color(0, 0, 0, 0.22)
+	box.shadow_color = Color(0, 0, 0, 0.12 if LIGHT else 0.22)
 	box.shadow_size = 12
 	box.anti_aliasing = true
 	return box
@@ -236,15 +288,17 @@ static func _tint_button(button: Button, color: Color) -> void:
 	button.add_theme_stylebox_override("normal", _button_box(Color(color, 0.2)))
 	button.add_theme_stylebox_override("hover", _button_box(Color(color, 0.34)))
 	button.add_theme_stylebox_override("pressed", _button_box(Color(color, 0.85)))
-	var light: Color = color.lightened(0.45)
+	# Lighter than the tint on dark screens, darker on light ones, to read on the tint.
+	var light: Color = color.darkened(0.35) if LIGHT else color.lightened(0.45)
 	# Dialogs focus their OK button, which then draws in the focus colours.
 	for state: String in ["font_color", "font_focus_color", "font_hover_color"]:
 		button.add_theme_color_override(state, light)
 	# Icons are drawn near-white and tinted by these.
 	for state: String in ["icon_normal_color", "icon_focus_color", "icon_hover_color"]:
 		button.add_theme_color_override(state, light)
-	button.add_theme_color_override("font_pressed_color", Color(PANEL, 1.0))
-	button.add_theme_color_override("icon_pressed_color", Color(PANEL, 1.0))
+	var on_solid: Color = Color.WHITE if LIGHT else Color(PANEL, 1.0)
+	button.add_theme_color_override("font_pressed_color", on_solid)
+	button.add_theme_color_override("icon_pressed_color", on_solid)
 
 
 ## A button background for use over the 3D scene, as dark as the HUD panels.
@@ -275,7 +329,7 @@ static func icon_button(color: Color) -> StyleBoxFlat:
 ## A list entry that can be dragged; the highlighted one marks the HUD's large figure.
 static func chip(highlighted: bool) -> StyleBoxFlat:
 	var box: StyleBoxFlat = _box(Color(ACCENT, 0.22) if highlighted else SURFACE, 8, 12, 4)
-	box.border_color = Color(ACCENT, 0.6) if highlighted else Color(1, 1, 1, 0.06)
+	box.border_color = Color(ACCENT, 0.6) if highlighted else Color(INK, 0.06)
 	box.set_border_width_all(1)
 	return box
 
@@ -292,11 +346,14 @@ static func toggle_chip(text: String) -> Button:
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_size_override("font_size", 13)
 	var hover: StyleBoxFlat = chip(false)
-	hover.bg_color = Color(1, 1, 1, 0.12)
+	hover.bg_color = Color(INK, 0.12)
 	button.add_theme_stylebox_override("normal", chip(false))
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", chip(true))
 	button.add_theme_stylebox_override("hover_pressed", chip(true))
+	# On the chip's light tint, not the theme's solid accent.
+	button.add_theme_color_override("font_pressed_color", TEXT)
+	button.add_theme_color_override("font_hover_pressed_color", TEXT)
 	return button
 
 

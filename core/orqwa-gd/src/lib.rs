@@ -176,6 +176,13 @@ impl OrqwaCore {
         }
     }
 
+    /// The appearance chosen on this computer (R348), `system`, `dark` or `light`: read when
+    /// the theme is first used, before any screen is built.
+    #[func]
+    fn appearance() -> GString {
+        GString::from(App::chosen_appearance().as_str())
+    }
+
     /// Version of the ORQWA core.
     #[func]
     fn version() -> GString {
@@ -2305,6 +2312,16 @@ impl OrqwaApp {
     #[func]
     fn set_fullscreen(&mut self, fullscreen: bool) {
         self.command(|app| app.set_fullscreen(fullscreen));
+    }
+
+    /// Remembers the app's appearance (R348), `system`, `dark` or `light`, for its next start.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn set_appearance(&mut self, appearance: GString) {
+        let Some(appearance) = orqwa_app::Appearance::from_name(&appearance.to_string()) else {
+            return;
+        };
+        self.command(|app| app.set_appearance(appearance));
     }
 
     /// Whether this computer looks for a newer ORQWA at start-up (R99).
