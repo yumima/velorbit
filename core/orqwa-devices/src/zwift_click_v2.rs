@@ -16,6 +16,12 @@
 //! - A pod **falls asleep** after about a minute without a message, dropping the link, so the
 //!   handshake is written again every [`KEEPALIVE`].
 //!
+//! The **Zwift Ride**'s controllers (R337), sold with the Ride smart frame, speak the same: two
+//! halves with device types [`RIDE_RIGHT`] and [`RIDE_LEFT`], the left relaying the right's
+//! buttons, on the same bits of the same map, and four buttons more: a shift-down paddle and a
+//! side button on each half (`BikeControl`'s and `RideBridge`'s maps, Makinolo's notes). They
+//! are not known to be locked; their power buttons are left alone.
+//!
 //! The protocol is not published by Zwift; it is as the community documented it and as
 //! `BikeControl`, QZ and `MaximumTrainer` drive the pods, and as a maintainer's pair answered
 //! it (R96, ADR 0003): the handshake, the buttons' bits and the keepalive hold. That pair's left
@@ -23,7 +29,7 @@
 
 use std::time::{Duration, Instant};
 
-use orqwa_domain::shifting::ButtonPress;
+use orqwa_domain::shifting::{ButtonPress, ControllerModel};
 
 use crate::bytes::ParseError;
 use crate::zwift_click::{Button, HANDSHAKE, varint_fields};
@@ -34,6 +40,12 @@ pub const RIGHT_POD: u8 = 0x0A;
 pub const LEFT_POD: u8 = 0x0B;
 /// What ORQWA calls the pair: the pods advertise the original Click's name.
 pub const NAME: &str = "Zwift Click v2";
+/// The Zwift Ride's right controller's device type.
+pub const RIDE_RIGHT: u8 = 0x07;
+/// The Zwift Ride's left controller's device type.
+pub const RIDE_LEFT: u8 = 0x08;
+/// What ORQWA calls the Ride's controllers: they advertise as "Zwift SF2".
+pub const RIDE_NAME: &str = "Zwift Ride";
 /// Written to the left pod's control characteristic after the handshake: keeps an unlocked
 /// pod unlocked across connections, and does nothing to a locked one.
 pub const UNLOCK_ACK: &[u8] = &[0xFF, 0x04, 0x00];
@@ -60,12 +72,15 @@ pub enum Side {
 }
 
 impl Side {
-    /// The pod a device type names, if a Click v2's.
+    /// The half a device type names, and whose: a Click v2's pod or a Zwift Ride's
+    /// controller.
     #[must_use]
-    pub fn from_device_type(device_type: u8) -> Option<Self> {
+    pub fn from_device_type(device_type: u8) -> Option<(ControllerModel, Self)> {
         match device_type {
-            RIGHT_POD => Some(Self::Right),
-            LEFT_POD => Some(Self::Left),
+            RIGHT_POD => Some((ControllerModel::ZwiftClickV2, Self::Right)),
+            LEFT_POD => Some((ControllerModel::ZwiftClickV2, Self::Left)),
+            RIDE_RIGHT => Some((ControllerModel::ZwiftRide, Self::Right)),
+            RIDE_LEFT => Some((ControllerModel::ZwiftRide, Self::Left)),
             _ => None,
         }
     }
@@ -83,8 +98,11 @@ impl Side {
 /// The buttons as the shifter's assignments number them (#139), each with its pod and its bit
 /// in the map: + and − first, so the default map (1 shifts up, 2 down) fits as it fits a Di2
 /// and the original Click; then the right pod's Y, Z, A and B and the left pod's ↑, ↓, ← and →.
-/// The bits are those of `BikeControl`'s code, as a pair confirmed (R96).
-const BUTTONS: [(Side, u32); 10] = [
+/// The bits are those of `BikeControl`'s code, as a pair confirmed (R96). On a Zwift Ride + and −
+/// are the right and left shift-up paddles; its four more follow: the right and left shift-down
+/// paddles, then the right and left side buttons (R337, `RideBridge`'s map). A Click v2 never
+/// clears their bits.
+const BUTTONS: [(Side, u32); 14] = [
     (Side::Right, 0x1000),
     (Side::Left, 0x0100),
     (Side::Right, 0x0040),
@@ -95,6 +113,10 @@ const BUTTONS: [(Side, u32); 10] = [
     (Side::Left, 0x0008),
     (Side::Left, 0x0001),
     (Side::Left, 0x0004),
+    (Side::Right, 0x2000),
+    (Side::Left, 0x0200),
+    (Side::Right, 0x4000),
+    (Side::Left, 0x0400),
 ];
 
 /// What a pod answers on the response characteristic.
@@ -127,9 +149,21 @@ pub fn answer(value: &[u8]) -> Answer {
 #[derive(Debug, Clone, Default)]
 pub struct Buttons {
     buttons: [Button; BUTTONS.len()],
+    /// The left half is the only one connected: its map tells of both halves' buttons.
+    left_alone: bool,
 }
 
 impl Buttons {
+    /// Decodes a pair whose left half is the only one connected: the right half's buttons,
+    /// which the left relays, count from the left's map.
+    #[must_use]
+    pub fn left_alone() -> Self {
+        Self {
+            left_alone: true,
+            ..Self::default()
+        }
+    }
+
     /// The presses one notification from `side`, received at `now`, tells of. Only that pod's
     /// own buttons count: the left pod reports the right pod's too, which would otherwise count
     /// each of them twice (R96).
@@ -158,7 +192,7 @@ impl Buttons {
         };
         let mut presses = Vec::new();
         for ((button, &(pod, bit)), number) in self.buttons.iter_mut().zip(&BUTTONS).zip(1..) {
-            if pod != side {
+            if pod != side && !(self.left_alone && side == Side::Left) {
                 continue;
             }
             let down = map & u64::from(bit) == 0;
@@ -376,6 +410,41 @@ mod tests {
     }
 
     #[test]
+    fn the_rides_shift_down_paddles_and_side_buttons_are_11_to_14_on_their_halves() {
+        // R337: the right and left shift-down paddles, the right and left side buttons.
+        let now = Instant::now();
+        for (side, bit, number) in [
+            (Side::Right, 0x2000, 11),
+            (Side::Left, 0x0200, 12),
+            (Side::Right, 0x4000, 13),
+            (Side::Left, 0x0400, 14),
+        ] {
+            let mut buttons = Buttons::default();
+            buttons.presses(side, &frame(bit), now).unwrap();
+            let up = buttons.presses(side, &frame(0), now).unwrap();
+            assert_eq!(up, [press(number, Press::Short)], "{bit:#06x}");
+            let other = match side {
+                Side::Right => Side::Left,
+                Side::Left => Side::Right,
+            };
+            let mut buttons = Buttons::default();
+            buttons.presses(other, &frame(bit), now).unwrap();
+            assert_eq!(buttons.presses(other, &frame(0), now).unwrap(), []);
+        }
+    }
+
+    #[test]
+    fn a_left_half_connected_alone_tells_of_the_right_halfs_buttons_it_relays() {
+        let now = Instant::now();
+        let mut buttons = Buttons::left_alone();
+
+        buttons.presses(Side::Left, &frame(PLUS), now).unwrap();
+        let up = buttons.presses(Side::Left, &frame(0), now).unwrap();
+
+        assert_eq!(up, [press(1, Press::Short)]);
+    }
+
+    #[test]
     fn the_answers_tell_a_session_from_a_lock() {
         assert_eq!(answer(b"RideOn\x02\x03"), Answer::Started);
         assert_eq!(answer(b"RideOn"), Answer::Started);
@@ -387,9 +456,19 @@ mod tests {
 
     #[test]
     fn the_sides_come_from_the_device_types() {
-        assert_eq!(Side::from_device_type(RIGHT_POD), Some(Side::Right));
-        assert_eq!(Side::from_device_type(LEFT_POD), Some(Side::Left));
+        let click_v2 = ControllerModel::ZwiftClickV2;
+        let ride = ControllerModel::ZwiftRide;
+        assert_eq!(
+            Side::from_device_type(RIGHT_POD),
+            Some((click_v2, Side::Right))
+        );
+        assert_eq!(
+            Side::from_device_type(LEFT_POD),
+            Some((click_v2, Side::Left))
+        );
+        assert_eq!(Side::from_device_type(0x07), Some((ride, Side::Right)));
+        assert_eq!(Side::from_device_type(0x08), Some((ride, Side::Left)));
         assert_eq!(Side::from_device_type(9), None, "the original Click");
-        assert_eq!(Side::from_device_type(8), None, "a Ride's pod");
+        assert_eq!(Side::from_device_type(2), None, "a Play's pad");
     }
 }

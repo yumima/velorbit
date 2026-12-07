@@ -283,6 +283,10 @@ msgstr ""
 msgid "A (right pod)"
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "A (right)"
+msgstr ""
+
 #: app/ui/segment_list.gd
 msgid "A GPX track of the stretch, such as a segment exported elsewhere"
 msgstr ""
@@ -609,6 +613,10 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "B (right pod)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "B (right)"
 msgstr ""
 
 #: app/scenes/course_detail.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/world_detail.gd app/ui/group_voice_dialog.gd app/ui/ride_bar.gd
@@ -1491,6 +1499,10 @@ msgstr ""
 msgid "Down (left pod)"
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "Down (left)"
+msgstr ""
+
 #: app/ui/region_picker.gd
 msgid "Download"
 msgstr ""
@@ -2353,6 +2365,22 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Left (left pod)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Left (left)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Left shift down"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Left shift up"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Left side button"
 msgstr ""
 
 #: app/scenes/courses_tab.gd app/ui/course_card.gd
@@ -3435,6 +3463,22 @@ msgstr ""
 msgid "Right (left pod)"
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "Right (left)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Right shift down"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Right shift up"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Right side button"
+msgstr ""
+
 #: app/scenes/courses_tab.gd
 msgid "Rolling"
 msgstr ""
@@ -4255,6 +4299,10 @@ msgstr ""
 msgid "Up (left pod)"
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "Up (left)"
+msgstr ""
+
 #: app/ui/update_dialog.gd
 msgid "Update available"
 msgstr ""
@@ -4583,6 +4631,10 @@ msgstr ""
 msgid "Y (right pod)"
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "Y (right)"
+msgstr ""
+
 #: app/ui/continuation_dialog.gd
 msgid "Yes"
 msgstr ""
@@ -4749,6 +4801,10 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Z (right pod)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Z (right)"
 msgstr ""
 
 #: app/ui/workout_options.gd

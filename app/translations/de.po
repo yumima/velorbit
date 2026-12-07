@@ -3738,3 +3738,45 @@ msgstr "Deine Routen auf %s"
 
 msgid "Your routes on Ride with GPS once it is connected; otherwise opens Ride with GPS in your browser, where Velorbit takes the route you export."
 msgstr "Deine Routen auf Ride with GPS, sobald es verbunden ist; sonst öffnet sich Ride with GPS in deinem Browser, und Velorbit übernimmt die Route, die du dort exportierst."
+
+msgid "Right shift up"
+msgstr "Rechts hochschalten"
+
+msgid "Left shift up"
+msgstr "Links hochschalten"
+
+msgid "Y (right)"
+msgstr "Y (rechts)"
+
+msgid "Z (right)"
+msgstr "Z (rechts)"
+
+msgid "A (right)"
+msgstr "A (rechts)"
+
+msgid "B (right)"
+msgstr "B (rechts)"
+
+msgid "Up (left)"
+msgstr "Hoch (links)"
+
+msgid "Down (left)"
+msgstr "Runter (links)"
+
+msgid "Left (left)"
+msgstr "Links (links)"
+
+msgid "Right (left)"
+msgstr "Rechts (links)"
+
+msgid "Right shift down"
+msgstr "Rechts runterschalten"
+
+msgid "Left shift down"
+msgstr "Links runterschalten"
+
+msgid "Right side button"
+msgstr "Rechte Seitentaste"
+
+msgid "Left side button"
+msgstr "Linke Seitentaste"

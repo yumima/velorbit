@@ -170,7 +170,7 @@ impl Bluetooth {
             });
         }
         devices.sort_by_key(|d| std::cmp::Reverse(d.rssi));
-        Ok(pair_click_v2_pods(devices))
+        Ok(pair_halves(devices))
     }
 
     /// Connects to a discovered device and keeps it connected until the handle is dropped.
@@ -217,8 +217,9 @@ fn zwift_model(
         .and_then(|data| data.first())
     {
         Some(&zwift_click::DEVICE_TYPE) => Some((ControllerModel::ZwiftClick, None)),
-        Some(&device_type) => Side::from_device_type(device_type)
-            .map(|side| (ControllerModel::ZwiftClickV2, Some(side))),
+        Some(&device_type) => {
+            Side::from_device_type(device_type).map(|(model, side)| (model, Some(side)))
+        }
         None => (properties
             .services
             .iter()
@@ -228,42 +229,46 @@ fn zwift_model(
     }
 }
 
-/// Joins a Click v2's two pods, found as devices of their own, into one device driven over
-/// one handle (R77): the right pod first, as it is never locked, the left as its partner. A
-/// pod alone is the device by itself; a second pair in reach is left out.
-fn pair_click_v2_pods(devices: Vec<DiscoveredDevice>) -> Vec<DiscoveredDevice> {
-    let mut right = None;
-    let mut left = None;
-    let mut others = Vec::with_capacity(devices.len());
-    for device in devices {
-        match (device.model, device.side) {
-            (Some(ControllerModel::ZwiftClickV2), Some(Side::Right)) if right.is_none() => {
-                right = Some(device);
+/// Joins the two halves of a Click v2, and of a Zwift Ride's controllers (R337), each found as
+/// devices of their own, into one device driven over one handle (R77): the right half first,
+/// as it is never locked, the left as its partner. A half alone is the device by itself; a
+/// second pair of the same kind in reach is left out.
+fn pair_halves(devices: Vec<DiscoveredDevice>) -> Vec<DiscoveredDevice> {
+    let paired = [
+        (ControllerModel::ZwiftClickV2, zwift_click_v2::NAME),
+        (ControllerModel::ZwiftRide, zwift_click_v2::RIDE_NAME),
+    ];
+    let (halves, mut others): (Vec<_>, Vec<_>) = devices
+        .into_iter()
+        .partition(|d| paired.iter().any(|(model, _)| d.model == Some(*model)));
+    for (model, name) in paired {
+        let mut right = None;
+        let mut left = None;
+        for device in halves.iter().filter(|d| d.model == Some(model)) {
+            match device.side {
+                Some(Side::Right) if right.is_none() => right = Some(device.clone()),
+                Some(Side::Left) if left.is_none() => left = Some(device.clone()),
+                _ => {}
             }
-            (Some(ControllerModel::ZwiftClickV2), Some(Side::Left)) if left.is_none() => {
-                left = Some(device);
+        }
+        let pair = match (right, left) {
+            (Some(mut right), Some(left)) => {
+                right.rssi = right.rssi.max(left.rssi);
+                right.partner = Some(Pod {
+                    side: Side::Left,
+                    peripheral: left.peripheral,
+                });
+                Some(right)
             }
-            (Some(ControllerModel::ZwiftClickV2), _) => {}
-            _ => others.push(device),
+            (Some(half), None) | (None, Some(half)) => Some(half),
+            (None, None) => None,
+        };
+        if let Some(mut pair) = pair {
+            name.clone_into(&mut pair.name);
+            others.push(pair);
         }
     }
-    let pair = match (right, left) {
-        (Some(mut right), Some(left)) => {
-            right.rssi = right.rssi.max(left.rssi);
-            right.partner = Some(Pod {
-                side: Side::Left,
-                peripheral: left.peripheral,
-            });
-            Some(right)
-        }
-        (Some(pod), None) | (None, Some(pod)) => Some(pod),
-        (None, None) => None,
-    };
-    if let Some(mut pair) = pair {
-        zwift_click_v2::NAME.clone_into(&mut pair.name);
-        others.push(pair);
-        others.sort_by_key(|d| std::cmp::Reverse(d.rssi));
-    }
+    others.sort_by_key(|d| std::cmp::Reverse(d.rssi));
     others
 }
 
@@ -575,8 +580,20 @@ impl Driver {
                 self.start_zwift_click(peripheral).await?;
                 None
             }
-            DeviceKind::Controller if self.device.model == Some(ControllerModel::ZwiftClickV2) => {
-                self.click_v2 = zwift_click_v2::Buttons::default();
+            DeviceKind::Controller
+                if matches!(
+                    self.device.model,
+                    Some(ControllerModel::ZwiftClickV2 | ControllerModel::ZwiftRide)
+                ) =>
+            {
+                // A Ride's left half alone relays the right half's buttons: they count from it.
+                // A Click v2's left pod is not known to, so its right pod's bits stay its own.
+                let ride = self.device.model == Some(ControllerModel::ZwiftRide);
+                self.click_v2 = if ride && self.device.side == Some(Side::Left) {
+                    zwift_click_v2::Buttons::left_alone()
+                } else {
+                    zwift_click_v2::Buttons::default()
+                };
                 // Told from the original Click by the advertising data, which names the pod.
                 let side = self.device.side.unwrap_or(Side::Right);
                 self.set_up_zwift_click_v2(peripheral, side).await?;
@@ -657,7 +674,10 @@ impl Driver {
         peripheral: &Peripheral,
     ) -> Result<Characteristic, DeviceError> {
         // The Click v2's pods keep the characteristics under the Ride's service (#271).
-        let expected = if self.device.model == Some(ControllerModel::ZwiftClickV2) {
+        let expected = if matches!(
+            self.device.model,
+            Some(ControllerModel::ZwiftClickV2 | ControllerModel::ZwiftRide)
+        ) {
             zwift_click::RIDE_SERVICE
         } else {
             zwift_click::SERVICE
@@ -840,7 +860,10 @@ impl Driver {
             if let Some(level) = zwift_click::battery_level(value) {
                 return self.battery_told(side, level);
             }
-            let presses = if self.device.model == Some(ControllerModel::ZwiftClickV2) {
+            let presses = if matches!(
+                self.device.model,
+                Some(ControllerModel::ZwiftClickV2 | ControllerModel::ZwiftRide)
+            ) {
                 let side = side?;
                 debug!(device = %name, pod = side.name(), ?value, "Click v2 buttons");
                 self.click_v2
@@ -876,7 +899,10 @@ impl Driver {
     /// Tells in the log what a Zwift Click's or a Click v2 pod's answer to the handshake says.
     fn log_zwift_answer(&mut self, side: Option<Side>, value: &[u8]) {
         let name = &self.device.name;
-        if self.device.model == Some(ControllerModel::ZwiftClickV2) {
+        if matches!(
+            self.device.model,
+            Some(ControllerModel::ZwiftClickV2 | ControllerModel::ZwiftRide)
+        ) {
             let pod = side.map_or("pod", Side::name);
             match zwift_click_v2::answer(value) {
                 Answer::Started => match side {

@@ -1,10 +1,10 @@
 class_name ButtonDialog
 extends AcceptDialog
-## What a shifter's buttons do (#139, R75, R77): a row per button (a Di2's four D-Fly
-## channels, a Zwift Click's + and −, a Click v2's ten, the phone remote's ten), a column per
-## kind of press the shifter tells apart, each cell an action. Opened from the pen beside the
-## shifter's or the phone remote's row under Devices, so the tab stays one screen whatever
-## the shifter (#271).
+## What a shifter's buttons do (#139, R75, R77, R337): a row per button (a Di2's four D-Fly
+## channels, a Zwift Click's + and −, a Click v2's ten, a Zwift Ride's fourteen, the phone remote's
+## ten), a column per kind of press the shifter tells apart, each cell an action. Opened from the
+## pen beside the shifter's or the phone remote's row under Devices, so the tab stays one screen
+## whatever the shifter (#271).
 
 ## The kinds of press, in the core's order.
 # i18n-begin
@@ -24,6 +24,24 @@ const CLICK_V2_BUTTONS: Array[String] = [
 	"Down (left pod)",
 	"Left (left pod)",
 	"Right (left pod)",
+]
+## The Zwift Ride's controllers' buttons (R337), in the core's numbering: the Click v2's, then
+## the shift-down paddles and the side buttons.
+const RIDE_BUTTONS: Array[String] = [
+	"Right shift up",
+	"Left shift up",
+	"Y (right)",
+	"Z (right)",
+	"A (right)",
+	"B (right)",
+	"Up (left)",
+	"Down (left)",
+	"Left (left)",
+	"Right (left)",
+	"Right shift down",
+	"Left shift down",
+	"Right side button",
+	"Left side button",
 ]
 ## The phone remote's buttons (#228), in the core's numbering: the two big ones, then the
 ## grid below them row by row.
@@ -65,14 +83,16 @@ const ACTION_LABELS: Dictionary[String, String] = {
 # i18n-end
 ## A Di2's buttons are its four D-Fly channels.
 const CHANNELS: int = 4
-## The most buttons a shifter has, a Click v2's ten: the rows built, shown as far as needed.
-const BUTTON_ROWS: int = 10
-## A Zwift Click, original or v2, tells presses and holds apart, not double presses.
+## The most buttons a shifter has, a Zwift Ride's fourteen: the rows built, shown as far as
+## needed.
+const BUTTON_ROWS: int = 14
+## A Zwift Click, original or v2, and the Ride tell presses and holds apart, not double presses.
 const CLICK_PRESSES: int = 2
 ## The core's names for the shifters.
 const DI2: String = "di2"
 const ZWIFT_CLICK: String = "zwift_click"
 const ZWIFT_CLICK_V2: String = "zwift_click_v2"
+const ZWIFT_RIDE: String = "zwift_ride"
 const PHONE_REMOTE: String = "phone_remote"
 
 var _orqwa: OrqwaApp
@@ -108,7 +128,7 @@ func open(model: String, device_name: String) -> void:
 				for i: int in range(option.item_count):
 					if option.get_item_metadata(i) == presses[press]:
 						option.select(i)
-	# As tall as a Click v2's ten rows where the window has room; they scroll in a small one.
+	# As tall as a Click v2's ten rows where the window has room; more scroll, as in a small one.
 	UiScale.popup(self, Vector2i(980, 780))
 
 
@@ -177,7 +197,7 @@ func _layout() -> void:
 	var captions: Array[String] = _captions()
 	var buttons: int = captions.size()
 	var presses: int = PRESSES.size()
-	if _model in [ZWIFT_CLICK, ZWIFT_CLICK_V2]:
+	if _model in [ZWIFT_CLICK, ZWIFT_CLICK_V2, ZWIFT_RIDE]:
 		presses = CLICK_PRESSES
 	elif _model == PHONE_REMOTE:
 		# A press on the page acts when the finger lands: there is no hold to wait for.
@@ -206,6 +226,8 @@ func _captions() -> Array[String]:
 	var named: Array[String] = []
 	if _model == ZWIFT_CLICK_V2:
 		named = CLICK_V2_BUTTONS
+	elif _model == ZWIFT_RIDE:
+		named = RIDE_BUTTONS
 	elif _model == ZWIFT_CLICK:
 		named = CLICK_BUTTONS
 	elif _model == PHONE_REMOTE:

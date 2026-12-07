@@ -38,8 +38,8 @@ func _shifter_buttons() -> void:
 	var dialog: ButtonDialog = tab.find_children("*", "ButtonDialog", true, false)[0]
 	var grid: GridContainer = dialog.find_children("*", "GridContainer", true, false)[0]
 	var choices: Array[Node] = grid.find_children("*", "OptionButton", false, false)
-	# A press, a hold and a double press of ten buttons, the most a shifter has.
-	_check(choices.size() == 10 * 3, "a choice per press of each button: %d" % choices.size())
+	# A press, a hold and a double press of fourteen buttons, the most a shifter has (a Ride).
+	_check(choices.size() == 14 * 3, "a choice per press of each button: %d" % choices.size())
 	var press: OptionButton = choices[0]
 	_check(press.item_count == 1 + actions.size(), "nothing or any action")
 	# The tab itself stays one screen: a pen on the shifter's row, disabled without one, and
@@ -74,6 +74,17 @@ func _shifter_buttons() -> void:
 		"then the right pod's letters and the left pod's arrows: %s" % captions
 	)
 	_check(_shown_choices(grid) == 10 * 2, "a choice per press of each of its buttons")
+	dialog.hide()
+	tab._on_devices_found([_ride()])
+	pen.pressed.emit()
+	_check(grid.columns == 3, "a Zwift Ride offers a press and a hold")
+	captions = _captions(grid)
+	_check(captions.size() == 14, "a Zwift Ride's fourteen buttons: %s" % captions)
+	_check(
+		captions[0] == "Right shift up" and captions[10] == "Right shift down",
+		"shift up first, then shift down after the Click v2's ten: %s" % captions
+	)
+	_check(_shown_choices(grid) == 14 * 2, "a choice per press of each of its buttons")
 	dialog.hide()
 	dialog.open(ButtonDialog.DI2, "Di2")
 	_check(grid.columns == 4, "a Di2 offers a press, a hold and a double press")
@@ -375,6 +386,18 @@ static func _click_v2() -> Dictionary:
 		"name": "Zwift Click v2",
 		"kind": "controller",
 		"model": "zwift_click_v2",
+		"rssi": -50,
+		"remembered": true,
+	}
+
+
+## A scanned Zwift Ride's controllers, as one device (R337).
+static func _ride() -> Dictionary:
+	return {
+		"index": 0,
+		"name": "Zwift Ride",
+		"kind": "controller",
+		"model": "zwift_ride",
 		"rssi": -50,
 		"remembered": true,
 	}
