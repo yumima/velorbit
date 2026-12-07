@@ -24,7 +24,7 @@ const DIMMED: float = 0.4
 const PADDING: float = 14.0
 ## The fewest screen pixels between two points of a drawn line: closer ones add nothing a card
 ## can show, only joins that turn sharply enough to spike out of the line.
-const LINE_STEP_PX: float = 1.5
+const LINE_STEP_PX: float = 2.0
 ## Under a route without its map: a grid of round distances, about this far apart on screen.
 const GRID_PX: float = 44.0
 ## The grid's steps, in kilometres or miles.
@@ -383,10 +383,9 @@ func _draw_track(area: Rect2) -> void:
 		colors = PackedColorArray()
 		colors.resize(points.size())
 		colors.fill(line)
-	# An opaque line in a thin outline, as Ride with GPS draws routes: light on the dark card,
-	# dark on the light one, so the line's edge is sharp and crossings stay apart.
-	var casing: Color = Color(0.1, 0.12, 0.16) if UiTheme.LIGHT else Color(0.9, 0.92, 0.95)
-	_stroke(points, colors, 2.0, casing, 3.5)
+	# An opaque line with nothing round it: a light outline on the dark card reads as a blur.
+	# The outline is the card's own dark, only keeping crossing stretches apart.
+	_stroke(points, colors, 2.0, BACKGROUND.darkened(0.4), 3.5)
 	if UiTheme.LIGHT:
 		_lines.draw_circle(points[points.size() - 1], 6.5, UiTheme.TEXT)
 	_lines.draw_circle(points[points.size() - 1], 5.0, FINISH)
