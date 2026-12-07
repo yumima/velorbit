@@ -12,18 +12,6 @@ const BACKGROUND: Color = Color(0.08, 0.1, 0.13)
 ## How far either side of a point its gradient is taken for the line's colour: about a city
 ## block, so a climb reads as one colour and a single noisy sample does not.
 const GRADE_REACH_M: float = 150.0
-## The line's colour at each gradient in percent, blended between: the elevation profile's
-## order (green down, yellow flat, red up), in brighter shades that stand out on the dark card
-## and the map, and spread so ordinary climbs already show orange and red.
-const GRADE_STOPS: Array[Array] = [
-	[-8.0, Color("#38bdf8")],
-	[-3.0, Color("#34d399")],
-	[0.0, Color("#a3e635")],
-	[3.0, Color("#facc15")],
-	[6.0, Color("#fb923c")],
-	[9.0, Color("#f43f5e")],
-	[13.0, Color("#d946ef")],
-]
 const START: Color = Color(0.3, 0.85, 0.45)
 const FINISH: Color = Color.WHITE
 ## Laid over the route where the course has segments, so they stand out in their own colour as
@@ -150,30 +138,8 @@ static func grade_colors(
 			grade = (
 				(_elevation_at(profile, to) - _elevation_at(profile, from)) / (to - from) * 100.0
 			)
-		colors.append(grade_color(grade))
+		colors.append(ElevationProfile.grade_color(grade))
 	return colors
-
-
-## The line's colour for `grade_percent`, from [constant GRADE_STOPS].
-static func grade_color(grade_percent: float) -> Color:
-	var first: Array = GRADE_STOPS[0]
-	var first_grade: float = first[0]
-	var first_color: Color = first[1]
-	if grade_percent <= first_grade:
-		return first_color
-	for i: int in range(1, GRADE_STOPS.size()):
-		var low: Array = GRADE_STOPS[i - 1]
-		var high: Array = GRADE_STOPS[i]
-		if grade_percent <= high[0]:
-			var low_grade: float = low[0]
-			var high_grade: float = high[0]
-			var low_color: Color = low[1]
-			var high_color: Color = high[1]
-			return low_color.lerp(
-				high_color, (grade_percent - low_grade) / (high_grade - low_grade)
-			)
-	var last: Color = GRADE_STOPS[GRADE_STOPS.size() - 1][1]
-	return last
 
 
 ## The elevation of `profile` at `distance`, between its points.
