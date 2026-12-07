@@ -78,7 +78,7 @@ func show_layout(layout: PackedStringArray) -> void:
 		return
 
 	var divider: ColorRect = ColorRect.new()
-	divider.color = Color(1, 1, 1, 0.08)
+	divider.color = Color(UiTheme.INK, 0.08)
 	divider.custom_minimum_size = Vector2(0, 1)
 	add_child(divider)
 

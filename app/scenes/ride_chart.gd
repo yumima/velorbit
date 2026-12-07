@@ -5,8 +5,8 @@ extends Control
 ## heart rate can instead keep a fixed range with the target to hold drawn across it (R56).
 
 const PADDING: float = 6.0
-const ELEVATION: Color = Color(1, 1, 1, 0.08)
 const CADENCE_MIN_RANGE: float = 120.0
+static var _elevation_fill: Color = Color(UiTheme.INK, 0.08)
 
 ## Heart rate drawn from `x` to `y` bpm instead of its own range; zero for its own.
 var heart_rate_range: Vector2 = Vector2.ZERO:
@@ -110,7 +110,9 @@ func _draw() -> void:
 			var b: Vector2 = area[i + 1]
 			draw_primitive(
 				PackedVector2Array([a, b, Vector2(b.x, bottom), Vector2(a.x, bottom)]),
-				PackedColorArray([ELEVATION, ELEVATION, ELEVATION, ELEVATION]),
+				PackedColorArray(
+					[_elevation_fill, _elevation_fill, _elevation_fill, _elevation_fill]
+				),
 				PackedVector2Array()
 			)
 	var heart_range: Vector2 = heart_rate_range

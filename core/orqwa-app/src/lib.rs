@@ -71,7 +71,7 @@ use orqwa_session::ghost::Ghost;
 use orqwa_session::workout::Workout;
 use orqwa_session::{Ride, RideConfig, RideState};
 use orqwa_storage::computer;
-pub use orqwa_storage::computer::{AUTO as GRAPHICS_AUTO, GRAPHICS_OPTIONS};
+pub use orqwa_storage::computer::{AUTO as GRAPHICS_AUTO, Appearance, GRAPHICS_OPTIONS};
 use orqwa_storage::course::{self, CourseCountry, Manifest};
 use orqwa_storage::index::HistoryIndex;
 use orqwa_storage::profiles::{self, DeviceRole, StoredProfile};
@@ -3065,6 +3065,29 @@ impl App {
     pub fn set_fullscreen(&mut self, fullscreen: bool) -> Result<(), AppError> {
         computer::set_fullscreen(&self.computer, fullscreen)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+    }
+
+    /// Whether the app's screens are light or dark on this computer (R348).
+    #[must_use]
+    pub fn appearance(&self) -> Appearance {
+        computer::appearance(&self.computer)
+    }
+
+    /// Remembers whether the app's screens are light or dark; the app applies it when it next
+    /// starts.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be saved.
+    pub fn set_appearance(&mut self, appearance: Appearance) -> Result<(), AppError> {
+        computer::set_appearance(&self.computer, appearance)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+    }
+
+    /// The appearance chosen on this computer, read before the app is set up so the screens are
+    /// built in it from the start (R348).
+    #[must_use]
+    pub fn chosen_appearance() -> Appearance {
+        computer::appearance(&paths::cache_dir().join(computer::FILE))
     }
 
     /// Whether rides are simulated: with the fake trainer, which can be sped up and jumped
