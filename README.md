@@ -6,29 +6,27 @@
 </h1>
 
 Indoor cycling application for Bluetooth LE smart trainers. Converts a route (Ride with GPS
-link, GPX, TCX or FIT) into a 3D scene generated from OpenStreetMap and terrain data, sends the
-route gradient to the trainer and records the ride as FIT. Runs locally; no Velorbit account or
-server. Windows, macOS, Linux. GPL-3.0-or-later.
+link, GPX, TCX or FIT) into a 3D scene from OpenStreetMap and terrain data, sends the route
+gradient to the trainer and records the ride as FIT. Runs locally; no account or server.
+Windows, macOS, Linux. GPL-3.0-or-later.
 
 <p>
   <img src="docs/images/readme/twann-chasseral-climb.jpg" alt="Climb from Twann towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%">
 </p>
 
-Software written with AI assistance. No warranty.
-
 ## Features
 
 | Area | Support |
 |---|---|
-| Trainers | FTMS, Tacx FE-C over BLE. Simulation mode from route gradient, scaled by a difficulty setting. 24 virtual gears for single-cog drivetrains (Zwift Cog). |
-| Sensors | Heart rate, cycling power, cycling speed and cadence (standard GATT profiles). |
-| Shift inputs | Zwift Ride, Zwift Click and Click v2, Shimano Di2 (D-Fly), keyboard, phone on the local network. Assignable buttons. |
-| Routes | Ride with GPS link (public routes without account), Ride with GPS account routes and collections, GPX/TCX/FIT import. Missing or noisy elevation replaced from a terrain model. |
-| Route library | Public catalogue beside the rider's own routes. Search by name, place, creator; filter by length, climbing, terrain, country, not ridden. Updated daily. Submissions via GitHub issue form, reviewed before listing. |
-| 3D scene | Terrain, roads, buildings, vegetation from OpenStreetMap and Mapterhorn. Time of day, weather, seasons. First-person, chase and drone cameras. |
-| Recording | FIT, 1 Hz: time, position, altitude, grade, distance, speed, power, cadence, heart rate. |
-| Uploads | Strava, Ride with GPS, intervals.icu, with the rider's own credentials. Failed uploads retried. |
-| Other | Structured workouts, FTP tests, video rides, ghosts and pacers, peer-to-peer group rides with voice, ride history and analysis. |
+| Trainers | FTMS, Tacx FE-C over BLE. Gradient simulation, difficulty scaling. 24 virtual gears for single-cog drivetrains (Zwift Cog). |
+| Sensors | Heart rate, cycling power, speed and cadence (standard GATT profiles). |
+| Shift inputs | Zwift Ride, Zwift Click and Click v2, Shimano Di2 (D-Fly), keyboard, phone on the local network. |
+| Routes | Ride with GPS links (public routes without account), Ride with GPS account routes and collections, GPX/TCX/FIT files. Elevation corrected from a terrain model. |
+| Route library | Public catalogue beside the rider's own routes. Search by name, place, creator; filter by length, climbing, terrain, country. Updated daily; submissions reviewed via GitHub. |
+| 3D scene | Terrain, roads, buildings, vegetation from OpenStreetMap and Mapterhorn. Time of day, weather, seasons. First-person, chase, drone cameras. |
+| Recording | FIT at 1 Hz: position, altitude, grade, distance, speed, power, cadence, heart rate. |
+| Uploads | Strava, Ride with GPS, intervals.icu with the rider's own credentials; retried on failure. |
+| Other | Structured workouts, FTP tests, video rides, ghosts, pacers, peer-to-peer group rides with voice, ride history and analysis. |
 
 ## Architecture
 
@@ -57,7 +55,7 @@ is prepared.
 
 | System | Package | Install |
 |---|---|---|
-| Windows 10/11 x86-64 | `Velorbit-<version>-windows-x86_64.msi` | Run the MSI. Unsigned: SmartScreen → **More info → Run anyway**. |
+| Windows 10/11 x86-64 | `Velorbit-<version>-windows-x86_64.msi` | Run it. Unsigned: SmartScreen → **More info → Run anyway**. |
 | macOS 11+ (arm64, x86-64) | `Velorbit-<version>-macos-universal.dmg` | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
 | Linux x86-64, arm64 | `Velorbit-<version>-linux-<arch>.AppImage` | `chmod +x`, run, choose **Install**. No root. |
 
@@ -70,20 +68,18 @@ curl -fsSL https://yumima.github.io/velorbit/install.sh | sh
 Installs to `~/Applications/Velorbit.AppImage` with a desktop entry and a `velorbit` command.
 Without FUSE (`fuse3`) the AppImage extracts itself on each start.
 
-Updates: Windows and Linux download new releases in the background and apply them on next start
-(Windows: on quit). Disable under **Settings → About → Install updates automatically**. macOS
-opens the release page.
+Updates: Windows and Linux install new releases in the background, effective on next start
+(Windows: on quit); off under **Settings → About → Install updates automatically**. macOS links
+to the release.
 
 Uninstall: **Settings → About → Uninstall Velorbit…**, the OS uninstaller, or
-`velorbit --uninstall [--remove-data]` on Linux.
+`velorbit --uninstall [--remove-data]` (Linux). User data is kept unless removal is selected.
 
 | Data | Windows | macOS | Linux |
 |---|---|---|---|
 | Rides, courses, settings | `%APPDATA%\Velorbit` | `~/Library/Application Support/Velorbit` | `~/.local/share/velorbit` |
 | Generated worlds, map downloads | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
 | Logs, shader cache | `%APPDATA%\Godot\app_userdata\Velorbit` | `~/Library/Application Support/Godot/app_userdata/Velorbit` | `~/.local/share/godot/app_userdata/Velorbit` |
-
-Updates keep these directories; uninstall keeps them unless removal is requested.
 
 ### Build from source (Linux)
 
@@ -109,8 +105,8 @@ virtual gears.
    routes**.
 5. While riding: **↑ / ↓** shift; Shift + arrows or the camera button change camera.
 
-Issues: [GitHub](https://github.com/yumima/velorbit/issues), with trainer model. Usage guide for
-features shared with ORQWA: ORQWA [wiki](https://github.com/ORQWA/ORQWA/wiki).
+Issues: [GitHub](https://github.com/yumima/velorbit/issues); include the trainer model. Usage
+guide for features shared with ORQWA: [ORQWA wiki](https://github.com/ORQWA/ORQWA/wiki).
 
 ## Network access
 
@@ -146,4 +142,5 @@ separate from ORQWA's; both can be installed side by side, and Velorbit opens OR
 worlds. Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
 
 Not affiliated with or endorsed by ORQWA, Ride with GPS, Strava, Zwift, Wahoo, Elite, Shimano,
-Tacx or any other company or product named here. Trademarks belong to their owners.
+Tacx or any other company or product named here. Trademarks belong to their owners. Written
+with AI assistance; no warranty.
