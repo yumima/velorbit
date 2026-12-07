@@ -41,6 +41,7 @@ class PublishTests(unittest.TestCase):
             "PATH": f"{self.root}:{os.environ['PATH']}",
             "RELEASE_TAG": "releases/v0.1.0",
             "GH_REPO": "example/ORQWA",
+            "RELEASE_COMMIT": "0123456789abcdef0123456789abcdef01234567",
             "GH_TEST_LOG": str(self.log),
             "GH_TEST_STATE": "missing",
             "GH_TEST_FAIL": "",
@@ -80,7 +81,10 @@ if args[1] == "view":
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls()
         self.assertEqual([call[1] for call in calls], ["view", "create", "upload", "edit"])
-        self.assertIn("--verify-tag", calls[1])
+        # No tag before every build succeeded: publication makes it on the built commit.
+        self.assertEqual(
+            calls[1][calls[1].index("--target") + 1], self.env["RELEASE_COMMIT"]
+        )
         self.assertIn("--generate-notes", calls[1])
         self.assertIn("--draft", calls[1])
         self.assertEqual(
@@ -145,7 +149,10 @@ if args[1] == "view":
     def test_retry_completes_existing_draft(self):
         self.env["GH_TEST_STATE"] = "draft"
         self.assertEqual(self.publish().returncode, 0)
-        self.assertEqual([call[1] for call in self.calls()], ["view", "upload", "edit"])
+        calls = self.calls()
+        self.assertEqual([call[1] for call in calls], ["view", "edit", "upload", "edit"])
+        # A fix built since the draft: the tag goes on what this run built.
+        self.assertEqual(calls[1][3:], ["--target", self.env["RELEASE_COMMIT"]])
 
     def test_published_release_is_preserved_on_retry(self):
         self.env["GH_TEST_STATE"] = "published"
@@ -162,8 +169,8 @@ if args[1] == "view":
         self.assertNotEqual(self.publish().returncode, 0)
         self.assertEqual([call[1] for call in self.calls()], ["view", "create"])
 
-    def test_missing_tag_or_repository_blocks_publication(self):
-        for key in ("RELEASE_TAG", "GH_REPO"):
+    def test_missing_tag_repository_or_commit_blocks_publication(self):
+        for key in ("RELEASE_TAG", "GH_REPO", "RELEASE_COMMIT"):
             with self.subTest(key=key):
                 value = self.env.pop(key)
                 self.assertNotEqual(self.publish().returncode, 0)

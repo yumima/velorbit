@@ -197,7 +197,7 @@ impl OrqwaCore {
     }
 
     /// The branch the core is built from; empty when the build could not tell, as for a
-    /// release built from its tag (R130).
+    /// build from a tag's checkout (R130).
     #[func]
     fn branch() -> GString {
         GString::from(BRANCH)
@@ -6226,11 +6226,7 @@ mod build_tests {
             build_name("fix/sidewalk-continuity", "ff2ee14"),
             "fix/sidewalk-continuity@ff2ee14"
         );
-        assert_eq!(
-            build_name("", "90b74ef"),
-            "90b74ef",
-            "a release from its tag"
-        );
+        assert_eq!(build_name("", "90b74ef"), "90b74ef", "a build from a tag");
         assert_eq!(build_name("main", ""), "", "a source archive");
         assert_eq!(build_name("", ""), "");
     }

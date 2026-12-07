@@ -978,49 +978,43 @@ and its weather transitions from bicycle sound; Wind volume controls rain too (R
 
 ### Publishing a release
 
-A tag does not set the version. The About tab, the first log line, the CLI and the User-Agent
-read `version` in `core/Cargo.toml`; the macOS bundle reads `application/short_version` and
-`application/version` in `app/export_presets.cfg`, the Windows `.exe` `application/file_version`
-and `application/product_version` there, with a fourth number 0 (`0.3.1.0`). First set the new
-version in all those places and update `core/Cargo.lock` and the fuzz targets'
-`core/fuzz/Cargo.lock` to match (CI's fuzz job builds `--locked`):
-`make release-version VERSION=0.3.1` does both in the container, refusing anything but three
-numbers (the macOS bundle's version allows no more). Commit that, re-render the About
-screenshot with `scripts/screenshots.sh` (it shows the version and the commit) and merge both.
-`scripts/check.sh` fails while the versions disagree (`scripts/release/version.py`).
+A release is main as it is, once it holds what the release should: any number of merged pull
+requests. One command makes it ([ADR 0103](adr/0103-releases-from-main.md)):
 
-Then push the tag `v<version>` on the merged commit, for example `git tag v0.2.1` then
-`git push origin v0.2.1`. Every tag triggers CI, but only a tag naming its commit's version is
-released: the `version` job fails any other, such as `v0.2.0` on a commit saying 0.2.1, and
-the release needs it. Branch and PR builds only produce workflow artifacts.
-The tag's commit must contain this workflow. A tag push runs the container checks and the
-native macOS, Windows and both Linux builds, and the Android build. After all succeed, the
-`release` job verifies every nonempty app/CLI archive (the Android APK among them), creates a
-draft with generated release notes, uploads the archives and publishes it. Each archive goes up
-with the release's version in its name (`Velorbit-0.5.2-windows-x86_64.msi`,
-`orqwa-cli-0.5.2-linux-arm64.tar.gz`; #322), and only under that name; the builds and CI
-artifacts keep plain names. Only that job has
-`contents: write`, using the automatic `GITHUB_TOKEN`.
+```sh
+scripts/release/release.sh 0.9.1
+```
 
-Velorbit releases no APK until Android has a release key of its own (ADR 0100), so a tag skips
-the `android-sign` job and no release key is ever decoded; every other build's APK is signed
-with a debug key, for testing. The `android` job builds the APK
-unsigned with no secret in reach; the `android-sign` job, which builds nothing, signs it
-([ADR 0024](adr/0024-android.md#amendment-2026-11-30-signing-apart-from-the-build)).
+It sets the version where main does not say it yet: `core/Cargo.toml` (the About tab, the first
+log line, the CLI and the User-Agent read it), the macOS and Windows export presets
+(`app/export_presets.cfg`; Windows takes a fourth number, `0.9.1.0`) and both lock files, as
+`make release-version VERSION=0.9.1` does, in a pull request from `release/0.9.1` merged at
+once. `scripts/check.sh` fails while those places disagree (`scripts/release/version.py`).
+
+It then starts CI on main as a release (`gh workflow run ci.yml --ref main -f release=true`,
+or **Actions → CI → Run workflow** with *release* ticked). That run is the release's CI: the
+container checks and the native macOS, Windows and both Linux builds, without the fuzzing,
+which runs in ordinary runs only. The `version` job refuses a run not on main, versions that
+disagree and a version already released. When every job succeeded, the `release` job checks
+every app and CLI archive is there and not empty, creates a draft with generated release notes
+and the tag `v<version>` on the commit built, uploads the archives with the version in their
+names (`Velorbit-0.9.1-windows-x86_64.msi`, `orqwa-cli-0.9.1-linux-arm64.tar.gz`; #322) and
+the checksums, and publishes it. No tag exists until then, so none names a commit that did not
+build. Only that job has `contents: write`, with the automatic `GITHUB_TOKEN`.
+
+The script follows the run. A job GitHub could not run (no runner came, the time ran out, the
+runner went away: the job failed with none of its steps failing) is run again, up to twice. A
+failed build or check stops it: fix that on main and run the same command again. It goes on
+from where it stopped: with main unchanged it reruns the failed jobs of the same run; with a
+fix merged, it starts a run on the new commit, and the tag goes there. Last, it checks the
+release is published with all nine files and its tag on the commit built.
 
 Build jobs upload each archive as a single file (`archive: false`). The release download
 uses `skip-decompress: true` to keep those files intact: without it the download action
 extracts ZIPs, leaving the publisher without the macOS and Windows release archives.
 
-If a build or check fails, fix it, set a new version and tag the corrected commit with it.
-If publication fails, rerun the failed job from the tag's CI run: an unfinished draft is
-resumed and its assets replaced before publication. A published release is left unchanged on
-reruns. Tag runs are not cancelled by a later push. Check the CI run and the release's assets
-before announcing it; merging the workflow PR alone does not create a release.
-
-A workflow fix does not change an existing tag's CI run. For a failure caused by the workflow
-itself, merge the fix with a new version and tag that rather than rerunning the old
-workflow.
+A published release is left as it is by any later run. Re-render the About screenshot with
+`scripts/screenshots.sh` (it shows the version) when convenient; it is not part of a release.
 
 ### Android
 

@@ -1,9 +1,11 @@
 #!/usr/bin/env sh
-# Called only after the tagged commit's checks and every platform build succeed.
+# Called only after the commit's checks and every platform build succeed; creates the tag
+# RELEASE_TAG on RELEASE_COMMIT with the release.
 set -eu
 
-: "${RELEASE_TAG:?Set RELEASE_TAG to an existing tag}"
+: "${RELEASE_TAG:?Set RELEASE_TAG to the release's tag, v<version>}"
 : "${GH_REPO:?Set GH_REPO to the release repository}"
+: "${RELEASE_COMMIT:?Set RELEASE_COMMIT to the commit that was built}"
 
 # The builds, as the app's name and the platform, each published with the version between them
 # (Velorbit-0.5.2-windows-x86_64.msi), so downloads of different releases stay apart (#322).
@@ -66,8 +68,10 @@ if draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)"; then
         echo "Release $RELEASE_TAG is already published; keeping its assets."
         exit 0
     fi
+    # A draft left by an earlier run: its tag, made on publication, goes on this run's commit.
+    gh release edit "$RELEASE_TAG" --target "$RELEASE_COMMIT"
 else
-    gh release create "$RELEASE_TAG" --verify-tag --generate-notes --draft \
+    gh release create "$RELEASE_TAG" --target "$RELEASE_COMMIT" --generate-notes --draft \
         --notes-file dist/release-notes.md --title "Velorbit $version"
 fi
 

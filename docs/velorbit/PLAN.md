@@ -101,6 +101,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 14. Route lines on cards coloured by gradient (R347)
 - [x] 15. Elevation profile coloured by gradient by default (R349)
 - [x] 16. Light and dark appearance, chosen in Settings (R348)
+- [x] 17. CI on demand; a release is one command, built from main and tagged once it built
+  (ADR 0103)
 
 ## Needs the rider or the maintainer
 

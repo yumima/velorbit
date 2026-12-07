@@ -550,10 +550,12 @@ impl Drop for Listening<'_> {
 async fn stream(mut socket: TcpStream, shared: &Shared) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+    // Counted before the answer goes out: a phone that has read it is connected, even if the
+    // ride updates before this task runs again.
+    let _listening = Listening::new(shared);
     if http::start_events(&mut socket).await.is_err() {
         return;
     }
-    let _listening = Listening::new(shared);
     let mut state = shared.state.clone();
     let mut next = Some(state.borrow_and_update().event());
     let mut buffer = [0; 64];

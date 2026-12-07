@@ -59,7 +59,7 @@ def problems(root: pathlib.Path, tag: str | None = None) -> list[str]:
     if tag is not None and tag != f"v{version}":
         found.append(
             f"tag {tag} does not name version {version}: set the version first, "
-            f"then tag v<version>"
+            f"then release it"
         )
     return found
 

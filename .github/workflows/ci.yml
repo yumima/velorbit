@@ -1,17 +1,24 @@
 name: CI
 
+# Run on demand (Actions → CI → Run workflow, or `gh workflow run ci.yml --ref <branch>`), not
+# on every push: a full run builds every platform, and most pushes do not need one. The checks
+# a run reports belong to the commit it ran on, so a pull request's branch run by hand meets the
+# required checks. A release is a run on main with `release` set (scripts/release/release.sh):
+# it builds and checks main, then tags it v<version> and publishes, so no tag ever names a
+# commit that did not build, and the build caches it saves are main's, which every later run
+# can read.
 on:
-  push:
-    branches: [main]
-    tags: ["**"]
-    paths-ignore: ["docs/**", "**.md"]
-  pull_request:
-    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish main as release v<version in core/Cargo.toml>
+        type: boolean
+        default: false
 
-# Branch checks can be superseded; tag runs must finish publishing their release.
+# Branch checks can be superseded; a release must finish publishing.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  group: ci-${{ github.ref }}-${{ inputs.release && 'release' || 'build' }}
+  cancel-in-progress: ${{ !inputs.release }}
 
 permissions:
   contents: read
@@ -114,6 +121,9 @@ jobs:
 
   fuzz:
     name: Fuzz untrusted decoders (dev container)
+    # Not part of a release: fuzzing finds what it finds over time, and a release's own code
+    # is what the checks job tests.
+    if: ${{ !inputs.release }}
     needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -191,6 +201,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: core
+          # Only main's caches can be read by every branch; a branch's own would take room in
+          # the repository's 10 GB and push main's out.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # FFmpeg's assembly needs nasm.
       - name: Install FFmpeg build tools
         run: brew install nasm cmake
@@ -341,8 +354,9 @@ jobs:
     # Built natively with MSVC, like the macOS one: the extension is a Windows DLL with
     # Windows' Bluetooth behind it.
     runs-on: windows-latest
-    # A cold build (FFmpeg plus the workspace) takes about 15 minutes.
-    timeout-minutes: 60
+    # A cold build (FFmpeg plus the workspace) takes 15 to 35 minutes; a slow runner should not
+    # fail a release.
+    timeout-minutes: 90
     env:
       GODOT_VERSION: "4.7.2"
       # From the release's SHA512-SUMS.txt, as in the macOS job.
@@ -366,6 +380,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: core
+          # Only main's caches can be read by every branch; a branch's own would take room in
+          # the repository's 10 GB and push main's out.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # FFmpeg's build needs a POSIX sh, make and nasm: from the runner's preinstalled MSYS2.
       - name: Install FFmpeg build tools
         run: C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed make diffutils nasm
@@ -579,6 +596,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: core
+          # Only main's caches can be read by every branch; a branch's own would take room in
+          # the repository's 10 GB and push main's out.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The dev container's build packages: BlueZ's D-Bus for btleplug, libclang and nasm for
       # FFmpeg (ADR 0010), fontconfig for headless Godot.
       - name: Install build tools
@@ -800,19 +820,39 @@ jobs:
   # A tag changes no version: the release must come from a commit already naming the tag's.
   # Fails in seconds, beside the builds rather than before them, so branch runs wait for nothing.
   version:
-    name: Tag names the version
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    name: Release version
+    # A release is main as it is, under a version no release has used yet.
+    if: inputs.release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/release/version.py --tag "$GITHUB_REF_NAME"
+      - name: Name the release after the version
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "A release is made from main, not $GITHUB_REF." >&2
+            exit 1
+          fi
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("core/Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          tag="v$version"
+          python3 scripts/release/version.py --tag "$tag"
+          # A published release keeps its tag; a draft left by a failed upload is completed.
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
+            echo "$tag is released already: set a new version first (make release-version)." >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       # Worlds open only with the maintainers' roots built in.
       - run: python3 scripts/release/licensing.py
 
   release:
-    name: Publish tagged release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    name: Publish the release
+    if: inputs.release
     needs: [version, checks, macos, windows, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -831,5 +871,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
+          # The commit that was built: the release creates its tag there.
+          RELEASE_COMMIT: ${{ github.sha }}
         run: sh scripts/release/publish.sh

@@ -83,7 +83,7 @@ fn commit() {
 
 /// The branch the About tab names with the commit (R130, ADR 0018), as `ORQWA_BRANCH`: that
 /// variable's value when set, as `scripts/dev.sh` and CI set it, else Git's; empty on a detached
-/// checkout, such as a release built from its tag.
+/// checkout, such as a tag's.
 fn branch() {
     println!("cargo:rerun-if-env-changed=ORQWA_BRANCH");
     let branch = from_env("ORQWA_BRANCH")
