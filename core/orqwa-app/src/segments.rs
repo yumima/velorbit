@@ -516,6 +516,8 @@ mod tests {
                 ..
             }))
         ));
+        // The app's background work may still write into the folder until it is dropped.
+        drop(app);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
