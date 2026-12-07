@@ -5,13 +5,16 @@
 # repository's pull requests. Accepting, or deleting that comment, checks every open pull
 # request again, so one acceptance counts everywhere at once.
 #
-# pull_request_target runs this file as main has it, with a token that may comment and set
-# statuses, and never checks out or runs the pull request's code.
+# Started by CI being requested for a pull request (workflow_run), not pull_request_target, which
+# GitHub blocks on public repositories unless allowed in the Actions settings. Both run this file
+# as main has it, with a token that may comment and set statuses; neither checks out or runs the
+# pull request's code.
 name: CLA
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
   issue_comment:
     types: [created, edited, deleted]
 
@@ -30,7 +33,9 @@ jobs:
   # requirement.
   cla:
     name: Check CLA acceptance
-    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
+      github.event.issue.pull_request
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v9
@@ -155,6 +160,13 @@ jobs:
                 owner, repo, state: "open", per_page: 100,
               });
               for (const pr of open) await check(pr.number);
+            } else if (context.eventName === "workflow_run") {
+              // The run names no pull request when it comes from a fork: found by its head commit.
+              const sha = context.payload.workflow_run.head_sha;
+              const open = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: "open", per_page: 100,
+              });
+              for (const pr of open.filter((pr) => pr.head.sha === sha)) await check(pr.number);
             } else {
-              await check(context.payload.pull_request?.number ?? context.payload.issue.number);
+              await check(context.payload.issue.number);
             }
