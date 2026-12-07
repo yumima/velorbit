@@ -178,7 +178,13 @@ pub trait ActivityUploader: Send + Sync {
         Box::pin(async { Ok(Vec::new()) })
     }
 
-    /// The rider's routes at the platform, where it keeps them (R328); most only take rides.
+    /// Whether rides go up to a newly connected account by themselves (R336): most riders
+    /// connect a training platform for that, unless they connect it for something else.
+    fn uploads_by_default(&self) -> bool {
+        true
+    }
+
+    /// The rider's routes at the platform, where it keeps them (R335); most only take rides.
     fn route_source(&self) -> Option<&dyn RouteSource> {
         None
     }

@@ -105,6 +105,10 @@ pub struct Manifest {
     /// its data; opening it reads those again, and none for a course prepared without.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub map_detail: Vec<String>,
+    /// The route on a connected app it was prepared from, as `<platform>:<route id>` (R335),
+    /// so picking that route again opens this course.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 /// A country a course passes (#230).
@@ -584,6 +588,7 @@ mod tests {
             video: None,
             countries: None,
             map_detail: Vec::new(),
+            source: None,
         }
     }
 

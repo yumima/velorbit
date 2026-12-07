@@ -24,6 +24,8 @@ pub struct StoredAccount {
     pub auto_upload: bool,
     /// What the platform needs for uploads.
     pub credentials: Credentials,
+    /// The platform turned the sign-in down: the rider has to connect again (R336).
+    pub needs_reconnect: bool,
 }
 
 /// A rider's accounts, by platform id.
@@ -86,6 +88,7 @@ mod tests {
             label: "Ann Rider".to_owned(),
             auto_upload: true,
             credentials: Credentials::from([("api_key".to_owned(), "s3cret".to_owned())]),
+            needs_reconnect: false,
         }
     }
 

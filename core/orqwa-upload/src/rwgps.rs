@@ -399,6 +399,11 @@ impl ActivityUploader for RideWithGps {
         Box::pin(async move { self.send(credentials, activity).await })
     }
 
+    /// Riders connect Ride with GPS for its routes; their rides go there when they ask.
+    fn uploads_by_default(&self) -> bool {
+        false
+    }
+
     fn route_source(&self) -> Option<&dyn RouteSource> {
         Some(self)
     }
