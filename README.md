@@ -7,8 +7,8 @@
 
 Velorbit is an indoor cycling app for Bluetooth smart trainers. It turns a route (a Ride with
 GPS link, or a GPX, TCX or FIT file) into a 3D world built from OpenStreetMap and terrain data,
-sends the road's gradient to the trainer, and records the ride as a FIT file. It runs entirely
-on the local machine: no Velorbit account or server.
+sends the road's gradient to the trainer, records the ride as a FIT file and uploads it to
+Strava. It runs entirely on the local machine: no Velorbit account or server.
 
 <p>
   <img src="docs/images/readme/twann-chasseral-climb.jpg" alt="A rider climbing from Twann above Lake Biel towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%">
