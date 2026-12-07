@@ -1,0 +1,160 @@
+# Asks each person whose work is in a pull request to accept CLA.md (R339, ADR 0101), and marks
+# the pull request's head commit with the status "CLA", which main's ruleset requires from
+# GitHub Actions' app.
+# A person accepts by commenting the sentence below, on a line of its own, on any of the
+# repository's pull requests. Accepting, or deleting that comment, checks every open pull
+# request again, so one acceptance counts everywhere at once.
+#
+# pull_request_target runs this file as main has it, with a token that may comment and set
+# statuses, and never checks out or runs the pull request's code.
+name: CLA
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  statuses: write
+
+concurrency:
+  group: cla
+  cancel-in-progress: false
+
+jobs:
+  # Not named "CLA": the job always succeeds, and only the status it sets may answer for the
+  # requirement.
+  cla:
+    name: Check CLA acceptance
+    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const SENTENCE = "I have read the Velorbit CLA and I agree to it.";
+            const MARKER = "<!-- velorbit-cla -->";
+            const { owner, repo } = context.repo;
+            // The maintainer holds the grant already. Claude's co-author credit names an AI
+            // assistant directed by the contributor (CLA.md), not a person who could sign.
+            const EXEMPT_LOGINS = new Set([owner.toLowerCase()]);
+            const EXEMPT_EMAILS = new Set(["noreply@anthropic.com"]);
+            const NOREPLY = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/i;
+            const isBotEmail = (email) =>
+              /\[bot\]@users\.noreply\.github\.com$/i.test(email) || email === "noreply@github.com";
+
+            // Only a line that is exactly the sentence accepts: not a quote of it, nor a question.
+            const agrees = (body) =>
+              (body ?? "").split(/\r?\n/).some((line) => line.trim() === SENTENCE);
+
+            // Who has accepted, from every comment on the repository's pull requests: the
+            // comments are the record, and listing them needs no search index to catch up.
+            const signed = new Set();
+            const comments = await github.paginate(github.rest.issues.listCommentsForRepo, {
+              owner, repo, per_page: 100,
+            });
+            for (const comment of comments) {
+              if (comment.html_url.includes("/pull/") && agrees(comment.body)) {
+                signed.add(comment.user.login.toLowerCase());
+              }
+            }
+
+            // A GitHub login for an email: from a noreply address, else an account showing it.
+            const loginCache = new Map();
+            async function loginOf(email) {
+              const key = email.toLowerCase();
+              if (loginCache.has(key)) return loginCache.get(key);
+              let login = NOREPLY.exec(key)?.[1] ?? null;
+              if (!login) {
+                const found = await github.rest.search.users({ q: `${key} in:email` });
+                login = found.data.total_count === 1 ? found.data.items[0].login : null;
+              }
+              loginCache.set(key, login);
+              return login;
+            }
+
+            async function check(number) {
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              const commits = await github.paginate(github.rest.pulls.listCommits, {
+                owner, repo, pull_number: number, per_page: 100,
+              });
+
+              // Everyone whose work the pull request holds: its author, each commit's author
+              // and every co-author a commit names.
+              const people = new Map();
+              const unlinked = new Set();
+              const addLogin = (login, type) => {
+                if (!login || type === "Bot" || EXEMPT_LOGINS.has(login.toLowerCase())) return;
+                people.set(login.toLowerCase(), login);
+              };
+              const addEmail = async (email) => {
+                const address = (email ?? "").trim().toLowerCase();
+                if (!address || EXEMPT_EMAILS.has(address) || isBotEmail(address)) return;
+                const login = await loginOf(address);
+                if (login) addLogin(login);
+                else unlinked.add(address);
+              };
+              addLogin(pr.user.login, pr.user.type);
+              for (const commit of commits) {
+                if (commit.author) addLogin(commit.author.login, commit.author.type);
+                else await addEmail(commit.commit.author.email);
+                for (const trailer of commit.commit.message.matchAll(/^co-authored-by:.*<([^>]+)>\s*$/gim)) {
+                  await addEmail(trailer[1]);
+                }
+              }
+
+              const missing = [...people].filter(([key]) => !signed.has(key)).map(([, l]) => l);
+              const ok = missing.length === 0 && unlinked.size === 0;
+              const cla = `https://github.com/${owner}/${repo}/blob/${pr.base.repo.default_branch}/CLA.md`;
+              const lines = [MARKER];
+              if (ok) {
+                lines.push("Everyone in this pull request has accepted the [Velorbit CLA](" + cla + "). Thank you!");
+              } else {
+                lines.push("Thank you for your contribution! Before it can be merged, please read the [Velorbit CLA](" + cla + "). It lets Velorbit stay under the GPL as it changes, and you keep your copyright.");
+                if (missing.length) {
+                  lines.push("", "To accept it, " + missing.map((l) => "@" + l).join(", ") + ": comment on this pull request with exactly this line:", "", "```", SENTENCE, "```");
+                }
+                if (unlinked.size) {
+                  lines.push("", "Some commits are by, or name as co-author, an email address that no GitHub account shows (" + [...unlinked].join(", ") + "). Its owner adds that address to their GitHub account and accepts, or the commits are made again with an address that is linked.");
+                }
+              }
+              const body = lines.join("\n");
+              const here = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: number, per_page: 100,
+              });
+              const ours = here.find((c) => c.user.type === "Bot" && (c.body ?? "").startsWith(MARKER));
+              if (ours) {
+                if (ours.body !== body) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: ours.id, body });
+                }
+              } else if (!ok) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
+              }
+
+              await github.rest.repos.createCommitStatus({
+                owner, repo, sha: pr.head.sha, context: "CLA",
+                state: ok ? "success" : "failure",
+                description: ok ? "Everyone has accepted the CLA" : "Waiting for: " + [...missing, ...unlinked].join(", ").slice(0, 100),
+                target_url: cla,
+              });
+            }
+
+            // An acceptance given or taken back counts on every open pull request; any other
+            // event concerns its own.
+            const comment = context.payload.comment;
+            const everywhere = context.eventName === "issue_comment"
+              && (context.payload.action === "deleted"
+                || (comment?.body ?? "").includes(SENTENCE)
+                || (context.payload.changes?.body?.from ?? "").includes(SENTENCE));
+            if (everywhere) {
+              const open = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: "open", per_page: 100,
+              });
+              for (const pr of open) await check(pr.number);
+            } else {
+              await check(context.payload.pull_request?.number ?? context.payload.issue.number);
+            }
