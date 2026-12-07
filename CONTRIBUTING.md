@@ -21,8 +21,9 @@ GPL-3.0-or-later.
    pull request's **CLA** check tells you who still needs to accept it, co-authors named in
    `Co-authored-by:` lines included. Commit with an email address linked to your GitHub account,
    so the check knows the commits are yours.
-2. **Pass the checks.** CI builds and tests every platform; run `scripts/check.sh` first (see
-   [docs/development.md](docs/development.md)).
+2. **Pass the checks.** CI builds and tests every platform. It does not start by itself: the
+   maintainer runs it on your branch once the change is ready for review. Run `scripts/check.sh`
+   first (see [docs/development.md](docs/development.md)), so that run passes.
 3. **Review.** GitHub Copilot reviews every push, and the maintainer approves the change. Answer
    or resolve every review thread.
 
