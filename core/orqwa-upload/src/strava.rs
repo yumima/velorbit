@@ -46,7 +46,7 @@ const FIELDS: &[Field] = &[
     },
 ];
 // One line: the translation template takes texts line by line.
-const HELP: &str = "Needs a Strava subscription. Create an API application on Strava with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here.";
+const HELP: &str = "On Strava, create an API application with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once.";
 /// Strava switched the rider's application off: logging in still works, uploads do not.
 const INACTIVE: &str = "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again.";
 // i18n-end

@@ -191,13 +191,13 @@ func _card(rider: Dictionary, active: bool, deletable: bool) -> PanelContainer:
 	return card
 
 
-## Rider `id`'s accounts on training platforms (R29), as `OrqwaApp.accounts()` gives them:
-## who is connected where, whether kept rides go up by themselves (R60), and the way to
-## connect or disconnect each.
+## Rider `id`'s connected apps (R29, R336), as `OrqwaApp.accounts()` gives them: who is
+## connected where, whether kept rides go up by themselves (R60), an account whose sign-in
+## the platform turned down, and the way to connect, reconnect or disconnect each.
 func _account_section(id: String, accounts: Array) -> VBoxContainer:
 	var section: VBoxContainer = VBoxContainer.new()
 	section.add_theme_constant_override("separation", 6)
-	section.add_child(UiTheme.caption(tr("Accounts")))
+	section.add_child(UiTheme.caption(tr("Connected apps")))
 	for account: Dictionary in accounts:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -212,8 +212,12 @@ func _account_section(id: String, accounts: Array) -> VBoxContainer:
 		var status: Label = Label.new()
 		# Holds the name the platform knows the rider by.
 		status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		var reconnect: bool = account.get("needs_reconnect", false)
 		status.text = tr("Not connected") if label.is_empty() else tr("Connected as %s") % label
 		status.add_theme_color_override("font_color", UiTheme.MUTED)
+		if reconnect and not label.is_empty():
+			status.text = tr("Sign-in expired: connect %s again") % platform_text
+			status.add_theme_color_override("font_color", UiTheme.WARNING)
 		status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(status)
 		if not label.is_empty():
@@ -228,6 +232,12 @@ func _account_section(id: String, accounts: Array) -> VBoxContainer:
 			row.add_child(automatic)
 		var button: Button = Button.new()
 		button.focus_mode = Control.FOCUS_NONE
+		if reconnect and not label.is_empty():
+			var again: Button = Button.new()
+			again.focus_mode = Control.FOCUS_NONE
+			again.text = tr("Reconnect…")
+			again.pressed.connect(_account_dialog.open.bind(id, account))
+			row.add_child(again)
 		if label.is_empty():
 			button.text = tr("Connect…")
 			button.pressed.connect(_account_dialog.open.bind(id, account))

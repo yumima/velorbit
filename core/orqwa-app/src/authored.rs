@@ -353,6 +353,7 @@ fn manifest(
         // The author supplies them: importing a world never fetches map data.
         countries: Some(entry.countries.clone()),
         map_detail: Vec::new(),
+        source: None,
     }
 }
 

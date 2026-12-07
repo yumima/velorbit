@@ -40,7 +40,7 @@ func _uploads() -> void:
 		texts.append((label as Label).text)
 	_check(
 		(
-			"Accounts" in texts
+			"Connected apps" in texts
 			and "intervals.icu" in texts
 			and "Strava" in texts
 			and "Ride with GPS" in texts

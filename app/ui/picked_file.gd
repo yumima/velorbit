@@ -21,6 +21,50 @@ static func open_filters(filters: PackedStringArray) -> PackedStringArray:
 	return PackedStringArray() if OS.has_feature("android") else filters
 
 
+## What the dialog that adds a course opens, by extension: route files, videos, courses and
+## worlds.
+static func course_extensions() -> PackedStringArray:
+	return (
+		OrqwaApp.route_extensions()
+		+ PackedStringArray(["oqc", "oqx"])
+		+ OrqwaApp.video_extensions()
+	)
+
+
+## The filters of the dialog that adds a course: route files, videos, courses and worlds.
+static func course_filters() -> PackedStringArray:
+	var videos: PackedStringArray = PackedStringArray()
+	for extension: String in OrqwaApp.video_extensions():
+		videos.append("*." + extension)
+	var routes: PackedStringArray = PackedStringArray()
+	for extension: String in OrqwaApp.route_extensions():
+		routes.append("*." + extension)
+	return PackedStringArray(
+		[
+			(
+				"%s, *.oqc, *.oqx, %s ; %s"
+				% [
+					", ".join(routes),
+					", ".join(videos),
+					TranslationServer.translate("Routes, videos, courses and worlds")
+				]
+			),
+			", ".join(routes) + " ; " + TranslationServer.translate("Route files (GPX, TCX, FIT)"),
+			(
+				"%s ; %s"
+				% [
+					", ".join(videos),
+					TranslationServer.translate(
+						"Videos with GPS, route videos (Incyclist .xml, Tacx .rlv)"
+					)
+				]
+			),
+			"*.oqc ; " + TranslationServer.translate("ORQWA courses"),
+			"*.oqx ; " + TranslationServer.translate("ORQWA worlds"),
+		]
+	)
+
+
 ## Why ORQWA does not open `picked`, which the rider meant as one of `extensions` (lower case,
 ## without the dot); "" if it has one of them. Checked by name before the file is copied or
 ## read, so a file that is something else is never handed to a reader for another format.

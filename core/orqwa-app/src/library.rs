@@ -632,6 +632,7 @@ mod tests {
                     video: None,
                     countries: None,
                     map_detail: Vec::new(),
+                    source: None,
                 },
                 world: None,
             },

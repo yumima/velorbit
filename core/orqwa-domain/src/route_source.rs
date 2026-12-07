@@ -1,4 +1,4 @@
-//! The rider's routes at a connected platform (R328), such as Ride with GPS, behind
+//! The rider's routes at a connected platform (R335), such as Ride with GPS, behind
 //! [`RouteSource`]: listed to pick from, and downloaded as GPX for the route import. A platform
 //! offers it through [`crate::upload::ActivityUploader::route_source`], so one connected account
 //! serves both its uploads and its routes.
@@ -51,7 +51,7 @@ pub struct RouteLink {
     pub privacy_code: Option<String>,
 }
 
-/// A platform that keeps the rider's routes (R328). Its operations take the account's
+/// A platform that keeps the rider's routes (R335). Its operations take the account's
 /// credentials as [`crate::upload::ActivityUploader::upload`] does, changed in place where
 /// the platform renews them.
 pub trait RouteSource: Send + Sync {

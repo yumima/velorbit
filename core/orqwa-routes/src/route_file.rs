@@ -41,6 +41,16 @@ pub fn to_gpx(bytes: &[u8]) -> Result<String, RouteError> {
         return Ok(write_gpx(name.as_deref(), &points));
     }
     if text.contains("<gpx") {
+        // Parsed only to refuse a broken or empty file here, as a half-written download is.
+        if gpx::parse(&text)
+            .map_err(|e| RouteError::InvalidRouteFile(e.to_string()))?
+            .points
+            .is_empty()
+        {
+            return Err(RouteError::InvalidRouteFile(
+                "the GPX file has no positions".to_owned(),
+            ));
+        }
         return Ok(text.into_owned());
     }
     Err(RouteError::InvalidRouteFile(
@@ -341,6 +351,13 @@ mod tests {
             to_gpx(b"<TrainingCenterDatabase></TrainingCenterDatabase>"),
             Err(RouteError::InvalidRouteFile(_))
         ));
+        assert!(
+            matches!(
+                to_gpx(b"<gpx><trk><trkseg>"),
+                Err(RouteError::InvalidRouteFile(_))
+            ),
+            "a GPX download cut short"
+        );
     }
 
     fn semicircles(degrees: f64) -> i32 {
