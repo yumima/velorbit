@@ -9,11 +9,11 @@ set -eu
 # (Velorbit-0.5.2-windows-x86_64.msi), so downloads of different releases stay apart (#322).
 built="
     Velorbit windows-x86_64.msi
-    Velorbit macos-arm64.dmg
+    Velorbit macos-universal.dmg
     Velorbit linux-x86_64.AppImage
     Velorbit linux-arm64.AppImage
     orqwa-cli windows-x86_64.zip
-    orqwa-cli macos-arm64.tar.gz
+    orqwa-cli macos-universal.tar.gz
     orqwa-cli linux-x86_64.tar.gz
     orqwa-cli linux-arm64.tar.gz
 "
@@ -52,7 +52,7 @@ cat >dist/release-notes.md <<EOF_NOTES
 | Computer | Download | Then |
 |---|---|---|
 | Windows 10 or 11 | [Velorbit-$version-windows-x86_64.msi]($base/Velorbit-$version-windows-x86_64.msi) | Open it. If Windows says it protected your PC: **More info → Run anyway**. |
-| Mac with Apple silicon | [Velorbit-$version-macos-arm64.dmg]($base/Velorbit-$version-macos-arm64.dmg) | Open it and drag Velorbit to Applications. The first time: **System Settings → Privacy & Security → Open Anyway**. |
+| Mac (Apple silicon or Intel) | [Velorbit-$version-macos-universal.dmg]($base/Velorbit-$version-macos-universal.dmg) | Open it and drag Velorbit to Applications. The first time: **System Settings → Privacy & Security → Open Anyway**. |
 | Linux (most PCs) | [Velorbit-$version-linux-x86_64.AppImage]($base/Velorbit-$version-linux-x86_64.AppImage) | Allow it to run as a program (file properties, or \`chmod +x\`), open it, choose **Install**. Or in a terminal: \`curl -fsSL https://yumima.github.io/velorbit/install.sh \| sh\` |
 | Linux on ARM | [Velorbit-$version-linux-arm64.AppImage]($base/Velorbit-$version-linux-arm64.AppImage) | As above. |
 

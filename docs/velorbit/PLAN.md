@@ -88,7 +88,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 7. Contributing: CLA, code owners, Copilot review, owner approval (R339)
 - [ ] 8. Packages: Linux AppImage that installs itself into the menu and dock, a one-line
       installer, uninstalling from Settings → About everywhere (R343, replacing R340's tarball),
-      Windows MSI, macOS disk image; first release.
+      Windows MSI, one macOS disk image for Apple silicon and Intel (R344); first release.
       After it, CI checks that each new Windows installer upgrades the last release in place.
 - [ ] 9. Website: yumima.github.io/velorbit
 - [x] 10. Ride with GPS routes by a pasted link, without an account (R341)

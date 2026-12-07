@@ -2,7 +2,9 @@
 # Builds the Rust GDExtension and copies it to where app/orqwa.gdextension expects it.
 # `windows` cross-builds the Windows one in the dev container instead, for the portable Godot
 # editor on a Windows PC to render on its GPU (ADR 0021); releases still come from CI.
-# Usage: scripts/build-gdext.sh [debug|test|release] [windows]
+# `universal`, on a Mac, builds it for Apple silicon and Intel and joins the two (R344), with
+# FFmpeg for each from $FFMPEG_DIR_ARM64 and $FFMPEG_DIR_X86_64.
+# Usage: scripts/build-gdext.sh [debug|test|release] [windows|universal]
 set -eu
 
 profile="${1:-debug}"
@@ -16,7 +18,7 @@ case "$profile" in
     # Smoke tests share cargo test's optimized dependencies and retain debug assertions.
     test) cargo_flags="--profile test --features dev-keys" ;;
     release) cargo_flags="--release" ;;
-    *) echo "usage: $0 [debug|test|release] [windows]" >&2; exit 1 ;;
+    *) echo "usage: $0 [debug|test|release] [windows|universal]" >&2; exit 1 ;;
 esac
 artifact_profile="$profile"
 if [ "$profile" = test ]; then artifact_profile=debug; fi
@@ -41,6 +43,27 @@ if [ "$target" = windows ]; then
     x86_64-w64-mingw32-strip -o "$root/app/bin/orqwa_gd.dll" \
         "$root/core/target/$triple/$artifact_profile/orqwa_gd.dll"
     echo "Copied orqwa_gd.dll ($profile, Windows) to app/bin/"
+    exit 0
+fi
+
+if [ "$target" = universal ]; then
+    [ "$(uname -s)" = Darwin ] || { echo "universal builds are for macOS" >&2; exit 1; }
+    lib=liborqwa_gd.dylib
+    set --
+    for arch in arm64 x86_64; do
+        case "$arch" in
+            arm64) triple=aarch64-apple-darwin ffmpeg="${FFMPEG_DIR_ARM64:?}" ;;
+            *) triple=x86_64-apple-darwin ffmpeg="${FFMPEG_DIR_X86_64:?}" ;;
+        esac
+        # shellcheck disable=SC2086 # cargo_flags is intentionally split into its flags
+        FFMPEG_DIR="$ffmpeg" MACOSX_DEPLOYMENT_TARGET=11.0 \
+            cargo build --manifest-path "$root/core/Cargo.toml" -p orqwa-gd --locked \
+            --target "$triple" $cargo_flags
+        set -- "$@" "$root/core/target/$triple/$artifact_profile/$lib"
+    done
+    mkdir -p "$root/app/bin"
+    lipo -create "$@" -output "$root/app/bin/$lib"
+    echo "Copied $lib ($profile, $(lipo -archs "$root/app/bin/$lib")) to app/bin/"
     exit 0
 fi
 

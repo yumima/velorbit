@@ -651,7 +651,7 @@ exports the project's resource pack in the container with the tool as its main l
 signature and a throwaway `HOME`: the rider's own profile, rides, settings and kept worlds stay
 untouched, and the copy does not look for updates. The copy brings its own Rust extension, so
 the installed app measures GDScript changes; for a Rust change set `APP` to the macOS app CI
-built from the branch (the run's `Velorbit-macos-arm64.zip`).
+built from the branch (the run's `Velorbit-macos-universal.zip`).
 
 ```sh
 scripts/dev.sh scripts/perf/pack.sh               # screenshots/perf/measure.pck
@@ -736,9 +736,12 @@ uninstalling, which deletes app data. Export rides before switching.
 
 The artifacts contain these archives:
 
-The `macos` CI job builds `Velorbit-macos-arm64.zip`, the disk image riders download
-(`Velorbit-macos-arm64.dmg`: the app beside a link to Applications, R340) and
-`orqwa-cli-macos-arm64.tar.gz`. To test
+The `macos` CI job builds one app for Apple silicon and Intel (R344): FFmpeg and the Rust
+extension and CLI for each processor, joined with `lipo`; Godot's templates are universal
+already. CI checks every binary in the app carries both and needs no macOS newer than 11. It
+builds `Velorbit-macos-universal.zip`, the disk image riders download
+(`Velorbit-macos-universal.dmg`: the app beside a link to Applications, R340) and
+`orqwa-cli-macos-universal.tar.gz`. To test
 real trainers on macOS, use the CLI built by CI: see the [command-line guide](command-line-tool.md).
 
 Windows builds come from the `windows` CI job: `Velorbit-windows-x86_64.zip` (`Velorbit.exe` with

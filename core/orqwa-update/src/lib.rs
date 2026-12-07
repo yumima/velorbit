@@ -464,7 +464,7 @@ mod tests {
     fn a_release_without_an_installer_still_counts() {
         let json = release_json(
             "v0.5.0",
-            &asset("Velorbit-macos-arm64.zip", "https://x/m", 1),
+            &asset("Velorbit-macos-universal.zip", "https://x/m", 1),
         );
 
         let release = parse_release(&json).unwrap();

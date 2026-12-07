@@ -12,11 +12,11 @@ import unittest
 SCRIPT = Path(__file__).with_name("publish.sh").resolve()
 ASSETS = (
     "Velorbit-windows-x86_64.msi",
-    "Velorbit-macos-arm64.dmg",
+    "Velorbit-macos-universal.dmg",
     "Velorbit-linux-x86_64.AppImage",
     "Velorbit-linux-arm64.AppImage",
     "orqwa-cli-windows-x86_64.zip",
-    "orqwa-cli-macos-arm64.tar.gz",
+    "orqwa-cli-macos-universal.tar.gz",
     "orqwa-cli-linux-x86_64.tar.gz",
     "orqwa-cli-linux-arm64.tar.gz",
 )
@@ -99,7 +99,7 @@ if args[1] == "view":
         uploads = self.calls()[2]
         for name in (
             "Velorbit-0.5.2-windows-x86_64.msi",
-            "Velorbit-0.5.2-macos-arm64.dmg",
+            "Velorbit-0.5.2-macos-universal.dmg",
             "Velorbit-0.5.2-linux-x86_64.AppImage",
             "orqwa-cli-0.5.2-linux-arm64.tar.gz",
         ):

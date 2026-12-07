@@ -64,7 +64,7 @@ Details: [docs/development.md](docs/development.md), [docs/adr/](docs/adr/).
 
 | Item | Status |
 |---|---|
-| Windows (x86-64), macOS (Apple silicon), Linux (x86-64, arm64) packages | Built by CI for each release |
+| Windows (x86-64), macOS (universal: Apple silicon and Intel), Linux (x86-64, arm64) packages | Built by CI for each release |
 | KICKR CORE 2 and Elite Suito-T with Zwift Cog | Not yet ridden on the hardware |
 | Zwift Ride smart frame controllers | From community protocol notes; not yet ridden on the hardware |
 | Whole-route overview camera | Planned |
@@ -79,7 +79,7 @@ while a new route is prepared.
 | System | Package | Install |
 |---|---|---|
 | Windows 10 or 11 (x86-64) | `Velorbit-<version>-windows-x86_64.msi` | Open it. SmartScreen: **More info → Run anyway**. |
-| macOS 11 or later (Apple silicon) | `Velorbit-<version>-macos-arm64.dmg` | Drag Velorbit to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. |
+| macOS 11 or later (Apple silicon or Intel) | `Velorbit-<version>-macos-universal.dmg` | Drag Velorbit to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. |
 | Linux (x86-64, arm64) | `Velorbit-<version>-linux-<arch>.AppImage` | Allow it to run as a program, open it and choose **Install**. No root. |
 
 On Linux, a terminal can do the same:

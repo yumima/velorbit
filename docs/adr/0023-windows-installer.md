@@ -160,3 +160,12 @@ The in-app updater starts ORQWA itself after a successful passive upgrade.
 - **No new dependency in the app.** appimagetool and the runtime are build tools CI downloads
   at pinned versions and checksums.
 
+
+## Amendment 2026-12-06: one Mac app for both processors (R344)
+
+The Mac download was for Apple silicon only. Godot's macOS templates are universal already, so
+only Velorbit's own native code needed a second half: FFmpeg, the Rust extension and the CLI are
+built for `aarch64-apple-darwin` and `x86_64-apple-darwin` (macOS 11 floor) on the same runner
+and joined with `lipo`. CI checks, as finterm's release does, that every Mach-O file in the app
+carries both and needs nothing newer than macOS 11, and starts the Intel half under Rosetta
+where the runner has it. Files are named `-macos-universal`.
