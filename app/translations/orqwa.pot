@@ -4444,7 +4444,19 @@ msgid "Velorbit is free software under the GNU General Public License, version 3
 msgstr ""
 
 #: app/ui/desktop_install.gd
+msgid "Velorbit is installed: open it from your applications menu."
+msgstr ""
+
+#: app/ui/desktop_install.gd
 msgid "Velorbit is removed from this computer and quits."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Velorbit is uninstalled, and your rides, courses and settings are deleted."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Velorbit is uninstalled. Your rides, courses and settings are kept."
 msgstr ""
 
 #: app/ui/about_page.gd

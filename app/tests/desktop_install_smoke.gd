@@ -25,7 +25,7 @@ func _not_installed() -> void:
 	OS.unset_environment("APPIMAGE")
 	_check(OrqwaCore.desktop_state() == "unmanaged", "a build folder is not installed")
 	_check(not DesktopInstall.can_uninstall(), "nothing to uninstall")
-	_check(not DesktopInstall.run_command_line(), "no install without --install")
+	_check(DesktopInstall.run_command_line() == -1, "no install without --install")
 	var about: AboutPage = AboutPage.new()
 	root.add_child(about)
 	var uninstall: Array[Node] = about.find_children("*", "Button", true, false).filter(

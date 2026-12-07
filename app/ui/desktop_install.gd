@@ -12,19 +12,48 @@ var _problem: AcceptDialog = AcceptDialog.new()
 
 
 ## Runs `--install` or `--uninstall [--remove-data]` given after `--` on the command line (the
-## one-line installer and the AppRun pass them so), printing the answer as JSON. Whether there
-## was one: the caller then quits.
-static func run_command_line() -> bool:
+## one-line installer and the AppRun pass them so), printing the answer as JSON, then a sentence
+## for the rider. The exit code to quit with: 0 done, 1 failed; -1 when there was no command.
+static func run_command_line() -> int:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.has("--install"):
 		var answer: Dictionary = OrqwaCore.install_into_desktop()
 		print(JSON.stringify(answer))
-		return true
+		if not answer["ok"]:
+			printerr(
+				(
+					TranslationServer.translate("Velorbit could not install itself: %s")
+					% answer["error"]
+				)
+			)
+			return 1
+		print(
+			TranslationServer.translate(
+				"Velorbit is installed: open it from your applications menu."
+			)
+		)
+		return 0
 	if args.has("--uninstall"):
-		var error: String = OrqwaCore.uninstall(args.has("--remove-data"), OS.get_user_data_dir())
+		var remove_data: bool = args.has("--remove-data")
+		var error: String = OrqwaCore.uninstall(remove_data, OS.get_user_data_dir())
 		print(JSON.stringify({"ok": error.is_empty(), "error": error}))
-		return true
-	return false
+		if not error.is_empty():
+			printerr(TranslationServer.translate("Velorbit could not be uninstalled: %s") % error)
+			return 1
+		if remove_data:
+			print(
+				TranslationServer.translate(
+					"Velorbit is uninstalled, and your rides, courses and settings are deleted."
+				)
+			)
+		else:
+			print(
+				TranslationServer.translate(
+					"Velorbit is uninstalled. Your rides, courses and settings are kept."
+				)
+			)
+		return 0
+	return -1
 
 
 ## Whether this Velorbit was installed, and so can be uninstalled from Settings → About.

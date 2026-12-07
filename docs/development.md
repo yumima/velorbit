@@ -748,9 +748,10 @@ Windows builds come from the `windows` CI job: `Velorbit-windows-x86_64.zip` (`V
 `orqwa_gd.dll` beside it; keep both in one folder), the installer `Velorbit-windows-x86_64.msi`
 and `orqwa-cli-windows-x86_64.zip`, all under the run's artifacts. The installer is built from
 `scripts/release/Velorbit.wxs` with WiX and its matching UI and Util extensions
-([ADR 0023](adr/0023-windows-installer.md)). The job checks silent install and uninstall; checking that
-it upgrades the previous release in passive mode, as the in-app updater does, returns once
-Velorbit has a release to upgrade. Windows builds run
+([ADR 0023](adr/0023-windows-installer.md)). The job checks silent install and uninstall, and that the
+installer upgrades the highest earlier release in place: it installs that release's MSI, then
+the new one over it (both silently), and checks that Installed apps lists one Velorbit, with the
+new `Velorbit.exe` and its product code recorded for the in-app uninstall (R343). Windows builds run
 natively on the runner (MSVC, with MSYS2's `sh` and `make` for FFmpeg).
 FFmpeg's libraries come from `scripts/build-ffmpeg.sh` (a pinned, verified release; ADR 0010):
 built into the dev image, and once per platform in CI.
