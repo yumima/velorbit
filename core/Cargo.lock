@@ -2065,6 +2065,7 @@ dependencies = [
  "orqwa-session",
  "orqwa-storage",
  "orqwa-terrain",
+ "orqwa-upload",
  "orqwa-video",
  "orqwa-voice",
  "orqwa-workouts",

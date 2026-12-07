@@ -1,0 +1,27 @@
+name: Report a problem with a library route
+description: A route in Velorbit's public library is wrong, gone, or should not be there (R346).
+title: "Library: "
+labels: [library]
+body:
+  - type: input
+    id: route
+    attributes:
+      label: Route
+      description: Its id in the library, which Velorbit fills in, e.g. rwgps:trip-336570585.
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Problem
+      options:
+        - Its figures or line are wrong
+        - It is gone or private on Ride with GPS
+        - I made it and want it removed
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details

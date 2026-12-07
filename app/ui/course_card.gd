@@ -36,23 +36,14 @@ func _init(course: Dictionary, imperial: bool, interactive: bool = true) -> void
 	var track: PackedVector2Array = course.get("track", PackedVector2Array())
 	_path_card.set_track(track)
 	rows.add_child(_path_card)
+	# A library route (R346) tells whether the rider has it or has ridden it.
+	var about: Dictionary = course.get("library", {})
 	if course.get("in_progress", false):
-		var margin: MarginContainer = MarginContainer.new()
-		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for side: String in ["left", "top", "right", "bottom"]:
-			margin.add_theme_constant_override("margin_" + side, 10)
-		var badge: PanelContainer = PanelContainer.new()
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		badge.add_theme_stylebox_override("panel", UiTheme.chip(true))
-		var label: Label = Label.new()
-		label.text = tr("In progress")
-		label.add_theme_font_size_override("font_size", 12)
-		badge.add_child(label)
-		margin.add_child(badge)
-		_path_card.add_child(margin)
+		_path_card.add_child(_corner_badge(tr("In progress")))
+	elif not about.is_empty() and course.get("last_ridden_unix_s") != null:
+		_path_card.add_child(_corner_badge(tr("Ridden")))
+	elif not str(about.get("own", "")).is_empty():
+		_path_card.add_child(_corner_badge(tr("In My routes")))
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title.text = course["name"]
 	_title.add_theme_font_size_override("font_size", 18)
@@ -85,8 +76,31 @@ func _init(course: Dictionary, imperial: bool, interactive: bool = true) -> void
 		add_figure(grid, caption, estimate(seconds))
 	var countries: Array = course.get("countries", [])
 	_add_countries(grid, countries)
+	var place: String = about.get("place", "")
+	if not place.is_empty():
+		add_figure(grid, tr("Starts in"), place)
 	rows.add_child(grid)
 	add_child(rows)
+
+
+## A pill in the top left corner of the route, such as "In progress".
+static func _corner_badge(text: String) -> MarginContainer:
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	var badge: PanelContainer = PanelContainer.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	badge.add_theme_stylebox_override("panel", UiTheme.chip(true))
+	var label: Label = Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 12)
+	badge.add_child(label)
+	margin.add_child(badge)
+	return margin
 
 
 ## Shows the course's map under its route, `png` as the app drew it (#192); empty for none.

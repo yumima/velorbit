@@ -1,0 +1,181 @@
+name: Route library
+
+# Keeps the public route library (R346, ADR 0102): a route suggested with the issue form is
+# read from Ride with GPS, prepared as Velorbit prepares it and proposed in a pull request; every
+# week the rides new to the library's source collections are taken in the same way, and every
+# route listed is checked: one gone or made private leaves, one changed is prepared again. The
+# maintainer reviews each pull request before the library changes. Nothing here needs an account
+# or a key: the library reads what Ride with GPS shows anyone with the link.
+#
+# The issue forms label suggestions `library`, which the repository must have. Pull requests
+# opened with the workflow's token start no other workflow: CI runs on them once the
+# maintainer closes and reopens them, or pushes to them.
+
+on:
+  issues:
+    types: [opened, edited]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One change to the catalogue at a time.
+concurrency:
+  group: route-library
+  cancel-in-progress: false
+
+jobs:
+  library:
+    name: Update the route library
+    # Only issues from the suggestion form, which labels them and asks for a link.
+    if: >-
+      github.event_name != 'issues' ||
+      (contains(github.event.issue.labels.*.name, 'library') &&
+       contains(github.event.issue.body, '### Link'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - id: image
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          hash="$(cat .devcontainer/Dockerfile scripts/build-ffmpeg.sh | sha256sum | cut -c1-16)"
+          echo "tag=ghcr.io/$owner/orqwa-dev:$hash" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            core/target
+          key: library-${{ hashFiles('.devcontainer/Dockerfile', 'scripts/build-ffmpeg.sh') }}-${{ hashFiles('core/Cargo.lock') }}
+          restore-keys: |
+            library-${{ hashFiles('.devcontainer/Dockerfile', 'scripts/build-ffmpeg.sh') }}-
+      # The issue is anyone's text: it reaches the shell only through the environment, and the
+      # library tool takes nothing but a Ride with GPS link from it.
+      - name: Read the suggestion
+        id: ask
+        env:
+          EVENT: ${{ github.event_name }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          if [ "$EVENT" != issues ]; then
+            echo "command=sync" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          field() {
+            printf '%s\n' "$BODY" | tr -d '\r' |
+              awk -v heading="### $1" '$0 == heading {found=1; next} /^### / {found=0} found && NF {print; exit}'
+          }
+          link="$(field Link)"
+          creator="$(field 'Who made it')"
+          if ! printf '%s\n' "$BODY" | grep -qiF -- '- [x] I made this route'; then
+            echo "refused=The permission box is not ticked: the library lists only routes their creators agreed to." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$link" in
+            https://ridewithgps.com/routes/*|https://ridewithgps.com/trips/*|https://www.ridewithgps.com/routes/*|https://www.ridewithgps.com/trips/*) ;;
+            *)
+              echo "refused=The link is not to a route or ride on Ride with GPS." >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
+          {
+            echo "command=add"
+            echo "link=$link"
+            echo "creator=${creator:0:80}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Pull the dev image
+        if: steps.ask.outputs.command != ''
+        env:
+          IMAGE: ${{ steps.image.outputs.tag }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || true
+          docker pull "$IMAGE" || docker build -f .devcontainer/Dockerfile -t "$IMAGE" .
+      - name: Change the catalogue
+        if: steps.ask.outputs.command != ''
+        env:
+          IMAGE: ${{ steps.image.outputs.tag }}
+          COMMAND: ${{ steps.ask.outputs.command }}
+          LINK: ${{ steps.ask.outputs.link }}
+          CREATOR: ${{ steps.ask.outputs.creator }}
+        run: |
+          mkdir -p ~/.cargo/registry core/target
+          set -o pipefail
+          docker run --rm \
+            -e CARGO_INCREMENTAL=0 -e RUST_LOG=warn -e COMMAND -e LINK -e CREATOR \
+            -v "$PWD:/workspaces/orqwa" \
+            -v "$HOME/.cargo/registry:/usr/local/cargo/registry" \
+            -w /workspaces/orqwa \
+            "$IMAGE" bash -c '
+              cargo build --quiet --release --manifest-path core/Cargo.toml -p orqwa-cli &&
+              if [ "$COMMAND" = add ]; then
+                core/target/release/orqwa-cli library add --creator "$CREATOR" -- "$LINK"
+              else
+                core/target/release/orqwa-cli library sync
+              fi' | tee changes.txt
+          sudo chown -R "$(id -u):$(id -g)" core/target ~/.cargo/registry library
+      - name: Propose the change
+        if: steps.ask.outputs.command != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMAND: ${{ steps.ask.outputs.command }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          if git diff --quiet -- library; then
+            echo "The library is up to date." | tee -a changes.txt
+            if [ "$COMMAND" = add ]; then
+              gh issue comment "$ISSUE" --body-file changes.txt
+            fi
+            exit 0
+          fi
+          if [ "$COMMAND" = add ]; then
+            branch="library/issue-$ISSUE"
+            title="feat(library): a route suggested in #$ISSUE"
+            closes="Closes #$ISSUE."
+          else
+            branch="library/sync-$(date -u +%Y-%m-%d)"
+            title="feat(library): this week's routes and checks"
+            closes=""
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add library/routes.json
+          git commit -q -m "$title"
+          git push -f origin "$branch"
+          {
+            echo "The route library's workflow prepared this change (R346)."
+            echo
+            cat changes.txt
+            echo
+            echo "Review each route before merging: its figures, its line and the creator's permission."
+            echo "$closes"
+          } > body.md
+          if ! gh pr view "$branch" >/dev/null 2>&1; then
+            gh pr create --head "$branch" --title "$title" --body-file body.md
+          fi
+          if [ "$COMMAND" = add ]; then
+            gh issue comment "$ISSUE" --body "Thank you! The route is proposed in $(gh pr view "$branch" --json url -q .url) for the maintainer to review."
+          fi
+      - name: Tell why a suggestion was not taken
+        if: steps.ask.outputs.refused != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ github.event.issue.number }}
+          WHY: ${{ steps.ask.outputs.refused }}
+        run: gh issue comment "$ISSUE" --body "$WHY Edit the issue to try again."
+      - name: Tell that the route could not be read
+        if: failure() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ github.event.issue.number }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue comment "$ISSUE" --body "The route could not be added: Ride with GPS may show it only to its owner, or the link may lack its privacy code. The details are in $RUN. Edit the issue to try again."

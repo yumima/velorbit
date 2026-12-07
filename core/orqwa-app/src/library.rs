@@ -233,6 +233,8 @@ pub struct CourseQuery {
     pub countries: Vec<String>,
     /// Show only courses with a continuation point belonging to the active rider.
     pub in_progress: bool,
+    /// Show only courses the active rider has not ridden yet (R346).
+    pub unridden: bool,
     /// The language to name countries in, e.g. `de` or `de_CH`; their names are searched
     /// and sorted in it.
     pub locale: String,
@@ -250,6 +252,9 @@ pub struct LibraryCourse {
     pub last_ridden: Option<SystemTime>,
     /// Whether the active rider has a continuation point for this course.
     pub in_progress: bool,
+    /// More words the search finds it by beyond its name and countries, such as a library
+    /// route's town, region and creator (R346); empty for most.
+    pub keywords: String,
 }
 
 impl LibraryCourse {
@@ -442,6 +447,7 @@ pub fn gallery(courses: Vec<LibraryCourse>, query: &CourseQuery, units: UnitSyst
                 .iter()
                 .any(|route| found(route, &search, &query.locale)))
             && (!query.in_progress || course.in_progress)
+            && (!query.unridden || course.last_ridden.is_none())
             && allows(&query.kinds, &course.kind())
             && allows(&query.terrains, &course.terrain())
             && allows(&query.lengths, &course.length_band(units))
@@ -502,6 +508,7 @@ pub fn gallery(courses: Vec<LibraryCourse>, query: &CourseQuery, units: UnitSyst
 /// the rider's language, in English or in the country's own.
 fn found(course: &LibraryCourse, search: &str, locale: &str) -> bool {
     course.entry.manifest.name.to_lowercase().contains(search)
+        || course.keywords.to_lowercase().contains(search)
         || course.countries().iter().any(|country| {
             let in_english = country.names.get("en").map(String::as_str);
             let own = country.names.get("").map(String::as_str);
@@ -639,6 +646,7 @@ mod tests {
             estimated: None,
             last_ridden: None,
             in_progress: false,
+            keywords: String::new(),
         }
     }
 

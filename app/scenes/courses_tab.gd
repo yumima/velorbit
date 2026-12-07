@@ -2,6 +2,9 @@ class_name CoursesTab
 extends VBoxContainer
 ## The course library as a gallery (R39), searched, filtered, sorted and grouped (R67): the
 ## core picks and orders the courses, this tab shows its choices and the courses it returns.
+## Two collections share the screen (R346): My routes, the rider's own, and the Public
+## library, routes the Velorbit repository lists for everyone, found the same way; one is
+## added to My routes with a click.
 ## Importing a GPX, a GoPro video with GPS or an Incyclist route video (R17) prepares a new
 ## course here: it is built, added to the library and opened. A video without GPS cannot become
 ## a course by itself: a dialog explains how to add it to the course of its GPX route instead.
@@ -11,14 +14,6 @@ signal course_opened(course: Dictionary)
 ## Open a world summary, with its routes and the shared cover.
 signal world_opened(card: Dictionary, cover: PackedByteArray)
 
-const STEP_WEIGHTS: Dictionary[String, Vector2] = {
-	"Reading route": Vector2(0.0, 0.02),
-	"Downloading map data": Vector2(0.02, 0.6),
-	"Correcting elevations": Vector2(0.6, 0.75),
-	"Downloading the course map": Vector2(0.75, 0.78),
-	"Finding the countries": Vector2(0.78, 0.8),
-	"Building 3D world": Vector2(0.8, 1.0),
-}
 ## The gallery's choices by the names the core knows them by; items and labels are
 ## translated as they are shown.
 # i18n-begin
@@ -54,7 +49,12 @@ const CHIPS_WIDTH: float = 600.0
 const TOOLBAR_HEIGHT: float = 40.0
 
 var _orqwa: OrqwaApp
-var _heading: Label = Label.new()
+## Whether the Public library shows rather than the rider's own courses.
+var _public_view: bool = false
+## The Public library's actions and routes (R346).
+var _library: LibraryFinder = LibraryFinder.new()
+## My routes and the Public library, one chosen at a time, in place of a title (R346).
+var _heading: HBoxContainer = _library.switch
 ## Search, filters, sort and group, in one row with the title and Import (R85) where the
 ## window is wide enough.
 var _toolbar: HFlowContainer = HFlowContainer.new()
@@ -100,17 +100,10 @@ var _maps: Dictionary[String, PackedByteArray] = {}
 var _import_button: Button = Button.new()
 ## Routes from Ride with GPS (R324, R335).
 var _rwgps: RwgpsFinder = RwgpsFinder.new()
-var _loading: HBoxContainer = HBoxContainer.new()
-var _loading_bar: ProgressBar = ProgressBar.new()
-var _loading_label: Label = Label.new()
-## Pedals through the import, also where its count stands still (the route fitted to the map
-## after its elevations, say).
-var _loading_logo: LogoSpinner = LogoSpinner.new(36.0)
-## Gives up on an import that takes too long or hangs (#219); what was downloaded is kept.
-var _cancel_button: Button = Button.new()
+var _loading: ImportProgress = ImportProgress.new()
 var _status: Label = Label.new()
 var _file_dialog: FileDialog = FileDialog.new()
-var _no_gps_dialog: AcceptDialog = AcceptDialog.new()
+var _no_gps_dialog: NoGpsDialog = NoGpsDialog.new()
 ## Every import is named by the rider; a name in use asks before replacing that course (#40).
 var _name_dialog: ConfirmationDialog = ConfirmationDialog.new()
 var _name_edit: LineEdit = LineEdit.new()
@@ -144,6 +137,13 @@ func bind(orqwa: OrqwaApp) -> void:
 	_rwgps.can_take = func() -> bool: return is_visible_in_tree() and not _is_busy()
 	_orqwa.courses_changed.connect(refresh)
 	_orqwa.failed.connect(_on_failed)
+	_library.bind(_orqwa)
+	_library.route_ready.connect(_take_route)
+	_library.course_wanted.connect(course_opened.emit)
+	_library.told.connect(_tell)
+	_library.changed.connect(refresh)
+	_library.fetching.connect(_on_library_fetching)
+	_library.collection_chosen.connect(show_public)
 	_choices = _orqwa.course_library_choices()
 	_build_menus()
 	_build_chips()
@@ -154,7 +154,8 @@ func bind(orqwa: OrqwaApp) -> void:
 	_select(_group, group)
 	_descending = view["descending"]
 	_show_direction()
-	refresh()
+	var public: bool = view.get("public", false)
+	show_public(public, false)
 
 
 ## Rebuilds the gallery from the library as the toolbar and chips ask for it.
@@ -166,7 +167,9 @@ func refresh() -> void:
 		_build_chips()
 	for child: Node in _gallery.get_children():
 		child.queue_free()
-	var library: Dictionary = _orqwa.course_library(query())
+	var library: Dictionary = (
+		_orqwa.route_library(query()) if _public_view else _orqwa.course_library(query())
+	)
 	var countries: Array = library["countries"]
 	if countries != _countries:
 		_countries = countries
@@ -175,6 +178,7 @@ func refresh() -> void:
 	var groups: Array = library["groups"]
 	for group: Dictionary in groups:
 		_add_group(group)
+	_empty.text = _empty_text()
 	_empty.visible = total == 0
 	_toolbar.visible = total > 0
 	# With nothing to search, the title takes the row so that Import stays at its end.
@@ -206,7 +210,8 @@ func query() -> Dictionary:
 		"terrains": _chosen["terrains"],
 		"lengths": _chosen["lengths"],
 		"countries": _chosen["countries"],
-		"in_progress": not _chosen["progress"].is_empty(),
+		"in_progress": "in_progress" in _chosen["progress"],
+		"unridden": "unridden" in _chosen["progress"],
 	}
 
 
@@ -233,14 +238,9 @@ func _init() -> void:
 	add_theme_constant_override("separation", 16)
 	# A child from the start, so that it goes with the tab even when the tab is never bound.
 	add_child(_rwgps)
+	add_child(_library)
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 24)
-	_heading.text = tr("Your courses")
-	_heading.add_theme_font_size_override("font_size", 22)
-	# On the toolbar's first line when it wraps.
-	_heading.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_heading.custom_minimum_size.y = TOOLBAR_HEIGHT
-	_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(_heading)
 	_build_toolbar()
 	header.add_child(_toolbar)
@@ -259,24 +259,12 @@ func _init() -> void:
 	adding.add_child(_rwgps.button)
 	adding.add_child(_import_button)
 	header.add_child(adding)
+	header.add_child(_library.actions)
 	add_child(header)
 
 	add_child(_rwgps.banner)
 
-	_loading.add_theme_constant_override("separation", 16)
-	_loading_logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_loading.add_child(_loading_logo)
-	_loading_bar.custom_minimum_size = Vector2(360, 20)
-	_loading_bar.max_value = 1.0
-	_loading_bar.show_percentage = false
-	_loading_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_loading.add_child(_loading_bar)
-	_loading_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_loading.add_child(_loading_label)
-	_cancel_button.text = tr("Cancel")
-	_cancel_button.pressed.connect(_cancel_loading)
-	_loading.add_child(_cancel_button)
-	_loading.hide()
+	_loading.canceled.connect(_cancel_loading)
 	add_child(_loading)
 	_status.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -290,7 +278,6 @@ func _init() -> void:
 	_active.add_child(_clear_active)
 	_active.hide()
 	add_child(_active)
-	_empty.text = tr("No courses yet. Paste a Ride with GPS link or import a route file or video.")
 	_empty.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(_empty)
 	_build_no_match()
@@ -328,9 +315,6 @@ func _init() -> void:
 	_replace_dialog.custom_action.connect(_on_replace_action)
 	_replace_dialog.canceled.connect(func() -> void: _name_dialog.popup_centered())
 	add_child(_replace_dialog)
-	_no_gps_dialog.title = tr("Video without GPS")
-	_no_gps_dialog.dialog_autowrap = true
-	_no_gps_dialog.min_size = Vector2i(560, 0)
 	add_child(_no_gps_dialog)
 
 
@@ -476,7 +460,7 @@ func _build_no_match() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_no_match.add_child(title)
 	var hint: Label = Label.new()
-	hint.text = tr("Nothing in your library matches this search and these filters.")
+	hint.text = tr("No route matches this search and these filters.")
 	hint.add_theme_color_override("font_color", UiTheme.MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_no_match.add_child(hint)
@@ -522,8 +506,10 @@ func _build_chips() -> void:
 	# A band or country the rider chose stays chosen only if it is still there.
 	_chosen["lengths"] = _kept(_chosen["lengths"], lengths)
 	_chosen["countries"] = _kept(_chosen["countries"], countries)
-	_add_chips(tr("Progress"), "progress", PackedStringArray(["in_progress"]))
-	_add_chips(tr("Type"), "kinds", kinds)
+	_add_chips(tr("Progress"), "progress", PackedStringArray(["in_progress", "unridden"]))
+	# The library's routes are all ridden in 3D.
+	if not _public_view:
+		_add_chips(tr("Type"), "kinds", kinds)
 	_add_chips(tr("Terrain"), "terrains", terrains)
 	_add_chips(tr("Length"), "lengths", lengths)
 	if not countries.is_empty():
@@ -568,7 +554,7 @@ func _choice_label(kind: String, choice: String) -> String:
 	var label: String = choice
 	match kind:
 		"progress":
-			label = tr("In progress")
+			label = tr("Not ridden yet") if choice == "unridden" else tr("In progress")
 		"kinds":
 			label = KIND_LABELS.get(choice, choice)
 		"terrains":
@@ -645,6 +631,11 @@ func _add_group(group: Dictionary) -> void:
 		var card: CourseCard = CourseCard.new(course, imperial)
 		card.custom_minimum_size.x = width
 		var course_path: String = course["path"]
+		if _public_view:
+			# A library route has no map picture: its line is drawn on the card.
+			card.pressed.connect(_library.open.bind(course))
+			cards.add_child(card)
+			continue
 		if not _maps.has(course_path):
 			# A world's card shows its cover; each route's own picture is on its page.
 			_maps[course_path] = (
@@ -778,10 +769,11 @@ func _take_route(path: String, route_name: String) -> void:
 	_on_name_confirmed()
 
 
-## Shows `message` in the status line; empty hides it.
-func _tell(message: String) -> void:
+## Shows `message` in the status line, as `news` or as a problem; empty hides it.
+func _tell(message: String, news: bool = false) -> void:
 	_status.text = message
 	_status.visible = not message.is_empty()
+	_status.add_theme_color_override("font_color", UiTheme.MUTED if news else UiTheme.DANGER)
 
 
 ## Whether a file is being imported, copied or named, so another must wait.
@@ -793,6 +785,7 @@ func _is_busy() -> bool:
 		or _replace_dialog.visible
 		or _no_gps_dialog.visible
 		or _rwgps.picking()
+		or _library.is_fetching()
 	)
 
 
@@ -806,8 +799,7 @@ func _on_file_selected(picked: String) -> void:
 	if not picked.begins_with("content://"):
 		_open_picked(picked)
 		return
-	_start_loading("copy", PickedFile.name_of(picked))
-	_loading_label.text = tr("Copying %s …") % PickedFile.name_of(picked).get_file()
+	_start_loading("copy", tr("Copying %s …") % PickedFile.name_of(picked).get_file())
 	_copy = PickedCopy.new()
 	_copy.progressed.connect(_on_copy_progressed.bind(_copy))
 	_copy.finished.connect(_on_copied.bind(_copy, picked))
@@ -817,7 +809,7 @@ func _on_file_selected(picked: String) -> void:
 # Each copy's signals carry it: one cancelled reports after the next has started.
 func _on_copy_progressed(done: int, total: int, copy: PickedCopy) -> void:
 	if copy == _copy:
-		_loading_bar.value = float(done) / float(maxi(total, 1))
+		_loading.set_share(float(done) / float(maxi(total, 1)))
 
 
 func _on_copied(path: String, copy: PickedCopy, picked: String) -> void:
@@ -836,10 +828,7 @@ func _open_picked(path: String) -> void:
 	if extension == "oqx":
 		# A world's routes keep their author's names (R282): nothing to name. Checking a large
 		# world takes a while and cannot be stopped halfway.
-		_start_loading("oqx", path)
-		_loading_label.text = tr("Checking %s …") % path.get_file()
-		_loading_bar.indeterminate = true
-		_cancel_button.hide()
+		_start_loading("oqx", tr("Checking %s …") % path.get_file(), false)
 		_imported_file = path
 		_orqwa.import_course(path)
 		return
@@ -851,8 +840,7 @@ func _open_picked(path: String) -> void:
 			return
 		_importing = ""
 		if not probe["has_gps"]:
-			_no_gps_dialog.dialog_text = no_gps_steps(path.get_file())
-			_no_gps_dialog.popup_centered()
+			_no_gps_dialog.explain(path.get_file())
 			return
 	_pending = path
 	_name_edit.text = OrqwaApp.suggested_course_name(path)
@@ -892,43 +880,25 @@ func _import(replace: bool) -> void:
 			_imported_file = path
 			_orqwa.import_course(path)
 		_ when extension in OrqwaApp.route_extensions():
-			_start_loading("gpx", path)
+			_start_loading("gpx", tr("Loading %s …") % path.get_file())
 			_orqwa.load_route(path, false)
 		_:
-			_start_loading("video", path)
+			_start_loading("video", tr("Loading %s …") % path.get_file())
 			_orqwa.load_video(path, false)
 
 
-## What to do with a video without GPS: it rides on the course of its GPX route.
-func no_gps_steps(file: String) -> String:
-	var steps: PackedStringArray = [
-		tr("%s has no GPS, so it cannot become a course by itself.") % file,
-		tr("1. Import the GPX route of the ride shown in the video."),
-		tr("2. Open that course."),
-		tr(
-			"3. Press the pencil beside its name, then Add video…, and place the route in the video."
-		),
-	]
-	return "\n\n".join(steps)
-
-
-func _start_loading(kind: String, path: String) -> void:
+## Shows `text` while a `kind` of import runs; one that cannot be stopped is not `cancelable`
+## and its bar only moves.
+func _start_loading(kind: String, text: String, cancelable: bool = true) -> void:
 	_importing = kind
 	_import_button.disabled = true
 	_rwgps.button.disabled = true
-	_loading_bar.indeterminate = false
-	_loading_bar.value = 0.0
-	_cancel_button.show()
-	_loading_label.text = tr("Loading %s …") % path.get_file()
-	_loading.show()
+	_loading.start(text, cancelable, cancelable)
 
 
 func _on_loading_progress(step: String, unit: String, done: int, total: int) -> void:
-	if _importing != "gpx" and _importing != "video":
-		return
-	var share: Vector2 = STEP_WEIGHTS.get(step, Vector2(0.0, 1.0))
-	_loading_bar.value = lerpf(share.x, share.y, float(done) / float(maxi(total, 1)))
-	_loading_label.text = "%s… %d / %d %s" % [tr(step), done, total, tr(unit)]
+	if _importing == "gpx" or _importing == "video":
+		_loading.step(step, unit, done, total)
 
 
 func _cancel_loading() -> void:
@@ -953,11 +923,8 @@ func _stop_loading() -> void:
 ## A prepared route (or an imported course file) is in the library: show it and open it.
 func _on_course_added(path: String) -> void:
 	var importing: String = _importing
-	_importing = ""
 	_forget_imported_file()
-	_loading.hide()
-	_import_button.disabled = false
-	_rwgps.button.disabled = false
+	_stop_loading()
 	# The course's map picture for its card (#192), from the map loaded with it (#203).
 	if _orqwa.course_preview_outdated(path):
 		var png: PackedByteArray = await MapPreview.capture(
@@ -986,15 +953,43 @@ func _on_course_added(path: String) -> void:
 func _on_failed(message: String) -> void:
 	if _importing.is_empty():
 		return
-	_importing = ""
 	_forget_imported_file()
-	_loading.hide()
-	_import_button.disabled = false
-	_rwgps.button.disabled = false
-	_status.text = message
-	_status.show()
+	_stop_loading()
+	_tell(message)
 
 
 func _forget_imported_file() -> void:
 	PickedFile.forget(_imported_file)
 	_imported_file = ""
+
+
+## Shows the Public library (R346) or the rider's own courses, remembered when `remember`;
+## the library is asked for when it has not been today.
+func show_public(public: bool, remember: bool = true) -> void:
+	_public_view = public
+	_rwgps.button.visible = not public
+	_import_button.visible = not public
+	_search.placeholder_text = (
+		tr("Search by name, place or creator") if public else tr("Search courses")
+	)
+	if remember:
+		_orqwa.set_courses_public(public)
+		_tell("")
+	_library.show_library(public)
+	_build_chips()
+	refresh()
+
+
+## What the empty gallery says: how to add a course, or how the library is coming along.
+func _empty_text() -> String:
+	if _public_view:
+		return _library.empty_text()
+	return tr("No courses yet. Paste a Ride with GPS link or import a route file or video.")
+
+
+## A library route is downloaded (`route_name`), or no longer (`""`).
+func _on_library_fetching(route_name: String) -> void:
+	if route_name.is_empty():
+		_stop_loading()
+		return
+	_start_loading("fetch", tr("Downloading %s from Ride with GPS…") % route_name, false)
