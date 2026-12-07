@@ -112,6 +112,35 @@ pub struct Installer {
     pub url: String,
     /// Its size in bytes, to tell a complete download.
     pub size: u64,
+    /// Its SHA-256, as GitHub lists it for the release's files, to tell the very file the
+    /// release holds; older answers without it are checked by their size only.
+    pub sha256: Option<[u8; 32]>,
+}
+
+/// The SHA-256 in GitHub's `digest` of a release file, `sha256:<64 hex digits>`.
+fn sha256_of(digest: &str) -> Option<[u8; 32]> {
+    let hex = digest.strip_prefix("sha256:")?;
+    if hex.len() != 64 {
+        return None;
+    }
+    let mut bytes = [0u8; 32];
+    for (i, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(hex.get(2 * i..2 * i + 2)?, 16).ok()?;
+    }
+    Some(bytes)
+}
+
+/// SHA-256 as the TLS library computes it, so updates need no hashing crate of their own.
+fn sha256_hasher() -> Box<dyn rustls::crypto::hash::Context> {
+    let provider = rustls::crypto::aws_lc_rs::default_provider();
+    provider
+        .cipher_suites
+        .iter()
+        .filter_map(rustls::SupportedCipherSuite::tls13)
+        .map(|suite| suite.common.hash_provider)
+        .find(|hash| hash.algorithm() == rustls::crypto::hash::HashAlgorithm::SHA256)
+        .expect("TLS 1.3 always offers SHA-256")
+        .start()
 }
 
 fn client(timeout: Duration) -> Result<reqwest::Client, UpdateError> {
@@ -168,6 +197,7 @@ pub fn parse_release(json: &str) -> Result<Release, UpdateError> {
                 Some(Installer {
                     url: asset["browser_download_url"].as_str()?.to_owned(),
                     size: asset["size"].as_u64()?,
+                    sha256: asset["digest"].as_str().and_then(sha256_of),
                 })
             })
     });
@@ -182,7 +212,8 @@ pub fn parse_release(json: &str) -> Result<Release, UpdateError> {
 /// its path. A download that ends early never lies there under that name.
 ///
 /// # Errors
-/// [`UpdateError::Download`] if it cannot be fetched or saved, or arrives incomplete.
+/// [`UpdateError::Download`] if it cannot be fetched or saved, or arrives incomplete or other
+/// than the release's file (R345).
 pub async fn download(
     installer: &Installer,
     dir: &Path,
@@ -207,8 +238,10 @@ pub async fn download(
         .await
         .map_err(|e| failed(&e))?;
     let mut received = 0_u64;
+    let mut hash = sha256_hasher();
     while let Some(chunk) = response.chunk().await.map_err(|e| failed(&e))? {
         received += chunk.len() as u64;
+        hash.update(&chunk);
         file.write_all(&chunk).await.map_err(|e| failed(&e))?;
     }
     file.flush().await.map_err(|e| failed(&e))?;
@@ -219,6 +252,15 @@ pub async fn download(
             "{received} of {} bytes arrived",
             installer.size
         )));
+    }
+    // Installed without the rider looking (R345): only the release's very file.
+    if let Some(expected) = installer.sha256
+        && hash.finish().as_ref() != expected
+    {
+        let _ = tokio::fs::remove_file(&partial).await;
+        return Err(UpdateError::Download(
+            "it is not the release's file (its SHA-256 differs)".to_owned(),
+        ));
     }
     tokio::fs::rename(&partial, &path)
         .await
@@ -256,18 +298,37 @@ pub fn clean_up() {
     }
 }
 
-/// Starts installing `installer` over the running Velorbit and then starting `app` again; the
-/// caller quits at once. On Windows the MSI replaces Velorbit's files once it has quit, and
-/// Windows asks for permission, as Velorbit is installed for all users. On Linux the release's
-/// AppImage takes the place of the running one.
+/// Starts the Velorbit an update already put in place once this one has quit (R345): on Linux
+/// the replaced AppImage. Elsewhere an update is installed only as Velorbit quits.
+///
+/// # Errors
+/// [`UpdateError::Install`] where nothing is in place to start.
+pub fn start_again_when_quit() -> Result<(), UpdateError> {
+    #[cfg(target_os = "linux")]
+    {
+        linux::start_again_when_quit()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Err(UpdateError::Install(
+            "only an updated AppImage is started again".to_owned(),
+        ))
+    }
+}
+
+/// Starts installing `installer` over the running Velorbit, and with `restart` starting `app`
+/// again afterwards; the caller quits at once. On Windows the MSI replaces Velorbit's files
+/// once it has quit, and Windows asks for permission, as Velorbit is installed for all users.
+/// On Linux the release's AppImage takes the place of the running one. Without `restart` it
+/// is an update applied as the rider quits (R345): the new version opens next time.
 ///
 /// # Errors
 /// [`UpdateError::Install`] if the installer cannot be started or the AppImage put in place,
 /// or on another system: on Android, Velorbit's Android plugin installs the APK.
-pub fn install(installer: &Path, app: &Path) -> Result<(), UpdateError> {
+pub fn install(installer: &Path, app: &Path, restart: bool) -> Result<(), UpdateError> {
     #[cfg(target_os = "linux")]
     {
-        linux::install(installer, app)
+        linux::install(installer, app, restart)
     }
     #[cfg(windows)]
     {
@@ -276,10 +337,14 @@ pub fn install(installer: &Path, app: &Path) -> Result<(), UpdateError> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         // `ping` waits a few seconds without needing a console (unlike `timeout`), so Velorbit
         // has quit before the installer replaces its files. `/S` keeps cmd's quoting simple.
+        let then_start = if restart {
+            format!(" && start \"\" \"{}\"", app.display())
+        } else {
+            String::new()
+        };
         let script = format!(
-            "/S /C \"ping -n 4 127.0.0.1 >nul & msiexec /i \"{}\" /passive /norestart && start \"\" \"{}\"\"",
-            installer.display(),
-            app.display()
+            "/S /C \"ping -n 4 127.0.0.1 >nul & msiexec /i \"{}\" /passive /norestart{then_start}\"",
+            installer.display()
         );
         std::process::Command::new("cmd")
             .raw_arg(script)
@@ -290,7 +355,7 @@ pub fn install(installer: &Path, app: &Path) -> Result<(), UpdateError> {
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
-        let _ = (installer, app);
+        let _ = (installer, app, restart);
         Err(UpdateError::Install(
             "Velorbit installs updates itself only on Windows and Linux".to_owned(),
         ))
@@ -387,7 +452,8 @@ mod tests {
             release.installer,
             Some(Installer {
                 url: "https://x/msi".to_owned(),
-                size: 130_000_000
+                size: 130_000_000,
+                sha256: None,
             })
         );
     }
@@ -518,6 +584,7 @@ mod tests {
         let installer = Installer {
             url: site.clone(),
             size: 4,
+            sha256: None,
         };
 
         let path = download(&installer, &dir, "Velorbit-0.5.0.msi")
@@ -532,6 +599,60 @@ mod tests {
             !path.exists(),
             "nothing incomplete under the installer's name"
         );
+        assert!(!dir.join("Velorbit-0.5.0.msi.part").exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_release_names_its_installer_s_sha256() {
+        let hex = "00".repeat(31) + "ff";
+        let json = release_json(
+            "v0.5.0",
+            &format!(
+                r#"{{"name":"{}","size":4,"browser_download_url":"https://x/i","digest":"sha256:{hex}"}}"#,
+                installer_name(Version::parse("0.5.0").unwrap())
+            ),
+        );
+        let mut expected = [0u8; 32];
+        expected[31] = 0xff;
+
+        let installer = parse_release(&json).unwrap().installer.unwrap();
+
+        assert_eq!(installer.sha256, Some(expected));
+        assert_eq!(sha256_of("md5:00"), None);
+        assert_eq!(sha256_of("sha256:00"), None);
+    }
+
+    #[tokio::test]
+    async fn an_installer_is_kept_only_when_it_is_the_release_s_very_file() {
+        let dir = std::env::temp_dir().join(format!("orqwa-update-sha-{}", std::process::id()));
+        let site = serve(vec![
+            ("200 OK", b"MSI!".to_vec()),
+            ("200 OK", b"MSI?".to_vec()),
+        ])
+        .await;
+        let mut hash = sha256_hasher();
+        hash.update(b"MSI!");
+        let right: [u8; 32] = hash.finish().as_ref().try_into().unwrap();
+        let installer = Installer {
+            url: site.clone(),
+            size: 4,
+            sha256: Some(right),
+        };
+
+        let path = download(&installer, &dir, "Velorbit-0.5.0.msi")
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"MSI!");
+        std::fs::remove_file(&path).unwrap();
+
+        // The same size, other bytes: a swapped or corrupted file.
+        let swapped = download(&installer, &dir, "Velorbit-0.5.0.msi").await;
+        assert!(
+            matches!(swapped, Err(UpdateError::Download(_))),
+            "{swapped:?}"
+        );
+        assert!(!path.exists());
         assert!(!dir.join("Velorbit-0.5.0.msi.part").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }

@@ -4,7 +4,8 @@ extends ConfirmationDialog
 ## it, ORQWA starting again when done; on Linux the new release takes ORQWA's folder and starts
 ## (R268); on Android ORQWA's Android plugin installs the APK and Android closes ORQWA
 ## (ADR 0024); elsewhere it opens the release page. Shown only outside rides; the rider's rides
-## and settings are kept.
+## and settings are kept. An update installed without asking (R345) is told here too, with the
+## choice to restart into it now.
 
 signal quit_requested
 
@@ -19,6 +20,8 @@ var _installable: bool = false
 var _forbidden: bool = false
 ## The installer is being downloaded.
 var _downloading: bool = false
+## An update installed without asking waits to be used: the button restarts into it.
+var _ready_to_use: bool = false
 
 
 func _init() -> void:
@@ -34,7 +37,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	theme = UiTheme.build()
-	title = tr("Update available")
+	if not _ready_to_use:
+		title = tr("Update available")
 
 
 func bind(orqwa: OrqwaApp) -> void:
@@ -56,6 +60,7 @@ func offer(version: String, page: String, installable: bool) -> void:
 	)
 	_installable = installable and not _forbidden
 	_downloading = false
+	_ready_to_use = false
 	_show_offer()
 	UiScale.popup(self, Vector2i(560, 220))
 
@@ -85,12 +90,48 @@ func _show_offer() -> void:
 		else:
 			text += " " + tr("You can download the new version from the release page.")
 		ok_button_text = tr("Open the release page")
+	title = tr("Update available")
 	dialog_text = text
 	cancel_button_text = tr("Later")
 	get_ok_button().disabled = false
 
 
+## Tells that newer `version` was installed without asking (R345): it opens next time, or, with
+## `on_quit` (Windows), is installed as Velorbit quits; "Restart now" uses it at once.
+func ready_to_use(version: String, on_quit: bool, page: String) -> void:
+	_version = version
+	_page = page
+	_downloading = false
+	_ready_to_use = true
+	title = tr("Update ready")
+	ok_button_text = tr("Restart now")
+	cancel_button_text = tr("Later")
+	var text: String = tr("Velorbit %s is ready.") % version
+	if on_quit:
+		text += (
+			" "
+			+ tr(
+				"It is installed when you quit Velorbit (Windows asks for your permission) and opens next time."
+			)
+		)
+	else:
+		text += " " + tr("It opens the next time you start Velorbit.")
+	dialog_text = text + " " + tr("Your rides and settings are kept.")
+	get_ok_button().disabled = false
+	UiScale.popup(self, Vector2i(560, 200))
+
+
 func _on_confirmed() -> void:
+	if _ready_to_use:
+		if _orqwa != null and _orqwa.install_update():
+			quit_requested.emit()
+			return
+		# The update is still in place for the next start: only restarting failed.
+		get_ok_button().disabled = true
+		dialog_text = tr(
+			"Velorbit could not restart. The new version opens the next time you start it."
+		)
+		return
 	if not _installable:
 		OS.shell_open(_page)
 		hide()

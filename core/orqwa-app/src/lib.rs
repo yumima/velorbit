@@ -448,6 +448,16 @@ pub enum AppEvent {
     UpToDate,
     /// The update's installer is downloaded, ready to install.
     UpdateDownloaded,
+    /// A newer version was installed without asking (R345): in place for the next start, or
+    /// installed as Velorbit quits when `on_quit` (Windows).
+    UpdateReady {
+        /// Its version, e.g. `0.9.0`.
+        version: String,
+        /// Its release page, with what changed.
+        page: String,
+        /// Whether it goes in only as Velorbit quits.
+        on_quit: bool,
+    },
     /// Looking for, or downloading, an update failed.
     UpdateFailed(Failure),
     /// The regions Geofabrik offers, for map detail (ADR 0033).
@@ -4880,6 +4890,7 @@ impl App {
 
     #[allow(clippy::too_many_lines)] // exhaustive job dispatch, including stale failure results
     fn poll_jobs(&mut self, events: &mut Vec<AppEvent>) {
+        self.poll_updates();
         while let Ok(result) = self.jobs_rx.try_recv() {
             match result {
                 JobResult::Scan(Ok((bluetooth, devices))) => {

@@ -33,6 +33,8 @@ struct ComputerFile {
     remote: PhoneRemote,
     /// Whether ORQWA looks for a newer version at start-up (R99); on unless turned off.
     check_updates: Option<bool>,
+    /// Whether a newer version found is installed without asking (R345); on unless turned off.
+    auto_update: Option<bool>,
     /// Whether the courses' built worlds are kept (R101); off unless turned on.
     keep_worlds: Option<bool>,
     /// Whether regions' map detail is downloaded for courses (ADR 0033); off unless turned on.
@@ -220,6 +222,23 @@ pub fn set_check_updates(file: &Path, on: bool) -> Result<(), ProfileError> {
     save(file, &computer)
 }
 
+/// Whether a newer version found is downloaded and installed without asking (R345): on unless
+/// turned off.
+#[must_use]
+pub fn auto_update(file: &Path) -> bool {
+    read(file).auto_update.unwrap_or(true)
+}
+
+/// Turns installing updates without asking on or off.
+///
+/// # Errors
+/// [`ProfileError`] if the file cannot be written.
+pub fn set_auto_update(file: &Path, on: bool) -> Result<(), ProfileError> {
+    let mut computer = read(file);
+    computer.auto_update = Some(on);
+    save(file, &computer)
+}
+
 /// Whether this computer keeps the worlds of its courses once built (R101): no until turned
 /// on, as they take a lot of room.
 #[must_use]
@@ -358,6 +377,19 @@ mod tests {
         assert!(!check_updates(&file), "kept beside other settings");
         set_check_updates(&file, true).unwrap();
         assert!(check_updates(&file));
+    }
+
+    #[test]
+    fn updates_install_themselves_until_turned_off() {
+        let file = temp_file("auto-update");
+        assert!(auto_update(&file), "on for a new computer (R345)");
+
+        set_auto_update(&file, false).unwrap();
+        set_check_updates(&file, true).unwrap();
+
+        assert!(!auto_update(&file), "kept beside looking for updates");
+        set_auto_update(&file, true).unwrap();
+        assert!(auto_update(&file));
     }
 
     #[test]

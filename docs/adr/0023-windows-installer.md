@@ -169,3 +169,24 @@ built for `aarch64-apple-darwin` and `x86_64-apple-darwin` (macOS 11 floor) on t
 and joined with `lipo`. CI checks, as finterm's release does, that every Mach-O file in the app
 carries both and needs nothing newer than macOS 11, and starts the Intel half under Rosetta
 where the runner has it. Files are named `-macos-universal`.
+
+
+## Amendment 2026-12-07: updates install themselves (R345)
+
+Updates were offered at start-up and installed only when the rider pressed **Update now**. Now,
+on Windows and Linux, one found by a check nobody asked for is downloaded in the background and
+installed without asking, unless the rider turns **Install updates automatically** off. Velorbit
+also looks again every 6 hours while it runs, never during a ride.
+
+- **Only the release's very file.** A download that installs itself needs more than the right
+  size: GitHub's release API lists each file's SHA-256 (`digest`), and the download is kept
+  only when it matches; a release without one is offered instead. The hash comes from the TLS library Velorbit already ships (rustls with
+  aws-lc-rs), so there is no new dependency.
+- **Linux** replaces the AppImage at once, as R268 did, but off the frame, so a ride never
+  stalls, and without restarting: the running Velorbit goes on from its open copy and the new
+  one opens next time.
+- **Windows** cannot replace files that are in use, so the MSI runs as the rider quits, with no
+  restart. Windows' permission prompt then appears after the window has closed, which is easier
+  to understand than one in the middle of riding.
+- **Rejected: installing on the next start.** It would delay every start after an update and
+  make the rider wait for an installer before riding.

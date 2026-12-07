@@ -2234,6 +2234,7 @@ name = "orqwa-update"
 version = "0.8.0"
 dependencies = [
  "reqwest",
+ "rustls",
  "serde_json",
  "thiserror 2.0.21",
  "tokio",

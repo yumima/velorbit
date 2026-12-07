@@ -556,6 +556,42 @@ func _updates(orqwa: OrqwaApp, dialog: SettingsDialog, main: Control) -> void:
 	main.call("_back_home")
 	_check(offer.visible, "once the ride is over")
 	offer.hide()
+	_automatic_updates(orqwa, about, offer, main)
+
+
+## Installing updates without asking (R345): on until turned off, only while looking at all;
+## a ready update is told on the start page, or once a ride is over, with "Restart now".
+func _automatic_updates(
+	orqwa: OrqwaApp, about: AboutPage, offer: UpdateDialog, main: Control
+) -> void:
+	var at_start: CheckBox = about.get("_check_at_start")
+	var auto: CheckBox = about.get("_auto_update")
+	_check(auto.button_pressed and orqwa.updates_automatically(), "on for a new computer")
+	auto.button_pressed = false
+	_check(not orqwa.updates_automatically(), "turned off for this computer")
+	auto.button_pressed = true
+	_check(orqwa.updates_automatically(), "and on again")
+	at_start.button_pressed = false
+	_check(auto.disabled, "nothing to install without looking")
+	at_start.button_pressed = true
+	_check(not auto.disabled, "looking again")
+	orqwa.update_ready.emit("99.0.0", "https://example.org/v99.0.0", false)
+	_check(offer.visible and offer.title == "Update ready", "told on the start page")
+	_check(offer.dialog_text.contains("next time"), "opens next time: %s" % offer.dialog_text)
+	_check(offer.ok_button_text == "Restart now", "or at once")
+	var status: Label = about.get("_update_status")
+	_check(status.text.contains("99.0.0"), "the About tab tells: %s" % status.text)
+	offer.hide()
+	var start: StartPage = main.get_node("StartPage")
+	start.hide()
+	orqwa.update_ready.emit("99.0.0", "https://example.org/v99.0.0", true)
+	_check(not offer.visible, "not during a ride")
+	main.call("_back_home")
+	_check(offer.visible and offer.dialog_text.contains("quit"), "after it, installed on quit")
+	offer.hide()
+	offer.offer("99.0.0", "https://example.org/v99.0.0", false)
+	_check(offer.title == "Update available", "an offer is titled as one again")
+	offer.hide()
 
 
 ## Built in English before the rider's language is known, as the start page builds it.

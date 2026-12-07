@@ -11,6 +11,8 @@ var _copy: Button = Button.new()
 var _orqwa: OrqwaApp
 ## Looking for a newer ORQWA at start-up, on this computer (R99), and right now.
 var _check_at_start: CheckBox = CheckBox.new()
+## Installing what it finds without asking (R345).
+var _auto_update: CheckBox = CheckBox.new()
 var _check_now: Button = Button.new()
 var _update_status: Label = Label.new()
 var _uninstall: Button = Button.new()
@@ -47,8 +49,15 @@ func _init() -> void:
 		func(on: bool) -> void:
 			if _orqwa != null:
 				_orqwa.set_checks_for_updates(on)
+			_auto_update.disabled = not on
 	)
 	updates.add_child(_check_at_start)
+	_auto_update.toggled.connect(
+		func(on: bool) -> void:
+			if _orqwa != null:
+				_orqwa.set_updates_automatically(on)
+	)
+	updates.add_child(_auto_update)
 	_check_now.focus_mode = Control.FOCUS_NONE
 	_check_now.pressed.connect(_on_check_now)
 	updates.add_child(_check_now)
@@ -102,6 +111,12 @@ func _init() -> void:
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_check_at_start.set_pressed_no_signal(orqwa.checks_for_updates())
+	_auto_update.set_pressed_no_signal(orqwa.updates_automatically())
+	_auto_update.disabled = not orqwa.checks_for_updates()
+	orqwa.update_ready.connect(
+		func(version: String, _page: String, _on_quit: bool) -> void:
+			_update_status.text = tr("Velorbit %s is ready.") % version
+	)
 	orqwa.up_to_date.connect(func() -> void: _update_status.text = tr("Velorbit is up to date."))
 	orqwa.update_failed.connect(func(message: String) -> void: _update_status.text = message)
 	orqwa.update_available.connect(
@@ -132,7 +147,14 @@ func _translate() -> void:
 		_version.text = tr("Version %s, branch %s, commit %s") % [version, branch, commit]
 	_copy.text = tr("Copy")
 	_copy.tooltip_text = tr("Copy the version, e.g. for a bug report")
-	_check_at_start.text = tr("Look for updates when Velorbit starts")
+	_check_at_start.text = tr("Look for updates")
+	_check_at_start.tooltip_text = tr(
+		"When Velorbit starts, then every few hours, never during a ride"
+	)
+	_auto_update.text = tr("Install updates automatically")
+	_auto_update.tooltip_text = tr(
+		"The new version is downloaded in the background and opens the next time you start Velorbit"
+	)
 	_check_now.text = tr("Check for updates")
 	_uninstall.text = tr("Uninstall Velorbit…")
 	_free.text = tr("Velorbit is free software under the GNU General Public License, version 3:")
