@@ -28,7 +28,7 @@ Software written with AI assistance. No warranty.
 | 3D scene | Terrain, roads, buildings, vegetation from OpenStreetMap and Mapterhorn. Time of day, weather, seasons. First-person, chase and drone cameras. |
 | Recording | FIT, 1 Hz: time, position, altitude, grade, distance, speed, power, cadence, heart rate. |
 | Uploads | Strava, Ride with GPS, intervals.icu, with the rider's own credentials. Failed uploads retried. |
-| Other | Structured workouts, FTP tests, video rides, ghosts and pacers, peer-to-peer group rides with voice, ride history and analysis. |
+| Other | Structured workouts, FTP tests, video rides, ghosts and pacers, peer-to-peer group rides with voice, ride history and analysis. Dark or light appearance. |
 
 ## Architecture
 
