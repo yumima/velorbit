@@ -56,7 +56,7 @@ and shader setup to settle before comparing the sustained FPS. For live console 
 macOS, run under a pseudo-terminal:
 
 ```sh
-script -q /tmp/orqwa-fps.log /Applications/ORQWA.app/Contents/MacOS/ORQWA \
+script -q /tmp/velorbit-fps.log /Applications/Velorbit.app/Contents/MacOS/Velorbit \
   --resolution 1600x900 --windowed --print-fps
 ```
 

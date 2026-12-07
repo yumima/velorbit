@@ -76,7 +76,7 @@ static func refusal(picked: String, extensions: PackedStringArray) -> String:
 	for extension: String in extensions:
 		dotted.append("." + extension)
 	return (
-		TranslationServer.translate("ORQWA cannot open %s: it opens %s files.")
+		TranslationServer.translate("Velorbit cannot open %s: it opens %s files.")
 		% [file, ", ".join(dotted)]
 	)
 

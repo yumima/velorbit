@@ -63,8 +63,9 @@ assignments; the halves pair into one device like the Click v2's pods.
 
 ### Brand (R338)
 
-The app, window, installers and docs say Velorbit. The logo draws the "o" of velo·orbit as a
-bicycle: two wheels joined by a frame, one wheel tracing an orbit.
+The app, window, installers and docs say Velorbit (ADR 0100). The wordmark draws the two "o"s
+of velorbit as a bicycle's wheels joined by its frame; the bicycle alone is the icon, and the
+loading spinner turns its wheels' spokes. Code and file formats keep ORQWA's names.
 
 ## Tasks
 
@@ -77,7 +78,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 4. Connected apps: the screen, Ride with GPS routes in Courses, automatic uploads by
       default, retries (R336, R335)
 - [x] 5. Zwift Ride smart frame controllers (R337)
-- [ ] 6. Logo and Velorbit name in the app, installers and docs (R338)
+- [x] 6. Logo and Velorbit name in the app, installers and docs (R338)
 - [ ] 7. Contributing: CLA, code owners, Copilot review, owner approval
 - [ ] 8. Packages: Linux AppImage with install script, Windows MSI, macOS app; first release.
       After it, CI checks that each new Windows installer upgrades the last release in place.

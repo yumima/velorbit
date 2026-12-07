@@ -1,6 +1,6 @@
 //! Updating an unpacked Linux release in place (R268, ADR 0023): the new release's tarball is
-//! unpacked beside ORQWA's folder, the two folders are swapped and the new ORQWA is started.
-//! Linux lets a running program's folder be renamed, so ORQWA need not quit first; the new one
+//! unpacked beside Velorbit's folder, the two folders are swapped and the new Velorbit is started.
+//! Linux lets a running program's folder be renamed, so Velorbit need not quit first; the new one
 //! starts once it has, and removes the old folder.
 
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use crate::UpdateError;
 const EXTENSION: &str = "liborqwa_gd.so";
 
 /// The folder every release tarball unpacks to.
-const RELEASE_FOLDER: &str = "ORQWA";
+const RELEASE_FOLDER: &str = "Velorbit";
 
 /// An unpacked release: the program `app` in `folder`, which lies in `parent`.
 struct Layout {
@@ -20,7 +20,7 @@ struct Layout {
     folder: PathBuf,
     /// The folder's name, whatever the rider called it.
     name: String,
-    /// The program's file name, `ORQWA.x86_64` or `ORQWA.arm64`.
+    /// The program's file name, `Velorbit.x86_64` or `Velorbit.arm64`.
     program: String,
 }
 
@@ -53,7 +53,7 @@ impl Layout {
     }
 }
 
-/// Whether ORQWA at `app` can replace its own folder: an unpacked release (the program beside
+/// Whether Velorbit at `app` can replace its own folder: an unpacked release (the program beside
 /// its extension) in a folder the rider may change.
 pub(crate) fn can_install(app: &Path) -> bool {
     let Some(layout) = Layout::of(app) else {
@@ -71,13 +71,13 @@ pub(crate) fn can_install(app: &Path) -> bool {
     true
 }
 
-/// Puts the release in `tarball` in place of ORQWA at `app` and starts it there; the caller
-/// quits at once. Until the swap, any failure leaves ORQWA as it was.
+/// Puts the release in `tarball` in place of Velorbit at `app` and starts it there; the caller
+/// quits at once. Until the swap, any failure leaves Velorbit as it was.
 pub(crate) fn install(tarball: &Path, app: &Path) -> Result<(), UpdateError> {
     install_after(tarball, app, std::process::id())
 }
 
-/// [`install`], the new ORQWA starting once the process `running` has exited.
+/// [`install`], the new Velorbit starting once the process `running` has exited.
 fn install_after(tarball: &Path, app: &Path, running: u32) -> Result<(), UpdateError> {
     let failed =
         |what: &str, e: &dyn std::fmt::Display| UpdateError::Install(format!("{what}: {e}"));
@@ -92,17 +92,17 @@ fn install_after(tarball: &Path, app: &Path, running: u32) -> Result<(), UpdateE
     let _ = std::fs::remove_dir_all(&old);
     std::fs::rename(&layout.folder, &old).map_err(|e| {
         let _ = std::fs::remove_dir_all(&staging);
-        failed("cannot move ORQWA aside", &e)
+        failed("cannot move Velorbit aside", &e)
     })?;
     if let Err(e) = std::fs::rename(&staged, &layout.folder) {
         let _ = std::fs::rename(&old, &layout.folder);
         let _ = std::fs::remove_dir_all(&staging);
-        return Err(failed("cannot put the new ORQWA in place", &e));
+        return Err(failed("cannot put the new Velorbit in place", &e));
     }
     let _ = std::fs::remove_dir(&staging);
     let _ = std::fs::remove_file(tarball);
-    // Started at once, the new ORQWA would share the rider's files and the trainer's connection
-    // with the one still quitting. The update is in place either way: a rider whose ORQWA does
+    // Started at once, the new Velorbit would share the rider's files and the trainer's connection
+    // with the one still quitting. The update is in place either way: a rider whose Velorbit does
     // not start again opens it as usual.
     let start = Command::new("sh")
         .arg("-c")
@@ -111,7 +111,7 @@ fn install_after(tarball: &Path, app: &Path, running: u32) -> Result<(), UpdateE
         .arg(running.to_string())
         .spawn();
     if let Err(error) = start {
-        tracing::warn!(%error, "updated, but cannot start ORQWA again");
+        tracing::warn!(%error, "updated, but cannot start Velorbit again");
     }
     Ok(())
 }
@@ -145,7 +145,7 @@ fn unpack(tarball: &Path, staging: &Path, program: &str) -> Result<PathBuf, Upda
     Ok(staged)
 }
 
-/// Removes what an update left beside ORQWA at `app`: the replaced release and an unfinished
+/// Removes what an update left beside Velorbit at `app`: the replaced release and an unfinished
 /// unpacking. Only beside a release folder, and only the names an update gives them.
 pub(crate) fn clean_up(app: &Path) {
     let Some(layout) = Layout::of(app) else {
@@ -180,7 +180,7 @@ mod tests {
     /// the extension, and a file telling which `release` it is.
     fn release(folder: &Path, release: &str, extension: bool) {
         std::fs::create_dir_all(folder).unwrap();
-        let program = folder.join("ORQWA.x86_64");
+        let program = folder.join("Velorbit.x86_64");
         std::fs::write(&program, "#!/bin/sh\ntouch \"$(dirname \"$0\")/started\"\n").unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
         if extension {
@@ -189,11 +189,11 @@ mod tests {
         std::fs::write(folder.join("release"), release).unwrap();
     }
 
-    /// A release tarball in `dir`, packed as CI packs it (`tar -czf … -C dist ORQWA`).
+    /// A release tarball in `dir`, packed as CI packs it (`tar -czf … -C dist Velorbit`).
     fn tarball(dir: &Path, version: &str, extension: bool) -> PathBuf {
         let source = dir.join(format!("build-{version}"));
         release(&source.join(RELEASE_FOLDER), version, extension);
-        let path = dir.join(format!("ORQWA-{version}.tar.gz"));
+        let path = dir.join(format!("Velorbit-{version}.tar.gz"));
         let status = Command::new("tar")
             .arg("-czf")
             .arg(&path)
@@ -217,9 +217,9 @@ mod tests {
         let folder = dir.join("apps/orqwa-bike");
         release(&folder, "0.5.0", true);
         let update = tarball(&dir, "0.6.0", true);
-        let app = folder.join("ORQWA.x86_64");
+        let app = folder.join("Velorbit.x86_64");
 
-        // Stands in for the ORQWA that is quitting; unreaped, it still counts as running.
+        // Stands in for the Velorbit that is quitting; unreaped, it still counts as running.
         let mut quitting = Command::new("true").spawn().unwrap();
 
         install_after(&update, &app, quitting.id()).unwrap();
@@ -230,12 +230,15 @@ mod tests {
         std::thread::sleep(Duration::from_millis(500));
         assert!(
             !folder.join("started").exists(),
-            "not started while the old ORQWA still runs"
+            "not started while the old Velorbit still runs"
         );
         quitting.wait().unwrap();
         let deadline = Instant::now() + Duration::from_secs(10);
         while !folder.join("started").exists() {
-            assert!(Instant::now() < deadline, "the new ORQWA was not started");
+            assert!(
+                Instant::now() < deadline,
+                "the new Velorbit was not started"
+            );
             std::thread::sleep(Duration::from_millis(20));
         }
 
@@ -254,9 +257,9 @@ mod tests {
     #[test]
     fn a_broken_update_leaves_orqwa_as_it_was() {
         let dir = scratch("broken");
-        let folder = dir.join("ORQWA");
+        let folder = dir.join("Velorbit");
         release(&folder, "0.5.0", true);
-        let app = folder.join("ORQWA.x86_64");
+        let app = folder.join("Velorbit.x86_64");
         let incomplete = tarball(&dir, "0.6.0", false);
         let garbage = dir.join("garbage.tar.gz");
         std::fs::write(&garbage, "no tarball").unwrap();
@@ -267,8 +270,8 @@ mod tests {
             assert!(matches!(result, Err(UpdateError::Install(_))), "{result:?}");
             assert_eq!(read(&folder.join("release")), "0.5.0");
             assert!(!folder.join("started").exists(), "nothing started");
-            assert!(!dir.join(".ORQWA-update").exists());
-            assert!(!dir.join(".ORQWA-old").exists());
+            assert!(!dir.join(".Velorbit-update").exists());
+            assert!(!dir.join(".Velorbit-old").exists());
         }
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -276,9 +279,9 @@ mod tests {
     #[test]
     fn only_an_unpacked_release_updates_itself() {
         let dir = scratch("layout");
-        let folder = dir.join("ORQWA");
+        let folder = dir.join("Velorbit");
         release(&folder, "0.5.0", false);
-        let app = folder.join("ORQWA.x86_64");
+        let app = folder.join("Velorbit.x86_64");
 
         assert!(!can_install(&app));
         std::fs::write(folder.join(EXTENSION), "so").unwrap();
@@ -294,8 +297,8 @@ mod tests {
     fn a_folder_the_rider_cannot_change_is_not_replaced() {
         let dir = scratch("read-only");
         let parent = dir.join("opt");
-        release(&parent.join("ORQWA"), "0.5.0", true);
-        let app = parent.join("ORQWA/ORQWA.x86_64");
+        release(&parent.join("Velorbit"), "0.5.0", true);
+        let app = parent.join("Velorbit/Velorbit.x86_64");
         std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o555)).unwrap();
 
         let result = can_install(&app);
@@ -315,22 +318,22 @@ mod tests {
     #[test]
     fn clean_up_touches_only_what_an_update_left() {
         let dir = scratch("clean");
-        let folder = dir.join("ORQWA");
+        let folder = dir.join("Velorbit");
         release(&folder, "0.6.0", true);
-        for kept in ["ORQWA-old", ".other-old", "rides"] {
+        for kept in ["Velorbit-old", ".other-old", "rides"] {
             std::fs::create_dir(dir.join(kept)).unwrap();
         }
-        std::fs::create_dir(dir.join(".ORQWA-old")).unwrap();
-        std::fs::create_dir(dir.join(".ORQWA-update")).unwrap();
+        std::fs::create_dir(dir.join(".Velorbit-old")).unwrap();
+        std::fs::create_dir(dir.join(".Velorbit-update")).unwrap();
 
-        clean_up(&folder.join("ORQWA.x86_64"));
+        clean_up(&folder.join("Velorbit.x86_64"));
 
         let mut left: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .collect();
         left.sort();
-        assert_eq!(left, [".other-old", "ORQWA", "ORQWA-old", "rides"]);
+        assert_eq!(left, [".other-old", "Velorbit", "Velorbit-old", "rides"]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

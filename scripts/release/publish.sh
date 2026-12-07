@@ -6,18 +6,18 @@ set -eu
 : "${GH_REPO:?Set GH_REPO to the release repository}"
 
 # The builds, as the app's name and the platform, each published with the version between them
-# (ORQWA-0.5.2-windows-x86_64.msi), so downloads of different releases stay apart (#322).
+# (Velorbit-0.5.2-windows-x86_64.msi), so downloads of different releases stay apart (#322).
 built="
-    ORQWA macos-arm64.zip
+    Velorbit macos-arm64.zip
     orqwa-cli macos-arm64.tar.gz
-    ORQWA windows-x86_64.zip
-    ORQWA windows-x86_64.msi
+    Velorbit windows-x86_64.zip
+    Velorbit windows-x86_64.msi
     orqwa-cli windows-x86_64.zip
-    ORQWA linux-x86_64.tar.gz
+    Velorbit linux-x86_64.tar.gz
     orqwa-cli linux-x86_64.tar.gz
-    ORQWA linux-arm64.tar.gz
+    Velorbit linux-arm64.tar.gz
     orqwa-cli linux-arm64.tar.gz
-    ORQWA android-arm64.apk
+    Velorbit android-arm64.apk
 "
 version="${RELEASE_TAG##*/}"
 version="${version#v}"

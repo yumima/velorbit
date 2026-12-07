@@ -81,10 +81,10 @@ pub enum WorldError {
     #[error("{0}: {1}")]
     Json(String, serde_json::Error),
     /// The file was written for a newer ORQWA.
-    #[error("world format {0} is newer than this ORQWA supports ({FORMAT}); please update")]
+    #[error("world format {0} is newer than this Velorbit supports ({FORMAT}); please update")]
     NewerFormat(u32),
     /// The world needs an extension this ORQWA does not know.
-    #[error("this world needs {0}, which this ORQWA does not have; please update")]
+    #[error("this world needs {0}, which this Velorbit does not have; please update")]
     NeedsExtension(String),
     /// The file breaks a rule of the format: which, and where.
     #[error("{0}")]

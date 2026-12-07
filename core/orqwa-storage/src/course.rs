@@ -53,7 +53,7 @@ pub enum CourseError {
     Manifest(#[from] serde_json::Error),
     /// The file was written by a newer ORQWA.
     #[error(
-        "course format {0} is newer than this ORQWA supports ({FORMAT_VERSION}); please update"
+        "course format {0} is newer than this Velorbit supports ({FORMAT_VERSION}); please update"
     )]
     NewerFormat(u32),
     /// A data file to pack lies outside the data root.
