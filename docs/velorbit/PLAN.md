@@ -103,6 +103,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 16. Light and dark appearance, chosen in Settings (R348)
 - [x] 17. CI on demand; a release is one command, built from main and tagged once it built
   (ADR 0103)
+- [x] 18. Laptops and desktops only: no Android app, APK or Android-only checks (R351)
 
 ## Needs the rider or the maintainer
 

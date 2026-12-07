@@ -404,6 +404,9 @@ against 43 when built along the route). Still open.
 
 ## Available-memory admission (R255)
 
+*Removed in Velorbit (2026-12-07, R351): with no Android app, the guard below and the
+`memory_estimate` example are gone. The section records what ORQWA measured.*
+
 The Android guard uses current `ActivityManager.MemoryInfo`, not advertised RAM, the Java heap
 limit or free storage. It leaves the greater of 512 MB, a tenth of `totalMem`, and `threshold`
 plus 256 MB for Android, and refuses if `lowMemory` is already true. A read failure refuses

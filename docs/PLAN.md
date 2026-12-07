@@ -44,7 +44,6 @@ core/                      Rust workspace (tokio + tracing)
                            rides
 app/                       Godot 4 project: scenes/ (screens, 3D world, video view), ui/ (shared
                            controls and theme), shaders/, translations/, tests/ (smoke tests)
-android/                   the Android APK's image, Godot plugin and export additions (ADR 0024)
 art/                       Blender Python scripts for the 3D models: buildings, vegetation,
                            clouds, riders and bikes; third-party bases in art/sources/ (ADR 0009)
 docs/                      requirements, plan, ADRs, development guides and shared images
@@ -1021,6 +1020,11 @@ summary ([ADR 0014](adr/0014-ride-analysis-data.md)). One step per analysis:
   they are, without leaving ORQWA
 
 ### Phase 12 — Android tablets (R100, [ADR 0024](adr/0024-android.md))
+
+**Dropped in Velorbit (2026-12-07, R351):** Velorbit runs on laptops and desktops only, and the
+Android app, its CI jobs and its Android-only checks are removed. The items below record what
+ORQWA built; the open ones will not be done.
+
 - [x] A — trial: a separate Android image, the core for `aarch64-linux-android`, a Godot
   Android plugin that readies btleplug through `JNI_OnLoad`, the project staged so `app/` stays
   untouched; on a Galaxy Tab S7 (Android 16) the KICKR's power and the Click's shifting work;
