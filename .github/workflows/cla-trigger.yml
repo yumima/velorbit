@@ -1,0 +1,17 @@
+name: CLA trigger
+
+# Starts the CLA check (cla.yml) for every pull request, docs-only ones included, which CI skips.
+# It runs the pull request's own context, with a read-only token and no checkout; the check
+# itself then runs from main through workflow_run.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Request the CLA check
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "CLA check requested for pull request ${{ github.event.number }}"

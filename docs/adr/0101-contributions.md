@@ -30,8 +30,9 @@ repository.
   the record; nothing is written to the repository. Bots, the maintainer, who holds the grant,
   and Claude's co-author credit, an AI assistant the contributor directed (CLA.md), are exempt.
   A co-author or committer known only by an email no GitHub account shows is asked to link it.
-  It runs when CI is requested for a pull request (`workflow_run`) and on comments, as main has
-  it, so that it may comment on pull requests from forks; it never checks out their code.
+  It runs when the `CLA trigger` workflow is requested for any pull request, docs-only ones
+  included (`workflow_run`), and on comments, as main has it, so that it may comment on pull
+  requests from forks; it never checks out their code.
   (Amended 2026-12-07: first `pull_request_target`, which GitHub blocks on public repositories
   unless allowed in the Actions settings, so the check never ran.)
 - **Review.** `.github/CODEOWNERS` names the maintainer for every file. Main's ruleset requires
