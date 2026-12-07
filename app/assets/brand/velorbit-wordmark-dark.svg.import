@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4a84o1f6gcy4"
-path="res://.godot/imported/orqwa-wordmark-dark.svg-7940ff246ed4616cebd6625a9df0d959.ctex"
+uid="uid://dh4mh1md62vc8"
+path="res://.godot/imported/velorbit-wordmark-dark.svg-71a77c98576370da8104411d3495bc1f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/brand/orqwa-wordmark-dark.svg"
-dest_files=["res://.godot/imported/orqwa-wordmark-dark.svg-7940ff246ed4616cebd6625a9df0d959.ctex"]
+source_file="res://assets/brand/velorbit-wordmark-dark.svg"
+dest_files=["res://.godot/imported/velorbit-wordmark-dark.svg-71a77c98576370da8104411d3495bc1f.ctex"]
 
 [params]
 

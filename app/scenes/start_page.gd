@@ -11,15 +11,14 @@ signal ride_started(options: Dictionary)
 enum Tab { COURSES, WORKOUTS, GROUP_RIDES, HISTORY, ANALYSIS, PROFILE, DEVICES }
 
 ## Where the wordmark's letters sit in its drawing (its viewBox): their baseline is this share
-## of its height above the bottom, the middle of their capitals this share above the baseline.
-const WORDMARK_DESCENT: float = 21.0 / 141.0
-const WORDMARK_CAP_MIDDLE: float = 50.0 / 141.0
+## of its height above the bottom (scripts/brand/velorbit.py).
+const WORDMARK_DESCENT: float = 24.0 / 198.0
 
 var _orqwa: OrqwaApp
 var _world: RideWorld
 var _preparation_revision: int = 0
 var _tabs: TabContainer = TabContainer.new()
-## The tabs' captions, in the header beside the logo so the two share one row.
+## The tabs' captions, in the header beside the wordmark so the two share one row.
 var _tab_bar: TabBar = TabBar.new()
 var _courses_page: Control = Control.new()
 var _courses: CoursesTab = CoursesTab.new()
@@ -161,8 +160,8 @@ func _notification(what: int) -> void:
 		_align_brand()
 
 
-## The wordmark stands on the tabs' baseline and the mark centres on its capitals, so logo and
-## tabs read as one line. Derived from the tab font, which only the app's theme sets.
+## The wordmark stands on the tabs' baseline, so it and the tabs read as one line. Derived from
+## the tab font, which only the app's theme sets.
 func _align_brand() -> void:
 	var font: Font = _tab_bar.get_theme_font("font")
 	var baseline: float = (
@@ -174,11 +173,6 @@ func _align_brand() -> void:
 	letters *= wordmark.texture.get_height()
 	# Drawn at the top of a taller rect (keep aspect), so the space below lifts the letters.
 	wordmark.custom_minimum_size.y = letters + maxf(0, baseline - WORDMARK_DESCENT * letters)
-	var logo: TextureRect = %Logo
-	var mark: float = logo.custom_minimum_size.x / logo.texture.get_width()
-	mark *= logo.texture.get_height()
-	var cap_middle: float = baseline + WORDMARK_CAP_MIDDLE * letters
-	logo.custom_minimum_size.y = mark + maxf(0, cap_middle - mark / 2)
 
 
 func _on_tab_clicked(tab: int) -> void:

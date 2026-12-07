@@ -69,9 +69,9 @@ impl Terrain {
     pub fn new(sources: Vec<TileSource>, cache_dir: PathBuf) -> Self {
         let client = reqwest::Client::builder()
             .user_agent(concat!(
-                "ORQWA/",
+                "Velorbit/",
                 env!("CARGO_PKG_VERSION"),
-                " (+https://github.com/ORQWA/ORQWA)"
+                " (+https://github.com/yumima/velorbit)"
             ))
             .timeout(Duration::from_secs(20))
             .build()

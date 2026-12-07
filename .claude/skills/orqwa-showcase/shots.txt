@@ -1,5 +1,5 @@
 # The showcase in docs/images/showcase/: one shot per line, "<course> <shot>". The course is a
-# saved course's file name in ~/Library/Application Support/ORQWA/courses/ without .oqc; the
+# saved course's file name in ~/Library/Application Support/Velorbit/courses/ without .oqc; the
 # shot is name:distance:camera[:right,up,back][:key=value…] (app/tools/render_views.gd), and
 # its name is the published file's. Distances count from the start of the course.
 saimaa-cycling-tour saimaa-ridge-group-evening:220000:2:time=Evening:group=5:hud=0

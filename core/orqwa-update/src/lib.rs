@@ -1,7 +1,7 @@
-//! Finding a newer ORQWA release and installing it (R99, ADR 0023): GitHub's latest release,
+//! Finding a newer Velorbit release and installing it (R99, ADR 0023): GitHub's latest release,
 //! its version against the running one, and on Windows, Android and Linux its installer,
-//! downloaded and installed over the running ORQWA (on Android by ORQWA's Android plugin,
-//! ADR 0024; on Linux the release's tarball takes the place of ORQWA's folder, R268).
+//! downloaded and installed over the running Velorbit (on Android by Velorbit's Android plugin,
+//! ADR 0024; on Linux the release's tarball takes the place of Velorbit's folder, R268).
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -12,8 +12,8 @@ use std::time::Duration;
 
 use tokio::io::AsyncWriteExt;
 
-/// GitHub's latest published release of ORQWA; drafts and pre-releases are never "latest".
-pub const LATEST_RELEASE: &str = "https://api.github.com/repos/ORQWA/ORQWA/releases/latest";
+/// GitHub's latest published release of Velorbit; drafts and pre-releases are never "latest".
+pub const LATEST_RELEASE: &str = "https://api.github.com/repos/yumima/velorbit/releases/latest";
 
 /// The installer's platform in release asset names: the APK on Android, the tarball for this
 /// processor on Linux, the MSI elsewhere (run only on Windows).
@@ -27,11 +27,11 @@ const PLATFORM: &str = if cfg!(target_os = "android") {
     "windows-x86_64.msi"
 };
 
-/// The installer's release name, e.g. `ORQWA-0.5.2-windows-x86_64.msi`,
-/// `ORQWA-0.5.2-android-arm64.apk` or `ORQWA-0.5.2-linux-x86_64.tar.gz` (#322).
+/// The installer's release name, e.g. `Velorbit-0.5.2-windows-x86_64.msi`,
+/// `Velorbit-0.5.2-android-arm64.apk` or `Velorbit-0.5.2-linux-x86_64.tar.gz` (#322).
 #[must_use]
 pub fn installer_name(version: Version) -> String {
-    format!("ORQWA-{version}-{PLATFORM}")
+    format!("Velorbit-{version}-{PLATFORM}")
 }
 
 /// Something went wrong looking for, downloading or installing an update.
@@ -40,7 +40,7 @@ pub enum UpdateError {
     /// GitHub could not be reached, or answered with an error.
     #[error("cannot reach GitHub: {0}")]
     Unreachable(String),
-    /// GitHub's answer is not a release ORQWA understands.
+    /// GitHub's answer is not a release Velorbit understands.
     #[error("unexpected answer from GitHub: {0}")]
     Unexpected(String),
     /// The installer could not be downloaded or saved.
@@ -115,9 +115,9 @@ pub struct Installer {
 fn client(timeout: Duration) -> Result<reqwest::Client, UpdateError> {
     reqwest::Client::builder()
         .user_agent(concat!(
-            "ORQWA/",
+            "Velorbit/",
             env!("CARGO_PKG_VERSION"),
-            " (+https://github.com/ORQWA/ORQWA)"
+            " (+https://github.com/yumima/velorbit)"
         ))
         .timeout(timeout)
         .build()
@@ -224,7 +224,7 @@ pub async fn download(
     Ok(path)
 }
 
-/// Whether the running ORQWA can install an update itself; elsewhere the rider downloads it.
+/// Whether the running Velorbit can install an update itself; elsewhere the rider downloads it.
 /// On Linux only an unpacked release in a folder the rider may change can (R268).
 #[must_use]
 pub fn can_install() -> bool {
@@ -242,10 +242,10 @@ pub fn can_install() -> bool {
 #[must_use]
 pub fn download_name(version: Version) -> String {
     let extension = PLATFORM.split_once('.').map_or("", |(_, e)| e);
-    format!("ORQWA-{version}.{extension}")
+    format!("Velorbit-{version}.{extension}")
 }
 
-/// Removes what an update left beside the running ORQWA, once the new one has started: on
+/// Removes what an update left beside the running Velorbit, once the new one has started: on
 /// Linux the replaced release's folder. Elsewhere the installer leaves nothing beside it.
 pub fn clean_up() {
     #[cfg(target_os = "linux")]
@@ -254,14 +254,14 @@ pub fn clean_up() {
     }
 }
 
-/// Starts installing `installer` over the running ORQWA and then starting `app` again; the
-/// caller quits at once. On Windows the MSI replaces ORQWA's files once it has quit, and
-/// Windows asks for permission, as ORQWA is installed for all users. On Linux the release's
-/// tarball takes the place of ORQWA's folder.
+/// Starts installing `installer` over the running Velorbit and then starting `app` again; the
+/// caller quits at once. On Windows the MSI replaces Velorbit's files once it has quit, and
+/// Windows asks for permission, as Velorbit is installed for all users. On Linux the release's
+/// tarball takes the place of Velorbit's folder.
 ///
 /// # Errors
 /// [`UpdateError::Install`] if the installer cannot be started or the tarball put in place,
-/// or on another system: on Android, ORQWA's Android plugin installs the APK.
+/// or on another system: on Android, Velorbit's Android plugin installs the APK.
 pub fn install(installer: &Path, app: &Path) -> Result<(), UpdateError> {
     #[cfg(target_os = "linux")]
     {
@@ -272,7 +272,7 @@ pub fn install(installer: &Path, app: &Path) -> Result<(), UpdateError> {
         use std::os::windows::process::CommandExt;
         /// Runs without a console window flashing up.
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        // `ping` waits a few seconds without needing a console (unlike `timeout`), so ORQWA
+        // `ping` waits a few seconds without needing a console (unlike `timeout`), so Velorbit
         // has quit before the installer replaces its files. `/S` keeps cmd's quoting simple.
         let script = format!(
             "/S /C \"ping -n 4 127.0.0.1 >nul & msiexec /i \"{}\" /passive /norestart && start \"\" \"{}\"\"",
@@ -290,7 +290,7 @@ pub fn install(installer: &Path, app: &Path) -> Result<(), UpdateError> {
     {
         let _ = (installer, app);
         Err(UpdateError::Install(
-            "ORQWA installs updates itself only on Windows and Linux".to_owned(),
+            "Velorbit installs updates itself only on Windows and Linux".to_owned(),
         ))
     }
 }
@@ -301,10 +301,10 @@ mod tests {
     use tokio::io::AsyncReadExt;
     use tokio::net::TcpListener;
 
-    /// GitHub's answer for a release, cut to what ORQWA reads.
+    /// GitHub's answer for a release, cut to what Velorbit reads.
     fn release_json(tag: &str, assets: &str) -> String {
         format!(
-            r#"{{"tag_name":"{tag}","html_url":"https://github.com/ORQWA/ORQWA/releases/tag/{tag}","draft":false,"prerelease":false,"assets":[{assets}]}}"#
+            r#"{{"tag_name":"{tag}","html_url":"https://github.com/yumima/velorbit/releases/tag/{tag}","draft":false,"prerelease":false,"assets":[{assets}]}}"#
         )
     }
 
@@ -367,7 +367,7 @@ mod tests {
         let json = release_json(
             "v0.5.0",
             &[
-                asset("ORQWA-0.5.0-windows-x86_64.zip", "https://x/zip", 1),
+                asset("Velorbit-0.5.0-windows-x86_64.zip", "https://x/zip", 1),
                 asset(
                     &installer_name(Version::parse("0.5.0").unwrap()),
                     "https://x/msi",
@@ -396,14 +396,18 @@ mod tests {
         let both = release_json(
             "v0.5.2",
             &[
-                asset(&format!("ORQWA-0.5.1-{platform}"), "https://x/old", 1),
-                asset(&format!("ORQWA-0.5.2-{platform}"), "https://x/versioned", 2),
+                asset(&format!("Velorbit-0.5.1-{platform}"), "https://x/old", 1),
+                asset(
+                    &format!("Velorbit-0.5.2-{platform}"),
+                    "https://x/versioned",
+                    2,
+                ),
             ]
             .join(","),
         );
         let another_version = release_json(
             "v0.5.2",
-            &asset(&format!("ORQWA-0.5.1-{platform}"), "https://x/old", 3),
+            &asset(&format!("Velorbit-0.5.1-{platform}"), "https://x/old", 3),
         );
 
         let installer = parse_release(&both).unwrap().installer.unwrap();
@@ -417,22 +421,22 @@ mod tests {
             "v0.5.1",
             &[
                 asset(
-                    "ORQWA-0.5.1-android-arm64.apk",
+                    "Velorbit-0.5.1-android-arm64.apk",
                     "https://x/apk",
                     160_000_000,
                 ),
                 asset(
-                    "ORQWA-0.5.1-windows-x86_64.msi",
+                    "Velorbit-0.5.1-windows-x86_64.msi",
                     "https://x/msi",
                     220_000_000,
                 ),
                 asset(
-                    "ORQWA-0.5.1-linux-x86_64.tar.gz",
+                    "Velorbit-0.5.1-linux-x86_64.tar.gz",
                     "https://x/linux-x86_64",
                     90_000_000,
                 ),
                 asset(
-                    "ORQWA-0.5.1-linux-arm64.tar.gz",
+                    "Velorbit-0.5.1-linux-arm64.tar.gz",
                     "https://x/linux-arm64",
                     90_000_000,
                 ),
@@ -441,13 +445,13 @@ mod tests {
         );
 
         let (url, name) = if cfg!(target_os = "android") {
-            ("https://x/apk", "ORQWA-0.5.1.apk")
+            ("https://x/apk", "Velorbit-0.5.1.apk")
         } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
-            ("https://x/linux-arm64", "ORQWA-0.5.1.tar.gz")
+            ("https://x/linux-arm64", "Velorbit-0.5.1.tar.gz")
         } else if cfg!(target_os = "linux") {
-            ("https://x/linux-x86_64", "ORQWA-0.5.1.tar.gz")
+            ("https://x/linux-x86_64", "Velorbit-0.5.1.tar.gz")
         } else {
-            ("https://x/msi", "ORQWA-0.5.1.msi")
+            ("https://x/msi", "Velorbit-0.5.1.msi")
         };
         let installer = parse_release(&json).unwrap().installer.unwrap();
         assert_eq!(installer.url, url);
@@ -456,7 +460,10 @@ mod tests {
 
     #[test]
     fn a_release_without_an_installer_still_counts() {
-        let json = release_json("v0.5.0", &asset("ORQWA-macos-arm64.zip", "https://x/m", 1));
+        let json = release_json(
+            "v0.5.0",
+            &asset("Velorbit-macos-arm64.zip", "https://x/m", 1),
+        );
 
         let release = parse_release(&json).unwrap();
 
@@ -511,17 +518,19 @@ mod tests {
             size: 4,
         };
 
-        let path = download(&installer, &dir, "ORQWA-0.5.0.msi").await.unwrap();
+        let path = download(&installer, &dir, "Velorbit-0.5.0.msi")
+            .await
+            .unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"MSI!");
         std::fs::remove_file(&path).unwrap();
 
-        let cut = download(&installer, &dir, "ORQWA-0.5.0.msi").await;
+        let cut = download(&installer, &dir, "Velorbit-0.5.0.msi").await;
         assert!(matches!(cut, Err(UpdateError::Download(_))), "{cut:?}");
         assert!(
             !path.exists(),
             "nothing incomplete under the installer's name"
         );
-        assert!(!dir.join("ORQWA-0.5.0.msi.part").exists());
+        assert!(!dir.join("Velorbit-0.5.0.msi.part").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

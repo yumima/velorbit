@@ -4,7 +4,7 @@ ORQWA as an APK for Android tablets, built in a container of its own so the dev 
 checks stay as they are.
 
 ```sh
-scripts/android.sh scripts/build-android.sh      # → dist/ORQWA-android-arm64.apk (debug-signed)
+scripts/android.sh scripts/build-android.sh      # → dist/Velorbit-android-arm64.apk (debug-signed)
 ```
 
 | Part | What it is |
@@ -44,7 +44,7 @@ verified or rejected. No broad storage permission or private-library relocation 
 With wireless debugging paired (`adb pair`, then `adb connect <address>`):
 
 ```sh
-adb install -r dist/ORQWA-android-arm64.apk
+adb install -r dist/Velorbit-android-arm64.apk
 adb logcat -s ORQWA godot
 ```
 
@@ -64,7 +64,7 @@ with the release key the same way:
 ```sh
 ORQWA_ANDROID_EXPORT=release ORQWA_ANDROID_UNSIGNED=1 scripts/android.sh scripts/build-android.sh release
 # then, in the Android container with ORQWA_RELEASE_KEYSTORE and ORQWA_RELEASE_KEYSTORE_PASSWORD set:
-scripts/sign-android.sh dist/ORQWA-android-arm64-unsigned.apk dist/ORQWA-android-arm64.apk
+scripts/sign-android.sh dist/Velorbit-android-arm64-unsigned.apk dist/Velorbit-android-arm64.apk
 ```
 
 ## Removing Android support

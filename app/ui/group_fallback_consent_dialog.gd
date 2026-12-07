@@ -49,7 +49,7 @@ func show_status(status: Dictionary) -> void:
 			organizer = rider["name"]
 	title = tr("%s asks you to stand in as organizer") % organizer
 	dialog_text = tr(
-		"Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows ORQWA to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
+		"Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows Velorbit to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
 	)
 	ok_button_text = tr("Stand in as organizer")
 	cancel_button_text = tr("Decline")

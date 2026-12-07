@@ -256,7 +256,7 @@ fn file_id(created: typedef::DateTime) -> mesgdef::FileId {
     file_id.manufacturer = typedef::Manufacturer::DEVELOPMENT;
     file_id.product = 0;
     file_id.time_created = created;
-    "ORQWA".clone_into(&mut file_id.product_name);
+    "Velorbit".clone_into(&mut file_id.product_name);
     file_id
 }
 

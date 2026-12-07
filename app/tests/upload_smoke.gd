@@ -162,10 +162,10 @@ func _uploads() -> void:
 	)
 	# Connecting again says why it is needed.
 	var strava: Dictionary = orqwa.accounts("nobody-yet")[1]
-	reconnecting.open("nobody-yet", strava, "Strava no longer lets ORQWA in.")
+	reconnecting.open("nobody-yet", strava, "Strava no longer lets Velorbit in.")
 	var why: Label = reconnecting.get("_status")
 	_check(
-		reconnecting.visible and why.visible and why.text == "Strava no longer lets ORQWA in.",
+		reconnecting.visible and why.visible and why.text == "Strava no longer lets Velorbit in.",
 		"connecting again says why: %s" % why.text
 	)
 	reconnecting.hide()

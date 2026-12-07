@@ -203,14 +203,13 @@ async fn the_page_speaks_the_riders_language_shows_the_logo_and_loads_nothing_fr
         assert!(page.contains(r#"<html lang="de">"#));
         assert!(page.contains(r#""shift_up":"shift_up auf Deutsch""#));
         assert!(
-            page.contains(r#"class="mark" aria-hidden="true""#),
-            "the logo's mark"
+            page.contains(r#"class="wordmark" aria-hidden="true""#),
+            "the logo's wordmark"
         );
         assert!(
-            page.contains(r#"class="wordmark" aria-hidden="true""#),
-            "and its wordmark"
+            !page.contains("<title id="),
+            "the header says Velorbit once"
         );
-        assert!(!page.contains("<title id="), "the header says ORQWA once");
         assert!(page.contains("Content-Security-Policy: default-src 'none';"));
         assert!(page.contains("Referrer-Policy: no-referrer"));
     }
