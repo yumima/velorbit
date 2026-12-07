@@ -244,7 +244,7 @@ func _init() -> void:
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: HBoxContainer = HBoxContainer.new()
 	scan_row.add_theme_constant_override("separation", 16)
-	_scan_button.text = tr("Scan for all devices")
+	_scan_button.text = tr("Look for devices")
 	_scan_button.custom_minimum_size = Vector2(220, 44)
 	_scan_button.pressed.connect(_on_scan_pressed)
 	scan_row.add_child(_scan_button)
@@ -255,6 +255,7 @@ func _init() -> void:
 	_found_list.hide()
 	_found_list.connect_wanted.connect(_on_connect_wanted)
 	_found_list.disconnect_wanted.connect(_on_disconnect_wanted)
+	_found_list.retry_wanted.connect(_on_scan_pressed)
 	add_child(_found_list)
 	visibility_changed.connect(_scan_when_shown)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
@@ -366,12 +367,19 @@ func _on_profile_changed() -> void:
 	_reconnect_remembered()
 
 
+## Tries again (R342, R69): a device that is asleep, out of reach or busy with another app
+## is reconnected once it is ready, and the scan lists what is nearby now. Connected devices
+## keep their link.
 func _on_scan_pressed() -> void:
 	_scanned_at = Time.get_ticks_msec()
+	for role: String in _states:
+		if _states[role] in ["missing", "failed", "reconnecting"]:
+			_set_state(role, "connecting")
 	_set_searching(true)
 	_show_scan(tr("Scanning…"))
 	_status.text = ""
-	_orqwa.scan(SCAN_SECONDS)
+	if not _orqwa.reconnect_devices():
+		_orqwa.scan(SCAN_SECONDS)
 
 
 ## Looks for devices of the row's kind (R76): the nearest one found is chosen and connected.
@@ -498,7 +506,7 @@ func _show_found() -> void:
 		if not held.is_empty() and not listed and held != FAKE_TRAINER_NAME:
 			entries.append(_entry(role, kind, held, null, -1, held))
 	_found_list.show_devices(entries)
-	_scan_button.text = tr("Scan again") if _scanned_at > 0 else tr("Scan for all devices")
+	_scan_button.text = tr("Try again") if _scanned_at > 0 else tr("Look for devices")
 
 
 func _entry(
@@ -506,6 +514,9 @@ func _entry(
 ) -> Dictionary:
 	var state: String = _states[role] if device_name == held else ""
 	var label: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
+	# Where the ride's power comes from, when the trainer measures it too but the pedals count.
+	if role == TRAINER and state == "connected" and _states[POWER_METER] == "connected":
+		label += " · " + tr("power from the power meter")
 	return {
 		"role": role,
 		"kind": kind,
@@ -514,6 +525,7 @@ func _entry(
 		"index": index,
 		"state": state,
 		"label": label,
+		"switch": device_name != held and not held.is_empty(),
 	}
 
 

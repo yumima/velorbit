@@ -92,7 +92,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [ ] 9. Website: yumima.github.io/velorbit
 - [x] 10. Ride with GPS routes by a pasted link, without an account (R341)
 - [x] 11. Devices: auto scan on opening, one list of devices found and connected, each with its kind,
-  signal and a Connect or Disconnect button (R342)
+  signal and one button: Connect, Use instead, Disconnect or Try again (R342)
 
 ## Needs the rider or the maintainer
 

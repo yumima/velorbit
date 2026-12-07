@@ -544,9 +544,6 @@ msgstr "Suche…"
 msgid "Search"
 msgstr "Suchen"
 
-msgid "Scan for all devices"
-msgstr "Alle Geräte suchen"
-
 msgid "Kept worlds"
 msgstr "Behaltene Welten"
 
@@ -3796,9 +3793,6 @@ msgstr "Velorbit sucht Geräte in der Nähe, sobald du diese Seite öffnest."
 msgid "The ones used last connect by themselves. Wake them first: pedal, put on the strap."
 msgstr "Die zuletzt genutzten verbinden sich von selbst. Wecke sie zuerst: tritt in die Pedale, leg den Gurt an."
 
-msgid "Scan again"
-msgstr "Erneut suchen"
-
 msgid "Smart trainer"
 msgstr "Smarter Rollentrainer"
 
@@ -3816,3 +3810,21 @@ msgstr "Gutes Signal"
 
 msgid "Weak signal"
 msgstr "Schwaches Signal"
+
+msgid "Look for devices"
+msgstr "Geräte suchen"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "power from the power meter"
+msgstr "Leistung vom Powermeter"
+
+msgid "Use instead"
+msgstr "Stattdessen nutzen"
+
+msgid "Its power and cadence count instead of the trainer's"
+msgstr "Seine Leistung und Trittfrequenz zählen statt der des Trainers"
+
+msgid "Disconnects the one in use and connects this one"
+msgstr "Trennt das verwendete Gerät und verbindet dieses"

@@ -63,8 +63,10 @@ and two public STUN servers that help connect to them.
 
 - **Smart trainers and sensors over Bluetooth (FTMS, Tacx FE-C):** Wahoo KICKR CORE 2, Elite Suito-T
   and other FTMS trainers; heart-rate straps (Garmin, Polar, Wahoo), power meters and cadence
-  sensors. **Devices** looks for them as it opens and lists each one found, with what it is, how
-  well it is heard and a button to connect or disconnect it. Their power, heart rate and cadence
+  sensors. **Devices** looks for them as it opens and lists each one found, with what it is and
+  how well it is heard. One click connects a device, switches to another of the same kind (the
+  pedals' power meter instead of the trainer's own power, say), or tries again with one that
+  did not wake. Their power, heart rate and cadence
   are recorded second by second with the route's position and gradient, so Strava shows them
   together.
 - **Zwift Ride controllers:** the Ride smart frame's two controllers as one shifter, all fourteen

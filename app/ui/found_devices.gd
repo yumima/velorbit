@@ -8,6 +8,8 @@ extends GridContainer
 signal connect_wanted(role: String, index: int)
 ## The rider wants the role's device let go.
 signal disconnect_wanted(role: String)
+## The rider wants a device that did not connect tried again.
+signal retry_wanted
 
 ## States in which a device is the role's, or on its way to being it.
 const HELD: Array[String] = ["connected", "connecting", "reconnecting"]
@@ -26,7 +28,7 @@ func _init() -> void:
 ## Lists `entries`, each a Dictionary: `role`, `kind` (translated), `name`, `rssi` (dBm, or null
 ## for none heard), `index` (the scan's, or −1 for a device connected but not in the scan) and
 ## `state` (as the Devices tab's rows have it, with its `label` already in the interface
-## language).
+## language), and `switch`: true when another device of the kind is in use.
 func show_devices(entries: Array[Dictionary]) -> void:
 	for cell: Node in get_children():
 		remove_child(cell)
@@ -60,8 +62,18 @@ func _add_line(entry: Dictionary) -> void:
 	if state in HELD:
 		button.text = tr("Disconnect")
 		button.pressed.connect(func() -> void: disconnect_wanted.emit(role))
+	elif state in ["missing", "failed"]:
+		# Asleep, out of reach or busy with another app: wake it and try again.
+		button.text = tr("Try again")
+		button.pressed.connect(func() -> void: retry_wanted.emit())
 	else:
-		button.text = tr("Connect")
+		# Another device of the kind connected: one click switches to this one.
+		var switch: bool = entry.get("switch", false)
+		button.text = tr("Use instead") if switch else tr("Connect")
+		if role == DevicesTab.POWER_METER:
+			button.tooltip_text = tr("Its power and cadence count instead of the trainer's")
+		elif switch:
+			button.tooltip_text = tr("Disconnects the one in use and connects this one")
 		var index: int = entry["index"]
 		button.disabled = index < 0
 		button.pressed.connect(func() -> void: connect_wanted.emit(role, index))
