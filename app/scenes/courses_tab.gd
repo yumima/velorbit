@@ -52,10 +52,6 @@ const CARD_GAP: int = 20
 const CHIPS_WIDTH: float = 600.0
 ## The toolbar's fields and buttons are this tall, and the title beside them.
 const TOOLBAR_HEIGHT: float = 40.0
-## Where riders find routes on Ride with GPS, signed in in their own browser.
-const RWGPS_FIND_URL: String = "https://ridewithgps.com/find"
-## A rider who has not exported a route within half an hour has moved on.
-const WAIT_LIMIT_MS: int = 30 * 60 * 1000
 
 var _orqwa: OrqwaApp
 var _heading: Label = Label.new()
@@ -102,14 +98,8 @@ var _no_match: VBoxContainer = VBoxContainer.new()
 ## Each course's map picture by path, read once from its file rather than on every keystroke.
 var _maps: Dictionary[String, PackedByteArray] = {}
 var _import_button: Button = Button.new()
-## Opens Ride with GPS in the rider's browser and takes the route they export there (R324).
-var _find_button: Button = Button.new()
-## Shown while a route exported in the browser is waited for, with a way to stop.
-var _waiting: HBoxContainer = HBoxContainer.new()
-var _waiting_label: Label = Label.new()
-var _waiting_timer: Timer = Timer.new()
-## When the wait began, in milliseconds since start; it gives up after WAIT_LIMIT_MS.
-var _waiting_since: int = 0
+## Routes from Ride with GPS (R324, R335).
+var _rwgps: RwgpsFinder = RwgpsFinder.new()
 var _loading: HBoxContainer = HBoxContainer.new()
 var _loading_bar: ProgressBar = ProgressBar.new()
 var _loading_label: Label = Label.new()
@@ -146,6 +136,12 @@ func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_orqwa.loading_progress.connect(_on_loading_progress)
 	_orqwa.course_added.connect(_on_course_added)
+	_rwgps.bind(_orqwa)
+	_rwgps.route_ready.connect(_take_route)
+	_rwgps.course_wanted.connect(course_opened.emit)
+	_rwgps.told.connect(_tell)
+	# A file is given once: only take it while it can be prepared, here and now.
+	_rwgps.can_take = func() -> bool: return is_visible_in_tree() and not _is_busy()
 	_orqwa.courses_changed.connect(refresh)
 	_orqwa.failed.connect(_on_failed)
 	_choices = _orqwa.course_library_choices()
@@ -235,6 +231,8 @@ func clear_filters() -> void:
 
 func _init() -> void:
 	add_theme_constant_override("separation", 16)
+	# A child from the start, so that it goes with the tab even when the tab is never bound.
+	add_child(_rwgps)
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 24)
 	_heading.text = tr("Your courses")
@@ -247,41 +245,23 @@ func _init() -> void:
 	_build_toolbar()
 	header.add_child(_toolbar)
 	_import_button.text = tr("Import")
-	_import_button.tooltip_text = tr("Route files (GPX, TCX, FIT), videos with GPS, route videos and course files")
+	_import_button.tooltip_text = tr(
+		"Route files (GPX, TCX, FIT), videos with GPS, route videos and course files"
+	)
 	_import_button.icon = UiIcons.texture("download", 18, UiTheme.TEXT)
 	_import_button.custom_minimum_size = Vector2(0, 44)
 	_import_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_import_button.pressed.connect(func() -> void: _file_dialog.popup_centered_ratio(0.7))
-	_find_button.text = tr("Ride with GPS")
-	_find_button.icon = UiIcons.texture("search", 18, UiTheme.TEXT)
-	_find_button.tooltip_text = tr(
-		"Opens Ride with GPS in your browser. Export a route there and Velorbit prepares it."
-	)
-	_find_button.custom_minimum_size = Vector2(0, 44)
-	_find_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_find_button.pressed.connect(_find_on_rwgps)
 	# The two ways to add a course sit together.
 	var adding: HBoxContainer = HBoxContainer.new()
 	adding.add_theme_constant_override("separation", 8)
 	adding.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	adding.add_child(_find_button)
+	adding.add_child(_rwgps.button)
 	adding.add_child(_import_button)
 	header.add_child(adding)
 	add_child(header)
 
-	_waiting.add_theme_constant_override("separation", 16)
-	_waiting_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_waiting_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_waiting.add_child(_waiting_label)
-	var stop: Button = Button.new()
-	stop.text = tr("Stop waiting")
-	stop.pressed.connect(_stop_waiting)
-	_waiting.add_child(stop)
-	_waiting.hide()
-	add_child(_waiting)
-	_waiting_timer.wait_time = 1.0
-	_waiting_timer.timeout.connect(_on_waiting_tick)
-	add_child(_waiting_timer)
+	add_child(_rwgps.banner)
 
 	_loading.add_theme_constant_override("separation", 16)
 	_loading_logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -329,35 +309,7 @@ func _init() -> void:
 	_file_dialog.title = tr("Open a route file, video, ORQWA course or world")
 	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	var videos: PackedStringArray = PackedStringArray()
-	for extension: String in OrqwaApp.video_extensions():
-		videos.append("*." + extension)
-	var routes: PackedStringArray = PackedStringArray()
-	for extension: String in OrqwaApp.route_extensions():
-		routes.append("*." + extension)
-	var filters: PackedStringArray = PackedStringArray(
-		[
-			(
-				"%s, *.oqc, *.oqx, %s ; %s"
-				% [
-					", ".join(routes),
-					", ".join(videos),
-					tr("Routes, videos, courses and worlds")
-				]
-			),
-			", ".join(routes) + " ; " + tr("Route files (GPX, TCX, FIT)"),
-			(
-				"%s ; %s"
-				% [
-					", ".join(videos),
-					tr("Videos with GPS, route videos (Incyclist .xml, Tacx .rlv)")
-				]
-			),
-			"*.oqc ; " + tr("ORQWA courses"),
-			"*.oqx ; " + tr("ORQWA worlds"),
-		]
-	)
-	_file_dialog.filters = PickedFile.open_filters(filters)
+	_file_dialog.filters = PickedFile.open_filters(PickedFile.course_filters())
 	_file_dialog.use_native_dialog = true
 	_file_dialog.file_selected.connect(_on_file_selected)
 	add_child(_file_dialog)
@@ -818,56 +770,18 @@ func _on_files_dropped(files: PackedStringArray) -> void:
 	_on_file_selected(files[0])
 
 
-## Opens Ride with GPS in the rider's browser and waits for the route they export there to
-## land in their Downloads folder (R324).
-func _find_on_rwgps() -> void:
-	var downloads: String = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
-	if downloads.is_empty() or not DirAccess.dir_exists_absolute(downloads):
-		_status.text = tr("Velorbit cannot find your Downloads folder. Export the route, then use Import.")
-		_status.show()
-		OS.shell_open(RWGPS_FIND_URL)
-		return
-	_status.hide()
-	_orqwa.watch_downloads(downloads)
-	_waiting_since = Time.get_ticks_msec()
-	_waiting_label.text = tr(
-		"Waiting for a route from Ride with GPS: open it there, choose Export, then GPX Track, TCX or FIT."
-	)
-	_waiting.show()
-	_waiting_timer.start()
-	OS.shell_open(RWGPS_FIND_URL)
-
-
-func _on_waiting_tick() -> void:
-	if Time.get_ticks_msec() - _waiting_since > WAIT_LIMIT_MS:
-		_stop_waiting()
-		_status.text = tr("Stopped waiting for a route from Ride with GPS after half an hour.")
-		_status.show()
-		return
-	# A file is given once: only look while it can be taken, here and now.
-	if not is_visible_in_tree() or _is_busy():
-		return
-	var arrived: Dictionary = _orqwa.poll_downloads()
-	if arrived.is_empty():
-		return
-	var path: String = arrived["path"]
-	if not arrived["route"]:
-		_status.text = tr("%s holds no route Velorbit can read. Still waiting for one.") % path.get_file()
-		_status.show()
-		return
-	_status.hide()
-	_stop_waiting()
-	DisplayServer.window_move_to_foreground()
-	# Named after the route, as the name dialog would suggest; only a name in use asks.
+## Prepares the route file `path` as a course named `route_name`, as the name dialog would
+## suggest; only a name in use asks.
+func _take_route(path: String, route_name: String) -> void:
 	_pending = path
-	_name_edit.text = OrqwaApp.suggested_course_name(path)
+	_name_edit.text = route_name
 	_on_name_confirmed()
 
 
-func _stop_waiting() -> void:
-	_waiting_timer.stop()
-	_waiting.hide()
-	_orqwa.stop_watching_downloads()
+## Shows `message` in the status line; empty hides it.
+func _tell(message: String) -> void:
+	_status.text = message
+	_status.visible = not message.is_empty()
 
 
 ## Whether a file is being imported, copied or named, so another must wait.
@@ -878,18 +792,12 @@ func _is_busy() -> bool:
 		or _name_dialog.visible
 		or _replace_dialog.visible
 		or _no_gps_dialog.visible
+		or _rwgps.picking()
 	)
 
 
 func _on_file_selected(picked: String) -> void:
-	var refusal: String = PickedFile.refusal(
-		picked,
-		(
-			OrqwaApp.route_extensions()
-			+ PackedStringArray(["oqc", "oqx"])
-			+ OrqwaApp.video_extensions()
-		)
-	)
+	var refusal: String = PickedFile.refusal(picked, PickedFile.course_extensions())
 	if not refusal.is_empty():
 		_status.text = refusal
 		_status.show()
@@ -1007,7 +915,7 @@ func no_gps_steps(file: String) -> String:
 func _start_loading(kind: String, path: String) -> void:
 	_importing = kind
 	_import_button.disabled = true
-	_find_button.disabled = true
+	_rwgps.button.disabled = true
 	_loading_bar.indeterminate = false
 	_loading_bar.value = 0.0
 	_cancel_button.show()
@@ -1039,7 +947,7 @@ func _stop_loading() -> void:
 	_importing = ""
 	_loading.hide()
 	_import_button.disabled = false
-	_find_button.disabled = false
+	_rwgps.button.disabled = false
 
 
 ## A prepared route (or an imported course file) is in the library: show it and open it.
@@ -1049,7 +957,7 @@ func _on_course_added(path: String) -> void:
 	_forget_imported_file()
 	_loading.hide()
 	_import_button.disabled = false
-	_find_button.disabled = false
+	_rwgps.button.disabled = false
 	# The course's map picture for its card (#192), from the map loaded with it (#203).
 	if _orqwa.course_preview_outdated(path):
 		var png: PackedByteArray = await MapPreview.capture(
@@ -1082,7 +990,7 @@ func _on_failed(message: String) -> void:
 	_forget_imported_file()
 	_loading.hide()
 	_import_button.disabled = false
-	_find_button.disabled = false
+	_rwgps.button.disabled = false
 	_status.text = message
 	_status.show()
 

@@ -29,6 +29,7 @@ pub mod memory;
 pub mod moments;
 pub mod paths;
 pub mod remote;
+mod remote_routes;
 mod resuming;
 pub mod segments;
 mod traffic;
@@ -486,6 +487,39 @@ pub enum AppEvent {
         /// The platform no longer accepts the account: the rider has to connect it again.
         reconnect: bool,
     },
+    /// Routes of the rider's at `platform` were listed (R335), in answer to the request
+    /// numbered `request`.
+    RemoteRoutes {
+        /// The request answered.
+        request: u64,
+        /// The platform's id.
+        platform: String,
+        /// The routes, in the platform's order.
+        routes: Vec<orqwa_upload::RemoteRoute>,
+        /// The rider's collections, when they were asked for.
+        collections: Vec<orqwa_upload::RouteCollection>,
+        /// Whether a further page follows.
+        more: bool,
+    },
+    /// A route of the rider's at a platform is on this computer as a GPX file, ready to
+    /// import (R335).
+    RouteFetched {
+        /// The request answered.
+        request: u64,
+        /// The GPX file, in the cache.
+        path: PathBuf,
+    },
+    /// Listing or fetching routes at `platform` failed.
+    RemoteRoutesFailed {
+        /// The request answered.
+        request: u64,
+        /// The platform's id.
+        platform: String,
+        /// Why, in words for the rider.
+        message: Failure,
+        /// The platform no longer accepts the account: the rider has to connect it again.
+        reconnect: bool,
+    },
     /// The workouts planned for `day` on `platform` were read (R81): [`App::workouts`]
     /// lists them now.
     PlannedWorkouts {
@@ -814,6 +848,11 @@ pub struct App {
     saving: Option<String>,
     /// How the rider named the course being imported.
     naming: Option<Naming>,
+    /// Route files fetched from a connected app, and the route each is, as `platform:id`
+    /// (R335).
+    pub(crate) fetched: HashMap<PathBuf, String>,
+    /// The connected app's route the route being loaded was fetched as, if it was.
+    loaded_from: Option<String>,
     /// The loaded course's video, for video courses (R17).
     video: Option<video::VideoCourse>,
     /// How the next ride is shown.
@@ -988,6 +1027,8 @@ impl App {
             reversed: false,
             saving: None,
             naming: None,
+            fetched: HashMap::new(),
+            loaded_from: None,
             video: None,
             view: View::World,
             preview: None,
@@ -1104,6 +1145,8 @@ impl App {
             warn!(%error, "cannot remember the active profile");
         }
         self.take_riders_devices();
+        // Their uploads still waiting go up now (R336).
+        self.resume_uploads();
         Ok(())
     }
 
@@ -1195,6 +1238,7 @@ impl App {
     /// Imports a GPX route with terrain-corrected elevations; reports [`AppEvent::RouteLoaded`].
     pub fn load_route(&mut self, path: PathBuf, offline: bool) {
         let used = self.start_loading(offline);
+        self.loaded_from = self.fetched.get(&path).cloned();
         let load = self.load;
         let tx = self.jobs_tx.clone();
         let cache = self.cache_dir.clone();
@@ -1255,6 +1299,7 @@ impl App {
         let used = self.start_loading(true);
         let load = self.load;
         self.naming = None;
+        self.loaded_from = None;
         self.from_course = true;
         self.world_plan = WorldPlan::OnRequest(None);
         self.course = Some(path.clone());
@@ -1778,6 +1823,7 @@ impl App {
             video: self.video.as_ref().map(|v| video_reference(v, route)),
             countries: self.countries.clone(),
             map_detail: self.map_detail.clone(),
+            source: self.loaded_from.clone(),
         };
         // Preparing the same course again must not fill the library with copies; one still
         // being written reports itself when done. A course named on import is the rider's
@@ -6828,6 +6874,7 @@ mod tests {
             video: None,
             countries: None,
             map_detail: Vec::new(),
+            source: None,
         };
         let path = dir.join("sample.oqc");
         course::write(&path, &manifest, "<gpx/>", dir, &[]).unwrap();

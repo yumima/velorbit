@@ -19,7 +19,9 @@ connection, physics and 3D world. See [NOTICE](NOTICE).
 
 - **Smart trainers over Bluetooth (FTMS, Tacx FE-C):** Wahoo KICKR CORE 2, Elite Suito-T and other FTMS
   trainers; heart-rate straps, power meters and cadence sensors.
-- **Routes from Ride with GPS in one step:** **Courses → Ride with GPS** opens the site in your browser;
+- **Routes from Ride with GPS in one step:** connect Ride with GPS once under **Profile → Connected
+  apps**, and **Courses → Ride with GPS** lists your routes and collections: search, or paste a
+  route's link, and pick one to ride. Not connected, the same button opens the site in your browser;
   export a route there and Velorbit picks it up from your Downloads and prepares it.
 - **Routes from anywhere:** GPX, TCX or FIT files exported from Ride with GPS, Strava, Komoot or Garmin
   Connect: pick with **Import** or drop the file on the window. Elevation comes from a terrain model
@@ -29,8 +31,10 @@ connection, physics and 3D world. See [NOTICE](NOTICE).
 - **Virtual gears for a single Zwift Cog:** 24 gears worked out in the app over standard FTMS, shifted
   with the keyboard, a phone in the browser, or Shimano Di2.
 - **3D world and cameras:** first person, chase and drone, near or far, from eight sides of the rider.
-- **Also:** video rides, workouts and FTP tests, ghosts and pacers, group rides, ride history, and upload to
-  Strava, Ride with GPS or intervals.icu.
+- **Connected apps:** Strava, Ride with GPS and intervals.icu, each connected once with your own
+  account. Rides you keep go up by themselves (Ride with GPS: when you turn it on); one that cannot
+  go up offline is sent again later, and an app whose sign-in has expired asks to be reconnected.
+- **Also:** video rides, workouts and FTP tests, ghosts and pacers, group rides and ride history.
 
 ## Status
 
@@ -67,9 +71,10 @@ To update later: `git pull && scripts/velorbit.sh build`.
 3. Check the virtual gears (the Zwift Cog test): `scripts/velorbit.sh gears`, and pedal steadily while it
    steps through the gears. It reports what the trainer brakes in each gear against what it should.
 4. Start the app with `scripts/velorbit.sh start`. In **Devices**, connect the trainer. In **Profile**, under the bike, choose
-   **Single cog: virtual gears**. In **Courses**, choose **Ride with GPS**, open a route there and
-   choose **Export** (GPX Track, TCX or FIT): Velorbit prepares it as soon as the download finishes. Or
-   choose **Import** for a route file you have.
+   **Single cog: virtual gears**. In **Courses**, choose **Ride with GPS** and pick one of your
+   routes (once Ride with GPS is connected under **Profile → Connected apps**), or open a route on
+   the site and choose **Export** (GPX Track, TCX or FIT): Velorbit prepares it as soon as the
+   download finishes. Or choose **Import** for a route file you have.
 5. While riding: **↑ / ↓** shift gear; the camera button (or Shift + arrows) changes camera, side and
    distance.
 

@@ -130,7 +130,7 @@ trainer, which Strava would conclude by itself from the missing positions. `Acti
 which with `along_route`, taken from the FIT file's positions as the app reads it for upload.
 Rides Strava took before keep their mark; the rider can remove the Indoor tag on Strava.
 
-## Amendment — 2026-12-06: Ride with GPS, and routes through the same account (R325, R328)
+## Amendment — 2026-12-06: Ride with GPS, and routes through the same account (R325, R335)
 
 Ride with GPS serves no route, not even a public one, without a signed-in user. Its OAuth
 needs a client secret like Strava's. Its API also documents Basic authentication for an
@@ -144,6 +144,14 @@ user's email and password. Anyone may create an API client, without review or a 
   platform's `RouteSource` (`orqwa-domain::route_source`), where it has one: the rider's routes
   a page at a time, their collections, a link's route, and a route as GPX for the import.
   Ride with GPS has one; intervals.icu and Strava do not. The Courses screen lists them
-  (R328).
+  (R335).
 - Rides go up as trips from the FIT file. Ride with GPS processes it in the background;
   Velorbit polls the task, and a duplicate it reports names the trip it already has.
+- **Automatic uploads by default, and kept until they go up (R336).**
+  `ActivityUploader::uploads_by_default` says whether a newly connected account uploads by
+  itself: yes for most platforms, no for Ride with GPS, which riders connect for routes. An
+  automatic upload is written to the rider's `upload-queue.json` (`orqwa-storage::upload_queue`,
+  rides named relative to the data folder so the queue syncs with it) before it starts, and
+  leaves it once the ride is there or the platform refused it. What fails for a passing reason
+  is tried again on the next kept ride, at start, on a rider switch and on reconnecting. A sign-in
+  the platform turns down sets `needs_reconnect` on the stored account, shown as **Reconnect**.

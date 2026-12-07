@@ -190,8 +190,8 @@ msgstr "API-Schlüssel"
 msgid "Abort without saving"
 msgstr "Abbrechen ohne Speichern"
 
-msgid "Accounts"
-msgstr "Verknüpfte Konten"
+msgid "Connected apps"
+msgstr "Verbundene Apps"
 
 msgid "Activation: a minute each at 90, 100, 110 and 120 %, then one all out"
 msgstr "Aktivierung: je eine Minute bei 90, 100, 110 und 120 % der FTP, dann eine Minute Vollgas"
@@ -1201,8 +1201,8 @@ msgstr "Name"
 msgid "Name the course"
 msgstr "Route benennen"
 
-msgid "Needs a Strava subscription. Create an API application on Strava with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here."
-msgstr "Braucht ein Strava-Abo. Lege auf Strava eine API-Anwendung mit \"Authorization Callback Domain\" localhost an und kopiere ihre \"Client ID\" und ihr \"Client Secret\" hierher."
+msgid "On Strava, create an API application with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
+msgstr "Lege auf Strava eine API-Anwendung mit \"Authorization Callback Domain\" localhost an und kopiere ihre \"Client ID\" und ihr \"Client Secret\" hierher. Velorbit öffnet dann einmal Strava zum Anmelden."
 
 msgid "Neuromuscular"
 msgstr "Neuromuskulär"
@@ -3670,9 +3670,6 @@ msgstr "Öffne auf Ride with GPS die Seite \"API clients\" und lege einen Client
 msgid "Ride with GPS"
 msgstr "Ride with GPS"
 
-msgid "Opens Ride with GPS in your browser. Export a route there and Velorbit prepares it."
-msgstr "Öffnet Ride with GPS in deinem Browser. Exportiere dort eine Route, und Velorbit bereitet sie vor."
-
 msgid "Stop waiting"
 msgstr "Nicht mehr warten"
 
@@ -3687,3 +3684,57 @@ msgstr "Nach einer halben Stunde wird nicht mehr auf eine Route von Ride with GP
 
 msgid "%s holds no route Velorbit can read. Still waiting for one."
 msgstr "%s enthält keine Route, die Velorbit lesen kann. Es wird weiter gewartet."
+
+msgid "Sign-in expired: connect %s again"
+msgstr "Anmeldung abgelaufen: verbinde %s erneut"
+
+msgid "Reconnect…"
+msgstr "Neu verbinden…"
+
+msgid "Choose Ride this route to fetch the route this link points to."
+msgstr "Wähle „Diese Route fahren“, um die Route dieses Links zu holen."
+
+msgid "Connect %s again under Profile, Connected apps."
+msgstr "Verbinde %s erneut unter Profil, Verbundene Apps."
+
+msgid "Could not fetch the route from %s: %s"
+msgstr "Die Route konnte nicht von %s geholt werden: %s"
+
+msgid "Could not read your routes on %s: %s"
+msgstr "Deine Routen auf %s konnten nicht gelesen werden: %s"
+
+msgid "Fetching the route…"
+msgstr "Route wird geholt…"
+
+msgid "Find a route on %s instead"
+msgstr "Stattdessen eine Route auf %s suchen"
+
+msgid "Loading…"
+msgstr "Wird geladen…"
+
+msgid "No routes here yet."
+msgstr "Hier gibt es noch keine Routen."
+
+msgid "No routes match “%s”."
+msgstr "Keine Route passt zu „%s“."
+
+msgid "Ride this route"
+msgstr "Diese Route fahren"
+
+msgid "Search by name, or paste a route's link"
+msgstr "Nach Namen suchen oder den Link einer Route einfügen"
+
+msgid "Show more"
+msgstr "Mehr anzeigen"
+
+msgid "This link does not point to a route on %s."
+msgstr "Dieser Link führt zu keiner Route auf %s."
+
+msgid "Your routes"
+msgstr "Deine Routen"
+
+msgid "Your routes on %s"
+msgstr "Deine Routen auf %s"
+
+msgid "Your routes on Ride with GPS once it is connected; otherwise opens Ride with GPS in your browser, where Velorbit takes the route you export."
+msgstr "Deine Routen auf Ride with GPS, sobald es verbunden ist; sonst öffnet sich Ride with GPS in deinem Browser, und Velorbit übernimmt die Route, die du dort exportierst."
