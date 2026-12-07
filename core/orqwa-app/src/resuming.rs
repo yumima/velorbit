@@ -23,8 +23,6 @@ use crate::world_chunks::WorldChunks;
 /// The stores of world builds the app holds on to.
 #[derive(Default)]
 pub(crate) struct Builds {
-    /// Whether this installation requires stores instead of falling back to RAM.
-    pub(crate) required: bool,
     /// The loaded world's build failed: automatic scene waits must not resume it.
     pub(crate) failed: bool,
     /// Cancellation does not release preparation buffers until the task actually ends.
@@ -47,12 +45,7 @@ impl Start {
     /// The chunks of the world to build, into a store named `name` if new, and which are
     /// in it already, by index: the store the stopped build left, or a new one, or none, with
     /// the chunks held in memory, if it cannot be made.
-    pub(crate) async fn chunks(
-        self,
-        keeper: &Keeper,
-        name: &str,
-        required: bool,
-    ) -> Result<(Arc<WorldChunks>, Vec<bool>), crate::failure::Failure> {
+    pub(crate) async fn chunks(self, keeper: &Keeper, name: &str) -> (Arc<WorldChunks>, Vec<bool>) {
         let taken_up = match self.stopped {
             Some(stopped) => stopped.take_up().await,
             None => None,
@@ -62,12 +55,6 @@ impl Start {
         } else {
             let store = match keeper.store(name) {
                 Ok(store) => Some(Arc::new(store)),
-                Err(error) if required => {
-                    return Err(crate::failure::Failure::new(
-                        crate::failure::Kind::WriteWorld,
-                        error,
-                    ));
-                }
                 Err(error) => {
                     tracing::warn!(%error, "cannot store the world being built; holding it in memory");
                     None
@@ -80,9 +67,9 @@ impl Start {
         if let (Some(slot), Some(store)) = (self.slot, &store) {
             slot.set(store);
         }
-        let chunks = WorldChunks::building(store, required);
+        let chunks = WorldChunks::building(store);
         chunks.taken_up(&written);
-        Ok((Arc::new(chunks), written))
+        (Arc::new(chunks), written)
     }
 }
 
@@ -205,13 +192,6 @@ impl App {
         }
     }
 
-    /// Lets go of the store a stopped build left, if one did, for the room it takes. True if
-    /// it did.
-    pub(crate) fn forget_any_stopped(&mut self) -> bool {
-        let held = self.builds.stopped.take();
-        held.map(|stopped| self.drop_stopped(stopped)).is_some()
-    }
-
     /// Lets go of the store a stopped build of the course with `fingerprint` left: the course
     /// is gone.
     pub(crate) fn forget_stopped(&mut self, fingerprint: &str) {
@@ -226,16 +206,13 @@ impl App {
         }
     }
 
-    /// Lets go of `stopped` in the background, once the builds that wrote into it have ended,
-    /// so that waiting for what is let go of waits for its store to be deleted.
+    /// Lets go of `stopped` in the background, once the builds that wrote into it have ended.
     fn drop_stopped(&mut self, stopped: Stopped) {
-        self.letting_go.retain(|deleting| !deleting.is_finished());
-        let deleting = self.runtime.spawn(async move {
+        self.runtime.spawn(async move {
             stopped.ended().await;
             // Deleting a store takes a while.
             let _ = tokio::task::spawn_blocking(move || drop(stopped)).await;
         });
-        self.letting_go.push(deleting);
     }
 }
 
@@ -374,75 +351,6 @@ mod tests {
 
         app.cancel_loading();
         let _ = held(&app);
-        app.shutdown();
-    }
-
-    #[test]
-    fn what_a_stopped_build_left_gives_way_to_another_course_short_of_room() {
-        let dir = temp_dir("taken-up-room");
-        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        let left = course(&mut app, &dir, 1000, 0.0);
-        let other = course(&mut app, &dir, 40, 2.0);
-        open(&mut app, &left);
-        app.build_world(false, Meters(0.0));
-        some_written(&mut app);
-        open(&mut app, &other);
-        let _ = held(&app);
-        // Room only once no store is left in the cache, as on a full Android device.
-        let worlds = dir.join("cache").join(orqwa_storage::worlds::DIR);
-        app.check_free_storage(Arc::new(move |_| {
-            let stores = std::fs::read_dir(&worlds)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .any(|entry| entry.file_name().to_string_lossy().ends_with(".building"));
-            Some(if stores { 0 } else { u64::MAX })
-        }));
-
-        app.build_world(false, Meters(0.0));
-        let events = run_until(&mut app, |e| {
-            matches!(e, AppEvent::WorldReady { .. } | AppEvent::Error(_))
-        });
-        assert!(
-            matches!(events.last(), Some(AppEvent::WorldReady { .. })),
-            "{events:?}"
-        );
-        assert!(app.builds.stopped.is_none());
-        app.shutdown();
-    }
-
-    #[test]
-    fn what_a_stopped_build_left_gives_way_to_its_own_course_short_of_room() {
-        let dir = temp_dir("taken-up-room-same");
-        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        let left = course(&mut app, &dir, 1000, 0.0);
-        open(&mut app, &left);
-        app.build_world(false, Meters(0.0));
-        some_written(&mut app);
-        app.cancel_loading();
-        // Not held here: the store is deleted once nothing holds it.
-        let store = Arc::downgrade(&held(&app));
-        let worlds = dir.join("cache").join(orqwa_storage::worlds::DIR);
-        app.check_free_storage(Arc::new(move |_| {
-            let stores = std::fs::read_dir(&worlds)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .any(|entry| entry.file_name().to_string_lossy().ends_with(".building"));
-            Some(if stores { 0 } else { u64::MAX })
-        }));
-
-        // The ride had room before it was cancelled: it is built afresh, not refused.
-        open(&mut app, &left);
-        app.build_world(false, Meters(0.0));
-        let events = run_until(&mut app, |e| {
-            matches!(e, AppEvent::WorldReady { .. } | AppEvent::Error(_))
-        });
-        assert!(
-            matches!(events.last(), Some(AppEvent::WorldReady { .. })),
-            "{events:?}"
-        );
-        assert!(store.upgrade().is_none(), "not taken up but let go of");
         app.shutdown();
     }
 

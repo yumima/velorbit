@@ -39,6 +39,8 @@ The app is **Velorbit**, velo and orbit (R338):
   and Velorbit's folder in Android's shared storage is `Velorbit`. The Windows installer has an
   UpgradeCode of its own, never to change. CI still builds the APK, but releases leave it out
   until Android is a Velorbit target with a release key of its own.
+  (Amended 2026-12-07, R351: Velorbit has no Android app at all; CI builds no APK. See
+  ADR 0024's last amendment.)
 - **Help links.** Group rides' help links and the README send riders to ORQWA's wiki for what
   Velorbit inherits unchanged; Velorbit has no wiki of its own yet.
 - **Credit.** About says Velorbit is built from ORQWA, with ORQWA's source address.

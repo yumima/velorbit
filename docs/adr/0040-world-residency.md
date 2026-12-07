@@ -375,3 +375,10 @@ the tablet. Compact vertices (with the first `FORMAT` change) and coarser far st
   damaged store and one Android cleared from the cache. A kept world is then marked damaged,
   so its next ride builds it again. Building the chunk again during the ride would mean keeping
   the whole-route preparation in memory.
+
+## Amendment 2026-12-07: no Android (R351)
+
+Velorbit has no Android app (ADR 0024's last amendment). The checks that only Android ran are
+gone: free storage before a world is built, a required writable store, and free memory before
+3D (R254, R255). Every world is still built into a store and ridden from it; where the store
+cannot be written, its chunks are held in memory, as on desktops from the start.

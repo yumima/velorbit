@@ -212,7 +212,7 @@ impl Validated {
     /// A file of that name with other bytes, such as a course the rider has renamed or ridden
     /// with map detail since receiving it, keeps its name and contents: this content takes the
     /// next free `-2`, `-3`, … name instead (#435). The staging directory must be on the
-    /// library's file system. Android/Linux storage that rejects hard links uses an atomic
+    /// library's file system. Linux storage that rejects hard links uses an atomic
     /// no-replace rename with the same publication guarantees.
     ///
     /// # Errors

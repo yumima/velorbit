@@ -1,8 +1,7 @@
 //! Finding a newer Velorbit release and installing it (R99, ADR 0023): GitHub's latest release,
-//! its version against the running one, and on Windows, Android and Linux its installer,
-//! downloaded and installed over the running Velorbit (on Android by Velorbit's Android plugin,
-//! ADR 0024; on Linux the release's AppImage takes the place of the running one, R268), and
-//! installing Velorbit into the desktop and uninstalling it ([`desktop`], R343).
+//! its version against the running one, and on Windows and Linux its installer, downloaded and
+//! installed over the running Velorbit (on Linux the release's AppImage takes the place of the
+//! running one, R268), and installing Velorbit into the desktop and uninstalling it ([`desktop`], R343).
 
 pub mod desktop;
 #[cfg(target_os = "linux")]
@@ -17,11 +16,9 @@ use tokio::io::AsyncWriteExt;
 /// GitHub's latest published release of Velorbit; drafts and pre-releases are never "latest".
 pub const LATEST_RELEASE: &str = "https://api.github.com/repos/yumima/velorbit/releases/latest";
 
-/// The installer's platform in release asset names: the APK on Android, the AppImage for this
-/// processor on Linux, the MSI elsewhere (run only on Windows).
-const PLATFORM: &str = if cfg!(target_os = "android") {
-    "android-arm64.apk"
-} else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+/// The installer's platform in release asset names: the AppImage for this processor on Linux,
+/// the MSI elsewhere (run only on Windows).
+const PLATFORM: &str = if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
     "linux-arm64.AppImage"
 } else if cfg!(target_os = "linux") {
     "linux-x86_64.AppImage"
@@ -29,8 +26,8 @@ const PLATFORM: &str = if cfg!(target_os = "android") {
     "windows-x86_64.msi"
 };
 
-/// The installer's release name, e.g. `Velorbit-0.5.2-windows-x86_64.msi`,
-/// `Velorbit-0.5.2-android-arm64.apk` or `Velorbit-0.5.2-linux-x86_64.AppImage` (#322).
+/// The installer's release name, e.g. `Velorbit-0.5.2-windows-x86_64.msi` or
+/// `Velorbit-0.5.2-linux-x86_64.AppImage` (#322).
 #[must_use]
 pub fn installer_name(version: Version) -> String {
     format!("Velorbit-{version}-{PLATFORM}")
@@ -332,7 +329,7 @@ pub fn can_install() -> bool {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        cfg!(any(windows, target_os = "android"))
+        cfg!(windows)
     }
 }
 
@@ -378,7 +375,7 @@ pub fn start_again_when_quit() -> Result<(), UpdateError> {
 ///
 /// # Errors
 /// [`UpdateError::Install`] if the installer cannot be started or the AppImage put in place,
-/// or on another system: on Android, Velorbit's Android plugin installs the APK.
+/// or on another system.
 pub fn install(installer: &Path, app: &Path, restart: bool) -> Result<(), UpdateError> {
     #[cfg(target_os = "linux")]
     {
@@ -582,11 +579,6 @@ mod tests {
             "v0.5.1",
             &[
                 asset(
-                    "Velorbit-0.5.1-android-arm64.apk",
-                    "https://x/apk",
-                    160_000_000,
-                ),
-                asset(
                     "Velorbit-0.5.1-windows-x86_64.msi",
                     "https://x/msi",
                     220_000_000,
@@ -605,9 +597,7 @@ mod tests {
             .join(","),
         );
 
-        let (url, name) = if cfg!(target_os = "android") {
-            ("https://x/apk", "Velorbit-0.5.1.apk")
-        } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+        let (url, name) = if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
             ("https://x/linux-arm64", "Velorbit-0.5.1.AppImage")
         } else if cfg!(target_os = "linux") {
             ("https://x/linux-x86_64", "Velorbit-0.5.1.AppImage")
