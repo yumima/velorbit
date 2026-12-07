@@ -32,12 +32,8 @@ rider's own view down on the road to a drone view high above the route.
 its link without an account. Every picture is a real route, rendered from OpenStreetMap and
 terrain data on an ordinary GPU.</sub>
 
-Velorbit is a fork of [ORQWA](https://github.com/ORQWA/ORQWA) (GPL-3.0) and builds on its trainer
-connection, physics and 3D world. See [NOTICE](NOTICE). It keeps its data apart from ORQWA's, so the
-two can be installed side by side, and opens the courses and worlds ORQWA makes.
-
 > [!WARNING]
-> **Early development, ridden at your own risk.** Velorbit and the ORQWA code it builds on are largely
+> **Early development, ridden at your own risk.** Velorbit and the code it started from are largely
 > written by AI. It comes with no warranty of any kind and no liability for injury or for damage to your
 > trainer, bike or other gear (sections 15 and 16 of the [GPL-3.0](LICENSE)).
 
@@ -180,9 +176,19 @@ suite runs in the dev container (`scripts/dev.sh scripts/check.sh`, needs Docker
 see [CONTRIBUTING.md](CONTRIBUTING.md): pull requests need the [CLA](CLA.md), a Copilot review and
 the maintainer's approval.
 
-## Licence
+## Licence and origin
 
-[GPL-3.0-or-later](LICENSE), as ORQWA. Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
+Velorbit is free software under the [GNU General Public License, version 3 or later](LICENSE)
+(GPL-3.0-or-later): you may use, study, share and change it, and what you share stays under the
+same licence.
+
+Velorbit started from the source of [ORQWA](https://github.com/ORQWA/ORQWA), an open-source
+indoor cycling app under the same licence, and builds on its trainer connection, physics and 3D
+world; ORQWA's history and contributors are in its own repository. See [NOTICE](NOTICE).
+Velorbit keeps its data apart from ORQWA's, so the two can be installed side by side, and opens
+the courses and worlds ORQWA makes.
+
+Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
 
 Velorbit is an independent project. It is not affiliated with or endorsed by ORQWA, Rouvy, Zwift, Wahoo,
 Elite, Strava or any other company or product named here. All names and trademarks belong to their owners.
