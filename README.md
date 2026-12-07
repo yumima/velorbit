@@ -7,8 +7,9 @@
 
 Velorbit is an indoor cycling app for Bluetooth smart trainers. It turns a route (a Ride with
 GPS link, or a GPX, TCX or FIT file) into a 3D world built from OpenStreetMap and terrain data,
-sends the road's gradient to the trainer, records the ride as a FIT file and uploads it to
-Strava. It runs entirely on the local machine: no Velorbit account or server.
+sends the road's gradient to the trainer, records the ride as a FIT file and, once Strava is
+connected, uploads it there. It runs entirely on the local machine: no Velorbit account or
+server.
 
 <p>
   <img src="docs/images/readme/twann-chasseral-climb.jpg" alt="A rider climbing from Twann above Lake Biel towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%">
@@ -26,7 +27,7 @@ route opened from its link), rendered from OpenStreetMap and terrain data.</sub>
 
 ## Features
 
-- **Trainers and sensors (Bluetooth LE):** FTMS and Tacx FE-C trainers (tested targets: Wahoo
+- **Trainers and sensors (Bluetooth LE):** FTMS and Tacx FE-C trainers (target trainers: Wahoo
   KICKR CORE 2, Elite Suito-T); heart-rate, power-meter and cadence sensors over their standard
   GATT profiles. **Devices** scans when opened and lists each device with its kind, signal and
   state; one button connects it, switches to it from another of its kind, disconnects it, or
@@ -158,6 +159,6 @@ courses and worlds ORQWA makes.
 
 Third-party assets and data: [docs/CREDITS.md](docs/CREDITS.md).
 
-Velorbit is an independent project, not affiliated with or endorsed by ORQWA, Rouvy, Zwift,
-Wahoo, Elite, Strava or any other company or product named here. Names and trademarks belong to
+Velorbit is an independent project, not affiliated with or endorsed by ORQWA, Ride with GPS,
+Strava, Zwift, Wahoo, Elite, Shimano, Tacx or any other company or product named here. Names and trademarks belong to
 their owners.
