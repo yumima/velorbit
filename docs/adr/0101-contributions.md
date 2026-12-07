@@ -38,7 +38,10 @@ repository.
 - **Review.** `.github/CODEOWNERS` names the maintainer for every file. Main's ruleset requires
   a code owner's approval, a Copilot review on every push (guided by
   `.github/copilot-instructions.md`), resolved review threads, the `CLA` status and the build
-  checks, and allows squash merges only.
+  checks, and allows squash merges only. (Amended 2026-12-07: CI runs on demand, not on every
+  push, to keep the number of full builds down; the maintainer runs it on a pull request's
+  branch when it is ready, and a tag still starts it to build the release. The checks belong to
+  the commit they ran on, so a run started by hand meets the required checks.)
 - **The maintainer's own pull requests.** GitHub does not let anyone approve their own pull
   request, so the repository admin role may bypass the ruleset, through pull requests only. The
   maintainer still merges through pull requests that passed the checks and Copilot's review.

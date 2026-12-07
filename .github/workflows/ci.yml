@@ -1,12 +1,13 @@
 name: CI
 
+# Run on demand (Actions → CI → Run workflow, or `gh workflow run ci.yml --ref <branch>`), not
+# on every push: a full run builds every platform, and most pushes do not need one. A tag still
+# starts it by itself, as pushing a tag asks for that release. The checks a run reports belong
+# to the commit it ran on, so a pull request's branch run by hand satisfies the required checks.
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
     tags: ["**"]
-    paths-ignore: ["docs/**", "**.md"]
-  pull_request:
-    paths-ignore: ["docs/**", "**.md"]
 
 # Branch checks can be superseded; tag runs must finish publishing their release.
 concurrency:
