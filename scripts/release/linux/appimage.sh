@@ -67,12 +67,27 @@ Categories=Game;SportsGame;
 StartupWMClass=Velorbit
 EOF
 # Installing and uninstalling need no window: the app runs headless for them, given after `--`
-# as Godot passes a program's own arguments.
+# as Godot passes a program's own arguments. The engine's own messages are kept out of the
+# rider's terminal unless the command failed.
 cat >"$app/AppRun" <<EOF
 #!/bin/sh
 here="\$(dirname "\$(readlink -f "\$0")")"
 case "\${1:-}" in
-    --install | --uninstall) exec "\$here/$program" --headless -- "\$@" ;;
+    --install | --uninstall)
+        log="\$(mktemp)" || log=/dev/null
+        out="\$("\$here/$program" --headless -- "\$@" 2>"\$log")"
+        status=\$?
+        # Only the answer: its JSON line for the one-line installer, and a sentence (a failure's
+        # is on stderr, with the engine's messages that may tell why).
+        if [ "\$status" -eq 0 ]; then
+            printf '%s\\n' "\$out" | sed -n '/^[{]/{p;n;p;}'
+        else
+            printf '%s\\n' "\$out" | sed -n '/^[{]/p'
+            cat "\$log" >&2
+        fi
+        [ "\$log" = /dev/null ] || rm -f "\$log"
+        exit "\$status"
+        ;;
 esac
 exec "\$here/$program" "\$@"
 EOF

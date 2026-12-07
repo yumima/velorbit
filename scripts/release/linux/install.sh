@@ -72,13 +72,17 @@ main() {
     if [ -e "$HOME/Applications/Velorbit.AppImage" ]; then update=1; else update=0; fi
     say "Installing..."
     # Unpacked for this run: FUSE may be missing (a container), and no window is needed.
-    if ! APPIMAGE_EXTRACT_AND_RUN=1 "$image" --install >"$tmp/out" 2>"$tmp/err"; then
-        die "Velorbit could not install itself: $(tail -n 3 "$tmp/err")"
-    fi
+    APPIMAGE_EXTRACT_AND_RUN=1 "$image" --install >"$tmp/out" 2>"$tmp/err"
+    status=$?
     answer="$(grep '"ok"' "$tmp/out" | tail -n 1)"
-    case "$answer" in
-        *'"ok":true'*) ;;
-        *) die "Velorbit could not install itself: $(printf '%s' "$answer" | sed -n 's/.*"error":"\([^"]*\)".*/\1/p')" ;;
+    case "$status:$answer" in
+        0:*'"ok":true'*) ;;
+        *)
+            # The reason Velorbit gave, else the last of what it printed.
+            reason="$(printf '%s' "$answer" | sed -n 's/.*"error":"\([^"]*\)".*/\1/p')"
+            [ -n "$reason" ] || reason="$(tail -n 3 "$tmp/err")"
+            die "Velorbit could not install itself: $reason"
+            ;;
     esac
 
     say ""
