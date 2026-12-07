@@ -1,0 +1,79 @@
+# Velorbit plan
+
+Velorbit is a free indoor cycling app for smart trainers, forked from ORQWA 0.7.0. This plan
+covers what Velorbit adds on top of ORQWA. ORQWA's own roadmap stays in [../PLAN.md](../PLAN.md).
+
+## Principles
+
+- **Everything runs on the rider's computer.** No Velorbit server, no third-party service in
+  between. Sign-ins to other services are the rider's own and stay on their computer.
+- **Velorbit connects, the rider decides.** What a service asks of the rider's account
+  (a plan, an API client) is between the rider and that service; Velorbit makes the
+  connection easy and says plainly when a service refuses.
+- **Fewest steps.** Once connected, things happen by themselves: rides upload, routes are
+  there to pick.
+- **No new dependencies** without the maintainer's agreement.
+
+## Hardware first supported
+
+| Hardware | Role |
+|---|---|
+| Wahoo KICKR CORE 2 with Zwift Cog | Trainer: grade over FTMS, virtual gears in the app |
+| Elite Suito-T with Zwift Cog | Trainer, the same way |
+| Zwift Ride smart frame (on a KICKR CORE 2) | Shifters, steering and buttons over Bluetooth |
+
+## Design
+
+### Routes from Ride with GPS (R323, R324, R325, R328)
+
+Ride with GPS serves no route without a signed-in user, and its OAuth needs a client secret an
+open-source app cannot keep. Three ways in, from no setup to most automatic:
+
+1. **Route files** (R323): GPX, TCX and FIT, as Ride with GPS, Strava, Komoot and Garmin
+   Connect export them, recognised by content and kept as GPX. Pick with **Import**, or drop
+   the file on the window.
+2. **Find on Ride with GPS** (R324): opens ridewithgps.com in the rider's own browser, where
+   they are signed in already. The route they export is picked up from their Downloads folder
+   as soon as the download finishes and prepared as a course. No save dialog, no import step.
+3. **Ride with GPS as a connected app** (R325, R328): with the rider's own API key and a
+   one-time sign-in (only the token is kept), rides upload as trips, and their routes and
+   collections are listed in Courses.
+
+### Connected apps (R326)
+
+intervals.icu, Strava and Ride with GPS share one place, **Connected apps**, on the rider's
+card. Each connected app does what its service supports: upload rides, hold routes, hold the
+training plan. Credentials live in the rider's `accounts.toml` (owner-only on Linux and macOS).
+
+- A newly connected app that takes rides uploads them automatically; the rider can turn it off.
+  Ride with GPS starts with uploads off, as riders connect it for routes.
+- An upload that fails for a passing reason (offline, a service error) is tried again at the
+  next start. Only a refused sign-in stops it, and the app then asks to reconnect.
+
+### Brand (R327)
+
+The app, window, installers and docs say Velorbit. The logo draws the "o" of velo·orbit as a
+bicycle: two wheels joined by a frame, one wheel tracing an orbit.
+
+## Tasks
+
+Each task is one PR: build, review, fix and test, a visual check, then merge.
+
+- [x] 1. Route files: GPX, TCX and FIT import; drop a file on the window (R323)
+- [x] 2. Ride with GPS connected app: sign-in and trip uploads (R325); routes, collections,
+      links and route download in the core, for task 4
+- [ ] 3. Find on Ride with GPS: the Downloads pickup (R324)
+- [ ] 4. Connected apps: the screen, Ride with GPS routes in Courses, automatic uploads by
+      default, retries (R326, R328)
+- [ ] 5. Zwift Ride smart frame controllers
+- [ ] 6. Logo and Velorbit name in the app, installers and docs (R327)
+- [ ] 7. Contributing: CLA, code owners, Copilot review, owner approval
+- [ ] 8. Packages: Linux AppImage with install script, Windows MSI, macOS app; first release.
+      After it, CI checks that each new Windows installer upgrades the last release in place.
+- [ ] 9. Website: yumima.github.io/velorbit
+
+## Needs the rider or the maintainer
+
+- A ride on each trainer and the Zwift Ride frame: what the code can't check by itself.
+- Code signing: an Apple Developer account for macOS, SignPath or similar for Windows. Until
+  then, macOS asks to open the app with right-click → Open, and Windows SmartScreen warns once.

@@ -14,8 +14,8 @@ core/                      Rust workspace (tokio + tracing)
   orqwa-domain/            newtype units (SI internally), profiles, plugin traits
   orqwa-physics/           speed integration, grade scaling, descent modes, virtual gears
   orqwa-devices/           btleplug FTMS + Tacx FE-C over BLE + sensors/shifters, fake trainer
-  orqwa-routes/            GPX import, snapping to the map's roads, smoothing, DEM correction,
-                           climb detection
+  orqwa-routes/            route files (GPX, TCX, FIT), snapping to the map's roads, smoothing,
+                           DEM correction, climb detection
   orqwa-terrain/           elevation tiles (Mapterhorn, AWS fallback), disk cache, height lookup
   orqwa-osm/               OpenStreetMap features from OpenFreeMap vector tiles, tile cache
   orqwa-world/             terrain chunks, land cover, road mesh, streets, railways, bridges and
@@ -25,8 +25,8 @@ core/                      Rust workspace (tokio + tracing)
   orqwa-workouts/          workout files (ZWO, ERG/MRC, FIT), built-in workouts, the library
   orqwa-video/             FFmpeg decoding, GoPro GPMF GPS, Incyclist and Tacx RLV (ADR 0010)
   orqwa-storage/           FIT files, ride summaries, profiles and accounts, course files (.oqc)
-  orqwa-upload/            uploads to training platforms (intervals.icu, Strava) behind
-                           ActivityUploader, the OAuth login in the browser
+  orqwa-upload/            uploads to training platforms (intervals.icu, Strava, Ride with GPS)
+                           behind ActivityUploader, routes behind RouteSource, the OAuth login
   orqwa-net/               (Phase 13) bounded group networking, invite codes, discovery,
                            pinned QUIC connections and the lobby (ADR 0035)
   orqwa-voice/             local microphone/playback behind VoiceAudio, bounded Opus speech
