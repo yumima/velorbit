@@ -3676,9 +3676,6 @@ msgstr "Nicht mehr warten"
 msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
 msgstr "Velorbit findet deinen Download-Ordner nicht. Exportiere die Route und nimm dann \"Importieren\"."
 
-msgid "Waiting for a route from Ride with GPS: open it there, choose Export, then GPX Track, TCX or FIT."
-msgstr "Warte auf eine Route von Ride with GPS: Öffne sie dort, wähle \"Export\" und dann \"GPX Track\", TCX oder FIT."
-
 msgid "Stopped waiting for a route from Ride with GPS after half an hour."
 msgstr "Nach einer halben Stunde wird nicht mehr auf eine Route von Ride with GPS gewartet."
 
@@ -3736,9 +3733,6 @@ msgstr "Deine Routen"
 msgid "Your routes on %s"
 msgstr "Deine Routen auf %s"
 
-msgid "Your routes on Ride with GPS once it is connected; otherwise opens Ride with GPS in your browser, where Velorbit takes the route you export."
-msgstr "Deine Routen auf Ride with GPS, sobald es verbunden ist; sonst öffnet sich Ride with GPS in deinem Browser, und Velorbit übernimmt die Route, die du dort exportierst."
-
 msgid "Right shift up"
 msgstr "Rechts hochschalten"
 
@@ -3780,3 +3774,21 @@ msgstr "Rechte Seitentaste"
 
 msgid "Left side button"
 msgstr "Linke Seitentaste"
+
+msgid "Ride a route from %s"
+msgstr "Eine Route von %s fahren"
+
+msgid "Find a route on %s"
+msgstr "Eine Route auf %s finden"
+
+msgid "Paste a route's link, such as https://ridewithgps.com/routes/…"
+msgstr "Link einer Route einfügen, etwa https://ridewithgps.com/routes/…"
+
+msgid "Open a route on %s, copy its link from your browser's address bar and paste it here. No account needed for routes shared publicly; connect %s under Profile, Connected apps to see your own routes."
+msgstr "Öffne eine Route auf %s, kopiere ihren Link aus der Adresszeile deines Browsers und füge ihn hier ein. Für öffentlich geteilte Routen brauchst du kein Konto; verbinde %s unter Profil, Verbundene Apps, um deine eigenen Routen zu sehen."
+
+msgid "Your routes on Ride with GPS once it is connected; otherwise the route a link you paste points to."
+msgstr "Deine Routen auf Ride with GPS, sobald es verbunden ist; sonst die Route, auf die ein eingefügter Link zeigt."
+
+msgid "Waiting for a route from Ride with GPS: open it there and paste its link with the Ride with GPS button, or, signed in there, choose Export, then GPX Track, TCX or FIT."
+msgstr "Warte auf eine Route von Ride with GPS: Öffne sie dort und füge ihren Link über die Schaltfläche Ride with GPS ein, oder wähle dort angemeldet Exportieren, dann GPX Track, TCX oder FIT."
