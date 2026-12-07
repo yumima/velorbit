@@ -49,7 +49,8 @@ if [ "$(main_version)" != "$version" ]; then
     fi
     branch="release/$version"
     git switch --quiet -C "$branch" origin/main
-    if command -v docker >/dev/null; then
+    # Docker that this user can reach, not merely installed.
+    if docker info >/dev/null 2>&1; then
         make release-version VERSION="$version"
     else
         # Machines without Docker build natively (scripts/velorbit.sh): the same steps.
