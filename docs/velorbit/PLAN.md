@@ -24,7 +24,7 @@ covers what Velorbit adds on top of ORQWA. ORQWA's own roadmap stays in [../PLAN
 
 ## Design
 
-### Routes from Ride with GPS (R323, R324, R325, R328)
+### Routes from Ride with GPS (R323, R324, R325, R335)
 
 Ride with GPS serves no route without a signed-in user, and its OAuth needs a client secret an
 open-source app cannot keep. Three ways in, from no setup to most automatic:
@@ -35,11 +35,11 @@ open-source app cannot keep. Three ways in, from no setup to most automatic:
 2. **Find on Ride with GPS** (R324): opens ridewithgps.com in the rider's own browser, where
    they are signed in already. The route they export is picked up from their Downloads folder
    as soon as the download finishes and prepared as a course. No save dialog, no import step.
-3. **Ride with GPS as a connected app** (R325, R328): with the rider's own API key and a
+3. **Ride with GPS as a connected app** (R325, R335): with the rider's own API key and a
    one-time sign-in (only the token is kept), rides upload as trips, and their routes and
    collections are listed in Courses.
 
-### Connected apps (R326)
+### Connected apps (R336)
 
 intervals.icu, Strava and Ride with GPS share one place, **Connected apps**, on the rider's
 card. Each connected app does what its service supports: upload rides, hold routes, hold the
@@ -47,10 +47,14 @@ training plan. Credentials live in the rider's `accounts.toml` (owner-only on Li
 
 - A newly connected app that takes rides uploads them automatically; the rider can turn it off.
   Ride with GPS starts with uploads off, as riders connect it for routes.
-- An upload that fails for a passing reason (offline, a service error) is tried again at the
-  next start. Only a refused sign-in stops it, and the app then asks to reconnect.
+- An upload that fails for a passing reason (offline, a service error) waits in the rider's
+  `upload-queue.json` and is tried again on the next ride kept, the next start and when the app
+  is connected again. A refused sign-in marks the app to reconnect; its uploads wait for that.
+- With Ride with GPS connected, **Courses → Ride with GPS** lists the rider's routes and
+  collections, searches them, and takes a pasted link. A route picked again opens the course
+  made from it. Not connected, the button falls back to the Downloads pickup (R324).
 
-### Brand (R327)
+### Brand (R337)
 
 The app, window, installers and docs say Velorbit. The logo draws the "o" of velo·orbit as a
 bicycle: two wheels joined by a frame, one wheel tracing an orbit.
@@ -62,11 +66,11 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 1. Route files: GPX, TCX and FIT import; drop a file on the window (R323)
 - [x] 2. Ride with GPS connected app: sign-in and trip uploads (R325); routes, collections,
       links and route download in the core, for task 4
-- [ ] 3. Find on Ride with GPS: the Downloads pickup (R324)
-- [ ] 4. Connected apps: the screen, Ride with GPS routes in Courses, automatic uploads by
-      default, retries (R326, R328)
+- [x] 3. Find on Ride with GPS: the Downloads pickup (R324)
+- [x] 4. Connected apps: the screen, Ride with GPS routes in Courses, automatic uploads by
+      default, retries (R336, R335)
 - [ ] 5. Zwift Ride smart frame controllers
-- [ ] 6. Logo and Velorbit name in the app, installers and docs (R327)
+- [ ] 6. Logo and Velorbit name in the app, installers and docs (R337)
 - [ ] 7. Contributing: CLA, code owners, Copilot review, owner approval
 - [ ] 8. Packages: Linux AppImage with install script, Windows MSI, macOS app; first release.
       After it, CI checks that each new Windows installer upgrades the last release in place.

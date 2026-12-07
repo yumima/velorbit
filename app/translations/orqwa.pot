@@ -167,6 +167,10 @@ msgstr ""
 msgid "%s has not agreed to stand in."
 msgstr ""
 
+#: app/scenes/rwgps_finder.gd
+msgid "%s holds no route Velorbit can read. Still waiting for one."
+msgstr ""
+
 #: app/ui/group_activity_picker.gd
 msgid "%s is choosing the ride"
 msgstr ""
@@ -333,10 +337,6 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd app/ui/group_offer_card.gd
 msgid "Accept organizer duties"
-msgstr ""
-
-#: app/scenes/profile_tab.gd
-msgid "Accounts"
 msgstr ""
 
 #: core/orqwa-session/src/workout.rs
@@ -843,6 +843,10 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Choose Ride this route to fetch the route this link points to."
+msgstr ""
+
 #: app/ui/region_picker.gd
 msgid "Choose a country, or a part of a large one: it downloads faster."
 msgstr ""
@@ -919,7 +923,7 @@ msgstr ""
 msgid "Client Secret"
 msgstr ""
 
-#: app/ui/ui_theme.gd core/orqwa-routes/src/climbs.rs
+#: app/scenes/route_browser.gd app/ui/ui_theme.gd core/orqwa-routes/src/climbs.rs
 msgid "Climb"
 msgstr ""
 
@@ -999,6 +1003,10 @@ msgstr ""
 msgid "Connect %s"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Connect %s again under Profile, Connected apps."
+msgstr ""
+
 #: app/scenes/history_screen.gd
 msgid "Connect %s and upload…"
 msgstr ""
@@ -1017,6 +1025,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd app/ui/ride_devices.gd
 msgid "Connected"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "Connected apps"
 msgstr ""
 
 #: app/scenes/profile_tab.gd
@@ -1136,6 +1148,10 @@ msgid "Could not export to %s."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
+msgid "Could not fetch the route from %s: %s"
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
 msgid "Could not import %s."
 msgstr ""
 
@@ -1201,6 +1217,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "Could not read the workouts planned on %s: %s"
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Could not read your routes on %s: %s"
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1447,7 +1467,7 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/world_detail.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/route_browser.gd app/scenes/world_detail.gd core/orqwa-app/src/hud.rs
 msgid "Distance"
 msgstr ""
 
@@ -1747,6 +1767,10 @@ msgstr ""
 msgid "Female rider"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Fetching the route…"
+msgstr ""
+
 #: app/scenes/profile_tab.gd
 msgid "Fewer"
 msgstr ""
@@ -1761,6 +1785,10 @@ msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "Find a preset for smooth 60 fps. Takes about 30 seconds and resets details to Auto."
+msgstr ""
+
+#: app/scenes/route_browser.gd
+msgid "Find a route on %s instead"
 msgstr ""
 
 #: app/ui/group_connection_dialog.gd
@@ -2363,6 +2391,10 @@ msgstr ""
 msgid "Loading the regions…"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Loading…"
+msgstr ""
+
 #: app/scenes/account_dialog.gd
 msgid "Log in to %s in your browser and let ORQWA upload your rides. Then come back here."
 msgstr ""
@@ -2555,10 +2587,6 @@ msgstr ""
 msgid "Near"
 msgstr ""
 
-#: core/orqwa-upload/src/strava.rs
-msgid "Needs a Strava subscription. Create an API application on Strava with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here."
-msgstr ""
-
 #: app/ui/ui_theme.gd
 msgid "Neuromuscular"
 msgstr ""
@@ -2665,6 +2693,14 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "No route is loaded."
+msgstr ""
+
+#: app/scenes/route_browser.gd
+msgid "No routes here yet."
+msgstr ""
+
+#: app/scenes/route_browser.gd
+msgid "No routes match “%s”."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -2803,7 +2839,7 @@ msgstr ""
 msgid "ORQWA could not tell whether friends at other homes could reach you as organizer."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/picked_file.gd
 msgid "ORQWA courses"
 msgstr ""
 
@@ -2827,7 +2863,7 @@ msgstr ""
 msgid "ORQWA remote"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/picked_file.gd
 msgid "ORQWA worlds"
 msgstr ""
 
@@ -2845,6 +2881,10 @@ msgstr ""
 
 #: core/orqwa-upload/src/rwgps.rs
 msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password."
+msgstr ""
+
+#: core/orqwa-upload/src/strava.rs
+msgid "On Strava, create an API application with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -3199,6 +3239,10 @@ msgstr ""
 msgid "Reconnecting…"
 msgstr ""
 
+#: app/scenes/profile_tab.gd
+msgid "Reconnect…"
+msgstr ""
+
 #: app/ui/ui_theme.gd
 msgid "Recovery"
 msgstr ""
@@ -3319,6 +3363,14 @@ msgstr ""
 msgid "Ride this course along a video of it"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Ride this route"
+msgstr ""
+
+#: app/scenes/rwgps_finder.gd
+msgid "Ride with GPS"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Ride with friends"
 msgstr ""
@@ -3403,11 +3455,11 @@ msgstr ""
 msgid "Round-trip time from you to the organizer. Lower is better."
 msgstr ""
 
-#: app/scenes/minimap.gd app/scenes/world_detail.gd
+#: app/scenes/minimap.gd app/scenes/route_browser.gd app/scenes/world_detail.gd
 msgid "Route"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/picked_file.gd
 msgid "Route files (GPX, TCX, FIT)"
 msgstr ""
 
@@ -3423,7 +3475,7 @@ msgstr ""
 msgid "Routes of worlds cannot be ridden in group rides."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/picked_file.gd
 msgid "Routes, videos, courses and worlds"
 msgstr ""
 
@@ -3527,6 +3579,10 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Search by name, or paste a route's link"
+msgstr ""
+
 #: app/scenes/courses_tab.gd
 msgid "Search courses"
 msgstr ""
@@ -3627,12 +3683,20 @@ msgstr ""
 msgid "Show QR code"
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "Show more"
+msgstr ""
+
 #: app/scenes/ride_chart.gd
 msgid "Show or hide in the chart"
 msgstr ""
 
 #: app/ui/ride_bar.gd
 msgid "Show the controls"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "Sign-in expired: connect %s again"
 msgstr ""
 
 #: app/scenes/ride_summary_dialog.gd
@@ -3757,6 +3821,14 @@ msgstr ""
 
 #: app/ui/course_settings.gd
 msgid "Stop"
+msgstr ""
+
+#: app/scenes/rwgps_finder.gd
+msgid "Stop waiting"
+msgstr ""
+
+#: app/scenes/rwgps_finder.gd
+msgid "Stopped waiting for a route from Ride with GPS after half an hour."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs core/orqwa-upload/src/strava.rs
@@ -4027,6 +4099,10 @@ msgstr ""
 msgid "This invitation is from an older ORQWA version. Ask the organizer to update ORQWA and send a new invitation."
 msgstr ""
 
+#: app/scenes/route_browser.gd
+msgid "This link does not point to a route on %s."
+msgstr ""
+
 #: app/scenes/main.gd
 msgid "This ride hasn't been saved."
 msgstr ""
@@ -4227,6 +4303,10 @@ msgstr ""
 msgid "VO2max"
 msgstr ""
 
+#: app/scenes/rwgps_finder.gd
+msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Version %s"
 msgstr ""
@@ -4275,7 +4355,7 @@ msgstr ""
 msgid "Videos"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/ui/picked_file.gd
 msgid "Videos with GPS, route videos (Incyclist .xml, Tacx .rlv)"
 msgstr ""
 
@@ -4347,6 +4427,10 @@ msgstr ""
 msgid "Waiting for a phone or tablet…"
 msgstr ""
 
+#: app/scenes/rwgps_finder.gd
+msgid "Waiting for a route from Ride with GPS: open it there, choose Export, then GPX Track, TCX or FIT."
+msgstr ""
+
 #: app/scenes/ride_screen.gd
 msgid "Waiting for the trainer…"
 msgstr ""
@@ -4403,7 +4487,7 @@ msgstr ""
 msgid "What's new"
 msgstr ""
 
-#: app/scenes/workouts_tab.gd
+#: app/scenes/route_browser.gd app/scenes/workouts_tab.gd
 msgid "Where"
 msgstr ""
 
@@ -4645,6 +4729,18 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "Your rides and settings are kept."
+msgstr ""
+
+#: app/scenes/route_browser.gd
+msgid "Your routes"
+msgstr ""
+
+#: app/scenes/route_browser.gd
+msgid "Your routes on %s"
+msgstr ""
+
+#: app/scenes/rwgps_finder.gd
+msgid "Your routes on Ride with GPS once it is connected; otherwise opens Ride with GPS in your browser, where Velorbit takes the route you export."
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
