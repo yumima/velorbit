@@ -18,7 +18,7 @@
       "creator": "Yuming",
       "length_m": 29466.0,
       "elevation_gain_m": 1063.0,
-      "max_grade_percent": 11.4,
+      "max_grade_percent": 11.3,
       "countries": [
         {
           "code": "FR",
@@ -1698,7 +1698,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1758471865"
+      "revision": "1758471865",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-335233514",
@@ -1707,7 +1708,7 @@
       "creator": "Yuming",
       "length_m": 69700.0,
       "elevation_gain_m": 2114.0,
-      "max_grade_percent": 31.4,
+      "max_grade_percent": 12.4,
       "countries": [
         {
           "code": "FR",
@@ -3403,7 +3404,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1758549797"
+      "revision": "1758549797",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-335849581",
@@ -3412,7 +3414,7 @@
       "creator": "Yuming",
       "length_m": 80010.0,
       "elevation_gain_m": 1942.0,
-      "max_grade_percent": 17.7,
+      "max_grade_percent": 13.0,
       "countries": [
         {
           "code": "ES",
@@ -5076,7 +5078,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1758721262"
+      "revision": "1758721262",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-336570585",
@@ -5085,7 +5088,7 @@
       "creator": "Yuming",
       "length_m": 102195.0,
       "elevation_gain_m": 1586.0,
-      "max_grade_percent": 51.5,
+      "max_grade_percent": 18.3,
       "countries": [
         {
           "code": "ES",
@@ -6757,7 +6760,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1758897271"
+      "revision": "1758897271",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-337053765",
@@ -6766,7 +6770,7 @@
       "creator": "Yuming",
       "length_m": 71219.0,
       "elevation_gain_m": 1116.0,
-      "max_grade_percent": 13.6,
+      "max_grade_percent": 12.8,
       "countries": [
         {
           "code": "ES",
@@ -8454,7 +8458,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1758983489"
+      "revision": "1758983489",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-338100317",
@@ -8463,7 +8468,7 @@
       "creator": "Yuming",
       "length_m": 74145.0,
       "elevation_gain_m": 2111.0,
-      "max_grade_percent": 27.0,
+      "max_grade_percent": 22.5,
       "countries": [
         {
           "code": "ES",
@@ -10127,7 +10132,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1759244052"
+      "revision": "1759244052",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-338116888",
@@ -10136,7 +10142,7 @@
       "creator": "Yuming",
       "length_m": 9080.0,
       "elevation_gain_m": 70.0,
-      "max_grade_percent": 8.0,
+      "max_grade_percent": 5.7,
       "countries": [
         {
           "code": "ES",
@@ -11704,7 +11710,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1759247583"
+      "revision": "1759247583",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-338433316",
@@ -11713,7 +11720,7 @@
       "creator": "Yuming",
       "length_m": 81948.0,
       "elevation_gain_m": 1939.0,
-      "max_grade_percent": 44.7,
+      "max_grade_percent": 16.7,
       "countries": [
         {
           "code": "ES",
@@ -13385,7 +13392,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1759335849"
+      "revision": "1759335849",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-338712613",
@@ -13394,7 +13402,7 @@
       "creator": "Yuming",
       "length_m": 56118.0,
       "elevation_gain_m": 985.0,
-      "max_grade_percent": 54.8,
+      "max_grade_percent": 14.7,
       "countries": [
         {
           "code": "ES",
@@ -15042,7 +15050,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1759415594"
+      "revision": "1759415594",
+      "prepared_with": 1
     },
     {
       "id": "rwgps:trip-339039257",
@@ -15051,7 +15060,7 @@
       "creator": "Yuming",
       "length_m": 55586.0,
       "elevation_gain_m": 1293.0,
-      "max_grade_percent": 57.6,
+      "max_grade_percent": 19.7,
       "countries": [
         {
           "code": "ES",
@@ -16747,7 +16756,8 @@
         ]
       ],
       "added": "2026-12-07",
-      "revision": "1759497265"
+      "revision": "1759497265",
+      "prepared_with": 1
     }
   ]
 }

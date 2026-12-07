@@ -373,6 +373,7 @@ pub fn catalogue_entry(route: &Route, countries: Vec<CourseCountry>, about: Abou
         profile: rounded(&view::elevation_profile(route, PREVIEW_POINTS)),
         added: about.added,
         revision: about.revision,
+        prepared_with: orqwa_storage::route_library::PREPARATION,
     }
 }
 
@@ -417,6 +418,7 @@ mod tests {
             profile: vec![[0.0, 10.0], [(km * 1000.0) as f32, 10.0 + gain as f32]],
             added: "2026-12-07".to_owned(),
             revision: "1".to_owned(),
+            prepared_with: 1,
         }
     }
 

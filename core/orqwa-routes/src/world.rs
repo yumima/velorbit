@@ -146,6 +146,34 @@ mod tests {
     }
 
     #[test]
+    fn the_steepest_grade_is_that_of_a_stretch_of_road_not_a_step() {
+        // 4 % for 1 km, with a 3 m step over 5 m as a hairpin's noise gives one, and a 6 %
+        // ramp of 150 m from 500 m on.
+        let elevation = |d: f64| {
+            let ramp = (d - 500.0).clamp(0.0, 150.0) * 0.02;
+            let step = if d >= 300.0 {
+                3.0
+            } else if d > 295.0 {
+                (d - 295.0) * 0.6
+            } else {
+                0.0
+            };
+            100.0 + d * 0.04 + ramp + step
+        };
+        let route = Route::from_world(None, ORIGIN, &line(200, 5.0, elevation)).unwrap();
+        let steepest = route.max_grade().0;
+        // Over 100 m around the step: 4 % and 3 m, 7 %; not the step's own 64 %.
+        assert!((steepest - 7.0).abs() < 0.05, "{steepest}");
+        assert!(
+            route.max_descent_grade().0.abs() < 1e-6,
+            "nothing goes down"
+        );
+        // Shorter than the stretch: over the whole route.
+        let short = Route::from_world(None, ORIGIN, &line(10, 5.0, |d| 100.0 + d * 0.05)).unwrap();
+        assert!((short.max_grade().0 - 5.0).abs() < 1e-6);
+    }
+
+    #[test]
     fn positions_along_it_are_the_worlds_own_metres() {
         // Far from the origin, where another projection would be metres off.
         let points = line(400, 10.0, |_| 500.0);

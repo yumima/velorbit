@@ -17,6 +17,10 @@ use crate::course::CourseCountry;
 /// The catalogue format this Velorbit reads and writes.
 pub const FORMAT: u32 = 1;
 
+/// How Velorbit prepares a route's figures for the catalogue: raised when that changes, so the
+/// next sync prepares every route again. 1: the steepest grade over 100 m of road.
+pub const PREPARATION: u32 = 1;
+
 /// The folder under the data directory that holds the library's copy.
 const DIR: &str = "library";
 /// The catalogue as it arrived.
@@ -106,6 +110,9 @@ pub struct LibraryRoute {
     /// are made again when it changes there.
     #[serde(default)]
     pub revision: String,
+    /// The [`PREPARATION`] its figures were made with; 0 for one from before it was recorded.
+    #[serde(default)]
+    pub prepared_with: u32,
 }
 
 impl LibraryRoute {
@@ -278,6 +285,7 @@ mod tests {
             profile: vec![[0.0, 70.0], [71_400.0, 70.0]],
             added: "2026-12-07".to_owned(),
             revision: "1758897271".to_owned(),
+            prepared_with: 1,
         }
     }
 
