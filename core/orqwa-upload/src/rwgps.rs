@@ -8,6 +8,7 @@
 //! keeps the key and the token on the rider's computer; the password is sent once and never
 //! stored. Tokens do not expire, so nothing is renewed.
 
+use std::fmt::Write as _;
 use std::time::Duration;
 
 use reqwest::StatusCode;
@@ -148,6 +149,49 @@ impl RideWithGps {
             .map_err(|e| cannot_reach(NAME, &e))
     }
 
+    /// The route `link` points to, fetched without an account: Ride with GPS shows a public
+    /// route's page, and a private one's with its privacy code, to anyone, track included,
+    /// though only signed-in riders may export it. The GPX is made from that track.
+    async fn public_route_gpx(&self, link: &RouteLink) -> Result<Vec<u8>, UploadError> {
+        let mut url = format!("{}/routes/{}.json", self.site, link.id);
+        if let Some(code) = &link.privacy_code {
+            url.push('?');
+            url.push_str(&query(&[("privacy_code", code)]));
+        }
+        let answer = client()?
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| cannot_reach(NAME, &e))?;
+        let private = || {
+            UploadError::Rejected(format!(
+                "{NAME} shows this route only to its owner. Ask them for a link to share it, or \
+                 connect your {NAME} account if it is yours."
+            ))
+        };
+        // No account is involved, so no refusal here is a reason to connect one again.
+        let status = answer.status();
+        match status {
+            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => return Err(private()),
+            StatusCode::NOT_FOUND | StatusCode::GONE => {
+                return Err(UploadError::Rejected(format!(
+                    "{NAME} has no route at this link: check that it is the whole link."
+                )));
+            }
+            _ => {}
+        }
+        let body = answer.text().await.map_err(|e| cannot_reach(NAME, &e))?;
+        if !status.is_success() {
+            return Err(UploadError::Rejected(format!(
+                "{NAME} refused: {} ({status}).",
+                describe(&body)
+            )));
+        }
+        // A page that is no route's JSON, such as a sign-in page, means the route is not public.
+        let page: Value = serde_json::from_str(&body).map_err(|_| private())?;
+        gpx_of(&page)
+    }
+
     async fn get_json(&self, credentials: &Credentials, path: &str) -> Result<Value, UploadError> {
         answered(self.get(credentials, path).await?).await
     }
@@ -276,6 +320,61 @@ fn number(json: &Value, key: &str) -> Option<String> {
         Value::String(id) if !id.is_empty() => Some(id.clone()),
         _ => None,
     }
+}
+
+/// A GPX track of a route's page as JSON: its name, and its track points' `y` latitude, `x`
+/// longitude and `e` elevation in metres.
+fn gpx_of(page: &Value) -> Result<Vec<u8>, UploadError> {
+    let route = page.get("route").unwrap_or(page);
+    let mut points = String::new();
+    for point in route
+        .get("track_points")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let coordinate = |key: &str, limit: f64| {
+            point
+                .get(key)
+                .and_then(Value::as_f64)
+                .filter(|v| v.is_finite() && v.abs() <= limit)
+        };
+        let (Some(lat), Some(lon)) = (coordinate("y", 90.0), coordinate("x", 180.0)) else {
+            continue;
+        };
+        let _ = write!(points, "<trkpt lat=\"{lat}\" lon=\"{lon}\">");
+        if let Some(ele) = point
+            .get("e")
+            .and_then(Value::as_f64)
+            .filter(|e| e.is_finite())
+        {
+            let _ = write!(points, "<ele>{ele}</ele>");
+        }
+        points.push_str("</trkpt>");
+    }
+    if points.is_empty() {
+        return Err(UploadError::Rejected(format!(
+            "{NAME} has no track for this route."
+        )));
+    }
+    let name = text(route, "name").map(str::trim).unwrap_or_default();
+    Ok(format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Velorbit\" \
+         xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>{}</name><trkseg>{points}</trkseg>\
+         </trk></gpx>\n",
+        escape(name)
+    )
+    .into_bytes())
+}
+
+/// `text` as XML character data, without the control characters XML 1.0 does not allow.
+fn escape(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_control() || matches!(c, '\t' | '\n' | '\r'))
+        .collect::<String>()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 fn unexpected(what: &str) -> UploadError {
@@ -493,6 +592,9 @@ impl RouteSource for RideWithGps {
             if link.id.is_empty() || !link.id.bytes().all(|b| b.is_ascii_digit()) {
                 return Err(unexpected("a route id that is not a number"));
             }
+            if signed_in(credentials).is_err() {
+                return self.public_route_gpx(link).await;
+            }
             let mut path = format!("/api/v1/routes/{}.gpx", link.id);
             if let Some(code) = &link.privacy_code {
                 path.push('?');
@@ -500,6 +602,11 @@ impl RouteSource for RideWithGps {
             }
             let answer = self.get(credentials, &path).await?;
             let status = answer.status();
+            // A sign-in the site no longer takes still lets a route shown to anyone be ridden
+            // (R341); the account asks to be connected again on its next use.
+            if status == StatusCode::UNAUTHORIZED {
+                return self.public_route_gpx(link).await;
+            }
             if matches!(status, StatusCode::FORBIDDEN | StatusCode::NOT_FOUND) {
                 return Err(UploadError::Rejected(format!(
                     "{NAME} does not show this route to your account: it may be private, or \
@@ -764,6 +871,103 @@ mod tests {
             .unwrap_err();
 
         assert!(matches!(error, UploadError::Rejected(_)));
+    }
+
+    #[tokio::test]
+    async fn without_an_account_a_route_comes_from_its_public_page() {
+        let page = r#"{"id":45,"name":"Page Mill & Skyline <loop>","track_points":[
+            {"x":-122.12968,"y":37.40166,"e":27.1,"d":0.0},
+            {"x":-122.1295,"y":37.4016,"d":17.2},
+            {"x":"bad","y":37.4}]}"#;
+        let (site, served) = serve(vec![("200 OK", page.to_owned())]).await;
+
+        let gpx = RideWithGps::with_site(&site)
+            .route_gpx(
+                &mut Credentials::new(),
+                &RouteLink {
+                    id: "45".to_owned(),
+                    privacy_code: Some("abc".to_owned()),
+                },
+            )
+            .await
+            .unwrap();
+
+        let gpx = String::from_utf8(gpx).unwrap();
+        assert!(gpx.contains("<name>Page Mill &amp; Skyline &lt;loop&gt;</name>"));
+        assert!(gpx.contains(
+            r#"<trkpt lat="37.40166" lon="-122.12968"><ele>27.1</ele></trkpt><trkpt lat="37.4016" lon="-122.1295"></trkpt></trkseg>"#
+        ));
+        let request = request_text(&served.await.unwrap()[0]);
+        assert!(request.starts_with("GET /routes/45.json?privacy_code=abc "));
+        assert!(!request.to_lowercase().contains("x-rwgps"));
+    }
+
+    #[tokio::test]
+    async fn without_an_account_a_wrong_link_or_a_sign_in_page_is_told_as_such() {
+        let link = RouteLink {
+            id: "45".to_owned(),
+            privacy_code: None,
+        };
+        let (site, _served) = serve(vec![("404 Not Found", "{}".to_owned())]).await;
+        let missing = RideWithGps::with_site(&site)
+            .route_gpx(&mut Credentials::new(), &link)
+            .await
+            .unwrap_err();
+        let (site, _served) = serve(vec![("200 OK", "<html>Log in</html>".to_owned())]).await;
+        let login = RideWithGps::with_site(&site)
+            .route_gpx(&mut Credentials::new(), &link)
+            .await
+            .unwrap_err();
+
+        assert!(matches!(missing, UploadError::Rejected(ref why) if why.contains("no route")));
+        assert!(matches!(login, UploadError::Rejected(ref why) if why.contains("owner")));
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_no_longer_taken_still_rides_a_public_route() {
+        let page = r#"{"name":"Loop\u0001","track_points":[{"x":7.4,"y":46.9}]}"#;
+        let (site, served) = serve(vec![
+            ("401 Unauthorized", "{}".to_owned()),
+            ("200 OK", page.to_owned()),
+        ])
+        .await;
+
+        let gpx = RideWithGps::with_site(&site)
+            .route_gpx(
+                &mut signed_in_as(),
+                &RouteLink {
+                    id: "45".to_owned(),
+                    privacy_code: None,
+                },
+            )
+            .await
+            .unwrap();
+
+        assert!(
+            String::from_utf8(gpx)
+                .unwrap()
+                .contains("<name>Loop</name>")
+        );
+        let requests = served.await.unwrap();
+        assert!(request_text(&requests[1]).starts_with("GET /routes/45.json "));
+    }
+
+    #[tokio::test]
+    async fn without_an_account_a_private_route_says_whom_to_ask() {
+        let (site, _served) = serve(vec![("401 Unauthorized", "{}".to_owned())]).await;
+
+        let error = RideWithGps::with_site(&site)
+            .route_gpx(
+                &mut Credentials::new(),
+                &RouteLink {
+                    id: "45".to_owned(),
+                    privacy_code: None,
+                },
+            )
+            .await
+            .unwrap_err();
+
+        assert!(matches!(error, UploadError::Rejected(ref why) if why.contains("owner")));
     }
 
     #[tokio::test]

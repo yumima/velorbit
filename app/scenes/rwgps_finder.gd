@@ -2,8 +2,9 @@ class_name RwgpsFinder
 extends Node
 # gdlint: disable=max-line-length
 ## How Courses gets a route from Ride with GPS: the rider's routes once it is connected (R335),
-## otherwise the site in the rider's own browser, where they are signed in, and the route they
-## export there taken from their Downloads folder as soon as its download has finished (R324).
+## otherwise a pasted link to a route shown to anyone (R341), or the site in the rider's own
+## browser and the route they export there, taken from their Downloads folder as soon as its
+## download has finished (R324).
 ## The Courses tab places [member button] and [member banner], and prepares what comes.
 
 ## The route file `path` is here, to prepare as the course `route_name`.
@@ -14,8 +15,11 @@ signal course_wanted(course: Dictionary)
 ## Something to tell the rider in the tab's status line; empty clears it.
 signal told(message: String)
 
-## Where riders find routes on Ride with GPS, signed in in their own browser.
+## Where riders find routes on Ride with GPS, in their own browser.
 const FIND_URL: String = "https://ridewithgps.com/find"
+const PLATFORM: String = "rwgps"
+## The platform's own name, which stays as it is in every language.
+const PLATFORM_NAME: String = "Ride with GPS"
 ## A rider who has not exported a route within half an hour has moved on.
 const WAIT_LIMIT_MS: int = 30 * 60 * 1000
 
@@ -37,7 +41,7 @@ var _since: int = 0
 func _init() -> void:
 	button.text = tr("Ride with GPS")
 	button.tooltip_text = tr(
-		"Your routes on Ride with GPS once it is connected; otherwise opens Ride with GPS in your browser, where Velorbit takes the route you export."
+		"Your routes on Ride with GPS once it is connected; otherwise the route a link you paste points to."
 	)
 	button.custom_minimum_size = Vector2(0, 44)
 	button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -69,20 +73,20 @@ func bind(orqwa: OrqwaApp) -> void:
 	_browser.bind(orqwa)
 
 
-## Whether the rider is picking from their routes.
+## Whether the rider is picking a route, from their own or by a link.
 func picking() -> bool:
 	return _browser.visible
 
 
-## The rider's routes when Ride with GPS is connected; otherwise the site.
+## The rider's routes when Ride with GPS is connected; otherwise a link to paste.
 func open() -> void:
+	told.emit("")
 	for platform: Dictionary in _orqwa.route_platforms():
-		if platform.get("id", "") == "rwgps":
-			var platform_name: String = platform.get("name", "")
-			told.emit("")
-			_browser.open("rwgps", platform_name)
+		if platform.get("id", "") == PLATFORM:
+			var platform_name: String = platform.get("name", PLATFORM_NAME)
+			_browser.open(PLATFORM, platform_name)
 			return
-	find_on_site()
+	_browser.open_link(PLATFORM, PLATFORM_NAME)
 
 
 ## Opens Ride with GPS in the rider's browser and waits for the route they export there to
@@ -105,7 +109,7 @@ func wait_in(folder: String) -> void:
 	_orqwa.watch_downloads(folder)
 	_since = Time.get_ticks_msec()
 	_label.text = tr(
-		"Waiting for a route from Ride with GPS: open it there, choose Export, then GPX Track, TCX or FIT."
+		"Waiting for a route from Ride with GPS: open it there and paste its link with the Ride with GPS button, or, signed in there, choose Export, then GPX Track, TCX or FIT."
 	)
 	banner.show()
 	_timer.start()
@@ -122,7 +126,8 @@ func _on_tick() -> void:
 		stop_waiting()
 		told.emit(tr("Stopped waiting for a route from Ride with GPS after half an hour."))
 		return
-	if not can_take.call():
+	# A dialog idle for a pasted link holds up nothing: an exported route is taken, and closes it.
+	if not (can_take.call() or _browser.is_waiting_for_link()):
 		return
 	var arrived: Dictionary = _orqwa.poll_downloads()
 	if arrived.is_empty():
@@ -135,6 +140,7 @@ func _on_tick() -> void:
 		return
 	told.emit("")
 	stop_waiting()
+	_browser.hide()
 	DisplayServer.window_move_to_foreground()
 	route_ready.emit(path, OrqwaApp.suggested_course_name(path))
 

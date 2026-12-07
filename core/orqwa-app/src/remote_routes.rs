@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use orqwa_domain::upload::{ActivityUploader, UploadError};
+use orqwa_domain::upload::{ActivityUploader, Credentials, UploadError};
 use orqwa_upload::{RemoteRoute, RouteCollection, RouteLink};
 
 use crate::failure::{Failure, Kind};
@@ -134,11 +134,24 @@ impl App {
         let data_dir = self.data_dir.clone();
         let rider = self.profile.id.clone();
         self.runtime.spawn(async move {
-            let result =
+            // A single route needs no account where the platform shows routes to anyone
+            // (R341); the rider's own lists do. Only accounts read and found without this one
+            // count: a file that cannot be read is told.
+            let anonymous = matches!(ask, Ask::Track(_)) && {
+                let _guard = lock
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                orqwa_storage::accounts::load(&data_dir, &rider)
+                    .is_ok_and(|accounts| !accounts.contains_key(uploader.id()))
+            };
+            let result = if anonymous {
+                ask_platform(&*uploader, &mut Credentials::new(), ask).await
+            } else {
                 with_credentials(&data_dir, &lock, &rider, &*uploader, async |credentials| {
                     ask_platform(&*uploader, credentials, ask).await
                 })
-                .await;
+                .await
+            };
             let _ = tx.send(JobResult::Upload(Box::new(Done::Routes(Answer {
                 request,
                 rider,
@@ -227,7 +240,7 @@ impl App {
 
 async fn ask_platform(
     uploader: &dyn ActivityUploader,
-    credentials: &mut orqwa_domain::upload::Credentials,
+    credentials: &mut Credentials,
     ask: Ask,
 ) -> Result<Given, UploadError> {
     let source = uploader
@@ -380,10 +393,13 @@ mod tests {
         fn route_gpx<'a>(
             &'a self,
             credentials: &'a mut Credentials,
-            _: &'a RouteLink,
+            link: &'a RouteLink,
         ) -> BoxFuture<'a, Result<Vec<u8>, UploadError>> {
             Box::pin(async move {
-                signed_in(credentials)?;
+                // Route 9 is public: anyone may fetch it.
+                if !(credentials.is_empty() && link.id == "9") {
+                    signed_in(credentials)?;
+                }
                 Ok(GPX.as_bytes().to_vec())
             })
         }
@@ -501,6 +517,35 @@ mod tests {
             app.course_from_route("routes", &link),
             None,
             "none made yet"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_public_route_arrives_without_an_account_but_the_riders_own_routes_need_one() {
+        let (mut app, dir) = app("route-public", None);
+        let link = app
+            .route_link("routes", "https://routes.example/9")
+            .unwrap();
+
+        app.fetch_route("routes", link).unwrap();
+        let fetched = answer(&mut app);
+        app.list_routes("routes", 1, "").unwrap();
+        let listed = answer(&mut app);
+
+        assert!(
+            matches!(fetched, AppEvent::RouteFetched { .. }),
+            "{fetched:?}"
+        );
+        assert!(
+            matches!(
+                listed,
+                AppEvent::RemoteRoutesFailed {
+                    reconnect: true,
+                    ..
+                }
+            ),
+            "{listed:?}"
         );
         std::fs::remove_dir_all(dir).unwrap();
     }

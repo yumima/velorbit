@@ -92,6 +92,23 @@ func _run() -> void:
 		"a sign-in turned down says to connect again: %s" % status.text
 	)
 	browser.hide()
+
+	# No account connected: the button asks for a link to a route shown to anyone (R341).
+	finder.open()
+	_check(browser.visible and browser.is_link_only(), "without an account a link is asked for")
+	_check(not list.visible, "and no list of routes stands empty")
+	_check(finder.picking(), "a file dropped meanwhile waits, as for any dialog")
+	_check(browser.is_waiting_for_link(), "while a route exported meanwhile is still taken")
+	search.text = "https://example.com/routes/5"
+	search.text_changed.emit(search.text)
+	_check(
+		browser.get_ok_button().disabled and status.text.contains("does not point"),
+		"a link elsewhere is told, not fetched: %s" % status.text
+	)
+	search.text = "https://ridewithgps.com/routes/45000000"
+	search.text_changed.emit(search.text)
+	_check(not browser.get_ok_button().disabled, "a route's link can be ridden")
+	browser.hide()
 	DirAccess.remove_absolute(path)
 	if not _failed:
 		print("ROUTE BROWSER SMOKE TEST PASSED")

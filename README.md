@@ -27,10 +27,10 @@ two can be installed side by side, and opens the courses and worlds ORQWA makes.
   trainers; heart-rate straps, power meters and cadence sensors.
 - **Zwift Ride controllers:** the Ride smart frame's two controllers as one shifter, all fourteen
   buttons assignable under **Devices**; the Zwift Click and Click v2 and Shimano Di2 too.
-- **Routes from Ride with GPS in one step:** connect Ride with GPS once under **Profile → Connected
-  apps**, and **Courses → Ride with GPS** lists your routes and collections: search, or paste a
-  route's link, and pick one to ride. Not connected, the same button opens the site in your browser;
-  export a route there and Velorbit picks it up from your Downloads and prepares it.
+- **Routes from Ride with GPS in one step, no account needed:** in **Courses → Ride with GPS**,
+  paste the link of any route shared publicly on Ride with GPS and ride it. Connect your own
+  account under **Profile → Connected apps** and the same button lists your routes and
+  collections, private ones too: search, and pick one to ride.
 - **Routes from anywhere:** GPX, TCX or FIT files exported from Ride with GPS, Strava, Komoot or Garmin
   Connect: pick with **Import** or drop the file on the window. Elevation comes from a terrain model
   where the file's own is missing or noisy.
@@ -103,10 +103,10 @@ To update later: `git pull && scripts/velorbit.sh build`.
    list it, and `scripts/velorbit.sh gears` (the Zwift Cog test) steps through the gears while you
    pedal steadily, reporting what the trainer brakes in each gear against what it should.
 3. Start Velorbit. In **Devices**, connect the trainer. In **Profile**, under the bike, choose
-   **Single cog: virtual gears**. In **Courses**, choose **Ride with GPS** and pick one of your
-   routes (once Ride with GPS is connected under **Profile → Connected apps**), or open a route on
-   the site and choose **Export** (GPX Track, TCX or FIT): Velorbit prepares it as soon as the
-   download finishes. Or choose **Import** for a route file you have.
+   **Single cog: virtual gears**. In **Courses**, choose **Ride with GPS** and paste the link
+   of a route on Ride with GPS (copy it from your browser's address bar; no account needed for a
+   public route), or pick one of your own routes once Ride with GPS is connected under
+   **Profile → Connected apps**. Or choose **Import** for a route file you have.
 4. While riding: **↑ / ↓** shift gear; the camera button (or Shift + arrows) changes camera, side and
    distance.
 
@@ -124,7 +124,7 @@ account or tracking service of its own; map and terrain requests reveal a route'
 |---|---|
 | `tiles.openfreemap.org` | Maps, when a route is prepared |
 | `tiles.mapterhorn.com`, `s3.amazonaws.com` | Terrain heights, when a route is prepared |
-| `ridewithgps.com` | Sign-in, routes and uploads, once connected |
+| `ridewithgps.com` | A route whose link you paste; sign-in, your routes and uploads, once connected |
 | `www.strava.com` | Sign-in and uploads, once connected |
 | `intervals.icu` | Uploads and today's planned workouts, once connected |
 | `download.geofabrik.de` | Map detail for regions you add under **Settings → Courses** |

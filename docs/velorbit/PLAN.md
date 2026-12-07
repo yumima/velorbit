@@ -90,6 +90,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
       current distributions lack), Windows MSI, macOS disk image; first release.
       After it, CI checks that each new Windows installer upgrades the last release in place.
 - [ ] 9. Website: yumima.github.io/velorbit
+- [x] 10. Ride with GPS routes by a pasted link, without an account (R341)
 
 ## Needs the rider or the maintainer
 
