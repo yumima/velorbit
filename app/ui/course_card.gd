@@ -32,6 +32,7 @@ func _init(course: Dictionary, imperial: bool, interactive: bool = true) -> void
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_path_card.custom_minimum_size = Vector2(WIDTH - 32.0, (WIDTH - 32.0) * MAP_ASPECT)
 	_path_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_path_card.imperial = imperial
 	_path_card.resized.connect(_fit_map)
 	var track: PackedVector2Array = course.get("track", PackedVector2Array())
 	_path_card.set_track(track)
