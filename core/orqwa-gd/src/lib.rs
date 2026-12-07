@@ -3282,10 +3282,10 @@ impl OrqwaApp {
             .collect()
     }
 
-    /// What the buttons of the shifter `model` (`"di2"`, `"zwift_click"`, `"zwift_click_v2"`
-    /// or the phone remote's `"phone_remote"`) do (#139, R84, #228): for each button 1–10 (a
-    /// Di2's D-Fly channels 1–4; a Zwift Click's + is 1 and its − 2, with no double press; the
-    /// phone's presses only), the action names of a press, a hold and a double press, "" where
+    /// What the buttons of the shifter `model` (`"di2"`, `"zwift_click"`, `"zwift_click_v2"`,
+    /// `"zwift_ride"` or the phone remote's `"phone_remote"`) do (#139, R84, #228, R337): for
+    /// each button 1–14 (a Di2's D-Fly channels 1–4; a Zwift Click's + is 1 and its − 2, with no
+    /// double press; a Click v2's ten, a Zwift Ride's fourteen; the phone's presses only), the action names of a press, a hold and a double press, "" where
     /// it does nothing. Empty for an unknown model.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot

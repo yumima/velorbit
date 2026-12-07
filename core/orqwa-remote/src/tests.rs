@@ -299,6 +299,11 @@ async fn the_phone_sees_the_gear_and_the_pause_as_they_change() {
             null,
             null,
             null,
+            null,
+            // Buttons 11 to 14 belong to the Zwift Ride; the page has no such buttons.
+            null,
+            null,
+            null,
             null
         ]),
         "what each button does, to show it"

@@ -345,6 +345,11 @@ struct ButtonsFile {
     channel_8: PressesFile,
     channel_9: PressesFile,
     channel_10: PressesFile,
+    // The Zwift Ride's further buttons (R337); files from before them read as unassigned.
+    channel_11: PressesFile,
+    channel_12: PressesFile,
+    channel_13: PressesFile,
+    channel_14: PressesFile,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -382,6 +387,10 @@ impl From<&ButtonMap> for ButtonsFile {
             channel_8: channel(8),
             channel_9: channel(9),
             channel_10: channel(10),
+            channel_11: channel(11),
+            channel_12: channel(12),
+            channel_13: channel(13),
+            channel_14: channel(14),
         }
     }
 }
@@ -400,6 +409,10 @@ impl ButtonsFile {
             &self.channel_8,
             &self.channel_9,
             &self.channel_10,
+            &self.channel_11,
+            &self.channel_12,
+            &self.channel_13,
+            &self.channel_14,
         ];
         for (button, presses) in (1..).zip(channels) {
             for (press, name) in [
