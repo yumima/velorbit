@@ -27,7 +27,7 @@ This is the exception to "containers only": GPU renders run natively (CLAUDE.md,
 2. **The ORQWA extension of the checked-out commit** in `app/bin/liborqwa_gd.dylib`. Docker on
    macOS cannot build it; take it from the **macOS app** artifact of the latest CI run on
    `main` (`gh run list --branch main --workflow CI`, then
-   `gh run download <id> -n Velorbit-macos-arm64.zip -D <scratch>` and copy
+   `gh run download <id> -n Velorbit-macos-universal.zip -D <scratch>` and copy
    `Velorbit.app/Contents/Frameworks/liborqwa_gd.dylib`). A release's dylib is only right while
    no GDScript calls a newer Rust function: an old one fails with a script error mid-ride.
    `app/bin/` is ignored by Git.

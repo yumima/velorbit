@@ -544,12 +544,6 @@ msgstr "Suche…"
 msgid "Search"
 msgstr "Suchen"
 
-msgid "Scan for all devices"
-msgstr "Alle Geräte suchen"
-
-msgid "The devices used last connect by themselves. Search beside a row to find one of that kind."
-msgstr "Zuletzt genutzte Geräte verbinden sich von selbst. Suche neben einer Zeile nach einem Gerät dieser Art."
-
 msgid "Kept worlds"
 msgstr "Behaltene Welten"
 
@@ -1237,8 +1231,8 @@ msgstr "Kein Land"
 msgid "No courses match"
 msgstr "Keine passenden Routen"
 
-msgid "No courses yet. Import a GPX route or a video to prepare your first course."
-msgstr "Noch keine Routen. Importiere eine GPX-Route oder ein Video, um deine erste Route vorzubereiten."
+msgid "No courses yet. Paste a Ride with GPS link or import a route file or video."
+msgstr "Noch keine Strecken. Füge einen Ride-with-GPS-Link ein oder importiere eine Streckendatei oder ein Video."
 
 msgid "No music player responded."
 msgstr "Keine Reaktion vom Musikplayer."
@@ -3792,3 +3786,83 @@ msgstr "Deine Routen auf Ride with GPS, sobald es verbunden ist; sonst die Route
 
 msgid "Waiting for a route from Ride with GPS: open it there and paste its link with the Ride with GPS button, or, signed in there, choose Export, then GPX Track, TCX or FIT."
 msgstr "Warte auf eine Route von Ride with GPS: Öffne sie dort und füge ihren Link über die Schaltfläche Ride with GPS ein, oder wähle dort angemeldet Exportieren, dann GPX Track, TCX oder FIT."
+
+
+
+msgid "Smart trainer"
+msgstr "Smarter Rollentrainer"
+
+msgid "Cadence sensor"
+msgstr "Trittfrequenzsensor"
+
+msgid "Heart-rate monitor"
+msgstr "Herzfrequenzmesser"
+
+msgid "Strong signal"
+msgstr "Starkes Signal"
+
+msgid "Good signal"
+msgstr "Gutes Signal"
+
+msgid "Weak signal"
+msgstr "Schwaches Signal"
+
+msgid "Look for devices"
+msgstr "Geräte suchen"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "power from the power meter"
+msgstr "Leistung vom Powermeter"
+
+msgid "Use instead"
+msgstr "Stattdessen nutzen"
+
+msgid "Its power and cadence count instead of the trainer's"
+msgstr "Seine Leistung und Trittfrequenz zählen statt der des Trainers"
+
+msgid "Disconnects the one in use and connects this one"
+msgstr "Trennt das verwendete Gerät und verbindet dieses"
+
+msgid "Devices nearby are found as this page opens; those used last connect by themselves."
+msgstr "Geräte in der Nähe werden beim Öffnen dieser Seite gefunden; die zuletzt genutzten verbinden sich von selbst."
+
+msgid "Uninstall Velorbit…"
+msgstr "Velorbit deinstallieren…"
+
+msgid "Install Velorbit"
+msgstr "Velorbit installieren"
+
+msgid "Install Velorbit on this computer?"
+msgstr "Velorbit auf diesem Computer installieren?"
+
+msgid "It is added to your applications menu and dock, and keeps itself up to date."
+msgstr "Es erscheint im Anwendungsmenü und im Dock und hält sich selbst aktuell."
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Not now"
+msgstr "Nicht jetzt"
+
+msgid "Uninstall Velorbit"
+msgstr "Velorbit deinstallieren"
+
+msgid "Velorbit is removed from this computer and quits."
+msgstr "Velorbit wird von diesem Computer entfernt und beendet."
+
+msgid "Also delete my rides, courses and settings"
+msgstr "Auch meine Fahrten, Strecken und Einstellungen löschen"
+
+msgid "Uninstall"
+msgstr "Deinstallieren"
+
+msgid "Velorbit"
+msgstr "Velorbit"
+
+msgid "Velorbit could not install itself: %s"
+msgstr "Velorbit konnte sich nicht installieren: %s"
+
+msgid "Velorbit could not be uninstalled: %s"
+msgstr "Velorbit konnte nicht deinstalliert werden: %s"

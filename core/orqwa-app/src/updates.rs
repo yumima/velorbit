@@ -1,7 +1,8 @@
 //! Newer versions of ORQWA (R99, ADR 0023): looked for at start-up unless this computer turned
 //! that off, or when the rider asks; never during a ride. On Windows, Android and Linux the new
 //! installer is downloaded and installed over ORQWA when the rider agrees (on Linux where ORQWA
-//! may replace its own folder, R268); elsewhere the rider gets its page.
+//! may replace its own AppImage, R268); elsewhere the rider gets its page. Also installing
+//! Velorbit into the desktop and uninstalling it (R343).
 
 use std::path::PathBuf;
 
@@ -11,6 +12,43 @@ use tracing::{info, warn};
 
 use crate::failure::{Failure, Kind};
 use crate::{App, AppError, AppEvent, JobResult};
+
+pub use orqwa_update::desktop::State as DesktopState;
+
+/// How the running Velorbit sits in the desktop (R343).
+#[must_use]
+pub fn desktop_state() -> DesktopState {
+    orqwa_update::desktop::state()
+}
+
+/// Installs the running AppImage into the desktop (R343): the installed AppImage, and what
+/// could not be added (the icon, the command), in words for the rider.
+///
+/// # Errors
+/// The reason, in words for the rider, when Velorbit could not install itself.
+pub fn install_into_desktop() -> Result<(PathBuf, Vec<String>), String> {
+    orqwa_update::desktop::install().map_err(|e| e.to_string())
+}
+
+/// Uninstalls Velorbit (R343), deleting the rider's rides, courses and settings first when
+/// `remove_data`, with `engine_dir` (Godot's own folder for Velorbit's logs). The caller quits
+/// at once.
+///
+/// # Errors
+/// The reason, in words for the rider, when Velorbit cannot be uninstalled from here.
+pub fn uninstall(remove_data: bool, engine_dir: Option<PathBuf>) -> Result<(), String> {
+    let data: Vec<PathBuf> = if remove_data {
+        vec![crate::paths::data_dir(), crate::paths::cache_dir()]
+    } else {
+        Vec::new()
+    };
+    orqwa_update::desktop::uninstall(&data).map_err(|e| e.to_string())?;
+    // Logs and shader caches only, and the open log keeps Windows from deleting all of it.
+    if remove_data && let Some(dir) = engine_dir {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    Ok(())
+}
 
 /// What the app knows about updates.
 pub(crate) struct UpdateState {

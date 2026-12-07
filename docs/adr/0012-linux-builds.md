@@ -56,3 +56,11 @@ keeps the rider's data unless `--remove-data` follows. The installed folder stay
 may change, so updates still swap it in place. An AppImage was considered and left out: it
 needs FUSE 2, which current distributions no longer install, and its packaging tool has no
 stable releases. CI installs and uninstalls every tarball in a fresh home folder.
+
+## Amendment 2026-12-06: an AppImage after all (R343)
+
+The 2026-12-07 reasons against an AppImage no longer hold. The static type2 runtime needs no
+FUSE 2: it mounts with `fusermount3` and, without FUSE, unpacks itself. appimagetool now has
+stable releases (1.9.1). Velorbit's Linux download is therefore one AppImage that installs
+itself into the desktop, replacing the tarball and its `install.sh` (ADR 0023, amendment of
+2026-12-06). It is still built on Ubuntu 22.04, so the glibc floor above stays.

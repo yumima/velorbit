@@ -60,6 +60,12 @@
         <Component>
           <File Source="$(var.AppDir)\orqwa_gd.dll" KeyPath="yes" />
         </Component>
+        <!-- How Velorbit finds the installer that put it here, to uninstall itself from
+             Settings → About (R343). -->
+        <Component>
+          <RegistryValue Root="HKLM" Key="Software\Velorbit" Name="ProductCode"
+            Value="[ProductCode]" Type="string" KeyPath="yes" />
+        </Component>
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />

@@ -1,5 +1,6 @@
 """Exercise release publication without contacting GitHub or publishing a tag."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,14 +11,13 @@ import unittest
 
 SCRIPT = Path(__file__).with_name("publish.sh").resolve()
 ASSETS = (
-    "Velorbit-macos-arm64.dmg",
-    "orqwa-cli-macos-arm64.tar.gz",
-    "Velorbit-windows-x86_64.zip",
     "Velorbit-windows-x86_64.msi",
+    "Velorbit-macos-universal.dmg",
+    "Velorbit-linux-x86_64.AppImage",
+    "Velorbit-linux-arm64.AppImage",
     "orqwa-cli-windows-x86_64.zip",
-    "Velorbit-linux-x86_64.tar.gz",
+    "orqwa-cli-macos-universal.tar.gz",
     "orqwa-cli-linux-x86_64.tar.gz",
-    "Velorbit-linux-arm64.tar.gz",
     "orqwa-cli-linux-arm64.tar.gz",
 )
 
@@ -85,8 +85,9 @@ if args[1] == "view":
         self.assertIn("--draft", calls[1])
         self.assertEqual(
             calls[2][3:-1],
-            [f"dist/{versioned(name)}" for name in ASSETS],
+            [f"dist/{versioned(name)}" for name in ASSETS] + ["dist/SHA256SUMS.txt"],
         )
+        self.assertIn("--notes-file", calls[1])
         self.assertEqual(calls[2][-1], "--clobber")
         self.assertEqual(calls[3][-1], "--draft=false")
         for call in calls:
@@ -98,8 +99,8 @@ if args[1] == "view":
         uploads = self.calls()[2]
         for name in (
             "Velorbit-0.5.2-windows-x86_64.msi",
-            "Velorbit-0.5.2-macos-arm64.dmg",
-            "Velorbit-0.5.2-linux-x86_64.tar.gz",
+            "Velorbit-0.5.2-macos-universal.dmg",
+            "Velorbit-0.5.2-linux-x86_64.AppImage",
             "orqwa-cli-0.5.2-linux-arm64.tar.gz",
         ):
             self.assertIn(f"dist/{name}", uploads)
@@ -109,7 +110,25 @@ if args[1] == "view":
         # Plain and legacy names were dropped after 0.5.3 (ADR 0023, R147).
         self.assertEqual(self.publish().returncode, 0)
         for upload in self.calls()[2][3:-1]:
-            self.assertIn("-0.1.0-", upload)
+            if upload != "dist/SHA256SUMS.txt":
+                self.assertIn("-0.1.0-", upload)
+
+    def test_checksums_list_every_download_under_its_released_name(self):
+        # The one-line Linux installer checks its AppImage against this list (R343).
+        self.assertEqual(self.publish().returncode, 0)
+        lines = (self.root / "dist" / "SHA256SUMS.txt").read_text().splitlines()
+        digest = hashlib.sha256(b"archive").hexdigest()
+        self.assertEqual(lines, [f"{digest}  {versioned(name)}" for name in ASSETS])
+
+    def test_release_notes_link_each_download_for_riders(self):
+        self.env["RELEASE_TAG"] = "v0.5.2"
+        self.assertEqual(self.publish().returncode, 0)
+        notes = (self.root / "dist" / "release-notes.md").read_text()
+        for name in ASSETS:
+            if name.startswith("Velorbit-"):
+                self.assertIn(
+                    f"releases/download/v0.5.2/{versioned(name, '0.5.2')})", notes
+                )
 
     def test_each_missing_or_empty_archive_blocks_all_github_changes(self):
         for name in ASSETS:
