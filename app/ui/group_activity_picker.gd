@@ -300,6 +300,7 @@ func _preview() -> void:
 		var picture: PackedByteArray = entry.get("picture", PackedByteArray())
 		if not previewing:
 			picture = _orqwa.course_preview(course())
+		_map.imperial = _orqwa.profile().get("units", "metric") == "imperial"
 		_map.set_track(track)
 		_map.set_map(picture)
 		_map.show()

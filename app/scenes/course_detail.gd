@@ -494,6 +494,7 @@ func _show_route() -> void:
 	_reversed_figures["path"] = _path
 	if _reversed:
 		# The loaded route's own track, in the coordinates its map frame and segments use.
+		_path_card.imperial = _orqwa.profile().get("units", "metric") == "imperial"
 		_path_card.set_track(_orqwa.track(2000))
 		var frame: Rect2 = _orqwa.course_position(0.0).get("frame", Rect2())
 		_path_card.mark_ends(frame)
@@ -643,6 +644,7 @@ func _show_direction(frame: Rect2 = Rect2()) -> void:
 		track = track.duplicate()
 		track.reverse()
 		profile = _turned_profile(profile)
+	_path_card.imperial = _orqwa.profile().get("units", "metric") == "imperial"
 	_path_card.set_track(track)
 	_path_card.set_profile(profile)
 	if _reversed:

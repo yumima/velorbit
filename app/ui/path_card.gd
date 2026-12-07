@@ -22,7 +22,20 @@ const HOVER_PX: float = 10.0
 ## How strongly the other segments show while one is highlighted.
 const DIMMED: float = 0.4
 const PADDING: float = 14.0
+## The fewest screen pixels between two points of a drawn line: closer ones add nothing a card
+## can show, only joins that turn sharply enough to spike out of the line.
+const LINE_STEP_PX: float = 1.5
+## Under a route without its map: a grid of round distances, about this far apart on screen.
+const GRID_PX: float = 44.0
+## The grid's steps, in kilometres or miles.
+const GRID_STEPS: Array[float] = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0]
 const RADIUS: int = 10
+
+## Whether the grid is measured in miles.
+var imperial: bool = false:
+	set(value):
+		imperial = value
+		_lines.queue_redraw()
 
 ## Metres east/north of the start.
 var _track: PackedVector2Array = PackedVector2Array()
@@ -211,6 +224,7 @@ func _draw() -> void:
 func _draw_lines() -> void:
 	# The map picture carries the track already, placed to its own fit.
 	if _track.size() >= 2 and not _map.visible:
+		_draw_grid(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
 		_draw_track(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
 	elif _segments.is_empty() and _track.size() >= 2 and not _colors.is_empty():
 		_color_map_track()
@@ -334,8 +348,7 @@ func _color_map_track() -> void:
 	if not points[0].is_finite():
 		return
 	var unit: float = _map_unit()
-	_lines.draw_polyline(points, Color(0, 0, 0, 0.55), 7.0 * unit, true)
-	_lines.draw_polyline_colors(points, _colors, 4.5 * unit, true)
+	_stroke(points, _colors, 4.5 * unit, Color(0.04, 0.05, 0.06), 7.0 * unit)
 	var radius: float = MapPreview.MARKER_RADIUS * unit
 	_lines.draw_circle(points[points.size() - 1], radius, FINISH)
 	_lines.draw_circle(points[0], radius, START)
@@ -362,27 +375,91 @@ func _map_unit() -> float:
 
 func _draw_track(area: Rect2) -> void:
 	var points: PackedVector2Array = _track_view(area) * _track
-	var line: Color = BLUE
-	if not _segments.is_empty():
-		line = BLUE.lerp(Color(ROUTE_VEIL, 1.0), ROUTE_VEIL.a)
-	if _segments.is_empty() and not _colors.is_empty() and UiTheme.LIGHT:
-		# A glow is lost on a light card, and the yellows with it: a dark casing instead.
-		_lines.draw_polyline(points, Color(0.1, 0.12, 0.16, 0.55), 6.0, true)
-		_lines.draw_polyline_colors(points, _colors, 3.5, true)
-	elif _segments.is_empty() and not _colors.is_empty():
-		# Glow in each stretch's own colour, then the line.
-		var glow: PackedColorArray = PackedColorArray()
-		for color: Color in _colors:
-			glow.append(Color(color, 0.22))
-		_lines.draw_polyline_colors(points, glow, 8.0, true)
-		_lines.draw_polyline_colors(points, _colors, 3.0, true)
-	else:
-		_lines.draw_polyline(points, Color(line, 0.25), 7.0, true)
-		_lines.draw_polyline(points, line, 2.5, true)
+	var colors: PackedColorArray = _colors
+	if not _segments.is_empty() or colors.is_empty():
+		var line: Color = BLUE
+		if not _segments.is_empty():
+			line = BLUE.lerp(Color(ROUTE_VEIL, 1.0), ROUTE_VEIL.a)
+		colors = PackedColorArray()
+		colors.resize(points.size())
+		colors.fill(line)
+	# An opaque line in a thin outline, as Ride with GPS draws routes: light on the dark card,
+	# dark on the light one, so the line's edge is sharp and crossings stay apart.
+	var casing: Color = Color(0.1, 0.12, 0.16) if UiTheme.LIGHT else Color(0.9, 0.92, 0.95)
+	_stroke(points, colors, 2.0, casing, 3.5)
 	if UiTheme.LIGHT:
 		_lines.draw_circle(points[points.size() - 1], 6.5, UiTheme.TEXT)
 	_lines.draw_circle(points[points.size() - 1], 5.0, FINISH)
 	_lines.draw_circle(points[0], 5.0, START)
+
+
+## Draws the line through `points` in each point's colour, crisp at any turn: straight pieces
+## with round joins, not a polyline, whose joins spike out where the route turns sharply.
+## Points closer than [constant LINE_STEP_PX] are dropped first; the ends always stay.
+func _stroke(
+	points: PackedVector2Array,
+	colors: PackedColorArray,
+	width: float,
+	casing: Color,
+	casing_width: float
+) -> void:
+	var kept: PackedVector2Array = PackedVector2Array([points[0]])
+	var kept_colors: PackedColorArray = PackedColorArray([colors[0]])
+	var last: int = points.size() - 1
+	for i: int in range(1, last + 1):
+		if i == last or points[i].distance_to(kept[kept.size() - 1]) >= LINE_STEP_PX:
+			kept.append(points[i])
+			kept_colors.append(colors[i])
+	for pass_width: float in [casing_width, width]:
+		var cased: bool = pass_width == casing_width
+		for i: int in range(kept.size()):
+			var color: Color = casing if cased else kept_colors[i]
+			_lines.draw_circle(kept[i], pass_width / 2.0, color, true, -1.0, true)
+			if i + 1 < kept.size():
+				_lines.draw_line(kept[i], kept[i + 1], color, pass_width, true)
+
+
+## Lines every round distance (kilometres, or miles for an imperial rider) under the route, the
+## distance named in a corner: the card shows how far the route goes where it has no map.
+func _draw_grid(area: Rect2) -> void:
+	var view: Transform2D = _track_view(area)
+	var metre_px: float = view.x.length()
+	if metre_px <= 0.0:
+		return
+	var unit_m: float = HudPanel.KM_PER_MILE * 1000.0 if imperial else 1000.0
+	var step: float = GRID_STEPS[GRID_STEPS.size() - 1]
+	for candidate: float in GRID_STEPS:
+		if candidate * unit_m * metre_px >= GRID_PX:
+			step = candidate
+			break
+	var step_px: float = step * unit_m * metre_px
+	var line: Color = Color(UiTheme.INK, 0.07)
+	# Lines through the start (0, 0), one step apart, across the whole card.
+	var origin: Vector2 = view * Vector2.ZERO
+	var x: float = fposmod(origin.x, step_px)
+	while x < size.x:
+		_lines.draw_line(Vector2(x, 0.0), Vector2(x, size.y), line, 1.0)
+		x += step_px
+	var y: float = fposmod(origin.y, step_px)
+	while y < size.y:
+		_lines.draw_line(Vector2(0.0, y), Vector2(size.x, y), line, 1.0)
+		y += step_px
+	var label: String
+	if imperial:
+		label = ("%.1f mi" if step < 1.0 else "%d mi") % (step if step < 1.0 else int(step))
+	else:
+		label = "%d m" % int(step * 1000.0) if step < 1.0 else "%d km" % int(step)
+	var font: Font = get_theme_default_font()
+	var font_size: int = 11
+	_lines.draw_string(
+		font,
+		Vector2(8.0, size.y - 8.0),
+		label,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		font_size,
+		Color(UiTheme.MUTED, 0.8)
+	)
 
 
 func _track_view(area: Rect2) -> Transform2D:

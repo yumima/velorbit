@@ -76,6 +76,7 @@ func open(card: Dictionary) -> void:
 	_byline.text = " · ".join(parts)
 	_byline.visible = not parts.is_empty()
 	var track: PackedVector2Array = card.get("track", PackedVector2Array())
+	_path_card.imperial = _orqwa.profile().get("units", "metric") == "imperial"
 	_path_card.set_track(track)
 	var profile: PackedVector2Array = card.get("profile", PackedVector2Array())
 	_path_card.set_profile(profile)
