@@ -245,10 +245,25 @@ jobs:
         run: |
           ditto -x -k dist/Velorbit-macos-arm64.zip "$RUNNER_TEMP/macos-privacy"
           python3 scripts/release/macos_privacy.py "$RUNNER_TEMP/macos-privacy/Velorbit.app"
+      # What riders download (R340): the app beside a link to Applications, to drag it onto.
+      - name: Build disk image
+        run: |
+          staging="$RUNNER_TEMP/dmg"
+          mkdir -p "$staging"
+          ditto -x -k dist/Velorbit-macos-arm64.zip "$staging"
+          ln -s /Applications "$staging/Applications"
+          hdiutil create -volname Velorbit -srcfolder "$staging" -fs HFS+ -format UDZO \
+            -ov dist/Velorbit-macos-arm64.dmg
+          hdiutil verify dist/Velorbit-macos-arm64.dmg
+          codesign --verify --deep --strict "$staging/Velorbit.app"
       # Both files are archives already; upload them as-is instead of zipping them again.
       - uses: actions/upload-artifact@v7
         with:
           path: dist/Velorbit-macos-arm64.zip
+          archive: false
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/Velorbit-macos-arm64.dmg
           archive: false
       - uses: actions/upload-artifact@v7
         with:
@@ -509,7 +524,25 @@ jobs:
             "$PWD/dist/Velorbit/Velorbit.${{ matrix.arch }}"
           test -x "dist/Velorbit/Velorbit.${{ matrix.arch }}"
           test -s dist/Velorbit/liborqwa_gd.so
+          # The installer and the icon of its menu entry (R340).
+          cp scripts/release/linux/install.sh dist/Velorbit/
+          cp app/icon.svg dist/Velorbit/velorbit.svg
           tar -czf "dist/Velorbit-linux-${{ matrix.arch }}.tar.gz" -C dist Velorbit
+      - name: Install and uninstall the tarball
+        run: |
+          home="$RUNNER_TEMP/rider"
+          mkdir -p "$home/Downloads"
+          tar -xzf "dist/Velorbit-linux-${{ matrix.arch }}.tar.gz" -C "$home/Downloads"
+          HOME="$home" "$home/Downloads/Velorbit/install.sh"
+          desktop="$home/.local/share/applications/io.github.yumima.velorbit.desktop"
+          grep -qx "Exec=\"$home/.local/opt/Velorbit/Velorbit.${{ matrix.arch }}\"" "$desktop"
+          test -s "$home/.local/share/icons/hicolor/scalable/apps/io.github.yumima.velorbit.svg"
+          test -x "$home/.local/bin/velorbit"
+          if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$desktop"; fi
+          mkdir -p "$home/.local/share/velorbit/rides"
+          HOME="$home" "$home/.local/opt/Velorbit/install.sh" --uninstall
+          test ! -e "$home/.local/opt/Velorbit" && test ! -e "$desktop" && test ! -e "$home/.local/bin/velorbit"
+          test -d "$home/.local/share/velorbit/rides"
       # The exported app itself, not the editor: it must start, load the extension and run the
       # main scene without errors on the oldest glibc it is built for.
       - name: Smoke test the exported app
@@ -620,8 +653,10 @@ jobs:
     name: Sign the Android app
     # The only job the release key reaches (ADR 0024). It builds nothing and runs no third-party
     # code: a fresh checkout, so nothing a build left behind, and the SDK's own apksigner from the
-    # runner image (the build tools the Android image pins). Tags sign with the release key, every
-    # other build with a debug key kept in the cache, so test builds install over one another.
+    # runner image (the build tools the Android image pins). Builds sign with a debug key kept in
+    # the cache, so test builds install over one another. Tags skip it: Velorbit releases no APK
+    # until Android has a release key of its own (ADR 0100), so no release key is ever decoded.
+    if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) }}
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -635,31 +670,14 @@ jobs:
           path: dist
           skip-decompress: true
       - name: Restore the debug key
-        if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) }}
         uses: actions/cache@v6
         with:
           path: ~/.android-debug-key
           key: android-debug-key
       - name: Sign the APK
-        env:
-          RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ "$RELEASE" = true ]; then
-            if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-              echo "A release needs the ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets" >&2
-              exit 1
-            fi
-            keys="$(mktemp -d)"
-            trap 'rm -rf "$keys"' EXIT
-            printf '%s' "$KEYSTORE" | base64 -d > "$keys/release.keystore"
-            export ORQWA_RELEASE_KEYSTORE="$keys/release.keystore"
-            export ORQWA_RELEASE_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
-          else
-            mkdir -p "$HOME/.android-debug-key"
-            export ORQWA_DEBUG_KEYSTORE="$HOME/.android-debug-key/orqwa-debug.keystore"
-          fi
+          mkdir -p "$HOME/.android-debug-key"
+          export ORQWA_DEBUG_KEYSTORE="$HOME/.android-debug-key/orqwa-debug.keystore"
           scripts/sign-android.sh dist/Velorbit-android-arm64-unsigned.apk dist/Velorbit-android-arm64.apk
       - uses: actions/upload-artifact@v7
         with:
@@ -682,7 +700,7 @@ jobs:
   release:
     name: Publish tagged release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [version, checks, macos, windows, linux, android-sign]
+    needs: [version, checks, macos, windows, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

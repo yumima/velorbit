@@ -46,3 +46,13 @@ Options considered:
 - The arm64 export packs both compressed-texture layers (S3TC/BPTC and ETC2/ASTC, about
   0.7 MB more per 1024 px texture): arm64 desktops have GPUs of either kind, and the headless
   smoke test reads only S3TC. See ADR 0020 on the import settings behind it.
+
+## Amendment 2026-12-07: Velorbit's installer (R340)
+
+Velorbit's tarball holds `install.sh` and the icon beside the program. The script copies the
+folder to `~/.local/opt/Velorbit`, adds a menu entry (`io.github.yumima.velorbit.desktop`), its
+icon and `~/.local/bin/velorbit`, without root; `install.sh --uninstall` removes them again and
+keeps the rider's data unless `--remove-data` follows. The installed folder stays one the rider
+may change, so updates still swap it in place. An AppImage was considered and left out: it
+needs FUSE 2, which current distributions no longer install, and its packaging tool has no
+stable releases. CI installs and uninstalls every tarball in a fresh home folder.
