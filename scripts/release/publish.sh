@@ -8,7 +8,7 @@ set -eu
 # The builds, as the app's name and the platform, each published with the version between them
 # (Velorbit-0.5.2-windows-x86_64.msi), so downloads of different releases stay apart (#322).
 built="
-    Velorbit macos-arm64.zip
+    Velorbit macos-arm64.dmg
     orqwa-cli macos-arm64.tar.gz
     Velorbit windows-x86_64.zip
     Velorbit windows-x86_64.msi
@@ -17,7 +17,6 @@ built="
     orqwa-cli linux-x86_64.tar.gz
     Velorbit linux-arm64.tar.gz
     orqwa-cli linux-arm64.tar.gz
-    Velorbit android-arm64.apk
 "
 version="${RELEASE_TAG##*/}"
 version="${version#v}"
