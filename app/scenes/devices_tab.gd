@@ -26,6 +26,8 @@ const NO_SHIFTER: int = -1
 ## shown by name so the rider knows what ORQWA is looking for; choosing it looks again.
 const REMEMBERED: int = -9
 const SCAN_SECONDS: float = 5.0
+## Opening the tab again within this long does not scan again; the button does.
+const AUTO_SCAN_GAP_MS: int = 30 * 1000
 ## How often a connected device's reading beside its row is refreshed (R80).
 const READING_SECONDS: float = 0.5
 ## The device roles, by the core's name for each kind of device.
@@ -52,6 +54,14 @@ const CAPTIONS: Dictionary[String, String] = {
 	HEART_RATE: "Heart rate",
 	CONTROLLER: "Shifter",
 }
+## What each role's device is, in the list of what a scan found (R342).
+const KINDS: Dictionary[String, String] = {
+	TRAINER: "Smart trainer",
+	POWER_METER: "Power meter",
+	CADENCE: "Cadence sensor",
+	HEART_RATE: "Heart-rate monitor",
+	CONTROLLER: "Shifter",
+}
 ## How a row's device is doing (R76), by state.
 const STATE_LABELS: Dictionary[String, String] = {
 	"searching": "Searching…",
@@ -71,11 +81,11 @@ var _orqwa: OrqwaApp
 var _rider: String = ""
 var _scan_button: Button = Button.new()
 var _scan_label: Label = Label.new()
-## A scan's result while it found devices: a click or tap lists them in [member _found_panel]
-## (R107), which touch screens without tooltips reach too.
-var _scan_result: LinkButton = LinkButton.new()
-var _found_panel: PopupPanel = PopupPanel.new()
-var _found_grid: GridContainer = GridContainer.new()
+## What the last scan found and what is connected, each with a button to connect it or let it
+## go (R342).
+var _found_list: FoundDevices = FoundDevices.new()
+## When the last scan began, in milliseconds since start; 0 before the first.
+var _scanned_at: int = 0
 ## The devices the last scan found, as the core reported them.
 var _found: Array = []
 var _trainer: OptionButton = OptionButton.new()
@@ -161,9 +171,12 @@ func _init() -> void:
 	heading.add_theme_font_size_override("font_size", 22)
 	add_child(heading)
 	var note: Label = Label.new()
-	note.text = tr(
-		"The devices used last connect by themselves. Search beside a row to find one of that kind."
+	note.text = (
+		tr("Velorbit looks for devices nearby when you open this page.")
+		+ " "
+		+ tr("The ones used last connect by themselves. Wake them first: pedal, put on the strap.")
 	)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(note)
 	var grid: GridContainer = GridContainer.new()
@@ -238,8 +251,12 @@ func _init() -> void:
 	_scan_label.text = tr("Wake the devices first.")
 	_scan_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	scan_row.add_child(_scan_label)
-	_add_scan_result(scan_row)
 	add_child(scan_row)
+	_found_list.hide()
+	_found_list.connect_wanted.connect(_on_connect_wanted)
+	_found_list.disconnect_wanted.connect(_on_disconnect_wanted)
+	add_child(_found_list)
+	visibility_changed.connect(_scan_when_shown)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
 	_power_meter.tooltip_text = tr(
 		"Power pedals or crank: its power and cadence count instead of the trainer's"
@@ -350,6 +367,7 @@ func _on_profile_changed() -> void:
 
 
 func _on_scan_pressed() -> void:
+	_scanned_at = Time.get_ticks_msec()
 	_set_searching(true)
 	_show_scan(tr("Scanning…"))
 	_status.text = ""
@@ -361,6 +379,7 @@ func _on_search(role: String) -> void:
 	if _orqwa == null:
 		return
 	_searching = role
+	_scanned_at = Time.get_ticks_msec()
 	_set_state(role, "searching")
 	_set_searching(true)
 	_status.text = ""
@@ -402,6 +421,7 @@ func _on_devices_found(devices: Array) -> void:
 		option.set_item_metadata(option.item_count - 1, index)
 		if device["kind"] == "trainer":
 			trainers += 1
+	_found = devices
 	_show_scan(tr("Found %d device(s)") % devices.size(), devices)
 	# Prefer the devices used last, else a real trainer over the fake one. A power meter or a
 	# strap only when used last: pedals nearby may be on another bike, a strap on another
@@ -443,72 +463,90 @@ func _on_devices_found(devices: Array) -> void:
 		_set_state(searched, "missing")
 
 
-## The scan's result as a link in the accent colour, and the panel it opens: a caption, a
-## name and a signal per device.
-func _add_scan_result(row: HBoxContainer) -> void:
-	_scan_result.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
-	_scan_result.focus_mode = Control.FOCUS_NONE
-	_scan_result.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_scan_result.add_theme_color_override("font_color", UiTheme.ACCENT)
-	_scan_result.add_theme_color_override("font_hover_color", UiTheme.ACCENT.lightened(0.35))
-	_scan_result.add_theme_color_override("font_pressed_color", UiTheme.TEXT)
-	_scan_result.add_theme_color_override("font_hover_pressed_color", UiTheme.TEXT)
-	_scan_result.pressed.connect(_open_found)
-	_scan_result.hide()
-	row.add_child(_scan_result)
-	_found_grid.columns = 3
-	_found_grid.add_theme_constant_override("h_separation", 20)
-	_found_grid.add_theme_constant_override("v_separation", 8)
-	_found_panel.add_child(_found_grid)
-	add_child(_found_panel)
-
-
-## Says how the scan for all devices is doing; a result that `found` devices is a link to them.
+## Says how the scan for all devices is doing; a result lists what it `found` (R342).
 func _show_scan(text: String, found: Array = []) -> void:
-	_found = found
-	_found_panel.hide()
 	_scan_label.text = text
-	_scan_label.visible = found.is_empty()
-	_scan_result.text = text
-	_scan_result.visible = not found.is_empty()
+	if not found.is_empty():
+		_found = found
+	_show_found()
 
 
-## Lists what the last scan found (R107) under its result, or above it where the window has
-## no room below: in the rows' order, the nearest first within a row as the scan lists them
-## by signal, each row's caption once beside its first device.
-func _open_found() -> void:
-	for cell: Node in _found_grid.get_children():
-		_found_grid.remove_child(cell)
-		cell.queue_free()
-	for role: String in CAPTIONS:
-		var caption: String = tr(CAPTIONS[role])
+## Looks for devices as the tab opens (R342), unless it looked a moment ago or is looking now.
+func _scan_when_shown() -> void:
+	if not is_visible_in_tree() or _orqwa == null or _scan_button.disabled:
+		return
+	if _scanned_at > 0 and Time.get_ticks_msec() - _scanned_at < AUTO_SCAN_GAP_MS:
+		return
+	_on_scan_pressed()
+
+
+## Lists, in the rows' order, the devices the last scan found and those connected that it did
+## not hear (a connected device stops advertising), each with how it is doing.
+func _show_found() -> void:
+	var entries: Array[Dictionary] = []
+	for role: String in KINDS:
+		var kind: String = tr(KINDS[role])
+		var held: String = _expected.get(role, "") if _states[role] != "" else ""
+		var listed: bool = false
 		for device: Dictionary in _found:
-			if device["kind"] == READING_KINDS[role]:
-				_add_found(caption, device)
-				caption = ""
-	var link: Rect2 = Rect2(_scan_result.get_screen_position(), _scan_result.size)
-	var wanted: Vector2 = _found_panel.get_contents_minimum_size()
-	var room: Rect2 = get_viewport_rect()
-	var left: float = minf(link.position.x, room.end.x - wanted.x)
-	var top: float = link.end.y + 6
-	if top + wanted.y > room.end.y:
-		top = link.position.y - 6 - wanted.y
-	_found_panel.popup(Rect2i(Vector2i(roundi(left), roundi(top)), Vector2i.ZERO))
+			if device["kind"] != READING_KINDS[role]:
+				continue
+			var device_name: String = device["name"]
+			var index: int = device["index"]
+			listed = listed or device_name == held
+			entries.append(_entry(role, kind, device_name, device["rssi"], index, held))
+		if not held.is_empty() and not listed and held != FAKE_TRAINER_NAME:
+			entries.append(_entry(role, kind, held, null, -1, held))
+	_found_list.show_devices(entries)
+	_scan_button.text = tr("Scan again") if _scanned_at > 0 else tr("Scan for all devices")
 
 
-## A found device's line: its row's caption (or none, under the one before), its name and its
-## signal where the scan heard one. Device names are never translated; the captions are, here.
-func _add_found(caption: String, device: Dictionary) -> void:
-	var cells: Array[Label] = [Label.new(), Label.new(), Label.new()]
-	cells[0].text = caption
-	cells[0].add_theme_color_override("font_color", UiTheme.MUTED)
-	cells[1].text = device["name"]
-	cells[2].text = "" if device["rssi"] == null else "%d dBm" % device["rssi"]
-	cells[2].add_theme_color_override("font_color", UiTheme.MUTED)
-	cells[2].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for cell: Label in cells:
-		cell.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		_found_grid.add_child(cell)
+func _entry(
+	role: String, kind: String, device_name: String, rssi: Variant, index: int, held: String
+) -> Dictionary:
+	var state: String = _states[role] if device_name == held else ""
+	var label: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
+	return {
+		"role": role,
+		"kind": kind,
+		"name": device_name,
+		"rssi": rssi,
+		"index": index,
+		"state": state,
+		"label": label,
+	}
+
+
+## Connects a device from the list as its row's choice, as choosing it in the row does.
+func _on_connect_wanted(role: String, index: int) -> void:
+	var option: OptionButton = _options[role]
+	for i: int in range(option.item_count):
+		if option.get_item_metadata(i) == index:
+			option.select(i)
+			_choose(role)
+			if role == CONTROLLER:
+				_show_buttons()
+			return
+
+
+## Lets a device from the list go: the trainer only for now, so another app may use it (the
+## next ride connects it again); any other as choosing none in its row does.
+func _on_disconnect_wanted(role: String) -> void:
+	match role:
+		TRAINER:
+			_orqwa.release_trainer()
+		CADENCE:
+			_cadence.select(0)
+			_orqwa.disconnect_cadence_sensor()
+			_select_cadence_source()
+		_:
+			_options[role].select(0)
+			_choose(role)
+			if role == CONTROLLER:
+				_show_buttons()
+			return
+	_expected.erase(role)
+	_set_state(role, "")
 
 
 ## Whether the scan listed `device_name` among the role's choices.
@@ -803,6 +841,7 @@ func _set_state(role: String, state: String) -> void:
 	if state != "connected":
 		_readings.erase(role)
 	_render_state(role)
+	_show_found()
 
 
 ## Shows the role's state in the interface language and its colour: green connected, amber
@@ -816,11 +855,11 @@ func _render_state(role: String) -> void:
 		text += ": " + tr(_reasons[role])
 	elif state == "connected" and _readings.has(role):
 		text += "  " + _readings[role]
-	_paint_state(label, state, text)
+	paint_state(label, state, text)
 
 
 ## Writes `text` into `label` in the colour of `state`.
-static func _paint_state(label: Label, state: String, text: String) -> void:
+static func paint_state(label: Label, state: String, text: String) -> void:
 	label.text = text
 	var color: Color = UiTheme.MUTED
 	if state == "connected":
@@ -852,7 +891,7 @@ func _show_remote() -> void:
 		state = "failed"
 	elif on:
 		state = "connected" if remote.get("connected", false) else "waiting"
-	_paint_state(_remote_state, state, tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else "")
+	paint_state(_remote_state, state, tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else "")
 	if _remote_dialog.visible:
 		_remote_dialog.refresh()
 
