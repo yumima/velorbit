@@ -10,7 +10,7 @@ import unittest
 
 SCRIPT = Path(__file__).with_name("publish.sh").resolve()
 ASSETS = (
-    "Velorbit-macos-arm64.zip",
+    "Velorbit-macos-arm64.dmg",
     "orqwa-cli-macos-arm64.tar.gz",
     "Velorbit-windows-x86_64.zip",
     "Velorbit-windows-x86_64.msi",
@@ -19,7 +19,6 @@ ASSETS = (
     "orqwa-cli-linux-x86_64.tar.gz",
     "Velorbit-linux-arm64.tar.gz",
     "orqwa-cli-linux-arm64.tar.gz",
-    "Velorbit-android-arm64.apk",
 )
 
 
@@ -99,8 +98,8 @@ if args[1] == "view":
         uploads = self.calls()[2]
         for name in (
             "Velorbit-0.5.2-windows-x86_64.msi",
-            "Velorbit-0.5.2-macos-arm64.zip",
-            "Velorbit-0.5.2-android-arm64.apk",
+            "Velorbit-0.5.2-macos-arm64.dmg",
+            "Velorbit-0.5.2-linux-x86_64.tar.gz",
             "orqwa-cli-0.5.2-linux-arm64.tar.gz",
         ):
             self.assertIn(f"dist/{name}", uploads)

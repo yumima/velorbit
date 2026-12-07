@@ -57,10 +57,33 @@ two can be installed side by side, and opens the courses and worlds ORQWA makes.
 
 How this project was chosen and what is planned: [docs/velorbit/research-report.md](docs/velorbit/research-report.md).
 
-## Install and start on Linux
+## Install
 
-Tested on Ubuntu 26.04 (x86-64). Needs a Bluetooth adapter, a GPU with Vulkan, about 3 GB of disk and an
-internet connection for the first build and for preparing new routes.
+Download Velorbit for your computer from the [latest release](https://github.com/yumima/velorbit/releases/latest).
+It needs a Bluetooth adapter, a GPU with Vulkan or Metal, about 3 GB of disk and an internet
+connection for preparing new routes. Your rides, courses and settings stay when you update or
+uninstall.
+
+| Computer | Download | Install | Uninstall |
+|---|---|---|---|
+| Windows 10 or 11 (x86-64) | `Velorbit-<version>-windows-x86_64.msi` | Open it. Windows may say it protects your PC: choose **More info**, then **Run anyway**. Velorbit is then in the Start menu. | **Settings → Apps → Installed apps → Velorbit → Uninstall** |
+| macOS 11 or later (Apple silicon) | `Velorbit-<version>-macos-arm64.dmg` | Open it and drag Velorbit onto Applications. The first time, macOS refuses to open it: open **System Settings → Privacy & Security** and choose **Open Anyway**. | Drag Velorbit from Applications to the Trash. |
+| Linux (x86-64 or arm64) | `Velorbit-<version>-linux-<arch>.tar.gz` | Unpack it and run `Velorbit/install.sh`: Velorbit is then in your applications menu, and `velorbit` starts it. Nothing needs root. | `~/.local/opt/Velorbit/install.sh --uninstall` (add `--remove-data` to delete your rides too) |
+
+Your rides, courses and settings are kept in `%APPDATA%\Velorbit` on Windows,
+`~/Library/Application Support/Velorbit` on macOS and `~/.local/share/velorbit` on Linux; built
+3D worlds and map downloads in `%LOCALAPPDATA%\velorbit`, `~/Library/Caches/velorbit` and
+`~/.cache/velorbit`; logs and shader caches in Godot's `app_userdata/Velorbit` folder
+(`%APPDATA%\Godot`, `~/Library/Application Support/Godot`, `~/.local/share/godot`). Delete
+those folders to remove everything.
+
+Windows and macOS ask first because the downloads are not signed with a paid certificate.
+On Windows and Linux, Velorbit updates itself when you agree to a new version; on macOS it opens
+the release page.
+
+### Build from source on Linux
+
+Tested on Ubuntu 26.04 (x86-64).
 
 ```sh
 git clone https://github.com/yumima/velorbit.git
@@ -76,15 +99,15 @@ To update later: `git pull && scripts/velorbit.sh build`.
 
 1. Wake the trainer by turning the pedals. Close Zwift, Rouvy or any phone app connected to it: the
    KICKR and Suito accept one Bluetooth app at a time.
-2. Check that Linux sees it: `scripts/velorbit.sh scan`. The trainer should be in the list.
-3. Check the virtual gears (the Zwift Cog test): `scripts/velorbit.sh gears`, and pedal steadily while it
-   steps through the gears. It reports what the trainer brakes in each gear against what it should.
-4. Start the app with `scripts/velorbit.sh start`. In **Devices**, connect the trainer. In **Profile**, under the bike, choose
+2. Built from source on Linux, you can check the trainer first: `scripts/velorbit.sh scan` should
+   list it, and `scripts/velorbit.sh gears` (the Zwift Cog test) steps through the gears while you
+   pedal steadily, reporting what the trainer brakes in each gear against what it should.
+3. Start Velorbit. In **Devices**, connect the trainer. In **Profile**, under the bike, choose
    **Single cog: virtual gears**. In **Courses**, choose **Ride with GPS** and pick one of your
    routes (once Ride with GPS is connected under **Profile → Connected apps**), or open a route on
    the site and choose **Export** (GPX Track, TCX or FIT): Velorbit prepares it as soon as the
    download finishes. Or choose **Import** for a route file you have.
-5. While riding: **↑ / ↓** shift gear; the camera button (or Shift + arrows) changes camera, side and
+4. While riding: **↑ / ↓** shift gear; the camera button (or Shift + arrows) changes camera, side and
    distance.
 
 Report what happens (connection drops, resistance that does not follow the climbs, odd gears, low frame
