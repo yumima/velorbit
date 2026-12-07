@@ -28,16 +28,19 @@ const PADDING: float = 2.0
 const MIN_RANGE_M: float = 40.0
 const OUTLINE: Color = Color(1, 1, 1, 0.75)
 const AHEAD: Color = Color(1, 1, 1, 0.13)
-## The gradient, in percent either way, drawn in the darkest shade (R241); everything in between
-## spreads over the scale, so 10% climbs already read clearly red and only walls go deep red.
-const STEEPEST_PERCENT: float = 25.0
-## Emerald, sunny yellow and rose read as green, yellow and red but sit better on the dark UI
-## than pure primaries.
-const STEEP_DESCENT: Color = Color("#065f46")
-const DESCENT: Color = Color("#10b981")
-const FLAT: Color = Color("#fde047")
-const CLIMB: Color = Color("#f43f5e")
-const STEEP_CLIMB: Color = Color("#9f1239")
+## The colour at each gradient in percent (R241, R349), blended between: green down, yellow
+## flat and red up, as before, in brighter shades that read on dark screens and over the map,
+## spread so ordinary climbs already show orange and red, with blue for steep descents and
+## magenta for walls. The route line on cards uses the same scale (R347).
+const GRADE_STOPS: Array[Array] = [
+	[-8.0, Color("#38bdf8")],
+	[-3.0, Color("#34d399")],
+	[0.0, Color("#a3e635")],
+	[3.0, Color("#facc15")],
+	[6.0, Color("#fb923c")],
+	[9.0, Color("#f43f5e")],
+	[13.0, Color("#d946ef")],
+]
 const RIDDEN_ALPHA: float = 0.9
 ## During a ride the profile is small and over the 3D world: the colours stay strong there so
 ## they read at a glance, with the part still ahead lighter.
@@ -62,8 +65,9 @@ const STRETCH_FILL_FADE: float = 0.6
 ## How strongly the other segments show while one is highlighted.
 const DIMMED: float = 0.4
 ## Gradients are averaged over this much road around each point, and over a 300th of a long
-## course, so neighbouring points do not flicker between colours on a few metres of noise.
-const SMOOTHING_M: float = 50.0
+## course, so neighbouring points do not flicker between colours on a few metres of noise: the
+## route line's reach either side (R347), so the profile and the line agree.
+const SMOOTHING_M: float = 2.0 * PathCard.GRADE_REACH_M
 const SMOOTHING_SHARE: float = 1.0 / 300.0
 
 ## With gradient colours, during a ride the part still ahead is translucent; a course view shows
@@ -277,15 +281,26 @@ func _draw() -> void:
 	draw_circle(rider, 3.0, UiTheme.ACCENT)
 
 
-## The area colour for a gradient in percent (R241): yellow on the flat, through green to dark
-## green going down and through red to dark red going up, darkest from [constant STEEPEST_PERCENT].
+## The colour for `grade_percent`, from [constant GRADE_STOPS].
 static func grade_color(grade_percent: float) -> Color:
-	var steepness: float = clampf(absf(grade_percent) / STEEPEST_PERCENT, 0.0, 1.0)
-	var near: Color = CLIMB if grade_percent > 0.0 else DESCENT
-	var far: Color = STEEP_CLIMB if grade_percent > 0.0 else STEEP_DESCENT
-	if steepness < 0.5:
-		return FLAT.lerp(near, steepness * 2.0)
-	return near.lerp(far, (steepness - 0.5) * 2.0)
+	var first: Array = GRADE_STOPS[0]
+	var first_grade: float = first[0]
+	var first_color: Color = first[1]
+	if grade_percent <= first_grade:
+		return first_color
+	for i: int in range(1, GRADE_STOPS.size()):
+		var low: Array = GRADE_STOPS[i - 1]
+		var high: Array = GRADE_STOPS[i]
+		if grade_percent <= high[0]:
+			var low_grade: float = low[0]
+			var high_grade: float = high[0]
+			var low_color: Color = low[1]
+			var high_color: Color = high[1]
+			return low_color.lerp(
+				high_color, (grade_percent - low_grade) / (high_grade - low_grade)
+			)
+	var last: Color = GRADE_STOPS[GRADE_STOPS.size() - 1][1]
+	return last
 
 
 ## The gradient in percent at each of `profile`'s `(distance m, elevation m)` points, over
