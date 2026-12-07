@@ -507,9 +507,16 @@ jobs:
         run: |
           $msi = "$PWD\dist\Velorbit-windows-x86_64.msi"
           $installed = "$env:ProgramFiles\Velorbit"
-          $previous = gh release list --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' |
-            Where-Object { $_ -ne $env:GITHUB_REF_NAME } | Select-Object -First 1
-          if (-not $previous) { Write-Output "::notice::no earlier release to upgrade"; exit 0 }
+          # The highest released version below this build's; a failed listing fails the check.
+          $tags = gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE) { throw "cannot list the releases" }
+          $current = [version]((Get-Item dist\Velorbit\Velorbit.exe).VersionInfo.ProductVersion -replace '^(\d+\.\d+\.\d+).*', '$1')
+          $older = $tags | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' } |
+            ForEach-Object { [pscustomobject]@{ Tag = $_; Version = [version]$_.Substring(1) } } |
+            Where-Object { $_.Version -lt $current -or ($_.Version -eq $current -and $_.Tag -ne $env:GITHUB_REF_NAME) } |
+            Sort-Object Version -Descending
+          $previous = @($older)[0].Tag
+          if (-not $previous) { Write-Output "::notice::no earlier release than $current to upgrade"; exit 0 }
           gh release download $previous --pattern 'Velorbit-*-windows-x86_64.msi' --dir previous
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $old = (Get-ChildItem previous\*.msi).FullName

@@ -74,13 +74,18 @@ cat >"$app/AppRun" <<EOF
 here="\$(dirname "\$(readlink -f "\$0")")"
 case "\${1:-}" in
     --install | --uninstall)
-        log="\$(mktemp)"
+        log="\$(mktemp)" || log=/dev/null
         out="\$("\$here/$program" --headless -- "\$@" 2>"\$log")"
         status=\$?
-        # Only the answer: its JSON line for the one-line installer, and a sentence.
-        printf '%s\\n' "\$out" | grep -E '^[{]|^Velorbit (is|could)'
-        case "\$out" in *'"ok":true'*) ;; *) printf '%s\\n' "\$out" >&2; cat "\$log" >&2 ;; esac
-        rm -f "\$log"
+        # Only the answer: its JSON line for the one-line installer, and a sentence (a failure's
+        # is on stderr, with the engine's messages that may tell why).
+        if [ "\$status" -eq 0 ]; then
+            printf '%s\\n' "\$out" | sed -n '/^[{]/{p;n;p;}'
+        else
+            printf '%s\\n' "\$out" | sed -n '/^[{]/p'
+            cat "\$log" >&2
+        fi
+        [ "\$log" = /dev/null ] || rm -f "\$log"
         exit "\$status"
         ;;
 esac

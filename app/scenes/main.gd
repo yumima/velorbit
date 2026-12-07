@@ -37,10 +37,11 @@ func _ready() -> void:
 	var build: String = OrqwaCore.build()
 	print("Velorbit %s" % OrqwaCore.version() + ("" if build.is_empty() else " (%s)" % build))
 	# `--install` and `--uninstall`, from the one-line installer or a terminal (R343).
-	if DesktopInstall.run_command_line():
+	var command: int = DesktopInstall.run_command_line()
+	if command >= 0:
 		# Nothing else starts: the world is never bound, so it must not draw its first frame.
 		process_mode = Node.PROCESS_MODE_DISABLED
-		get_tree().quit()
+		get_tree().quit(command)
 		return
 	UiScale.apply(get_window())
 	UiScale.size_new(get_window())

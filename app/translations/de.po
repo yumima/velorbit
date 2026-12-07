@@ -3866,3 +3866,12 @@ msgstr "Velorbit konnte sich nicht installieren: %s"
 
 msgid "Velorbit could not be uninstalled: %s"
 msgstr "Velorbit konnte nicht deinstalliert werden: %s"
+
+msgid "Velorbit is installed: open it from your applications menu."
+msgstr "Velorbit ist installiert: Öffne es über das Anwendungsmenü."
+
+msgid "Velorbit is uninstalled, and your rides, courses and settings are deleted."
+msgstr "Velorbit ist deinstalliert, und deine Fahrten, Strecken und Einstellungen sind gelöscht."
+
+msgid "Velorbit is uninstalled. Your rides, courses and settings are kept."
+msgstr "Velorbit ist deinstalliert. Deine Fahrten, Strecken und Einstellungen bleiben erhalten."
