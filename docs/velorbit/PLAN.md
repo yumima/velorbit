@@ -67,6 +67,12 @@ The app, window, installers and docs say Velorbit (ADR 0100). The wordmark draws
 of velorbit as a bicycle's wheels joined by its frame; the bicycle alone is the icon, and the
 loading spinner turns its wheels' spokes. Code and file formats keep ORQWA's names.
 
+### Contributing (R339)
+
+Contributors accept [CLA.md](../../CLA.md) by commenting its sentence on a pull request; the
+`CLA` workflow checks every commit's author and sets the status main requires (ADR 0101).
+Every pull request gets a Copilot review and the maintainer's approval as code owner.
+
 ## Tasks
 
 Each task is one PR: build, review, fix and test, a visual check, then merge.
@@ -79,7 +85,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
       default, retries (R336, R335)
 - [x] 5. Zwift Ride smart frame controllers (R337)
 - [x] 6. Logo and Velorbit name in the app, installers and docs (R338)
-- [ ] 7. Contributing: CLA, code owners, Copilot review, owner approval
+- [x] 7. Contributing: CLA, code owners, Copilot review, owner approval (R339)
 - [ ] 8. Packages: Linux AppImage with install script, Windows MSI, macOS app; first release.
       After it, CI checks that each new Windows installer upgrades the last release in place.
 - [ ] 9. Website: yumima.github.io/velorbit
