@@ -54,7 +54,14 @@ training plan. Credentials live in the rider's `accounts.toml` (owner-only on Li
   collections, searches them, and takes a pasted link. A route picked again opens the course
   made from it. Not connected, the button falls back to the Downloads pickup (R324).
 
-### Brand (R337)
+### Zwift Ride controllers (R337)
+
+The Ride's controllers speak the Click v2's protocol: the same service, handshake and button
+map, with device types 7 and 8 and four more buttons (the shift-down paddles, the side buttons).
+They are a shifter model of their own, `zwift_ride`, with fourteen buttons and their own
+assignments; the halves pair into one device like the Click v2's pods.
+
+### Brand (R338)
 
 The app, window, installers and docs say Velorbit. The logo draws the "o" of velo·orbit as a
 bicycle: two wheels joined by a frame, one wheel tracing an orbit.
@@ -69,8 +76,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 3. Find on Ride with GPS: the Downloads pickup (R324)
 - [x] 4. Connected apps: the screen, Ride with GPS routes in Courses, automatic uploads by
       default, retries (R336, R335)
-- [ ] 5. Zwift Ride smart frame controllers
-- [ ] 6. Logo and Velorbit name in the app, installers and docs (R337)
+- [x] 5. Zwift Ride smart frame controllers (R337)
+- [ ] 6. Logo and Velorbit name in the app, installers and docs (R338)
 - [ ] 7. Contributing: CLA, code owners, Copilot review, owner approval
 - [ ] 8. Packages: Linux AppImage with install script, Windows MSI, macOS app; first release.
       After it, CI checks that each new Windows installer upgrades the last release in place.
