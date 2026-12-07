@@ -20,6 +20,8 @@ var _quick_summary: RideSummaryDialog = RideSummaryDialog.new()
 var _desktop: DesktopInstall = DesktopInstall.new()
 ## A newer ORQWA found during a ride, offered once back on the start page (R99).
 var _pending_update: Array = []
+## An update installed without asking, told once the ride is over (R345).
+var _pending_update_ready: Array = []
 ## On Android: the ride's HUD shows in a small window on top of other apps.
 var _picture_in_picture: bool = false
 var _clear_color: Color = Color()
@@ -110,6 +112,7 @@ func _ready() -> void:
 	add_child(_fallback_consent)
 	_fallback_consent.bind(_orqwa)
 	_orqwa.update_available.connect(_on_update_available)
+	_orqwa.update_ready.connect(_on_update_ready)
 	# Workers creating scenes may need the rendering loop before they can be joined.
 	get_tree().auto_accept_quit = false
 	# Released builds look for a newer one unless this computer turned it off (R99); builds
@@ -337,6 +340,8 @@ func _quit_when_ready() -> void:
 	# Let cancelled preparation coroutines unwind before the tree and GDScript shut down.
 	await get_tree().process_frame
 	await _world._authored.finish_pending()
+	# An update installed without asking goes in now on Windows (R345).
+	_orqwa.install_update_on_quit()
 	get_tree().quit()
 
 
@@ -368,6 +373,9 @@ func _back_home() -> void:
 	if not _pending_update.is_empty():
 		_offer_update.callv(_pending_update)
 		_pending_update = []
+	if not _pending_update_ready.is_empty():
+		_update.ready_to_use.callv(_pending_update_ready)
+		_pending_update_ready = []
 
 
 func _return_to_group() -> void:
@@ -389,3 +397,12 @@ func _on_update_available(version: String, page: String, installable: bool) -> v
 
 func _offer_update(version: String, page: String, installable: bool) -> void:
 	_update.offer(version, page, installable)
+
+
+## A newer Velorbit installed without asking (R345): told on the start page, or after the ride.
+func _on_update_ready(version: String, on_quit: bool) -> void:
+	var page: String = "https://github.com/yumima/velorbit/releases/tag/v" + version
+	if _start.visible:
+		_update.ready_to_use(version, on_quit, page)
+	else:
+		_pending_update_ready = [version, on_quit, page]

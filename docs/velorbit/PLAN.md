@@ -94,6 +94,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 10. Ride with GPS routes by a pasted link, without an account (R341)
 - [x] 11. Devices: auto scan on opening, one list of devices found and connected, each with its kind,
   signal and one button: Connect, Use instead, Disconnect or Try again (R342)
+- [x] 12. Automatic updates on Windows and Linux, on unless turned off; checked every 6 hours,
+  verified by SHA-256 (R345)
 
 ## Needs the rider or the maintainer
 

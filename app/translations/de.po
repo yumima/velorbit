@@ -2319,8 +2319,8 @@ msgstr "Velorbit %s wird installiert …"
 msgid "Later"
 msgstr "Später"
 
-msgid "Look for updates when Velorbit starts"
-msgstr "Beim Start von Velorbit nach Updates suchen"
+msgid "Look for updates"
+msgstr "Nach Updates suchen"
 
 msgid "Looking for updates…"
 msgstr "Suche nach Updates …"
@@ -3875,3 +3875,27 @@ msgstr "Velorbit ist deinstalliert, und deine Fahrten, Strecken und Einstellunge
 
 msgid "Velorbit is uninstalled. Your rides, courses and settings are kept."
 msgstr "Velorbit ist deinstalliert. Deine Fahrten, Strecken und Einstellungen bleiben erhalten."
+
+msgid "Install updates automatically"
+msgstr "Updates automatisch installieren"
+
+msgid "It is installed when you quit Velorbit (Windows asks for your permission) and opens next time."
+msgstr "Sie wird installiert, wenn du Velorbit beendest (Windows fragt nach deiner Erlaubnis), und öffnet sich beim nächsten Mal."
+
+msgid "It opens the next time you start Velorbit."
+msgstr "Sie öffnet sich, wenn du Velorbit das nächste Mal startest."
+
+msgid "Restart now"
+msgstr "Jetzt neu starten"
+
+msgid "The new version is downloaded in the background and opens the next time you start Velorbit"
+msgstr "Die neue Version wird im Hintergrund geladen und öffnet sich, wenn du Velorbit das nächste Mal startest"
+
+msgid "Update ready"
+msgstr "Update bereit"
+
+msgid "Velorbit %s is ready."
+msgstr "Velorbit %s ist bereit."
+
+msgid "When Velorbit starts, then every few hours, never during a ride"
+msgstr "Beim Start von Velorbit, dann alle paar Stunden, nie während einer Fahrt"
