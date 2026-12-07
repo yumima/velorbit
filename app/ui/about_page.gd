@@ -4,8 +4,7 @@ extends VBoxContainer
 ## is built from (R130), whether a newer one is out (R99), its licence and where its source
 ## code is, and the licence notices of everything built into the app, each with its full text.
 
-const LOGO: Texture2D = preload("res://assets/brand/orqwa-logo-dark.svg")
-const WORDMARK: Texture2D = preload("res://assets/brand/orqwa-wordmark-dark.svg")
+const WORDMARK: Texture2D = preload("res://assets/brand/velorbit-wordmark-dark.svg")
 
 var _version: Label = Label.new()
 var _copy: Button = Button.new()
@@ -25,15 +24,13 @@ var _notices: Array = OrqwaCore.notices()
 
 func _init() -> void:
 	add_theme_constant_override("separation", 12)
-	var brand: HBoxContainer = HBoxContainer.new()
-	brand.add_theme_constant_override("separation", 12)
-	for image: Array in [[LOGO, Vector2(40, 40)], [WORDMARK, Vector2(140, 32)]]:
-		var texture: TextureRect = TextureRect.new()
-		texture.texture = image[0]
-		texture.custom_minimum_size = image[1]
-		texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		brand.add_child(texture)
+	# The wordmark's bicycle is the mark, so it stands alone.
+	var brand: TextureRect = TextureRect.new()
+	brand.texture = WORDMARK
+	brand.custom_minimum_size = Vector2(170, 40)
+	brand.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	add_child(brand)
 	var version_row: HBoxContainer = HBoxContainer.new()
 	version_row.add_theme_constant_override("separation", 16)
@@ -96,11 +93,11 @@ func _init() -> void:
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_check_at_start.set_pressed_no_signal(orqwa.checks_for_updates())
-	orqwa.up_to_date.connect(func() -> void: _update_status.text = tr("ORQWA is up to date."))
+	orqwa.up_to_date.connect(func() -> void: _update_status.text = tr("Velorbit is up to date."))
 	orqwa.update_failed.connect(func(message: String) -> void: _update_status.text = message)
 	orqwa.update_available.connect(
 		func(version: String, _page: String, _installable: bool) -> void:
-			_update_status.text = tr("ORQWA %s is available.") % version
+			_update_status.text = tr("Velorbit %s is available.") % version
 	)
 
 
@@ -126,9 +123,9 @@ func _translate() -> void:
 		_version.text = tr("Version %s, branch %s, commit %s") % [version, branch, commit]
 	_copy.text = tr("Copy")
 	_copy.tooltip_text = tr("Copy the version, e.g. for a bug report")
-	_check_at_start.text = tr("Look for updates when ORQWA starts")
+	_check_at_start.text = tr("Look for updates when Velorbit starts")
 	_check_now.text = tr("Check for updates")
-	_free.text = tr("ORQWA is free software under the GNU General Public License, version 3:")
+	_free.text = tr("Velorbit is free software under the GNU General Public License, version 3:")
 	var selected: PackedInt32Array = _parts.get_selected_items()
 	_parts.clear()
 	for notice: Dictionary in _notices:
@@ -141,7 +138,7 @@ func _translate() -> void:
 func _title(part: String) -> String:
 	match part:
 		"orqwa":
-			return "ORQWA"
+			return "Velorbit"
 		"godot":
 			return "Godot Engine"
 		"ffmpeg":
@@ -166,6 +163,6 @@ func _version_report() -> String:
 	var build: String = OrqwaCore.build()
 	var orqwa: String = OrqwaCore.version() + ("" if build.is_empty() else " (%s)" % build)
 	return (
-		"ORQWA %s, Godot %s, %s %s"
+		"Velorbit %s, Godot %s, %s %s"
 		% [orqwa, Engine.get_version_info()["string"], OS.get_name(), OS.get_version()]
 	)

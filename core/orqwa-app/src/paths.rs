@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// The platform's per-user data directory for ORQWA (rides, routes, settings).
+/// The platform's per-user data directory for Velorbit (rides, routes, settings). Apart from
+/// ORQWA's, so the two can be installed side by side.
 /// On Android the app's private one,
 /// for when shared storage is missing ([`android_shared_data_dir`]).
 #[must_use]
@@ -21,15 +22,16 @@ pub fn data_dir() -> PathBuf {
         env("XDG_DATA_HOME").or_else(|| home.map(|h| h.join(".local/share")))
     };
     let name = if cfg!(target_os = "macos") || cfg!(windows) {
-        "ORQWA"
+        "Velorbit"
     } else {
-        "orqwa"
+        "velorbit"
     };
     let base = base.unwrap_or_else(std::env::temp_dir);
     base.join(name)
 }
 
-/// The platform's per-user cache directory for ORQWA: this computer's settings and kept worlds.
+/// The platform's per-user cache directory for Velorbit: this computer's settings and kept
+/// worlds.
 #[must_use]
 pub fn cache_dir() -> PathBuf {
     if cfg!(target_os = "android") {
@@ -45,7 +47,7 @@ pub fn cache_dir() -> PathBuf {
         env("XDG_CACHE_HOME").or_else(|| home.map(|h| h.join(".cache")))
     };
     let base = base.unwrap_or_else(std::env::temp_dir);
-    base.join("orqwa")
+    base.join("velorbit")
 }
 
 /// ORQWA's data and cache directories on Android (ADR 0024), from the app's cache directory that
@@ -56,7 +58,7 @@ fn android_dirs(app_cache: &std::path::Path) -> (PathBuf, PathBuf) {
     (app.join("files").join("orqwa"), app_cache.join("orqwa"))
 }
 
-/// ORQWA's data directory on Android in `shared`, the app's own folder in shared storage
+/// Velorbit's data directory on Android in `shared`, the app's own folder in shared storage
 /// (`Android/media/<app>`, R148, ADR 0024) that the APK's plugin names: no app reaches the
 /// private `files` folder, but sync apps allowed all files reach this one. What the private
 /// folder held is moved there once; while that fails, the private folder stays in use.
@@ -65,11 +67,11 @@ pub fn android_shared_data_dir(shared: &Path) -> PathBuf {
     into_shared(&android_dirs(&std::env::temp_dir()).0, shared)
 }
 
-/// The data directory `ORQWA` in `shared`, with `private` moved into it when only `private`
-/// holds data. A sync app may have filled `ORQWA` first: then it wins, and `private` is left as
-/// it is.
+/// The data directory `Velorbit` in `shared`, with `private` moved into it when only `private`
+/// holds data. A sync app may have filled `Velorbit` first: then it wins, and `private` is left
+/// as it is.
 fn into_shared(private: &Path, shared: &Path) -> PathBuf {
-    let data = shared.join("ORQWA");
+    let data = shared.join("Velorbit");
     // Beside the data, not in it: a computer syncing the data has no gallery to hide videos from.
     let hidden = std::fs::create_dir_all(shared).and_then(|()| {
         std::fs::OpenOptions::new()
@@ -85,8 +87,8 @@ fn into_shared(private: &Path, shared: &Path) -> PathBuf {
         return data;
     }
     // Shared storage is another file system, so this is a copy: made aside and renamed into
-    // place, so that `ORQWA` never holds half the data, and one cut short is made again.
-    let moving = shared.join("ORQWA.moving");
+    // place, so that `Velorbit` never holds half the data, and one cut short is made again.
+    let moving = shared.join("Velorbit.moving");
     let moved = std::fs::remove_dir_all(&moving)
         .or_else(|error| match error.kind() {
             std::io::ErrorKind::NotFound => Ok(()),
@@ -125,7 +127,7 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// `orqwa-YYYYMMDD-HHMMSS.fit` in UTC.
+/// `velorbit-YYYYMMDD-HHMMSS.fit` in UTC.
 #[must_use]
 pub fn activity_file_name(start: SystemTime) -> PathBuf {
     let secs = start
@@ -134,7 +136,7 @@ pub fn activity_file_name(start: SystemTime) -> PathBuf {
     let (year, month, day) = civil_from_days(secs.div_euclid(86_400));
     let time = secs.rem_euclid(86_400);
     PathBuf::from(format!(
-        "orqwa-{year:04}{month:02}{day:02}-{:02}{:02}{:02}.fit",
+        "velorbit-{year:04}{month:02}{day:02}-{:02}{:02}{:02}.fit",
         time / 3600,
         time % 3600 / 60,
         time % 60
@@ -193,7 +195,7 @@ mod tests {
 
         let data = into_shared(&private, &shared);
 
-        assert_eq!(data, shared.join("ORQWA"));
+        assert_eq!(data, shared.join("Velorbit"));
         assert_eq!(
             std::fs::read(data.join("profiles/rider/rides/a.fit")).unwrap(),
             b"ride"
@@ -203,7 +205,7 @@ mod tests {
             b"course"
         );
         assert!(!private.exists(), "the data is moved, not left twice");
-        assert!(!shared.join("ORQWA.moving").exists());
+        assert!(!shared.join("Velorbit.moving").exists());
     }
 
     #[test]
@@ -211,10 +213,10 @@ mod tests {
         let base = scratch("shared-synced");
         let private = private_data(&base);
         let shared = base.join("media/org.orqwa.bike");
-        std::fs::create_dir_all(shared.join("ORQWA/profiles/synced")).unwrap();
+        std::fs::create_dir_all(shared.join("Velorbit/profiles/synced")).unwrap();
 
-        assert_eq!(into_shared(&private, &shared), shared.join("ORQWA"));
-        assert!(!shared.join("ORQWA/profiles/rider").exists());
+        assert_eq!(into_shared(&private, &shared), shared.join("Velorbit"));
+        assert!(!shared.join("Velorbit/profiles/rider").exists());
         assert!(private.join("profiles/rider/rides/a.fit").exists());
     }
 
@@ -223,8 +225,8 @@ mod tests {
         let base = scratch("shared-again");
         let private = private_data(&base);
         let shared = base.join("media/org.orqwa.bike");
-        std::fs::create_dir_all(shared.join("ORQWA.moving/profiles")).unwrap();
-        std::fs::write(shared.join("ORQWA.moving/half.fit"), b"ha").unwrap();
+        std::fs::create_dir_all(shared.join("Velorbit.moving/profiles")).unwrap();
+        std::fs::write(shared.join("Velorbit.moving/half.fit"), b"ha").unwrap();
 
         let data = into_shared(&private, &shared);
 
@@ -244,8 +246,8 @@ mod tests {
 
         assert_eq!(into_shared(&private, &shared), private);
         assert!(private.join("profiles/rider/rides/a.fit").exists());
-        assert!(!shared.join("ORQWA").exists());
-        assert!(!shared.join("ORQWA.moving").exists());
+        assert!(!shared.join("Velorbit").exists());
+        assert!(!shared.join("Velorbit.moving").exists());
     }
 
     #[test]
@@ -255,7 +257,7 @@ mod tests {
 
         let data = into_shared(&base.join("files/orqwa"), &shared);
 
-        assert_eq!(data, shared.join("ORQWA"));
+        assert_eq!(data, shared.join("Velorbit"));
         assert!(shared.join(".nomedia").is_file());
         assert!(
             !data.join(".nomedia").exists(),
@@ -276,11 +278,11 @@ mod tests {
 
         assert_eq!(
             activity_file_name(leap_day),
-            PathBuf::from("orqwa-20000229-130509.fit")
+            PathBuf::from("velorbit-20000229-130509.fit")
         );
         assert_eq!(
             activity_file_name(UNIX_EPOCH),
-            PathBuf::from("orqwa-19700101-000000.fit")
+            PathBuf::from("velorbit-19700101-000000.fit")
         );
     }
 }

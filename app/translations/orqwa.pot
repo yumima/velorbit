@@ -456,7 +456,7 @@ msgid "All {planned} planned rides this week done."
 msgstr ""
 
 #: app/ui/group_voice_controls.gd
-msgid "Allow ORQWA in macOS System Settings → Privacy & Security → Microphone, then restart ORQWA."
+msgid "Allow Velorbit in macOS System Settings → Privacy & Security → Microphone, then restart Velorbit."
 msgstr ""
 
 #: app/ui/group_voice_controls.gd
@@ -1108,7 +1108,7 @@ msgid "Correcting elevations"
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
-msgid "Could not check Android's available memory. Reopen ORQWA and try again."
+msgid "Could not check Android's available memory. Reopen Velorbit and try again."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1184,7 +1184,7 @@ msgid "Could not load the workout."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
-msgid "Could not look for a newer version of ORQWA."
+msgid "Could not look for a newer version of Velorbit."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1520,7 +1520,7 @@ msgid "Downloading %s: %s of %s"
 msgstr ""
 
 #: app/ui/update_dialog.gd
-msgid "Downloading ORQWA %s…"
+msgid "Downloading Velorbit %s…"
 msgstr ""
 
 #: core/orqwa-app/src/import.rs
@@ -2152,7 +2152,7 @@ msgid "Hold to finish"
 msgstr ""
 
 #: app/ui/profile_form.gd
-msgid "How ORQWA tells you of climbs topped, milestones and records during the ride"
+msgid "How Velorbit tells you of climbs topped, milestones and records during the ride"
 msgstr ""
 
 #: app/ui/group_listen_card.gd app/ui/group_voice_dialog.gd
@@ -2196,7 +2196,7 @@ msgid "In progress"
 msgstr ""
 
 #: app/ui/update_dialog.gd
-msgid "Installing ORQWA %s…"
+msgid "Installing Velorbit %s…"
 msgstr ""
 
 #: app/scenes/history_screen.gd core/orqwa-app/src/hud.rs
@@ -2228,7 +2228,7 @@ msgid "It is under Security & privacy; then check for updates again."
 msgstr ""
 
 #: app/scenes/course_detail.gd
-msgid "Its 3D world was kept from an older ORQWA: build it with this one"
+msgid "Its 3D world was kept from an older version: build it with this one"
 msgstr ""
 
 #: app/ui/workout_editor.gd
@@ -2424,11 +2424,11 @@ msgid "Loading…"
 msgstr ""
 
 #: app/scenes/account_dialog.gd
-msgid "Log in to %s in your browser and let ORQWA upload your rides. Then come back here."
+msgid "Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
 msgstr ""
 
 #: app/ui/about_page.gd
-msgid "Look for updates when ORQWA starts"
+msgid "Look for updates when Velorbit starts"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -2784,7 +2784,7 @@ msgid "Normalized power"
 msgstr ""
 
 #: app/scenes/course_detail.gd
-msgid "Not allowed. In Android's settings for ORQWA, set Photos and videos to Allow all."
+msgid "Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
 msgstr ""
 
 #: app/scenes/profile_tab.gd
@@ -2835,60 +2835,8 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: app/ui/about_page.gd
-msgid "ORQWA %s is available."
-msgstr ""
-
-#: app/ui/picked_file.gd
-msgid "ORQWA cannot open %s: it opens %s files."
-msgstr ""
-
-#: app/scenes/account_dialog.gd
-msgid "ORQWA could not connect. Go back to ORQWA to try again."
-msgstr ""
-
-#: app/ui/group_connection_dialog.gd
-msgid "ORQWA could not create the ride. See Technical details for more information."
-msgstr ""
-
-#: app/ui/group_join_card.gd
-msgid "ORQWA could not join with this invitation. See Technical details for more information."
-msgstr ""
-
-#: core/orqwa-app/src/failure.rs
-msgid "ORQWA could not start."
-msgstr ""
-
-#: app/scenes/group_rides_tab.gd
-msgid "ORQWA could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
-msgstr ""
-
-#: app/scenes/group_rides_tab.gd
-msgid "ORQWA could not tell whether friends at other homes could reach you as organizer."
-msgstr ""
-
 #: app/ui/picked_file.gd
 msgid "ORQWA courses"
-msgstr ""
-
-#: app/scenes/account_dialog.gd
-msgid "ORQWA is connected. You can close this page."
-msgstr ""
-
-#: app/ui/about_page.gd
-msgid "ORQWA is free software under the GNU General Public License, version 3:"
-msgstr ""
-
-#: app/ui/about_page.gd
-msgid "ORQWA is up to date."
-msgstr ""
-
-#: app/translations/extra-msgids.txt
-msgid "ORQWA keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. If an update changes how the world looks, regenerate it from the course page."
-msgstr ""
-
-#: app/scenes/remote_dialog.gd
-msgid "ORQWA remote"
 msgstr ""
 
 #: app/ui/picked_file.gd
@@ -2920,7 +2868,7 @@ msgid "On a course, the trainer holds the workout's power while you ride through
 msgstr ""
 
 #: app/ui/profile_form.gd
-msgid "On a single cog such as the Zwift Cog, ORQWA shifts 24 virtual gears: ↑ and ↓ while riding"
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts 24 virtual gears: ↑ and ↓ while riding"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -3188,7 +3136,7 @@ msgid "Quality"
 msgstr ""
 
 #: app/scenes/main.gd
-msgid "Quit ORQWA?"
+msgid "Quit Velorbit?"
 msgstr ""
 
 #: app/scenes/main.gd
@@ -3256,7 +3204,7 @@ msgid "Reconnected"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
-msgid "Reconnecting to ORQWA…"
+msgid "Reconnecting to Velorbit…"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
@@ -3556,7 +3504,7 @@ msgid "Row 4, right"
 msgstr ""
 
 #: app/ui/group_voice_controls.gd
-msgid "Run the downloaded ORQWA app to request microphone access on macOS."
+msgid "Run the downloaded Velorbit app to request microphone access on macOS."
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -3800,7 +3748,7 @@ msgid "Stand in as organizer"
 msgstr ""
 
 #: app/ui/group_fallback_consent_dialog.gd
-msgid "Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows ORQWA to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
+msgid "Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows Velorbit to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd app/ui/group_offer_card.gd
@@ -3820,7 +3768,7 @@ msgid "Start a group ride"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
-msgid "Start a ride in ORQWA"
+msgid "Start a ride in Velorbit"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -4096,7 +4044,7 @@ msgid "The selected platform is not supported."
 msgstr ""
 
 #: app/ui/group_connection_dialog.gd
-msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, ORQWA can tell whether friends can reach you."
+msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -4108,7 +4056,7 @@ msgid "They are reconnected automatically. If their network changed, paste the n
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
-msgid "This address no longer works: scan the new code in ORQWA."
+msgid "This address no longer works: scan the new code in Velorbit."
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -4132,15 +4080,15 @@ msgid "This course needs its video because it has no geographic route."
 msgstr ""
 
 #: app/ui/update_dialog.gd
-msgid "This device lets no app install apps, so ORQWA cannot update itself."
+msgid "This device lets no app install apps, so Velorbit cannot update itself."
 msgstr ""
 
 #: app/ui/group_join_card.gd
-msgid "This invitation is from a newer ORQWA version. Update ORQWA to join."
+msgid "This invitation is from a newer Velorbit version. Update Velorbit to join."
 msgstr ""
 
 #: app/ui/group_join_card.gd
-msgid "This invitation is from an older ORQWA version. Ask the organizer to update ORQWA and send a new invitation."
+msgid "This invitation is from an older Velorbit version. Ask the organizer to update Velorbit and send a new invitation."
 msgstr ""
 
 #: app/scenes/route_browser.gd
@@ -4351,8 +4299,60 @@ msgstr ""
 msgid "VO2max"
 msgstr ""
 
+#: app/ui/about_page.gd
+msgid "Velorbit %s is available."
+msgstr ""
+
 #: app/scenes/rwgps_finder.gd
 msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
+msgstr ""
+
+#: app/ui/picked_file.gd
+msgid "Velorbit cannot open %s: it opens %s files."
+msgstr ""
+
+#: app/scenes/account_dialog.gd
+msgid "Velorbit could not connect. Go back to Velorbit to try again."
+msgstr ""
+
+#: app/ui/group_connection_dialog.gd
+msgid "Velorbit could not create the ride. See Technical details for more information."
+msgstr ""
+
+#: app/ui/group_join_card.gd
+msgid "Velorbit could not join with this invitation. See Technical details for more information."
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Velorbit could not start."
+msgstr ""
+
+#: app/scenes/group_rides_tab.gd
+msgid "Velorbit could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
+msgstr ""
+
+#: app/scenes/group_rides_tab.gd
+msgid "Velorbit could not tell whether friends at other homes could reach you as organizer."
+msgstr ""
+
+#: app/scenes/account_dialog.gd
+msgid "Velorbit is connected. You can close this page."
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "Velorbit is free software under the GNU General Public License, version 3:"
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "Velorbit is up to date."
+msgstr ""
+
+#: app/translations/extra-msgids.txt
+msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. If an update changes how the world looks, regenerate it from the course page."
+msgstr ""
+
+#: app/scenes/remote_dialog.gd
+msgid "Velorbit remote"
 msgstr ""
 
 #: app/ui/about_page.gd

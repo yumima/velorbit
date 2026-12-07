@@ -298,7 +298,7 @@ func _about(dialog: SettingsDialog) -> void:
 		"and the branch: %s" % branch
 	)
 	var report: String = about.call("_version_report")
-	_check(report.begins_with("ORQWA " + OrqwaCore.version()), "copied for a bug report")
+	_check(report.begins_with("Velorbit " + OrqwaCore.version()), "copied for a bug report")
 	_check(report.contains(OrqwaCore.build()), "with the branch and commit")
 	var godot: String = Engine.get_version_info()["string"]
 	_check(report.contains(godot), "with Godot's version")
@@ -307,11 +307,11 @@ func _about(dialog: SettingsDialog) -> void:
 	for i: int in range(parts.item_count):
 		titles.append(parts.get_item_text(i))
 	var listed: PackedStringArray = [
-		"ORQWA", "Godot Engine", "FFmpeg", "Rust libraries", "Models and data"
+		"Velorbit", "Godot Engine", "FFmpeg", "Rust libraries", "Models and data"
 	]
-	_check(titles == listed, "ORQWA, then what it is built from: %s" % titles)
+	_check(titles == listed, "Velorbit, then what it is built from: %s" % titles)
 	var notice: TextEdit = about.get("_notice")
-	_check(notice.text.contains("GNU GENERAL PUBLIC LICENSE"), "ORQWA's licence shows first")
+	_check(notice.text.contains("GNU GENERAL PUBLIC LICENSE"), "Velorbit's licence shows first")
 	_check(notice.text.contains(OrqwaCore.source_url()), "with where its source code is")
 	var expected: Array = [
 		[1, Engine.get_license_text().left(60)],
@@ -571,7 +571,7 @@ func _in_german(dialog: SettingsDialog) -> void:
 	_check(sound_title == "Ton", "Sound in German: %s" % sound_title)
 	_check(graphics == "Grafik", "Graphics in German: %s" % graphics)
 	_check(courses_title == "Routen", "Courses in German: %s" % courses_title)
-	_check(about_title == "Über ORQWA", "About in German: %s" % about_title)
+	_check(about_title == "Über Velorbit", "About in German: %s" % about_title)
 	_check(dialog.atr(dialog.title) == "Einstellungen", "titled: %s" % dialog.atr(dialog.title))
 	var about: AboutPage = dialog.get("_about")
 	var parts: ItemList = about.get("_parts")

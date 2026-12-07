@@ -15,7 +15,7 @@ pub mod voice;
 pub mod workout;
 
 /// Human-readable application name.
-pub const APP_NAME: &str = "ORQWA";
+pub const APP_NAME: &str = "Velorbit";
 
 /// Version of the ORQWA core.
 #[must_use]

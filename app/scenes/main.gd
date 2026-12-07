@@ -34,7 +34,7 @@ var _quit_dialog: AcceptDialog
 
 func _ready() -> void:
 	var build: String = OrqwaCore.build()
-	print("ORQWA %s" % OrqwaCore.version() + ("" if build.is_empty() else " (%s)" % build))
+	print("Velorbit %s" % OrqwaCore.version() + ("" if build.is_empty() else " (%s)" % build))
 	UiScale.apply(get_window())
 	UiScale.size_new(get_window())
 	add_child(_idle_pointer)
@@ -281,7 +281,7 @@ func _request_window_close() -> void:
 	var dialog: AcceptDialog = AcceptDialog.new()
 	_quit_dialog = dialog
 	dialog.theme = theme
-	dialog.title = tr("Quit ORQWA?")
+	dialog.title = tr("Quit Velorbit?")
 	dialog.dialog_text = tr("This ride hasn't been saved.")
 	dialog.ok_button_text = tr("Cancel")
 	UiTheme.danger_button(dialog.add_button(tr("Quit without saving"), true, "quit"))

@@ -32,7 +32,7 @@ pub enum LicenceError {
     #[error("The signature does not match: the file was changed or not signed by ORQWA.")]
     BadSignature,
     /// Signed by a key no root of this ORQWA vouches for.
-    #[error("Signed by key {0}, which this ORQWA does not trust.")]
+    #[error("Signed by key {0}, which this Velorbit does not trust.")]
     Untrusted(String),
     /// Signed by a withdrawn key.
     #[error("Signed by key {0}, which has been withdrawn.")]

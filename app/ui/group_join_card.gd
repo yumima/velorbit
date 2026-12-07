@@ -70,16 +70,16 @@ func _submit() -> void:
 ## who must update, as everyone in a group needs the same version (#536).
 func show_refused(version: String) -> void:
 	var problems: Dictionary[String, String] = {
-		"newer": tr("This invitation is from a newer ORQWA version. Update ORQWA to join."),
+		"newer": tr("This invitation is from a newer Velorbit version. Update Velorbit to join."),
 		"older":
 		tr(
-			"This invitation is from an older ORQWA version. Ask the organizer to update ORQWA and send a new invitation."
+			"This invitation is from an older Velorbit version. Ask the organizer to update Velorbit and send a new invitation."
 		),
 	}
-	var message: String = problems.get(
-		version,
-		tr("ORQWA could not join with this invitation. See Technical details for more information.")
+	var unknown: String = tr(
+		"Velorbit could not join with this invitation. See Technical details for more information."
 	)
+	var message: String = problems.get(version, unknown)
 	show_error(message)
 
 

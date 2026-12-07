@@ -8,7 +8,7 @@ from macos_privacy import problems
 class MacOSPrivacyTests(unittest.TestCase):
     def setUp(self):
         self.info = {
-            "CFBundleIdentifier": "org.orqwa.bike",
+            "CFBundleIdentifier": "io.github.yumima.velorbit",
             "NSMicrophoneUsageDescription": "Test your microphone or speak in group voice.",
         }
         self.entitlements = {"com.apple.security.device.audio-input": True}

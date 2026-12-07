@@ -48,7 +48,7 @@ def main():
     """Import once, then run the main scene, headless suites and display checks in order."""
     godot = ["godot", "--path", str(ROOT / "app")]
     run_check("Godot import", [*godot, "--headless", "--import"])
-    run_check("Main scene", [*godot, "--headless", "--quit-after", "10"], r"^ORQWA ")
+    run_check("Main scene", [*godot, "--headless", "--quit-after", "10"], r"^Velorbit ")
     for name in HEADLESS:
         run_check(
             name,

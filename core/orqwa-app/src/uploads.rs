@@ -1770,7 +1770,7 @@ mod failure_tests {
         let failure = upload_failure(&key, "intervals.icu", false);
         assert_eq!(failure.kind, Kind::ConnectAccount);
         assert_eq!(failure.args, ["intervals.icu", "copy the API key again."]);
-        let cancelled = UploadError::Rejected("You did not let ORQWA in.".to_owned());
+        let cancelled = UploadError::Rejected("You did not let Velorbit in.".to_owned());
         assert_eq!(
             upload_failure(&cancelled, "Strava", false).kind,
             Kind::ConnectAccount

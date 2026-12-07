@@ -403,7 +403,7 @@ func reach_warning(reach: String, hosting: bool) -> String:
 		),
 		"unknown":
 		tr(
-			"ORQWA could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
+			"Velorbit could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
 		),
 	}
 	var organizers: Dictionary[String, String] = {
@@ -413,7 +413,7 @@ func reach_warning(reach: String, hosting: bool) -> String:
 		),
 		"ipv6": tr("As organizer, friends without IPv6 internet might not reach you."),
 		"unknown":
-		tr("ORQWA could not tell whether friends at other homes could reach you as organizer."),
+		tr("Velorbit could not tell whether friends at other homes could reach you as organizer."),
 		"home": tr("As organizer, only friends on your home network could reach you."),
 	}
 	return hosts.get(reach, "") if hosting else organizers.get(reach, "")

@@ -301,7 +301,7 @@ impl INode for OrqwaApp {
                 }
             })
             .inspect_err(|error| {
-                godot_error!("ORQWA: {error}");
+                godot_error!("Velorbit: {error}");
                 startup_failure = Some(Failure::new(Kind::Runtime, error));
             })
             .ok()

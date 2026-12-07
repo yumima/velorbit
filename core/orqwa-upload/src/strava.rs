@@ -110,7 +110,7 @@ impl Strava {
     ) -> Result<Account, UploadError> {
         if !grant.scope.split([',', ' ']).any(|scope| scope == SCOPE) {
             return Err(UploadError::Rejected(
-                "ORQWA may not upload activities: connect again and leave that box ticked."
+                "Velorbit may not upload activities: connect again and leave that box ticked."
                     .to_owned(),
             ));
         }
@@ -308,7 +308,7 @@ async fn answered(answer: reqwest::Response) -> Result<serde_json::Value, Upload
     let text = answer.text().await.map_err(|e| cannot_reach(NAME, &e))?;
     match status {
         StatusCode::UNAUTHORIZED => Err(UploadError::Unauthorized(format!(
-            "{NAME} no longer lets ORQWA in: {}.",
+            "{NAME} no longer lets Velorbit in: {}.",
             describe(&text)
         ))),
         // Connecting again would not help: the login works, the application is off.
@@ -414,8 +414,8 @@ mod tests {
     use crate::decode;
     use crate::testing::serve;
 
-    const CONNECTED: &str = "ORQWA is connected to Strava.";
-    const FAILED: &str = "ORQWA could not connect.";
+    const CONNECTED: &str = "Velorbit is connected to Strava.";
+    const FAILED: &str = "Velorbit could not connect.";
 
     /// Strava at `site`, quick to poll and to give up on a login.
     fn strava(site: &str) -> Strava {

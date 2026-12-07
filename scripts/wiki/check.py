@@ -6,10 +6,14 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+# The usage guides are ORQWA's wiki (ADR 0100): its pages are checked against the wiki checkout.
 OWNERS = ("ORQWA/ORQWA",)
 WIKI_URLS = tuple(f"https://github.com/{owner}/wiki" for owner in OWNERS)
-REPO_URLS = tuple(f"https://github.com/{owner}/blob/main/" for owner in OWNERS)
-RAW_URLS = tuple(f"https://raw.githubusercontent.com/{owner}/main/" for owner in OWNERS)
+# Only links into this repository are checked against this checkout; the wiki's links into
+# ORQWA's repository name ORQWA's files, which Velorbit need not keep.
+REPOSITORIES = ("yumima/velorbit",)
+REPO_URLS = tuple(f"https://github.com/{owner}/blob/main/" for owner in REPOSITORIES)
+RAW_URLS = tuple(f"https://raw.githubusercontent.com/{owner}/main/" for owner in REPOSITORIES)
 WIKI_URL = WIKI_URLS[0]
 MOVED = "start courses video riding riders hud workouts overlay uploads ghosts history analysis audio cli".split()
 

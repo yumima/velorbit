@@ -1808,7 +1808,7 @@ impl App {
             .map_or_else(|| name.clone(), |n| n.name.clone());
         let manifest = Manifest {
             format: course::FORMAT_VERSION,
-            generator: format!("ORQWA {}", orqwa_domain::version()),
+            generator: format!("Velorbit {}", orqwa_domain::version()),
             name: name.clone(),
             length_m: route.length().0,
             elevation_gain_m: route.elevation_gain().0,

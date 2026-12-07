@@ -7,7 +7,7 @@ set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-courses="${COURSES:-$HOME/Library/Application Support/ORQWA/courses}"
+courses="${COURSES:-$HOME/Library/Application Support/Velorbit/courses}"
 out="${OUT_DIR:-$root/screenshots/showcase}"
 gallery="$root/docs/images/showcase"
 mkdir -p "$out" "$gallery"

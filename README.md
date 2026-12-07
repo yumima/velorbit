@@ -1,4 +1,9 @@
-# Velorbit
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/velorbit-wordmark-dark.svg">
+    <img src="docs/brand/velorbit-wordmark-light.svg" alt="Velorbit" height="64">
+  </picture>
+</h1>
 
 **Ride real routes on your smart trainer, from the road to orbit. Free, open source, no subscription.**
 
@@ -8,7 +13,8 @@ trainer, descents get easier, and the camera goes from the rider's own view down
 high above the route.
 
 Velorbit is a fork of [ORQWA](https://github.com/ORQWA/ORQWA) (GPL-3.0) and builds on its trainer
-connection, physics and 3D world. See [NOTICE](NOTICE).
+connection, physics and 3D world. See [NOTICE](NOTICE). It keeps its data apart from ORQWA's, so the
+two can be installed side by side, and opens the courses and worlds ORQWA makes.
 
 > [!WARNING]
 > **Early development, ridden at your own risk.** Velorbit and the ORQWA code it builds on are largely
@@ -99,7 +105,7 @@ account or tracking service of its own; map and terrain requests reveal a route'
 | `www.strava.com` | Sign-in and uploads, once connected |
 | `intervals.icu` | Uploads and today's planned workouts, once connected |
 | `download.geofabrik.de` | Map detail for regions you add under **Settings → Courses** |
-| `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Checking for and downloading updates |
+| `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Checking for and downloading Velorbit's updates |
 | `stun.l.google.com:19302`, `stun.cloudflare.com:3478` (UDP), other riders' addresses | Group rides and voice chat |
 
 During the Strava sign-in, Velorbit briefly receives the browser's reply at `127.0.0.1`, on

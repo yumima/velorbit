@@ -27,14 +27,14 @@ This is the exception to "containers only": GPU renders run natively (CLAUDE.md,
 2. **The ORQWA extension of the checked-out commit** in `app/bin/liborqwa_gd.dylib`. Docker on
    macOS cannot build it; take it from the **macOS app** artifact of the latest CI run on
    `main` (`gh run list --branch main --workflow CI`, then
-   `gh run download <id> -n ORQWA-macos-arm64.zip -D <scratch>` and copy
-   `ORQWA.app/Contents/Frameworks/liborqwa_gd.dylib`). A release's dylib is only right while
+   `gh run download <id> -n Velorbit-macos-arm64.zip -D <scratch>` and copy
+   `Velorbit.app/Contents/Frameworks/liborqwa_gd.dylib`). A release's dylib is only right while
    no GDScript calls a newer Rust function: an old one fails with a script error mid-ride.
    `app/bin/` is ignored by Git.
-3. **The saved courses** in `~/Library/Application Support/ORQWA/courses/` (`COURSES=` for
+3. **The saved courses** in `~/Library/Application Support/Velorbit/courses/` (`COURSES=` for
    another folder): Saimaa Cycling Tour, Fuji, Gorges de la Nesque, Alpenbrevet Gold, Wada
    Ōtarumi Pass and Grosse Scheidegg. Their map, terrain and kept worlds are
-   reused from `~/Library/Caches/ORQWA`; a course without a kept world is built first, which
+   reused from `~/Library/Caches/velorbit`; a course without a kept world is built first, which
    takes minutes.
 4. Import once after a checkout: `"$GODOT" --headless --path app --import`.
 

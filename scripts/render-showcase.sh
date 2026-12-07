@@ -14,8 +14,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 out="${OUT_DIR:-$root/screenshots/showcase}"
 home="${SHOWCASE_HOME:-$root/screenshots/showcase-home}"
 case "$(uname -s)" in
-    Darwin) caches="$HOME/Library/Caches/ORQWA" ; isolated="$home/Library/Caches/ORQWA" ;;
-    *) caches="${XDG_CACHE_HOME:-$HOME/.cache}/orqwa" ; isolated="$home/.cache/orqwa" ;;
+    Darwin) caches="$HOME/Library/Caches/velorbit" ; isolated="$home/Library/Caches/velorbit" ;;
+    *) caches="${XDG_CACHE_HOME:-$HOME/.cache}/velorbit" ; isolated="$home/.cache/velorbit" ;;
 esac
 mkdir -p "$out" "$isolated"
 for cache in osm terrain imagery worlds; do

@@ -71,9 +71,8 @@ const HEARTBEAT: Duration = Duration::from_secs(15);
 const QUIET: Duration = Duration::from_secs(25);
 
 const PAGE: &str = include_str!("page.html");
-/// The app's own logo for the page's header: the mark and the wordmark.
-const MARK: &str = include_str!("../../../app/assets/brand/orqwa-logo-dark.svg");
-const WORDMARK: &str = include_str!("../../../app/assets/brand/orqwa-wordmark-dark.svg");
+/// The app's own logo for the page's header: the wordmark, its bicycle the mark.
+const WORDMARK: &str = include_str!("../../../app/assets/brand/velorbit-wordmark-dark.svg");
 /// The silent clip the page plays to keep the phone's screen on, made by
 /// `art/remote/keep_awake.py`. Embedded rather than served: Safari asks for a video in byte
 /// ranges, which this server does not answer.
@@ -399,7 +398,6 @@ fn render(texts: &Texts) -> Vec<u8> {
         .unwrap_or_else(|_| "{}".to_owned())
         .replace('<', "\\u003c");
     PAGE.replace("{{LANGUAGE}}", &language)
-        .replace("{{MARK}}", &decoration(MARK, "mark"))
         .replace("{{WORDMARK}}", &decoration(WORDMARK, "wordmark"))
         .replace("{{KEEP_AWAKE}}", &base64(KEEP_AWAKE))
         .replace("{{WORDS}}", &words)
@@ -428,7 +426,7 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// A logo `svg` as a decoration in the header with the class `class`: the header already says
-/// "ORQWA", so the logo's own title would say it again.
+/// "Velorbit", so the logo's own title would say it again.
 fn decoration(svg: &str, class: &str) -> String {
     let svg = svg.replace(
         r#"role="img" aria-labelledby="title""#,

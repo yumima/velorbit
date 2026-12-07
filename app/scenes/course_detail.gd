@@ -296,7 +296,7 @@ func _init() -> void:
 	# A world kept from an older ORQWA is ridden as it is until the rider has it built again.
 	_regenerate.text = tr("Regenerate world")
 	_regenerate.tooltip_text = tr(
-		"Its 3D world was kept from an older ORQWA: build it with this one"
+		"Its 3D world was kept from an older version: build it with this one"
 	)
 	_regenerate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_regenerate.pressed.connect(_regenerate_world)
@@ -621,7 +621,7 @@ func _on_videos_pressed() -> void:
 func _on_videos_allowed(allowed: bool) -> void:
 	if not allowed:
 		_status.text = tr(
-			"Not allowed. In Android's settings for ORQWA, set Photos and videos to Allow all."
+			"Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
 		)
 		return
 	_load_route()
