@@ -5,12 +5,32 @@
   </picture>
 </h1>
 
-**Ride real routes on your smart trainer, from the road to orbit. Free, open source, no subscription.**
+**Ride real routes on your smart trainer. Everything runs on your own computer: no cloud, no sign-up,
+no subscription.**
 
-Velorbit is a free indoor cycling app for smart trainers. Bring a route from Ride with GPS or any GPX, TCX or
-FIT file and ride it through a 3D world built from real terrain and OpenStreetMap: climbs get harder on the
-trainer, descents get easier, and the camera goes from the rider's own view down on the road to a drone view
-high above the route.
+Velorbit is a free indoor cycling app for smart trainers. Paste a route's link from Ride with GPS, or
+open any GPX, TCX or FIT file, and ride it through a 3D world built from real terrain and
+OpenStreetMap: climbs get harder on the trainer, descents get easier, and the camera goes from the
+rider's own view down on the road to a drone view high above the route.
+
+<p>
+  <img src="docs/images/readme/twann-chasseral-climb.jpg" alt="A rider climbing from Twann above Lake Biel towards the Chasseral, with power, speed, map and elevation profile on screen" width="100%">
+</p>
+<p>
+  <img src="docs/images/readme/chasseral-drone-evening.jpg" alt="Drone view of the road over the Chasseral's high pastures at sunset" width="49%">
+  <img src="docs/images/readme/chasseral-plateau.jpg" alt="A rider on the open plateau road between farms and pastures" width="49%">
+</p>
+
+<sub>Twann to the Chasseral, Switzerland.</sub>
+
+<p>
+  <img src="docs/images/readme/page-mill-climb.jpg" alt="A rider climbing Page Mill Road between oaks in the Santa Cruz Mountains" width="49%">
+  <img src="docs/images/readme/skyline-drone-evening.jpg" alt="Drone view of a rider descending Skyline Boulevard at dusk, the bay in the haze below" width="49%">
+</p>
+
+<sub>Page Mill Road and Skyline Boulevard, California: a public Ride with GPS route, opened from
+its link without an account. Every picture is a real route, rendered from OpenStreetMap and
+terrain data on an ordinary GPU.</sub>
 
 Velorbit is a fork of [ORQWA](https://github.com/ORQWA/ORQWA) (GPL-3.0) and builds on its trainer
 connection, physics and 3D world. See [NOTICE](NOTICE). It keeps its data apart from ORQWA's, so the
@@ -20,6 +40,24 @@ two can be installed side by side, and opens the courses and worlds ORQWA makes.
 > **Early development, ridden at your own risk.** Velorbit and the ORQWA code it builds on are largely
 > written by AI. It comes with no warranty of any kind and no liability for injury or for damage to your
 > trainer, bike or other gear (sections 15 and 16 of the [GPL-3.0](LICENSE)).
+
+## Yours, on your computer
+
+- **No Velorbit account, no cloud, no SaaS.** There is no Velorbit server: the app, the 3D world,
+  the physics and your trainer's connection all run on your machine, and work offline once a
+  course is built.
+- **Your data stays with you.** Rides, courses and settings are files in your own folders
+  (FIT for rides). Rides go nowhere else unless you connect an app: the ones you keep then go up
+  to it by themselves.
+- **Your own accounts, only if you want them.** Strava, Ride with GPS and intervals.icu connect
+  with your own account and API keys, straight from your computer, and the sign-in stays there.
+  Velorbit ships no shared keys and sees none of it.
+- **Free and open source** (GPL-3.0): no subscription, no paywall, no ads.
+
+The [servers it contacts](#when-velorbit-needs-the-internet) are the open map and terrain
+sources it builds worlds from, GitHub to look for a newer version when it starts (turn that off
+under **Settings → About**), the apps you use yourself, and, for group rides, the other riders
+and two public STUN servers that help connect to them.
 
 ## What it does
 
