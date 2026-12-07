@@ -5,6 +5,7 @@ pub mod calendar;
 pub mod files;
 pub mod profile;
 pub mod recording;
+pub mod route_source;
 pub mod season;
 pub mod shifting;
 pub mod telemetry;

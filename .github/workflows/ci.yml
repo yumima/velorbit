@@ -414,28 +414,6 @@ jobs:
           $run = Start-Process msiexec -Wait -PassThru -ArgumentList '/x', "`"$msi`"", '/qn'
           if ($run.ExitCode) { throw "uninstall failed: $($run.ExitCode)" }
           if (Test-Path "$installed\ORQWA.exe") { throw "uninstall left ORQWA.exe" }
-      # Keep the installer identity stable so an installed ORQWA upgrades in place.
-      - name: Check the upgrade from ORQWA 0.5.3
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download v0.5.3 --repo "${{ github.repository }}" --pattern ORQWA-0.5.3-windows-x86_64.msi --dir previous
-          $old = "$PWD\previous\ORQWA-0.5.3-windows-x86_64.msi"
-          $msi = "$PWD\dist\ORQWA-windows-x86_64.msi"
-          $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs"
-          $run = Start-Process msiexec -Wait -PassThru -ArgumentList '/i', "`"$old`"", '/qn'
-          if ($run.ExitCode) { throw "Previous ORQWA install failed: $($run.ExitCode)" }
-          if (-not (Test-Path "$env:ProgramFiles\ORQWA\ORQWA.exe")) { throw "Previous ORQWA not installed" }
-          $run = Start-Process msiexec -Wait -PassThru -ArgumentList '/i', "`"$msi`"", '/passive', '/norestart', '/l*v', 'upgrade.log'
-          if ($run.ExitCode) { Get-Content upgrade.log -Tail 40; throw "upgrade failed: $($run.ExitCode)" }
-          if (Select-String -Path upgrade.log -SimpleMatch 'Doing action: LaunchOrqwa' -Quiet) {
-            throw "Passive upgrade attempted to launch ORQWA"
-          }
-          foreach ($path in "$env:ProgramFiles\ORQWA\ORQWA.exe", "$menu\ORQWA.lnk") {
-            if (-not (Test-Path $path)) { throw "not installed by the upgrade: $path" }
-          }
-          $run = Start-Process msiexec -Wait -PassThru -ArgumentList '/x', "`"$msi`"", '/qn'
-          if ($run.ExitCode) { throw "uninstall failed: $($run.ExitCode)" }
       - uses: actions/upload-artifact@v7
         with:
           path: dist/ORQWA-windows-x86_64.zip

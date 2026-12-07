@@ -1,10 +1,12 @@
 //! Uploading rides to training platforms (R29), each behind [`ActivityUploader`]:
-//! intervals.icu ([`intervals::IntervalsIcu`]) and Strava ([`strava::Strava`]). Platforms the
+//! intervals.icu ([`intervals::IntervalsIcu`]), Strava ([`strava::Strava`]) and Ride with GPS
+//! ([`rwgps::RideWithGps`]), which also holds the rider's routes (R1). Platforms the
 //! rider logs in to in the browser share [`oauth`]. Adding a platform means an uploader and an
 //! entry in [`platforms`]; storage, the app layer and the interface take it as it is.
 
 pub mod intervals;
 pub mod oauth;
+pub mod rwgps;
 pub mod strava;
 
 use std::fmt::Write as _;
@@ -12,6 +14,9 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 use std::sync::Arc;
 use std::time::Duration;
 
+pub use orqwa_domain::route_source::{
+    RemoteRoute, RouteCollection, RouteLink, RoutePage, RouteSource,
+};
 pub use orqwa_domain::upload::{
     Account, Activity, ActivityUploader, BoxFuture, Browser, Credentials, Field, PlannedWorkout,
     UploadError, Uploaded,
@@ -23,6 +28,7 @@ pub fn platforms() -> Vec<Arc<dyn ActivityUploader>> {
     vec![
         Arc::new(intervals::IntervalsIcu::new()),
         Arc::new(strava::Strava::new()),
+        Arc::new(rwgps::RideWithGps::new()),
     ]
 }
 

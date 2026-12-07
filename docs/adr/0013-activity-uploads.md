@@ -129,3 +129,21 @@ map. Only a ride without positions, a workout on its own (R56), is still marked 
 trainer, which Strava would conclude by itself from the missing positions. `Activity` says
 which with `along_route`, taken from the FIT file's positions as the app reads it for upload.
 Rides Strava took before keep their mark; the rider can remove the Indoor tag on Strava.
+
+## Amendment — 2026-12-06: Ride with GPS, and routes through the same account (R325, R328)
+
+Ride with GPS serves no route, not even a public one, without a signed-in user. Its OAuth
+needs a client secret like Strava's. Its API also documents Basic authentication for an
+application of one user: an API key and an authentication token, which it gives for the
+user's email and password. Anyone may create an API client, without review or a plan.
+
+- **Ride with GPS connects with the rider's own API key** and their email and password, once.
+  The password goes to Ride with GPS to get the token and is not kept; the key and the token
+  are stored like other credentials. Tokens do not expire, so nothing is renewed.
+- **Routes come through the same account.** `ActivityUploader::route_source` gives a
+  platform's `RouteSource` (`orqwa-domain::route_source`), where it has one: the rider's routes
+  a page at a time, their collections, a link's route, and a route as GPX for the import.
+  Ride with GPS has one; intervals.icu and Strava do not. The Courses screen lists them
+  (R328).
+- Rides go up as trips from the FIT file. Ride with GPS processes it in the background;
+  Velorbit polls the task, and a duplicate it reports names the trip it already has.

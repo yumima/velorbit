@@ -958,11 +958,8 @@ msgstr "Vollbild verlassen (Esc oder F11)"
 msgid "Full view"
 msgstr "Vollständige Ansicht"
 
-msgid "GPX routes"
-msgstr "GPX-Routen"
-
-msgid "GPX routes, videos with GPS, route videos and course files"
-msgstr "GPX-Routen, Videos mit GPS, Routenvideos und Routendateien"
+msgid "Route files (GPX, TCX, FIT), videos with GPS, route videos and course files"
+msgstr "Routendateien (GPX, TCX, FIT), Videos mit GPS, Routenvideos und Streckendateien"
 
 msgid "Gear"
 msgstr "Gang"
@@ -1321,8 +1318,8 @@ msgstr "Nur das HUD, über anderen Fenstern, z. B. über einem Video"
 msgid "Only the HUD, on top of other windows, e.g. over a video (O)"
 msgstr "Nur das HUD, über anderen Fenstern, z. B. über einem Video (O)"
 
-msgid "Open a GPX route, video, ORQWA course or world"
-msgstr "GPX-Datei, Video, ORQWA-Strecke oder -Welt öffnen"
+msgid "Open a route file, video, ORQWA course or world"
+msgstr "Routendatei, Video, ORQWA-Strecke oder -Welt öffnen"
 
 msgid "Open a course first."
 msgstr "Wähle zuerst eine Route aus."
@@ -3657,3 +3654,15 @@ msgstr "Vom Ziel zum Start fahren"
 
 msgid "Direction"
 msgstr "Richtung"
+
+msgid "Route files (GPX, TCX, FIT)"
+msgstr "Routendateien (GPX, TCX, FIT)"
+
+msgid "Email"
+msgstr "E-Mail"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password."
+msgstr "Öffne auf Ride with GPS die Seite \"API clients\" und lege einen Client an (der Name ist beliebig), dann kopiere seinen API-Schlüssel hierher. Melde dich einmal mit deiner E-Mail-Adresse und deinem Passwort von Ride with GPS an: Velorbit behält auf diesem Computer ein Anmelde-Token, nie das Passwort."

@@ -43,12 +43,13 @@ func _uploads() -> void:
 			"Accounts" in texts
 			and "intervals.icu" in texts
 			and "Strava" in texts
-			and texts.count("Not connected") == 2
+			and "Ride with GPS" in texts
+			and texts.count("Not connected") == 3
 		),
 		"the rider's card lists the platforms: %s" % [texts]
 	)
 	var connects: Array[Button] = _buttons_with_text(cards, "Connect…")
-	_check(connects.size() == 2, "a platform not connected can be connected")
+	_check(connects.size() == 3, "a platform not connected can be connected")
 	if connects.is_empty():
 		return
 	connects[0].pressed.emit()
@@ -128,9 +129,10 @@ func _uploads() -> void:
 	var menu: PopupMenu = upload.get_popup()
 	_check(
 		(
-			menu.item_count == 2
+			menu.item_count == 3
 			and menu.get_item_text(0) == "Connect intervals.icu and upload…"
 			and menu.get_item_text(1) == "Connect Strava and upload…"
+			and menu.get_item_text(2) == "Connect Ride with GPS and upload…"
 		),
 		"a platform not connected is connected first: %s" % menu.get_item_text(0)
 	)

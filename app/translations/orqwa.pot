@@ -319,7 +319,7 @@ msgstr ""
 msgid "A world's routes keep the names their author gave them."
 msgstr ""
 
-#: core/orqwa-upload/src/intervals.rs
+#: core/orqwa-upload/src/intervals.rs core/orqwa-upload/src/rwgps.rs
 msgid "API key"
 msgstr ""
 
@@ -1583,6 +1583,10 @@ msgstr ""
 msgid "Elevation colors"
 msgstr ""
 
+#: core/orqwa-upload/src/rwgps.rs
+msgid "Email"
+msgstr ""
+
 #: app/ui/video_align_dialog.gd
 msgid "End"
 msgstr ""
@@ -1921,14 +1925,6 @@ msgstr ""
 
 #: app/scenes/overlay_hud.gd
 msgid "Full view"
-msgstr ""
-
-#: app/scenes/courses_tab.gd
-msgid "GPX routes"
-msgstr ""
-
-#: app/scenes/courses_tab.gd
-msgid "GPX routes, videos with GPS, route videos and course files"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd core/orqwa-app/src/hud.rs
@@ -2847,6 +2843,10 @@ msgstr ""
 msgid "On"
 msgstr ""
 
+#: core/orqwa-upload/src/rwgps.rs
+msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password."
+msgstr ""
+
 #: app/scenes/workouts_tab.gd
 msgid "On a course, the trainer holds the workout's power while you ride through its 3D world"
 msgstr ""
@@ -2883,12 +2883,12 @@ msgstr ""
 msgid "Only {left} left, so bring it home strong!"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
-msgid "Open a GPX route, video, ORQWA course or world"
-msgstr ""
-
 #: core/orqwa-app/src/failure.rs
 msgid "Open a course first."
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Open a route file, video, ORQWA course or world"
 msgstr ""
 
 #: app/scenes/account_dialog.gd
@@ -2933,6 +2933,10 @@ msgstr ""
 
 #: app/ui/video_align_dialog.gd
 msgid "Pair moments of the video with places on the route."
+msgstr ""
+
+#: core/orqwa-upload/src/rwgps.rs
+msgid "Password"
 msgstr ""
 
 #: app/ui/group_join_card.gd
@@ -3401,6 +3405,14 @@ msgstr ""
 
 #: app/scenes/minimap.gd app/scenes/world_detail.gd
 msgid "Route"
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Route files (GPX, TCX, FIT)"
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Route files (GPX, TCX, FIT), videos with GPS, route videos and course files"
 msgstr ""
 
 #: app/scenes/world_detail.gd app/ui/course_card.gd

@@ -87,8 +87,9 @@ pub struct Imported {
     pub authored: Option<std::sync::Arc<crate::authored::Authored>>,
 }
 
-/// Reads a GPX file and imports it with [`import_gpx`], named after the file if the track has
-/// no name, with the map detail of the regions ready in the cache (ADR 0033).
+/// Reads a route file (GPX, TCX or FIT, as route planners export them) and imports it with
+/// [`import_gpx`] as GPX, named after the file if the track has no name, with the map detail
+/// of the regions ready in the cache (ADR 0033).
 ///
 /// # Errors
 /// A readable message if the file cannot be read or imported.
@@ -100,10 +101,11 @@ pub async fn import_route(
     progress: Progress<'_>,
 ) -> Result<Imported, Failure> {
     progress(LoadStage::Route, 0, 1);
-    let xml = tokio::fs::read(path)
+    let bytes = tokio::fs::read(path)
         .await
-        .map(text)
         .map_err(|e| Failure::new(Kind::ReadFile, e).arg(path.display()))?;
+    let xml = orqwa_routes::route_file::to_gpx(&bytes)
+        .map_err(|e| Failure::new(Kind::ImportFile, e).arg(path.display()))?;
     let fallback = path
         .file_stem()
         .map_or_else(|| "Route".to_owned(), |s| s.to_string_lossy().into_owned());
@@ -333,6 +335,45 @@ mod tests {
     fn files_that_are_not_utf8_are_still_read() {
         assert_eq!(text("Col de Prémol".into()), "Col de Prémol");
         assert_eq!(text(b"Col de Pr\xe9mol".to_vec()), "Col de Pr\u{fffd}mol");
+    }
+
+    #[tokio::test]
+    async fn a_route_exported_as_tcx_imports_like_its_gpx() {
+        // R1: Ride with GPS, Strava and Komoot export TCX and FIT as well as GPX.
+        let dir = std::env::temp_dir().join(format!("orqwa-tcx-import-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("exported.tcx");
+        std::fs::write(
+            &file,
+            "<TrainingCenterDatabase><Courses><Course><Name>Aare</Name><Track>
+            <Trackpoint><Position><LatitudeDegrees>46.948</LatitudeDegrees>
+              <LongitudeDegrees>7.447</LongitudeDegrees></Position>
+              <AltitudeMeters>550</AltitudeMeters></Trackpoint>
+            <Trackpoint><Position><LatitudeDegrees>46.949</LatitudeDegrees>
+              <LongitudeDegrees>7.448</LongitudeDegrees></Position>
+              <AltitudeMeters>551</AltitudeMeters></Trackpoint>
+            </Track></Course></Courses></TrainingCenterDatabase>",
+        )
+        .unwrap();
+
+        let imported = import_route(
+            &file,
+            &dir.join("cache"),
+            true,
+            &UsedFiles::default(),
+            &mut |_, _, _| {},
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(imported.route.name(), Some("Aare"));
+        assert!(
+            imported.gpx.contains(r#"lat="46.948" lon="7.447""#)
+                && imported.gpx.contains(r#"lat="46.949" lon="7.448""#),
+            "the course keeps the route as GPX: {}",
+            imported.gpx
+        );
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]

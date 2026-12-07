@@ -1074,8 +1074,8 @@ mod tests {
         assert!(!fake.auto_upload);
         assert_eq!(
             platforms().iter().map(|p| p.id()).collect::<Vec<_>>(),
-            ["intervals", "strava"],
-            "intervals.icu and Strava are offered in the app"
+            ["intervals", "strava", "rwgps"],
+            "intervals.icu, Strava and Ride with GPS are offered in the app"
         );
         std::fs::remove_dir_all(dir).unwrap();
     }

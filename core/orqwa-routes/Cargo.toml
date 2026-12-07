@@ -12,6 +12,8 @@ orqwa-domain.workspace = true
 orqwa-terrain.workspace = true
 orqwa-osm.workspace = true
 quick-xml.workspace = true
+rustyfit.workspace = true
+embedded-io-adapters.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 

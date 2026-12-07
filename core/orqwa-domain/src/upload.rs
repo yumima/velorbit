@@ -9,6 +9,8 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 
+use crate::route_source::RouteSource;
+
 /// The future of an uploader's operation, boxed so that the uploaders of all platforms fit
 /// one list.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -174,5 +176,10 @@ pub trait ActivityUploader: Send + Sync {
     ) -> BoxFuture<'a, Result<Vec<PlannedWorkout>, UploadError>> {
         let _ = (credentials, day);
         Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// The rider's routes at the platform, where it keeps them (R328); most only take rides.
+    fn route_source(&self) -> Option<&dyn RouteSource> {
+        None
     }
 }

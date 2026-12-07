@@ -637,6 +637,16 @@ impl OrqwaApp {
         }
     }
 
+    /// File extensions `load_route` accepts, for file dialogs and dropped files: route files
+    /// as route planners export them.
+    #[func]
+    fn route_extensions() -> PackedStringArray {
+        orqwa_routes::route_file::ROUTE_EXTENSIONS
+            .iter()
+            .map(|e| GString::from(*e))
+            .collect()
+    }
+
     /// File extensions `load_video` accepts, for file dialogs: videos, Incyclist's `xml` and
     /// Tacx's `rlv`.
     #[func]

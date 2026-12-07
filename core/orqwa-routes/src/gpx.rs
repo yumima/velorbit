@@ -183,7 +183,7 @@ pub(crate) fn parse_time(text: &str) -> Option<f64> {
     Some(days * 86_400.0 + hour * 3600.0 + minute * 60.0 + second - offset)
 }
 
-fn resolve_entity(reference: &quick_xml::events::BytesRef<'_>) -> Option<char> {
+pub(crate) fn resolve_entity(reference: &quick_xml::events::BytesRef<'_>) -> Option<char> {
     if let Ok(Some(c)) = reference.resolve_char_ref() {
         return Some(c);
     }

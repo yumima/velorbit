@@ -2321,7 +2321,7 @@ impl App {
             .map_err(|e| AppError::Reported(Failure::new(Kind::UpdateCourse, e)))
     }
 
-    /// A name for the course imported from `path`, for the rider to confirm: a GPX file's
+    /// A name for the course imported from `path`, for the rider to confirm: a route file's
     /// route name, an Incyclist video's title, a course file's name, else the file name.
     #[must_use]
     pub fn suggested_course_name(path: &Path) -> String {
@@ -2331,7 +2331,10 @@ impl App {
             .unwrap_or_default();
         let read = || std::fs::read_to_string(path).ok();
         let named = match extension.as_str() {
-            "gpx" => read().and_then(|xml| orqwa_routes::route_name(&xml)),
+            "gpx" | "tcx" | "fit" => std::fs::read(path)
+                .ok()
+                .and_then(|bytes| orqwa_routes::route_file::to_gpx(&bytes).ok())
+                .and_then(|xml| orqwa_routes::route_name(&xml)),
             "xml" => read()
                 .and_then(|xml| orqwa_video::incyclist::parse(&xml).ok())
                 .map(|route| route.title),
