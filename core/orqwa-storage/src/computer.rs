@@ -1,6 +1,6 @@
 //! Settings of this computer (R78, #257): how detailed the 3D world is drawn (R43), the
 //! graphics options set apart from that preset (R90), whether the app fills the screen (#218),
-//! the phone remote (#228), whether courses' worlds are kept (R101) and the servers group rides
+//! the phone remote (#228), the app's appearance (R348), whether courses' worlds are kept (R101) and the servers group rides
 //! ask for its internet address (R192) depend on the machine in front of the rider, so they live
 //! in `computer.toml` next to the cache, never in the data directory, which a rider may share
 //! between computers (R30): there the last one to save would win.
@@ -26,6 +26,8 @@ struct ComputerFile {
     graphics_quality: Option<GraphicsQuality>,
     /// Whether the app fills the screen (#218).
     fullscreen: Option<bool>,
+    /// Light or dark screens (R348); dark until the rider chooses.
+    appearance: Option<Appearance>,
     /// Graphics options set apart from the preset (R90), by name; the others follow it.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     graphics: BTreeMap<String, String>,
@@ -42,6 +44,41 @@ struct ComputerFile {
     /// The address lookup (STUN) servers group rides ask (R192); ORQWA's own when empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     stun_servers: Vec<String>,
+}
+
+/// Whether the app's screens are light or dark (R348), the ride's figures over the 3D world
+/// included.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    /// As the operating system is set.
+    System,
+    /// Dark screens, as ORQWA always looked: the default.
+    #[default]
+    Dark,
+    /// Light screens.
+    Light,
+}
+
+impl Appearance {
+    /// Every choice, in the order offered.
+    pub const ALL: [Self; 3] = [Self::System, Self::Dark, Self::Light];
+
+    /// Its name in `computer.toml`.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::Dark => "dark",
+            Self::Light => "light",
+        }
+    }
+
+    /// The choice named `name`, as [`Self::as_str`] gives it.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|choice| choice.as_str() == name)
+    }
 }
 
 /// The phone remote on this computer (#228): a phone pairs with the computer it rides beside.
@@ -206,6 +243,22 @@ pub fn set_fullscreen(file: &Path, fullscreen: bool) -> Result<(), ProfileError>
     save(file, &computer)
 }
 
+/// Whether the app's screens are light or dark on this computer (R348).
+#[must_use]
+pub fn appearance(file: &Path) -> Appearance {
+    read(file).appearance.unwrap_or_default()
+}
+
+/// Remembers whether the app's screens are light or dark, for its next start.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_appearance(file: &Path, appearance: Appearance) -> Result<(), ProfileError> {
+    let mut computer = read(file);
+    computer.appearance = Some(appearance);
+    save(file, &computer)
+}
+
 /// Whether this computer looks for a newer ORQWA at start-up (R99): yes until turned off.
 #[must_use]
 pub fn check_updates(file: &Path) -> bool {
@@ -342,6 +395,33 @@ mod tests {
             std::env::temp_dir().join(format!("orqwa-computer-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir.join(FILE)
+    }
+
+    #[test]
+    fn screens_stay_dark_until_the_rider_chooses_another_appearance() {
+        let file = temp_file("appearance");
+        assert_eq!(
+            appearance(&file),
+            Appearance::Dark,
+            "as ORQWA always looked"
+        );
+
+        set_appearance(&file, Appearance::Light).unwrap();
+        set_fullscreen(&file, true).unwrap();
+
+        assert_eq!(
+            appearance(&file),
+            Appearance::Light,
+            "kept beside other settings"
+        );
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains(r#"appearance = "light""#), "{text}");
+        set_appearance(&file, Appearance::System).unwrap();
+        assert_eq!(appearance(&file), Appearance::System);
+        for choice in Appearance::ALL {
+            assert_eq!(Appearance::from_name(choice.as_str()), Some(choice));
+        }
+        assert_eq!(Appearance::from_name("sepia"), None);
     }
 
     #[test]

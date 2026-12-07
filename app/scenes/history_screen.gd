@@ -127,6 +127,7 @@ func _load() -> void:
 
 
 func _ready() -> void:
+	($Background as ColorRect).color = UiTheme.PAGE
 	var columns: HBoxContainer = HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 20)
 	(%Margin as MarginContainer).add_child(columns)
@@ -258,7 +259,7 @@ func _ready() -> void:
 		["power", "Power", UiTheme.POWER_COLOR],
 		["heart_rate", "Heart rate", UiTheme.HEART_RATE_COLOR],
 		["cadence", "Cadence", UiTheme.CADENCE_COLOR],
-		["elevation", "Elevation", Color(1, 1, 1, 0.35)],
+		["elevation", "Elevation", Color(UiTheme.INK, 0.35)],
 	]:
 		# i18n-end
 		var series: String = entry[0]

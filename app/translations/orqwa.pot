@@ -512,11 +512,19 @@ msgid "Anti-aliasing"
 msgstr ""
 
 #: app/ui/graphics_settings.gd
+msgid "Appearance"
+msgstr ""
+
+#: app/ui/graphics_settings.gd
 msgid "Applied %s (%d fps). Details are Auto. Applies from the next ride."
 msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "Applies from the next ride."
+msgstr ""
+
+#: app/ui/graphics_settings.gd
+msgid "Applies when Velorbit restarts."
 msgstr ""
 
 #: app/ui/ui_theme.gd
@@ -533,6 +541,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "As organizer, only friends on your home network could reach you."
+msgstr ""
+
+#: app/ui/graphics_settings.gd
+msgid "As the system"
 msgstr ""
 
 #: app/scenes/courses_tab.gd
@@ -1381,6 +1393,10 @@ msgstr ""
 
 #: app/scenes/profile_tab.gd
 msgid "Dark"
+msgstr ""
+
+#: app/ui/graphics_settings.gd
+msgid "Dark mode"
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -2495,6 +2511,10 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+#: app/ui/graphics_settings.gd
+msgid "Light mode"
+msgstr ""
+
 #: app/ui/group_voice_dialog.gd
 msgid "Listening for voice…"
 msgstr ""
@@ -3423,7 +3443,7 @@ msgstr ""
 msgid "Reset progress"
 msgstr ""
 
-#: app/ui/update_dialog.gd
+#: app/ui/graphics_settings.gd app/ui/update_dialog.gd
 msgid "Restart now"
 msgstr ""
 

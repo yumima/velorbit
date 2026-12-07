@@ -210,5 +210,5 @@ static func icon_button(button: Button, icon: String, tooltip: String, size: int
 	button.tooltip_text = tooltip
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_stylebox_override("normal", UiTheme.icon_button(Color.TRANSPARENT))
-	button.add_theme_stylebox_override("hover", UiTheme.icon_button(Color(1, 1, 1, 0.13)))
+	button.add_theme_stylebox_override("hover", UiTheme.icon_button(Color(UiTheme.INK, 0.13)))
 	button.add_theme_stylebox_override("pressed", UiTheme.icon_button(Color(UiTheme.ACCENT, 0.85)))
