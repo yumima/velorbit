@@ -224,8 +224,8 @@ pub struct ButtonPress {
 }
 
 /// The buttons a controller can have assigned: a Di2 has four D-Fly channels, a Zwift Click v2
-/// ten buttons on its two pods.
-pub const BUTTONS: u8 = 10;
+/// ten buttons on its two pods, the Zwift Ride's controllers fourteen.
+pub const BUTTONS: u8 = 14;
 
 /// Which shifter a controller is: their buttons and their protocols differ, so each has its
 /// own [`ButtonMap`] (R84).
@@ -237,6 +237,9 @@ pub enum ControllerModel {
     ZwiftClick,
     /// The Zwift Click v2 (R77): two pods, + and − and eight more buttons, presses and holds.
     ZwiftClickV2,
+    /// The Zwift Ride's controllers (R337): the Click v2's buttons, a second shift paddle on
+    /// each side and a button on each side; presses and holds.
+    ZwiftRide,
     /// The phone remote (#228): ten buttons on a page in the phone's browser, two big ones
     /// first, each acting the moment it is pressed; no holds.
     PhoneRemote,
@@ -244,14 +247,16 @@ pub enum ControllerModel {
 
 impl ControllerModel {
     /// Every model whose buttons the rider assigns.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Di2,
         Self::ZwiftClick,
         Self::ZwiftClickV2,
+        Self::ZwiftRide,
         Self::PhoneRemote,
     ];
 
-    /// The Bluetooth shifters, which shared one assignment before R84.
+    /// The Bluetooth shifters, which shared one assignment before R84; the Zwift Ride came
+    /// later.
     pub const SHIFTERS: [Self; 3] = [Self::Di2, Self::ZwiftClick, Self::ZwiftClickV2];
 
     /// The model's name as the front end and the settings files know it.
@@ -261,12 +266,14 @@ impl ControllerModel {
             Self::Di2 => "di2",
             Self::ZwiftClick => "zwift_click",
             Self::ZwiftClickV2 => "zwift_click_v2",
+            Self::ZwiftRide => "zwift_ride",
             Self::PhoneRemote => "phone_remote",
         }
     }
 
     /// What its buttons do until the rider gives them something else: a shifter's first two
-    /// shift; the phone remote's big ones shift and the others work the ride.
+    /// shift, the Zwift Ride's paddles a gear on the right and two on the left; the phone
+    /// remote's big ones shift and the others work the ride.
     #[must_use]
     pub fn default_buttons(self) -> ButtonMap {
         match self {
@@ -285,6 +292,19 @@ impl ControllerModel {
                     ButtonAction::Control(Control::PlayPause),
                 ]) {
                     map.assign(button, Press::Short, Some(action));
+                }
+                map
+            }
+            Self::ZwiftRide => {
+                // The right paddles shift a gear up and down, the left ones two, as a front
+                // chainring would.
+                let mut map = ButtonMap::shifting(1, 11);
+                for (button, action) in [
+                    (2, ButtonAction::ShiftUpTwo),
+                    (12, ButtonAction::ShiftDownTwo),
+                ] {
+                    map.assign(button, Press::Short, Some(action));
+                    map.assign(button, Press::Long, Some(action));
                 }
                 map
             }
@@ -427,9 +447,7 @@ mod tests {
 
         assert_eq!(pressed(1), Some(ButtonAction::ShiftUp));
         assert_eq!(pressed(2), Some(ButtonAction::ShiftDown));
-        assert!(
-            (3..=BUTTONS).all(|button| matches!(pressed(button), Some(ButtonAction::Control(_))))
-        );
+        assert!((3..=10).all(|button| matches!(pressed(button), Some(ButtonAction::Control(_)))));
         assert!(
             (1..=BUTTONS).all(|button| map.action(button, Press::Long).is_none()),
             "a page has no holds"
@@ -488,16 +506,33 @@ mod tests {
     }
 
     #[test]
-    fn buttons_beyond_the_ten_do_nothing() {
+    fn buttons_beyond_the_fourteen_do_nothing() {
         let mut map = ButtonMap::NONE;
 
         map.assign(0, Press::Short, Some(ButtonAction::ShiftUp));
-        map.assign(11, Press::Short, Some(ButtonAction::ShiftUp));
+        map.assign(15, Press::Short, Some(ButtonAction::ShiftUp));
 
         assert_eq!(map, ButtonMap::NONE);
         assert_eq!(map.action(0, Press::Short), None);
-        assert_eq!(map.action(11, Press::Short), None);
-        map.assign(10, Press::Short, Some(ButtonAction::ShiftUp));
-        assert_eq!(map.action(10, Press::Short), Some(ButtonAction::ShiftUp));
+        assert_eq!(map.action(15, Press::Short), None);
+        map.assign(14, Press::Short, Some(ButtonAction::ShiftUp));
+        assert_eq!(map.action(14, Press::Short), Some(ButtonAction::ShiftUp));
+    }
+
+    #[test]
+    fn the_zwift_rides_right_paddles_shift_a_gear_and_its_left_ones_two() {
+        // R337: buttons 1 and 11 are the right shift up and down, 2 and 12 the left.
+        let map = ControllerModel::ZwiftRide.default_buttons();
+        for press in [Press::Short, Press::Long] {
+            assert_eq!(map.action(1, press), Some(ButtonAction::ShiftUp));
+            assert_eq!(map.action(11, press), Some(ButtonAction::ShiftDown));
+            assert_eq!(map.action(2, press), Some(ButtonAction::ShiftUpTwo));
+            assert_eq!(map.action(12, press), Some(ButtonAction::ShiftDownTwo));
+        }
+        assert_eq!(map.action(13, Press::Short), None);
+        assert_eq!(
+            ControllerModel::from_name("zwift_ride"),
+            Some(ControllerModel::ZwiftRide)
+        );
     }
 }
