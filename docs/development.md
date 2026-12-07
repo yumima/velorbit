@@ -992,7 +992,7 @@ once. `scripts/check.sh` fails while those places disagree (`scripts/release/ver
 It then starts CI on main as a release (`gh workflow run ci.yml --ref main -f release=true`,
 or **Actions → CI → Run workflow** with *release* ticked). That run is the release's CI: the
 container checks and the native macOS, Windows and both Linux builds, without the fuzzing,
-which runs in ordinary runs only. The `version` job refuses a run not on main, versions that
+which runs only in full runs. The `version` job refuses a run not on main, versions that
 disagree and a version already released. When every job succeeded, the `release` job checks
 every app and CLI archive is there and not empty, creates a draft with generated release notes
 and the tag `v<version>` on the commit built, uploads the archives with the version in their
@@ -1010,6 +1010,11 @@ release is published with all nine files and its tag on the commit built.
 Build jobs upload each archive as a single file (`archive: false`). The release download
 uses `skip-decompress: true` to keep those files intact: without it the download action
 extracts ZIPs, leaving the publisher without the macOS and Windows release archives.
+
+Pull requests get a CI run by hand, and only the checks unless asked for more:
+`gh workflow run ci.yml --ref <branch>` checks the code in the dev container;
+`-f full=true` also builds the Windows, macOS and Linux packages and fuzzes, for a change that
+could break a platform build. Most changes are left to the release run to build.
 
 A published release is left as it is by any later run. Re-render the About screenshot with
 `scripts/screenshots.sh` (it shows the version) when convenient; it is not part of a release.
