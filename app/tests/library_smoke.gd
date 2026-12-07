@@ -81,11 +81,12 @@ func _run() -> void:
 
 	var ridden: Dictionary = _card("/courses/rocacorba.oqc")
 	ridden["last_ridden_unix_s"] = 1_765_000_000.0
-	_check(_labels(CourseCard.new(ridden, false)).has("Ridden"), "a ridden route says so")
-	_check(
-		_labels(CourseCard.new(_card("/courses/rocacorba.oqc"), false)).has("In My routes"),
-		"a kept route says so"
-	)
+	var ridden_card: CourseCard = CourseCard.new(ridden, false)
+	_check(_labels(ridden_card).has("Ridden"), "a ridden route says so")
+	ridden_card.free()
+	var kept_card: CourseCard = CourseCard.new(_card("/courses/rocacorba.oqc"), false)
+	_check(_labels(kept_card).has("In My routes"), "a kept route says so")
+	kept_card.free()
 	var fresh: CourseCard = CourseCard.new(route, false)
 	_check(
 		not _labels(fresh).has("Ridden") and _labels(fresh).has("Girona"),
