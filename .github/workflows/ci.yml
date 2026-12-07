@@ -165,8 +165,8 @@ jobs:
     name: macOS app (universal)
     # Docker on macOS has no Bluetooth/Metal, so macOS builds happen natively on the runner.
     runs-on: macos-latest
-    # Both processors' FFmpeg and Rust builds (R344): about 40 minutes when the caches are cold,
-    # as on a tag's first run.
+    # Both processors' FFmpeg and Rust builds (R344): about 40 minutes when no cache fits, as
+    # after a change to build-ffmpeg.sh or the dependencies, or before main has saved one.
     timeout-minutes: 75
     env:
       GODOT_VERSION: "4.7.2"
