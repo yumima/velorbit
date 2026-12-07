@@ -31,6 +31,10 @@ use gpx::RawPoint;
 
 /// Distance between resampled route points.
 const SPACING: f64 = 10.0;
+/// How much road the steepest gradient of a route is measured over, as cycling maps and
+/// computers give it: short enough for a ramp, long enough that a few metres of elevation
+/// noise do not count.
+pub const STEEPEST_OVER_M: f64 = 100.0;
 /// Moving-average window for terrain-model elevations, which are already clean.
 const TERRAIN_SMOOTHING: f64 = 40.0;
 /// Moving-average window for recorded elevations, which are noisy (GPS, barometer drift).
@@ -498,29 +502,45 @@ impl Route {
         Meters(ahead)
     }
 
-    /// The steepest climbing gradient anywhere on the route.
+    /// The steepest climbing gradient anywhere on the route, over [`STEEPEST_OVER_M`] of road
+    /// (the whole route if shorter): a few metres of elevation noise, as at a hairpin, would
+    /// otherwise read as a wall the road does not have.
     #[must_use]
     pub fn max_grade(&self) -> GradePercent {
-        let steepest = self
-            .points
-            .windows(2)
-            .filter(|w| w[1].distance.0 > w[0].distance.0)
-            .map(|w| (w[1].elevation.0 - w[0].elevation.0) / (w[1].distance.0 - w[0].distance.0))
-            .fold(0.0, f64::max);
-        GradePercent(steepest * 100.0)
+        GradePercent(self.steepest_rise(1.0) * 100.0)
     }
 
     /// The steepest descending gradient anywhere on the route, as a positive percentage: its
-    /// steepest climb when ridden the other way (R316).
+    /// steepest climb when ridden the other way (R316). Over [`STEEPEST_OVER_M`] of road, as
+    /// [`Self::max_grade`].
     #[must_use]
     pub fn max_descent_grade(&self) -> GradePercent {
-        let steepest = self
-            .points
-            .windows(2)
-            .filter(|w| w[1].distance.0 > w[0].distance.0)
-            .map(|w| (w[0].elevation.0 - w[1].elevation.0) / (w[1].distance.0 - w[0].distance.0))
-            .fold(0.0, f64::max);
-        GradePercent(steepest * 100.0)
+        GradePercent(self.steepest_rise(-1.0) * 100.0)
+    }
+
+    /// The largest rise per metre, times `sign`, over any stretch of [`STEEPEST_OVER_M`].
+    fn steepest_rise(&self, sign: f64) -> f64 {
+        let Some(last) = self.points.last() else {
+            return 0.0;
+        };
+        let start = self.points[0].distance.0;
+        let window = STEEPEST_OVER_M.min(last.distance.0 - start);
+        if window <= 0.0 {
+            return 0.0;
+        }
+        let elevation_at = |distance: f64| {
+            let (index, fraction) = self.segment_at(distance);
+            let from = self.points[index].elevation.0;
+            from + (self.points[index + 1].elevation.0 - from) * fraction
+        };
+        // Every stretch starting or ending at a point: the steepest one does either.
+        self.points
+            .iter()
+            .map(|p| p.distance.0)
+            .flat_map(|d| [(d, d + window), (d - window, d)])
+            .filter(|(from, to)| *from >= start && *to <= last.distance.0)
+            .map(|(from, to)| sign * (elevation_at(to) - elevation_at(from)) / window)
+            .fold(0.0, f64::max)
     }
 
     /// The gradient at a distance from the start (clamped to the route), as [`Self::position`]
@@ -1559,9 +1579,10 @@ mod tests {
             .collect();
         let route = import(&gpx_north(&elevations, 100.0)).await;
 
-        // 10 m over 100 m, softened a little by smoothing.
+        // 10 m over 100 m, softened by smoothing, which spreads the rise over a little more
+        // than the 100 m the steepest grade is measured over.
         let max = route.max_grade().0;
-        assert!((7.0..10.5).contains(&max), "{max}");
+        assert!((6.5..10.5).contains(&max), "{max}");
     }
 
     #[tokio::test]
