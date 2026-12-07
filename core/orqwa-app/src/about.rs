@@ -6,8 +6,10 @@ use std::fmt::Write as _;
 
 use crate::ATTRIBUTION;
 
-/// Where ORQWA's source code is, as the GPL offers it to everyone who has the app.
-pub const SOURCE: &str = "https://github.com/ORQWA/ORQWA";
+/// Where Velorbit's source code is, as the GPL offers it to everyone who has the app.
+pub const SOURCE: &str = "https://github.com/yumima/velorbit";
+/// Where the ORQWA source code that Velorbit is built from is.
+pub const UPSTREAM: &str = "https://github.com/ORQWA/ORQWA";
 
 /// Between the licences in a notice, as in the crates' notices (`core/about.hbs`).
 const RULE: &str = "────────────────────────────────────────";
@@ -88,8 +90,9 @@ pub fn notices(engine: &EngineCredits) -> Vec<Notice> {
         Notice {
             part: Part::Orqwa,
             text: format!(
-                "ORQWA {}\n\nORQWA is free software under the GNU General Public License, \
-                 version 3. Its source code: {SOURCE}\n\n{GPL}",
+                "Velorbit {}\n\nVelorbit is free software under the GNU General Public License, \
+                 version 3. Its source code: {SOURCE}\n\nVelorbit is built from ORQWA, by the \
+                 ORQWA contributors, under the same licence: {UPSTREAM}\n\n{GPL}",
                 orqwa_domain::version()
             ),
         },
@@ -214,7 +217,11 @@ mod tests {
     fn orqwa_comes_with_the_gpl_and_where_its_source_is() {
         let notices = notices(&EngineCredits::default());
         let orqwa = text_of(&notices, Part::Orqwa);
-        assert!(orqwa.starts_with(&format!("ORQWA {}", orqwa_domain::version())));
+        assert!(orqwa.starts_with(&format!("Velorbit {}", orqwa_domain::version())));
+        assert!(
+            orqwa.contains(UPSTREAM),
+            "the work it is built from is credited"
+        );
         assert!(orqwa.contains("GNU GENERAL PUBLIC LICENSE"));
         assert!(orqwa.contains("Version 3, 29 June 2007"));
         assert!(orqwa.contains(SOURCE));

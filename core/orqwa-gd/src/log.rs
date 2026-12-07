@@ -33,7 +33,7 @@ impl Subscriber for StderrLog {
 
     fn event(&self, event: &Event<'_>) {
         let metadata = event.metadata();
-        let mut line = format!("ORQWA {} {}:", metadata.level(), metadata.target());
+        let mut line = format!("Velorbit {} {}:", metadata.level(), metadata.target());
         event.record(&mut Line(&mut line));
         #[cfg(target_os = "android")]
         orqwa_devices::android::log(&line);

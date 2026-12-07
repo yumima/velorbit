@@ -98,7 +98,7 @@ pub fn verify(manifest: &[u8], signature: &[u8], trust: &Trust) -> Result<Verifi
     let manifest: Manifest = serde_json::from_slice(manifest)?;
     if manifest.suite != SUITE {
         return Err(LicenceError::Invalid(format!(
-            "signed with suite {}, which this ORQWA does not know",
+            "signed with suite {}, which this Velorbit does not know",
             manifest.suite
         )));
     }

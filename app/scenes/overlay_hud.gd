@@ -20,8 +20,8 @@ var _bar: PanelContainer = PanelContainer.new()
 var _hud: HudPanel = HudPanel.new()
 var _workout: WorkoutPanel = WorkoutPanel.new()
 var _grip: Control = Control.new()
-## The bar's caption: "ORQWA", or for a while a moment of the ride (R124).
-var _title: Label = UiTheme.caption("ORQWA")
+## The bar's caption: "Velorbit", or for a while a moment of the ride (R124).
+var _title: Label = UiTheme.caption("Velorbit")
 var _told_left: float = 0.0
 
 var _pause: Button
@@ -86,7 +86,7 @@ func _init() -> void:
 		_grip.hide()
 
 
-## Shows `line` in the bar for as long as a card would show it, then "ORQWA" again.
+## Shows `line` in the bar for as long as a card would show it, then "Velorbit" again.
 func tell(line: String) -> void:
 	if line.is_empty():
 		return
@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 		_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
 		_title.uppercase = true
 		_title.add_theme_color_override("font_color", UiTheme.MUTED)
-		_title.text = "ORQWA"
+		_title.text = "Velorbit"
 		_title.tooltip_text = ""
 
 

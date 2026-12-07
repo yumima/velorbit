@@ -50,8 +50,8 @@ def set_setting(text: str, section: str, key: str, value: str) -> str:
 # Android lays the launcher icon's foreground over its background and crops both to a shape of the
 # launcher's choosing, leaving only a circle of 66 dp of the 108 dp layers sure to show. Given the
 # desktop icon whole, it cut the logo off. So the foreground is the logo without its tile, its
-# enclosing circle (centre 382 367, radius 295 in icon.svg's units) inside that one, and the
-# background the tile's colour.
+# enclosing circle (centre 256 256, radius 190 in icon.svg's units, scripts/brand/velorbit.py)
+# inside that one, and the background the tile's colour.
 SVG = "http://www.w3.org/2000/svg"
 ET.register_namespace("", SVG)
 icon = ET.parse(app / "icon.svg")
@@ -59,7 +59,7 @@ tile = icon.getroot().find(f"{{{SVG}}}rect")
 if tile is None:
     sys.exit("icon.svg has no tile")
 icon.getroot().remove(tile)
-icon.getroot().set("viewBox", "-118 -133 1000 1000")
+icon.getroot().set("viewBox", "-56 -56 624 624")
 icon.write(app / "icon_foreground.svg")
 (app / "icon_background.svg").write_text(
     f'<svg xmlns="{SVG}" viewBox="0 0 432 432">'

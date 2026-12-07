@@ -42,7 +42,7 @@ pub enum RideError {
     #[error("invalid ride metadata: {0}")]
     Json(#[from] serde_json::Error),
     /// Written by a newer ORQWA.
-    #[error("ride metadata format {0} is newer than this ORQWA supports")]
+    #[error("ride metadata format {0} is newer than this Velorbit supports")]
     NewerFormat(u32),
 }
 
