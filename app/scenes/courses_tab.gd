@@ -235,7 +235,9 @@ func _init() -> void:
 	_build_toolbar()
 	header.add_child(_toolbar)
 	_import_button.text = tr("Import")
-	_import_button.tooltip_text = tr("GPX routes, videos with GPS, route videos and course files")
+	_import_button.tooltip_text = tr(
+		"Route files (GPX, TCX, FIT), videos with GPS, route videos and course files"
+	)
 	_import_button.custom_minimum_size = Vector2(160, 44)
 	_import_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_import_button.pressed.connect(func() -> void: _file_dialog.popup_centered_ratio(0.7))
@@ -285,19 +287,22 @@ func _init() -> void:
 	scroll.add_child(_gallery)
 	add_child(scroll)
 
-	_file_dialog.title = tr("Open a GPX route, video, ORQWA course or world")
+	_file_dialog.title = tr("Open a route file, video, ORQWA course or world")
 	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	var videos: PackedStringArray = PackedStringArray()
 	for extension: String in OrqwaApp.video_extensions():
 		videos.append("*." + extension)
+	var routes: PackedStringArray = PackedStringArray()
+	for extension: String in OrqwaApp.route_extensions():
+		routes.append("*." + extension)
 	var filters: PackedStringArray = PackedStringArray(
 		[
 			(
-				"*.gpx, *.oqc, *.oqx, %s ; %s"
-				% [", ".join(videos), tr("Routes, videos, courses and worlds")]
+				"%s, *.oqc, *.oqx, %s ; %s"
+				% [", ".join(routes), ", ".join(videos), tr("Routes, videos, courses and worlds")]
 			),
-			"*.gpx ; " + tr("GPX routes"),
+			", ".join(routes) + " ; " + tr("Route files (GPX, TCX, FIT)"),
 			(
 				"%s ; %s"
 				% [
@@ -757,9 +762,34 @@ static func _select(option: OptionButton, choice: String) -> void:
 			return
 
 
+func _ready() -> void:
+	get_window().files_dropped.connect(_on_files_dropped)
+
+
+## A file dragged onto the window, e.g. a route straight from the browser's downloads, is
+## taken as if picked with Import, while the course library shows and nothing else is being
+## imported or named.
+func _on_files_dropped(files: PackedStringArray) -> void:
+	var busy: bool = (
+		not _importing.is_empty()
+		or _copy != null
+		or _name_dialog.visible
+		or _replace_dialog.visible
+		or _no_gps_dialog.visible
+	)
+	if not is_visible_in_tree() or files.is_empty() or busy:
+		return
+	_on_file_selected(files[0])
+
+
 func _on_file_selected(picked: String) -> void:
 	var refusal: String = PickedFile.refusal(
-		picked, PackedStringArray(["gpx", "oqc", "oqx"]) + OrqwaApp.video_extensions()
+		picked,
+		(
+			OrqwaApp.route_extensions()
+			+ PackedStringArray(["oqc", "oqx"])
+			+ OrqwaApp.video_extensions()
+		)
 	)
 	if not refusal.is_empty():
 		_status.text = refusal
@@ -806,7 +836,7 @@ func _open_picked(path: String) -> void:
 		_imported_file = path
 		_orqwa.import_course(path)
 		return
-	if not extension in ["oqc", "gpx", "xml", "rlv"]:
+	if not extension in OrqwaApp.route_extensions() and not extension in ["oqc", "xml", "rlv"]:
 		# Set so that a video that cannot be read is reported like a failed import.
 		_importing = "probe"
 		var probe: Dictionary = _orqwa.video_probe(path)
@@ -848,12 +878,13 @@ func _on_replace_action(action: StringName) -> void:
 func _import(replace: bool) -> void:
 	_orqwa.name_next_import(_name_edit.text.strip_edges(), replace)
 	var path: String = _pending
-	match path.get_extension().to_lower():
+	var extension: String = path.get_extension().to_lower()
+	match extension:
 		"oqc":
 			_importing = "oqc"
 			_imported_file = path
 			_orqwa.import_course(path)
-		"gpx":
+		_ when extension in OrqwaApp.route_extensions():
 			_start_loading("gpx", path)
 			_orqwa.load_route(path, false)
 		_:
