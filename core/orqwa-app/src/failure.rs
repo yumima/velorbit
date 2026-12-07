@@ -144,6 +144,10 @@ pub enum Kind {
     InactiveApplication,
     /// Could not read the workouts planned on %s: %s
     PlannedWorkouts,
+    /// Could not read your routes on %s: %s
+    RemoteRoutes,
+    /// Could not fetch the route from %s: %s
+    FetchRoute,
     /// Could not start the remote on port %s.
     StartRemote,
     /// Could not look for a newer version of ORQWA.
@@ -269,6 +273,8 @@ impl Kind {
                 "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again."
             }
             Self::PlannedWorkouts => "Could not read the workouts planned on %s: %s",
+            Self::RemoteRoutes => "Could not read your routes on %s: %s",
+            Self::FetchRoute => "Could not fetch the route from %s: %s",
             Self::StartRemote => {
                 "Could not start the remote on port %s. Another program may use it: choose another port."
             }

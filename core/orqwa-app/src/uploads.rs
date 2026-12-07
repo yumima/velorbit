@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use orqwa_domain::workout::WorkoutParser as _;
 use orqwa_storage::accounts::{self, StoredAccount};
-use orqwa_storage::rides;
+use orqwa_storage::{rides, upload_queue};
 pub use orqwa_upload::{
     Activity, ActivityUploader, Browser, Credentials, Field, PlannedWorkout, UploadError, Uploaded,
 };
@@ -41,6 +41,8 @@ pub struct AccountStatus {
     pub label: Option<String>,
     /// Rides the rider keeps go up without asking (R60).
     pub auto_upload: bool,
+    /// The platform turned the sign-in down: the rider has to connect again (R336).
+    pub needs_reconnect: bool,
 }
 
 /// What the page the browser comes back to after logging in to a platform says, in the
@@ -55,20 +57,22 @@ pub struct LoginPages {
 
 /// The platforms and the uploads under way.
 pub(crate) struct UploadState {
-    platforms: Vec<Arc<dyn ActivityUploader>>,
+    pub(crate) platforms: Vec<Arc<dyn ActivityUploader>>,
     /// One upload at a time. Each reads the account's credentials when its turn comes and
     /// stores renewed ones before the next starts: platforms that renew tokens (Strava) take
     /// only the newest, so two renewals of one account must not overlap.
     queue: Arc<tokio::sync::Mutex<()>>,
     /// Held while a rider's accounts file is read, changed and written, by the frame loop and
     /// uploads alike.
-    accounts: Arc<Mutex<()>>,
+    pub(crate) accounts: Arc<Mutex<()>>,
     /// Rides on their way to a platform, so none goes up twice.
     in_flight: HashSet<(PathBuf, &'static str)>,
     /// The account being connected, to give up on when the rider cancels.
     connecting: Option<tokio::task::JoinHandle<()>>,
     /// The workouts planned on each platform holding a rider's plan, as last read (R81).
     planned: Vec<DayPlan>,
+    /// The number of the last request for routes at a platform (R335).
+    pub(crate) route_request: u64,
 }
 
 /// What a platform holding rider `rider`'s plan had planned for `day` (R81).
@@ -88,6 +92,7 @@ impl UploadState {
             in_flight: HashSet::new(),
             connecting: None,
             planned: Vec::new(),
+            route_request: 0,
         }
     }
 }
@@ -100,12 +105,15 @@ pub(crate) enum Done {
         result: Result<orqwa_upload::Account, UploadError>,
     },
     Uploaded {
+        rider: String,
         platform: &'static str,
         fit: PathBuf,
         result: Result<Uploaded, UploadError>,
     },
     /// A platform's login, to show in the rider's browser.
     OpenUrl(String),
+    /// A platform answered a request for routes (R335).
+    Routes(crate::remote_routes::Answer),
     /// The workouts planned for `day` were read from rider `rider`'s `platform`, or not.
     Planned {
         rider: String,
@@ -145,6 +153,7 @@ impl App {
                     help_url: uploader.help_url(),
                     label: account.map(|a| a.label.clone()),
                     auto_upload: account.is_some_and(|a| a.auto_upload),
+                    needs_reconnect: account.is_some_and(|a| a.needs_reconnect),
                 }
             })
             .collect()
@@ -289,6 +298,8 @@ impl App {
     /// every account of theirs set to upload automatically that does not have it yet (R60).
     /// Returns those platforms.
     pub fn keep_ride(&mut self, fit: &Path, title: &str) -> Vec<&'static str> {
+        // Back online, say: what waited goes up too.
+        self.resume_uploads();
         let stored = accounts::load(&self.data_dir, &self.profile.id).unwrap_or_else(|error| {
             tracing::warn!(%error, "cannot read the rider's accounts");
             accounts::Accounts::new()
@@ -313,6 +324,17 @@ impl App {
                 return Vec::new();
             }
         };
+        let rider = self.profile.id.clone();
+        let mut queue = upload_queue::load(&self.data_dir, &rider);
+        for uploader in &due {
+            let queued = upload_queue::Queued::new(&self.data_dir, fit, uploader.id(), title);
+            if !queue.contains(&queued) {
+                queue.push(queued);
+            }
+        }
+        if let Err(error) = upload_queue::save(&self.data_dir, &rider, &queue) {
+            tracing::warn!(%error, "cannot keep the uploads to try again");
+        }
         due.into_iter()
             .map(|uploader| {
                 let platform = uploader.id();
@@ -320,6 +342,99 @@ impl App {
                 platform
             })
             .collect()
+    }
+
+    /// Starts the active rider's automatic uploads that are still waiting (R336): those that
+    /// could not finish before, offline say, also before a restart. One for an account the
+    /// rider has since disconnected, a ride that is gone or already there, is dropped; one for
+    /// an account that has to be connected again waits for that.
+    pub fn resume_uploads(&mut self) {
+        let rider = self.profile.id.clone();
+        let queue = upload_queue::load(&self.data_dir, &rider);
+        if queue.is_empty() {
+            return;
+        }
+        // Unreadable for now (a sync writing it, say): all would look disconnected and be lost.
+        let stored = match accounts::load(&self.data_dir, &rider) {
+            Ok(stored) => stored,
+            Err(error) => {
+                tracing::warn!(%error, "cannot read the rider's accounts");
+                return;
+            }
+        };
+        let mut kept = Vec::new();
+        for queued in queue {
+            let fit = queued.fit_in(&self.data_dir);
+            let account = stored.get(&queued.platform);
+            let uploader = self
+                .uploads
+                .platforms
+                .iter()
+                .find(|u| u.id() == queued.platform)
+                .cloned();
+            // Disconnected, or set to ask first since: the rider decides now.
+            let (Some(account), Some(uploader)) = (account.filter(|a| a.auto_upload), uploader)
+            else {
+                continue;
+            };
+            let there = rides::load(&fit).is_ok_and(|r| r.uploads.contains_key(uploader.id()));
+            if there || !fit.exists() {
+                continue;
+            }
+            let waiting = account.needs_reconnect
+                || self
+                    .uploads
+                    .in_flight
+                    .contains(&(fit.clone(), uploader.id()));
+            if !waiting {
+                match activity(&fit, &queued.title) {
+                    Ok(activity) => self.start_upload(uploader, &fit, activity),
+                    Err(error) => {
+                        tracing::warn!(%error, "cannot upload the waiting ride");
+                        continue;
+                    }
+                }
+            }
+            kept.push(queued);
+        }
+        if let Err(error) = upload_queue::save(&self.data_dir, &rider, &kept) {
+            tracing::warn!(%error, "cannot keep the uploads to try again");
+        }
+    }
+
+    /// Remembers that the platform turned rider `rider`'s sign-in down, so the rider is asked
+    /// to connect again (R336).
+    pub(crate) fn needs_reconnect(&self, rider: &str, platform: &str) {
+        if let Err(error) = self.change_accounts(rider, |accounts| {
+            if let Some(account) = accounts.get_mut(platform) {
+                account.needs_reconnect = true;
+            }
+        }) {
+            tracing::warn!(%error, "cannot remember the account must connect again");
+        }
+    }
+
+    /// Takes the upload of `fit` to `platform` out of rider `rider`'s queue once it went up or
+    /// the platform refused the ride; keeps it for what passes (offline, a sign-in to renew)
+    /// and marks an account whose sign-in was turned down (R336).
+    fn settle_queued(&self, rider: &str, platform: &str, fit: &Path, error: Option<&UploadError>) {
+        match error {
+            // Refused, or a switched-off application the rider has to deal with on the site:
+            // trying again on its own would only fail again.
+            None | Some(UploadError::Rejected(_) | UploadError::InactiveApplication(_)) => {
+                let queued = upload_queue::Queued::new(&self.data_dir, fit, platform, "");
+                let mut queue = upload_queue::load(&self.data_dir, rider);
+                let before = queue.len();
+                queue.retain(|q| q.fit != queued.fit || q.platform != queued.platform);
+                if queue.len() != before
+                    && let Err(error) = upload_queue::save(&self.data_dir, rider, &queue)
+                {
+                    tracing::warn!(%error, "cannot keep the uploads to try again");
+                }
+            }
+            Some(UploadError::Unauthorized(_)) => self.needs_reconnect(rider, platform),
+            Some(UploadError::Unreachable(_)) => {}
+        }
     }
 
     /// The platforms the ride `fit` is on its way to.
@@ -353,6 +468,7 @@ impl App {
             let _turn = queue.lock().await;
             let result = upload_in_turn(&data_dir, &lock, &rider, &*uploader, &activity).await;
             let _ = tx.send(JobResult::Upload(Box::new(Done::Uploaded {
+                rider,
                 platform,
                 fit,
                 result,
@@ -422,7 +538,7 @@ impl App {
             .map_or(platform, |uploader| uploader.name())
     }
 
-    fn uploader(&self, platform: &str) -> Result<Arc<dyn ActivityUploader>, AppError> {
+    pub(crate) fn uploader(&self, platform: &str) -> Result<Arc<dyn ActivityUploader>, AppError> {
         self.uploads
             .platforms
             .iter()
@@ -446,13 +562,21 @@ impl App {
                 rider,
                 platform,
                 result,
-            } => self.account_connected(rider, platform, result),
+            } => {
+                let event = self.account_connected(rider, platform, result);
+                if matches!(event, AppEvent::AccountConnected { .. }) {
+                    self.resume_uploads();
+                }
+                event
+            }
             Done::Uploaded {
+                rider,
                 platform,
                 fit,
                 result,
             } => {
                 self.uploads.in_flight.remove(&(fit.clone(), platform));
+                self.settle_queued(&rider, platform, &fit, result.as_ref().err());
                 self.upload_done(platform, fit, result)
             }
             Done::OpenUrl(url) => AppEvent::OpenUrl(url),
@@ -462,6 +586,7 @@ impl App {
                 day,
                 result,
             } => self.planned_read(rider, platform, day, result),
+            Done::Routes(answer) => self.routes_answered(answer),
         }
     }
 
@@ -501,7 +626,8 @@ impl App {
         }
     }
 
-    /// Keeps a connected account; one connected again keeps its setting for automatic uploads.
+    /// Keeps a connected account; one connected again keeps its setting for automatic uploads,
+    /// a new one takes the platform's (R336).
     fn account_connected(
         &self,
         rider: String,
@@ -520,14 +646,18 @@ impl App {
             }
         };
         let label = account.label.clone();
+        let by_default = self
+            .uploader(platform)
+            .is_ok_and(|uploader| uploader.uploads_by_default());
         match self.change_accounts(&rider, |accounts| {
-            let auto_upload = accounts.get(platform).is_some_and(|a| a.auto_upload);
+            let auto_upload = accounts.get(platform).map_or(by_default, |a| a.auto_upload);
             accounts.insert(
                 platform.to_owned(),
                 StoredAccount {
                     label: account.label,
                     auto_upload,
                     credentials: account.credentials,
+                    needs_reconnect: false,
                 },
             );
         }) {
@@ -678,7 +808,7 @@ async fn upload_in_turn(
 
 /// Runs `operation` with rider `rider`'s credentials for `uploader`'s platform, and keeps
 /// them if the platform renewed them on the way (as Strava does with every call).
-async fn with_credentials<T>(
+pub(crate) async fn with_credentials<T>(
     data_dir: &Path,
     lock: &Mutex<()>,
     rider: &str,
@@ -751,6 +881,10 @@ mod tests {
         token: Mutex<Option<String>>,
         /// The credentials of the accounts disconnected.
         revoked: Mutex<Vec<Credentials>>,
+        /// Cannot be reached while set.
+        offline: std::sync::atomic::AtomicBool,
+        /// Whether a new account uploads by itself (R336).
+        by_default: bool,
     }
 
     impl Fake {
@@ -761,7 +895,21 @@ mod tests {
                 received: Mutex::default(),
                 token: Mutex::default(),
                 revoked: Mutex::default(),
+                offline: std::sync::atomic::AtomicBool::new(false),
+                by_default: true,
             })
+        }
+
+        /// A platform riders connect for something else than uploads.
+        fn asked_first(id: &'static str, name: &'static str) -> Arc<Self> {
+            let mut fake = Arc::into_inner(Self::new(id, name)).unwrap();
+            fake.by_default = false;
+            Arc::new(fake)
+        }
+
+        fn go_offline(&self, offline: bool) {
+            self.offline
+                .store(offline, std::sync::atomic::Ordering::SeqCst);
         }
 
         /// Waits a little for `count` accounts to be disconnected, as that happens in the
@@ -802,6 +950,10 @@ mod tests {
             "Ask Fake."
         }
 
+        fn uploads_by_default(&self) -> bool {
+            self.by_default
+        }
+
         fn help_url(&self) -> &'static str {
             "https://fake.example"
         }
@@ -839,6 +991,9 @@ mod tests {
             activity: &'a Activity,
         ) -> BoxFuture<'a, Result<Uploaded, UploadError>> {
             Box::pin(async move {
+                if self.offline.load(std::sync::atomic::Ordering::SeqCst) {
+                    return Err(UploadError::Unreachable("Fake is offline.".to_owned()));
+                }
                 if credentials.get("key").is_none_or(|k| k != "good") {
                     return Err(UploadError::Unauthorized("Connect Fake again.".to_owned()));
                 }
@@ -1228,6 +1383,7 @@ mod tests {
             label: "Ann on Fake".to_owned(),
             auto_upload: false,
             credentials: Credentials::from([("key".to_owned(), "revoked".to_owned())]),
+            needs_reconnect: false,
         };
         accounts::save(
             &app.data_dir,
@@ -1278,7 +1434,7 @@ mod tests {
         let rider = app.profile().id.clone();
         connect_to(&mut app, "fake", "good");
         connect_to(&mut app, "asked", "good");
-        app.set_auto_upload(&rider, "fake", true).unwrap();
+        app.set_auto_upload(&rider, "asked", false).unwrap();
         let fit = ride(&app, None);
 
         let started = app.keep_ride(&fit, "Morning loop");
@@ -1296,6 +1452,151 @@ mod tests {
             accounts.iter().map(|a| a.auto_upload).collect::<Vec<_>>(),
             [true, false, false]
         );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_new_account_uploads_by_itself_unless_its_platform_is_connected_for_something_else() {
+        // R336.
+        let dir = temp_dir("by-default");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_upload_platforms(vec![
+            Fake::new("fake", "Fake"),
+            Fake::asked_first("routes", "Routes"),
+        ]);
+        let rider = app.profile().id.clone();
+        connect_to(&mut app, "fake", "good");
+        connect_to(&mut app, "routes", "good");
+        let settings = |app: &App| {
+            app.accounts(&rider)
+                .iter()
+                .map(|a| (a.platform, a.auto_upload))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(settings(&app), [("fake", true), ("routes", false)]);
+        app.set_auto_upload(&rider, "fake", false).unwrap();
+
+        connect_to(&mut app, "fake", "good");
+
+        assert_eq!(
+            settings(&app),
+            [("fake", false), ("routes", false)],
+            "connected again, an account keeps the rider's choice"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_kept_ride_that_could_not_go_up_offline_goes_up_after_a_restart() {
+        // R336.
+        let dir = temp_dir("offline");
+        let fake = Fake::new("fake", "Fake");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_upload_platforms(vec![fake.clone()]);
+        connect_to(&mut app, "fake", "good");
+        let fit = ride(&app, None);
+        fake.go_offline(true);
+
+        app.keep_ride(&fit, "Morning loop");
+        let event = uploads_done(&mut app, 1).pop().unwrap();
+        assert!(matches!(event, AppEvent::UploadFailed { .. }), "{event:?}");
+        drop(app);
+        fake.go_offline(false);
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_upload_platforms(vec![fake.clone()]);
+        app.resume_uploads();
+        let event = uploads_done(&mut app, 1).pop().unwrap();
+
+        assert!(
+            matches!(event, AppEvent::UploadFinished { .. }),
+            "{event:?}"
+        );
+        assert_eq!(fake.received()[0].name, "Morning loop");
+        app.resume_uploads();
+        assert!(
+            app.uploading(&fit).is_empty(),
+            "gone up: nothing waits any more"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_waiting_upload_is_dropped_once_the_rider_turns_automatic_uploads_off() {
+        // R336.
+        let (mut app, fake, dir) = app("turned-off");
+        let rider = app.profile().id.clone();
+        connect(&mut app, "good");
+        let fit = ride(&app, None);
+        fake.go_offline(true);
+        app.keep_ride(&fit, "Morning loop");
+        uploads_done(&mut app, 1);
+        fake.go_offline(false);
+
+        app.set_auto_upload(&rider, "fake", false).unwrap();
+        app.resume_uploads();
+
+        assert_eq!(app.uploading(&fit), [] as [&str; 0]);
+        assert_eq!(upload_queue::load(&app.data_dir, &rider), []);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn waiting_uploads_survive_an_accounts_file_that_cannot_be_read_for_now() {
+        // R336.
+        let (mut app, fake, dir) = app("unreadable-accounts");
+        let rider = app.profile().id.clone();
+        connect(&mut app, "good");
+        let fit = ride(&app, None);
+        fake.go_offline(true);
+        app.keep_ride(&fit, "Morning loop");
+        uploads_done(&mut app, 1);
+        let file = profiles::rides_dir(&app.data_dir, &rider).with_file_name("accounts.toml");
+        let good = std::fs::read_to_string(&file).unwrap();
+        std::fs::write(&file, "[half written").unwrap();
+
+        app.resume_uploads();
+
+        assert_eq!(upload_queue::load(&app.data_dir, &rider).len(), 1);
+        std::fs::write(&file, good).unwrap();
+        fake.go_offline(false);
+        app.resume_uploads();
+        let event = uploads_done(&mut app, 1).pop().unwrap();
+        assert!(
+            matches!(event, AppEvent::UploadFinished { .. }),
+            "{event:?}"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_sign_in_turned_down_asks_to_reconnect_and_the_ride_goes_up_once_it_is() {
+        // R336.
+        let (mut app, fake, dir) = app("reconnect");
+        let rider = app.profile().id.clone();
+        connect(&mut app, "good");
+        let mut stored = accounts::load(&app.data_dir, &rider).unwrap();
+        stored.get_mut("fake").unwrap().credentials =
+            Credentials::from([("key".to_owned(), "revoked".to_owned())]);
+        accounts::save(&app.data_dir, &rider, &stored).unwrap();
+        let fit = ride(&app, None);
+
+        app.keep_ride(&fit, "Morning loop");
+        uploads_done(&mut app, 1);
+
+        assert!(app.accounts(&rider)[0].needs_reconnect);
+        app.resume_uploads();
+        assert!(
+            app.uploading(&fit).is_empty(),
+            "it waits for the rider to connect again"
+        );
+        connect(&mut app, "good");
+        let event = uploads_done(&mut app, 1).pop().unwrap();
+        assert!(
+            matches!(event, AppEvent::UploadFinished { .. }),
+            "{event:?}"
+        );
+        assert!(!app.accounts(&rider)[0].needs_reconnect);
+        assert_eq!(fake.received().len(), 1);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

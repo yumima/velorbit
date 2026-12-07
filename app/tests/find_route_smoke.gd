@@ -23,30 +23,31 @@ func _run() -> void:
 	await process_frame
 	var tab: Control = _courses_tab(main)
 	var orqwa: OrqwaApp = tab.get("_orqwa")
-	var folder: String = OS.get_cache_dir().path_join("velorbit-find-smoke-%d" % OS.get_process_id())
+	var folder: String = OS.get_cache_dir().path_join(
+		"velorbit-find-smoke-%d" % OS.get_process_id()
+	)
 	DirAccess.make_dir_recursive_absolute(folder)
 	_write(folder.path_join("before.gpx"), ROUTE)
 
-	orqwa.watch_downloads(folder)
-	tab.set("_waiting_since", Time.get_ticks_msec())
-	var waiting: Control = tab.get("_waiting")
+	var finder: RwgpsFinder = tab.get("_rwgps")
+	finder.wait_in(folder)
+	var waiting: Control = finder.banner
 	var name_edit: LineEdit = tab.get("_name_edit")
-	waiting.show()
-	tab.call("_on_waiting_tick")
+	finder.call("_on_tick")
 	_check(_text(tab, "_pending").is_empty(), "a route there before the wait is not taken")
 	var status: Label = tab.get("_status")
 	_write(folder.path_join("broken.gpx"), "<gpx><trk>")
-	tab.call("_on_waiting_tick")
-	tab.call("_on_waiting_tick")
+	finder.call("_on_tick")
+	finder.call("_on_tick")
 	_check(
 		status.visible and status.text.begins_with("broken.gpx"),
 		"a file that is no route is told: %s" % status.text
 	)
 	_check(waiting.visible, "and the wait goes on")
 	_write(folder.path_join("Hawk Hill.gpx"), ROUTE)
-	tab.call("_on_waiting_tick")
+	finder.call("_on_tick")
 	_check(_text(tab, "_pending").is_empty(), "a download is taken only once its size holds")
-	tab.call("_on_waiting_tick")
+	finder.call("_on_tick")
 	_check(
 		_text(tab, "_pending") == folder.path_join("Hawk Hill.gpx"),
 		"the exported route is taken: %s" % _text(tab, "_pending")
@@ -57,10 +58,9 @@ func _run() -> void:
 	_check(not status.visible, "the message about the other file goes")
 	tab.call("_cancel_loading")
 
-	orqwa.watch_downloads(folder)
-	waiting.show()
-	tab.set("_waiting_since", Time.get_ticks_msec() - 31 * 60 * 1000)
-	tab.call("_on_waiting_tick")
+	finder.wait_in(folder)
+	finder.set("_since", Time.get_ticks_msec() - 31 * 60 * 1000)
+	finder.call("_on_tick")
 	_check(not waiting.visible and status.visible, "after half an hour the wait ends, and says so")
 	for file: String in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))

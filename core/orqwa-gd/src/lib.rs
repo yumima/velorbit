@@ -290,6 +290,11 @@ impl INode for OrqwaApp {
                 app.check_free_storage(std::sync::Arc::new(android_storage::free));
                 app
             });
+            // Uploads that could not finish before, offline say, go up now (R336).
+            let app = app.map(|mut app| {
+                app.resume_uploads();
+                app
+            });
             app.inspect(|app| {
                 if let Err(error) = app.add_sample_course(SAMPLE_COURSE_FILE, SAMPLE_COURSE) {
                     tracing::warn!(%error, "cannot add the sample course");
@@ -528,6 +533,125 @@ impl OrqwaApp {
         self.app
             .as_mut()
             .is_some_and(|app| app.fetch_planned_workouts(&day.to_string()))
+    }
+
+    /// Routes of the rider's at a connected app were listed (R335), answering request
+    /// `request`: each route a dictionary with `id`, `name`, `place`, `distance_m`,
+    /// `elevation_gain_m` and `url`; each collection one with `id` and `name`.
+    #[signal]
+    fn remote_routes(
+        request: i64,
+        platform: GString,
+        routes: VarArray,
+        collections: VarArray,
+        more: bool,
+    );
+
+    /// The route asked for with request `request` is on this computer as the GPX file
+    /// `path`, ready to import (R335).
+    #[signal]
+    fn route_fetched(request: i64, path: GString);
+
+    /// Listing or fetching routes at `platform` failed; with `reconnect`, the rider has to
+    /// connect the app again.
+    #[signal]
+    fn remote_routes_failed(request: i64, platform: GString, message: GString, reconnect: bool);
+
+    /// The rider's connected apps that keep routes (R335), each `{id, name}`.
+    #[func]
+    fn route_platforms(&self) -> VarArray {
+        let mut array = VarArray::new();
+        for (id, name) in self
+            .app
+            .as_ref()
+            .map(App::route_platforms)
+            .unwrap_or_default()
+        {
+            array.push(&vdict! { "id" => id, "name" => name }.to_variant());
+        }
+        array
+    }
+
+    /// Asks `platform` for page `page` of the rider's routes whose name contains `name`;
+    /// `remote_routes` or `remote_routes_failed` follows with the number returned, 0 if
+    /// nothing was asked.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn list_routes(&mut self, platform: GString, page: i64, name: GString) -> i64 {
+        let page = u32::try_from(page).unwrap_or(1);
+        self.app
+            .as_mut()
+            .and_then(|app| {
+                app.list_routes(&platform.to_string(), page, &name.to_string())
+                    .ok()
+            })
+            .map_or(0, request_id)
+    }
+
+    /// Asks `platform` for the rider's collections of routes, as `list_routes` does.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn list_route_collections(&mut self, platform: GString) -> i64 {
+        self.app
+            .as_mut()
+            .and_then(|app| app.list_route_collections(&platform.to_string()).ok())
+            .map_or(0, request_id)
+    }
+
+    /// Asks `platform` for the routes in the rider's collection `id`, as `list_routes` does.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn list_collection_routes(&mut self, platform: GString, id: GString) -> i64 {
+        self.app
+            .as_mut()
+            .and_then(|app| {
+                app.list_collection_routes(&platform.to_string(), &id.to_string())
+                    .ok()
+            })
+            .map_or(0, request_id)
+    }
+
+    /// Whether `text`, such as a pasted link, points to a route on `platform`.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn is_route_link(&self, platform: GString, text: GString) -> bool {
+        self.app.as_ref().is_some_and(|app| {
+            app.route_link(&platform.to_string(), &text.to_string())
+                .is_some()
+        })
+    }
+
+    /// The library's course prepared from the route a link (`text`, or a route's page `url`)
+    /// points to on `platform` (R335); "" if there is none.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn course_from_route(&self, platform: GString, text: GString) -> GString {
+        let platform = platform.to_string();
+        let path = self.app.as_ref().and_then(|app| {
+            let link = app.route_link(&platform, &text.to_string())?;
+            app.course_from_route(&platform, &link)
+        });
+        GString::from(
+            path.map(|p| p.display().to_string())
+                .unwrap_or_default()
+                .as_str(),
+        )
+    }
+
+    /// Fetches the route a link (`text`, or a route's page `url`) points to on `platform`;
+    /// `route_fetched` or `remote_routes_failed` follows with the number returned, 0 if
+    /// nothing was asked.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn fetch_route(&mut self, platform: GString, text: GString) -> i64 {
+        let platform = platform.to_string();
+        self.app
+            .as_mut()
+            .and_then(|app| {
+                let link = app.route_link(&platform, &text.to_string())?;
+                app.fetch_route(&platform, link).ok()
+            })
+            .map_or(0, request_id)
     }
 
     /// A shifter or phone remote asked for a ride control by its button action name.
@@ -1652,6 +1776,7 @@ impl OrqwaApp {
                     "help_url" => account.help_url,
                     "label" => account.label.as_deref().unwrap_or_default(),
                     "auto_upload" => account.auto_upload,
+                    "needs_reconnect" => account.needs_reconnect,
                 }
                 .to_variant(),
             );
@@ -4712,6 +4837,72 @@ impl OrqwaApp {
         }
     }
 
+    /// Hands the rider's routes at a connected app to the screen (R335).
+    fn emit_routes(&mut self, event: AppEvent) {
+        match event {
+            AppEvent::RemoteRoutes {
+                request,
+                platform,
+                routes,
+                collections,
+                more,
+            } => {
+                let mut listed = VarArray::new();
+                for route in routes {
+                    listed.push(
+                        &vdict! {
+                            "id" => route.id.as_str(),
+                            "name" => route.name.as_str(),
+                            "place" => route.place.as_str(),
+                            "distance_m" => route.distance.0,
+                            "elevation_gain_m" => route.elevation_gain.0,
+                            "url" => route.url.as_str(),
+                        }
+                        .to_variant(),
+                    );
+                }
+                let mut groups = VarArray::new();
+                for collection in collections {
+                    groups.push(
+                        &vdict! {
+                            "id" => collection.id.as_str(),
+                            "name" => collection.name.as_str(),
+                        }
+                        .to_variant(),
+                    );
+                }
+                self.signals().remote_routes().emit(
+                    request_id(request),
+                    &GString::from(platform.as_str()),
+                    &listed,
+                    &groups,
+                    more,
+                );
+            }
+            AppEvent::RouteFetched { request, path } => {
+                let path = path.display().to_string();
+                self.signals()
+                    .route_fetched()
+                    .emit(request_id(request), &GString::from(path.as_str()));
+            }
+            AppEvent::RemoteRoutesFailed {
+                request,
+                platform,
+                message,
+                reconnect,
+            } => {
+                let summary = self.record_failure(&message);
+                self.signals().remote_routes_failed().emit(
+                    request_id(request),
+                    &GString::from(platform.as_str()),
+                    &summary,
+                    reconnect,
+                );
+            }
+            _ => {}
+        }
+    }
+
     // One arm per event, the bigger groups already handed to helpers.
     #[allow(clippy::too_many_lines)]
     fn emit(&mut self, event: AppEvent) {
@@ -4805,6 +4996,9 @@ impl OrqwaApp {
             | AppEvent::UploadFailed { .. }
             | AppEvent::PlannedWorkouts { .. }
             | AppEvent::PlannedWorkoutsFailed { .. }) => self.emit_upload(event),
+            event @ (AppEvent::RemoteRoutes { .. }
+            | AppEvent::RouteFetched { .. }
+            | AppEvent::RemoteRoutesFailed { .. }) => self.emit_routes(event),
             event @ (AppEvent::UpdateAvailable { .. }
             | AppEvent::UpToDate
             | AppEvent::UpdateDownloaded
@@ -5958,4 +6152,9 @@ pub extern "system" fn Java_org_orqwa_android_OrqwaAndroid_initTls<'caller>(
         Outcome::Err(error) => format!("HTTPS not ready: {error}"),
         Outcome::Panic(_) => "HTTPS not ready: the set-up panicked".to_owned(),
     });
+}
+
+/// A request's number as Godot holds it.
+fn request_id(request: u64) -> i64 {
+    i64::try_from(request).unwrap_or(i64::MAX)
 }

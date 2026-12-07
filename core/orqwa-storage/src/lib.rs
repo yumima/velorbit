@@ -11,6 +11,7 @@ pub mod index;
 pub mod profiles;
 pub mod rides;
 pub mod segments;
+pub mod upload_queue;
 pub mod world;
 pub mod worlds;
 

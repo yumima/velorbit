@@ -144,3 +144,10 @@ the full Geofabrik download nor a separate copy of its extracted region cache.
 
 Course files stay inputs only. Worlds an author builds outside ORQWA, ridden as they are and
 never rebuilt, are a file of their own, `.oqx` ([ADR 0042](0042-world-files.md)).
+
+## Amendment 2026-12-06 — the route a course came from (R335)
+
+`manifest.json` gains an optional `source`: the route on a connected app the course was
+prepared from, as `<platform>:<route id>` (e.g. `rwgps:12345`). Picking that route again opens
+the course instead of fetching and preparing it a second time, whatever the course has been
+renamed to. Older releases ignore the entry, so the format stays 1.
