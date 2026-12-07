@@ -1,0 +1,50 @@
+# ADR 0100 — The name Velorbit
+
+- Status: accepted
+- Date: 2026-12-07
+
+Velorbit numbers its own ADRs from 100, so that upstream ORQWA's never collide with them.
+
+## Context
+
+Velorbit is a fork of ORQWA 0.7.0 with features of its own (Ride with GPS routes, connected
+apps, the Zwift Ride). It is released on its own, so it needs a name, logo and identity that
+riders can tell from ORQWA's, while still opening every course and world ORQWA makes, and while
+upstream changes keep merging cleanly.
+
+## Decision
+
+The app is **Velorbit**, velo and orbit (R338):
+
+- **Spelling.** Velorbit, capital V, wherever a name shows or names a product file: the window,
+  About, docs, `Velorbit.exe`, `Velorbit.app`, `Velorbit-<version>-<platform>` release files.
+- **Code keeps ORQWA's names.** The crates `orqwa-*`, `OrqwaApp`, `ORQWA_*` variables and the
+  translation template `orqwa.pot` stay, so upstream changes merge without renames.
+- **Formats keep ORQWA's names.** `.oqc` courses, `.oqx` worlds, "ORQWA courses" and "ORQWA
+  worlds" in file dialogs, and the glTF extras (`ORQWA_section`, …) are ORQWA's formats, which
+  Velorbit reads and writes unchanged (CLAUDE.md, ADR 0042).
+- **Brand.** `scripts/brand/velorbit.py` draws everything from one geometry: the wordmark, with
+  the two "o"s a bicycle's wheels and its frame in the app's blue; the mark, that bicycle on a
+  rounded tile (`app/icon.svg`); the mark without a tile for the app; and the loading spinner's
+  drawing in `app/ui/logo_spinner.gd`, whose spokes turn. The boot splash is rendered from the
+  wordmark (`scripts/render-splash.sh`). ORQWA's brand files are removed.
+- **Repository.** `yumima/velorbit` on GitHub: the update check, the source offered under the
+  GPL, and the address in the user agent servers see.
+- **Riders' data.** `Velorbit` on macOS and Windows and `velorbit` on Linux; the cache folder is
+  `velorbit`. New ride files are `velorbit-<date>-<time>.fit`. Apart from ORQWA's folders, so
+  the two apps run side by side; nothing is migrated, as no Velorbit was released before.
+- **Identifiers.** The macOS bundle and the Android package are `io.github.yumima.velorbit`,
+  and Velorbit's folder in Android's shared storage is `Velorbit`. The Windows installer has an
+  UpgradeCode of its own, never to change. The APK is built and released as ORQWA's is, though
+  Android is not yet a Velorbit target.
+- **Help links.** Group rides' help links and the README send riders to ORQWA's wiki for what
+  Velorbit inherits unchanged; Velorbit has no wiki of its own yet.
+- **Credit.** About says Velorbit is built from ORQWA, with ORQWA's source address.
+
+## Consequences
+
+- Riders can tell the two apps apart and keep both.
+- Upstream changes merge with few conflicts; user-facing strings that name the app conflict, and
+  are resolved to Velorbit.
+- Velorbit's release files differ in name from ORQWA's, so neither app's updater picks up the
+  other's releases.

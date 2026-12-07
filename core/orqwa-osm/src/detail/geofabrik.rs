@@ -88,9 +88,9 @@ impl Geofabrik {
     pub fn at(index: impl Into<String>) -> Self {
         let client = reqwest::Client::builder()
             .user_agent(concat!(
-                "ORQWA/",
+                "Velorbit/",
                 env!("CARGO_PKG_VERSION"),
-                " (+https://github.com/ORQWA/ORQWA)"
+                " (+https://github.com/yumima/velorbit)"
             ))
             .connect_timeout(Duration::from_secs(30))
             // A country's download takes minutes; only a stalled one fails.

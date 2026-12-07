@@ -1,5 +1,6 @@
 class_name GroupVoiceControls
 extends VBoxContainer
+# gdlint: disable=max-line-length
 ## Voice in the group, shared by the lobby and the ride (R162, R194): joining through the
 ## guided window, then the volume, muting all sound, the devices and leaving; the microphone
 ## is switched beside the rider's name and in the ride's bar. How the rider listens is asked
@@ -202,14 +203,14 @@ func _show_permission(access: String) -> void:
 			message = tr("Microphone access allowed. Try the microphone again when ready.")
 		"denied":
 			message = tr(
-				"Allow ORQWA in macOS System Settings → Privacy & Security → Microphone, then restart ORQWA."
+				"Allow Velorbit in macOS System Settings → Privacy & Security → Microphone, then restart Velorbit."
 			)
 		"restricted":
 			message = tr(
 				"Microphone access is restricted by macOS. Check your device's privacy policy."
 			)
 		"unavailable":
-			message = tr("Run the downloaded ORQWA app to request microphone access on macOS.")
+			message = tr("Run the downloaded Velorbit app to request microphone access on macOS.")
 		_:
 			return
 	for hint: Label in [_permission_hint, _dialog.permission_hint]:

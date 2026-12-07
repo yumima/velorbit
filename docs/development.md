@@ -41,7 +41,7 @@ does the same.
 | Export the resource pack that measures frame rate in a copy of the native app on a Mac (`scripts/perf/mac.sh`, on the Mac) | `scripts/perf/pack.sh` |
 | Compare measuring runs as a Markdown table for a pull request | `python3 scripts/perf/compare.py screenshots/perf/frames.csv` |
 | Render the 3D models (buildings, plants, clouds) and the riders for review; with `GALLERY=docs/images/models`, also the galleries in `art/README.md` | `scripts/render-models.sh`, `scripts/render-riders.sh` |
-| Redraw the wordmark and the lockups in `docs/brand/` after changing their geometry ([ADR 0026](adr/0026-the-name-orqwa.md)) | `python3 scripts/brand/wordmark.py` |
+| Redraw the mark, the wordmark, the app icon and the loading spinner after changing their geometry ([ADR 0100](adr/0100-the-name-velorbit.md)) | `python3 scripts/brand/velorbit.py` |
 | Regenerate the boot splash PNG after a logo change | `scripts/render-splash.sh` |
 | Refresh the translation template after text changes | `python3 scripts/i18n/extract.py` |
 | Fuzz the decoders that read group riders' input (codes, controls, voice, state, workouts, STUN, shared courses), each target for N seconds; a finding leaves its input in `core/fuzz/artifacts/` | `scripts/fuzz.sh [N]` |
@@ -181,9 +181,9 @@ on the generator. Renders and screenshots prepare GPX routes, which always build
 Map detail ([ADR 0033](adr/0033-map-detail.md)) changes no generator: the surfaces come with
 a course's inputs, so a course prepared with them has its own fingerprint and one without
 comes out as before. To try it in the container, put a region's download at
-`~/.cache/orqwa/osm/geofabrik/<id>.osm.pbf`, run
-`orqwa-cli detail ~/.cache/orqwa/osm/geofabrik/<id>.osm.pbf ~/.cache/orqwa/osm/detail-v1 --region <id>`
-and write its record `~/.cache/orqwa/osm/geofabrik/<id>.json`
+`~/.cache/velorbit/osm/geofabrik/<id>.osm.pbf`, run
+`orqwa-cli detail ~/.cache/velorbit/osm/geofabrik/<id>.osm.pbf ~/.cache/velorbit/osm/detail-v1 --region <id>`
+and write its record `~/.cache/velorbit/osm/geofabrik/<id>.json`
 (`{"id": "<id>", "name": "…", "extract": "<id>-<date the command printed>"}`); GPX routes
 prepared afterwards use it. With a region ready, `ORQWA_COURSE=<course.oqc> cargo test -p
 orqwa-app -- --ignored --nocapture roundabouts_of_a_course` tells how far a course is ridden
@@ -586,7 +586,7 @@ For a graphics/settings change, capture only the settings with
 `SCREENSHOT_SETTINGS_ONLY=1 scripts/screenshots.sh` in the container; this avoids building
 a course or populating sample rides. `SCREENSHOT_LOCALE=de` selects German for the same run.
 The Courses tab turns map detail on for its picture and lists the regions in the container's
-cache: copy a region's download to `~/.cache/orqwa/osm/geofabrik/<id>.osm.pbf` first (e.g.
+cache: copy a region's download to `~/.cache/velorbit/osm/geofabrik/<id>.osm.pbf` first (e.g.
 Switzerland's), and it is prepared before the capture; the setting is restored afterwards,
 which deletes the region if map detail was off.
 
@@ -651,7 +651,7 @@ exports the project's resource pack in the container with the tool as its main l
 signature and a throwaway `HOME`: the rider's own profile, rides, settings and kept worlds stay
 untouched, and the copy does not look for updates. The copy brings its own Rust extension, so
 the installed app measures GDScript changes; for a Rust change set `APP` to the macOS app CI
-built from the branch (the run's `ORQWA-macos-arm64.zip`).
+built from the branch (the run's `Velorbit-macos-arm64.zip`).
 
 ```sh
 scripts/dev.sh scripts/perf/pack.sh               # screenshots/perf/measure.pck
@@ -736,13 +736,13 @@ uninstalling, which deletes app data. Export rides before switching.
 
 The artifacts contain these archives:
 
-The `macos` CI job builds `ORQWA-macos-arm64.zip` and `orqwa-cli-macos-arm64.tar.gz`. To test
+The `macos` CI job builds `Velorbit-macos-arm64.zip` and `orqwa-cli-macos-arm64.tar.gz`. To test
 real trainers on macOS, use the CLI built by CI: see the [command-line guide](command-line-tool.md).
 
-Windows builds come from the `windows` CI job: `ORQWA-windows-x86_64.zip` (`ORQWA.exe` with
-`orqwa_gd.dll` beside it; keep both in one folder), the installer `ORQWA-windows-x86_64.msi`
+Windows builds come from the `windows` CI job: `Velorbit-windows-x86_64.zip` (`Velorbit.exe` with
+`orqwa_gd.dll` beside it; keep both in one folder), the installer `Velorbit-windows-x86_64.msi`
 and `orqwa-cli-windows-x86_64.zip`, all under the run's artifacts. The installer is built from
-`scripts/release/ORQWA.wxs` with WiX and its matching UI and Util extensions
+`scripts/release/Velorbit.wxs` with WiX and its matching UI and Util extensions
 ([ADR 0023](adr/0023-windows-installer.md)). The job checks silent install and uninstall and
 upgrades a previous release in passive mode, as the in-app updater does. Windows builds run
 natively on the runner (MSVC, with MSYS2's `sh` and `make` for FFmpeg).
@@ -760,8 +760,8 @@ It puts `orqwa_gd.dll` (MinGW, linked statically) into `app/bin/`, where the por
 editor on the host loads it to render the views in seconds instead of lavapipe's minutes. It is
 for development only; the released Windows app is CI's.
 
-Linux builds come from the `linux` CI job, for x86_64 and arm64: `ORQWA-linux-<arch>.tar.gz`
-(a `ORQWA` folder with `ORQWA.<arch>` and `liborqwa_gd.so`; keep both together) and
+Linux builds come from the `linux` CI job, for x86_64 and arm64: `Velorbit-linux-<arch>.tar.gz`
+(a `Velorbit` folder with `Velorbit.<arch>` and `liborqwa_gd.so`; keep both together) and
 `orqwa-cli-linux-<arch>.tar.gz`. They are built on Ubuntu 22.04 so they run on any distribution
 with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+), not only on ones as new as
 the dev container ([ADR 0012](adr/0012-linux-builds.md)). CI starts the exported app
@@ -945,7 +945,7 @@ whole, and each rider must be able to answer within about half a second of the o
 Repeat with a Bluetooth headset's microphone, which runs at 16 or 24 kHz. Record both builds,
 devices and sample rates (Audio MIDI Setup on macOS) for any failure.
 
-For macOS permission acceptance, launch the exported **ORQWA.app** from Finder on an account
+For macOS permission acceptance, launch the exported **Velorbit.app** from Finder on an account
 that has not granted it microphone access. Joining voice, opening Audio settings and testing
 speakers must not prompt. **Test microphone** and **Microphone on** must show Apple's microphone
 prompt; ORQWA must then appear under System Settings → Privacy & Security → Microphone.
@@ -983,7 +983,7 @@ The tag's commit must contain this workflow. A tag push runs the container check
 native macOS, Windows and both Linux builds, and the Android build. After all succeed, the
 `release` job verifies every nonempty app/CLI archive (the Android APK among them), creates a
 draft with generated release notes, uploads the archives and publishes it. Each archive goes up
-with the release's version in its name (`ORQWA-0.5.2-windows-x86_64.msi`,
+with the release's version in its name (`Velorbit-0.5.2-windows-x86_64.msi`,
 `orqwa-cli-0.5.2-linux-arm64.tar.gz`; #322), and only under that name; the builds and CI
 artifacts keep plain names. Only that job has
 `contents: write`, using the automatic `GITHUB_TOKEN`.
@@ -1015,12 +1015,12 @@ The APK comes from a container of its own ([ADR 0024](adr/0024-android.md)), bui
 image only when needed. `app/` is never changed: the build works on a copy.
 
 ```sh
-scripts/android.sh scripts/build-android.sh release   # → dist/ORQWA-android-arm64.apk
+scripts/android.sh scripts/build-android.sh release   # → dist/Velorbit-android-arm64.apk
 ```
 
 Install it on a tablet with adb over USB or wireless debugging (`adb install -r …`) and read
 ORQWA's log with `adb logcat -s ORQWA godot`. Godot exports the APK unsigned
-(`dist/ORQWA-android-arm64-unsigned.apk`); `scripts/sign-android.sh` then signs it with a debug
+(`dist/Velorbit-android-arm64-unsigned.apk`); `scripts/sign-android.sh` then signs it with a debug
 key made once in the `orqwa-gradle` volume. It signs with a release key instead when
 `ORQWA_RELEASE_KEYSTORE` and `ORQWA_RELEASE_KEYSTORE_PASSWORD` are set, as CI's `android-sign`
 job does for releases. Set them for that script only: crate build scripts and Gradle could

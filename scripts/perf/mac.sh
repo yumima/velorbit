@@ -29,11 +29,11 @@ copy="$scratch/ORQWA.app"
 home="$scratch/home"
 
 rm -rf "$scratch"
-mkdir -p "$scratch" "$home/Library/Caches/orqwa"
+mkdir -p "$scratch" "$home/Library/Caches/velorbit"
 cp -R "$app" "$copy"
 cp "$pack" "$copy/Contents/Resources/ORQWA.pck"
 codesign --force --deep --sign - "$copy" 2>/dev/null
-printf 'check_updates = false\n' >"$home/Library/Caches/orqwa/computer.toml"
+printf 'check_updates = false\n' >"$home/Library/Caches/velorbit/computer.toml"
 
 # Under a pseudo-terminal Godot prints as it goes rather than when it quits: follow it with
 # `tail -f` on the log.

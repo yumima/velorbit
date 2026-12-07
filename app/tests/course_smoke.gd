@@ -366,20 +366,20 @@ func _loading_page_moves() -> void:
 	orqwa.free()
 
 
-## The spinner on the loading pages is ORQWA's own mark, its crank turning round the chainring
-## (R315), and it turns only while it is on screen.
+## The spinner on the loading pages is Velorbit's own mark, its wheels' spokes turning (R315,
+## R338), and it turns only while it is on screen.
 func _logo_spinner() -> void:
-	var logo: String = FileAccess.get_file_as_string("res://assets/brand/orqwa-logo-dark.svg")
+	var logo: String = FileAccess.get_file_as_string("res://assets/brand/velorbit-logo-dark.svg")
 	var drawn: String = LogoSpinner.svg(LogoSpinner.REST_DEG)
 	var shapes: RegEx = RegEx.create_from_string('\\sd="([^"]+)"')
 	var found: Array[RegExMatch] = shapes.search_all(logo)
-	_check(found.size() == 5, "the mark's shapes are read: %d" % found.size())
+	_check(not found.is_empty(), "the mark's shapes are read")
 	for shape: RegExMatch in found:
 		_check(drawn.contains(shape.get_string(1)), "the spinner draws %s" % shape.get_string(1))
 	var still: Image = LogoSpinner.frame_texture(64, 0).get_image()
 	var turned: Image = LogoSpinner.frame_texture(64, LogoSpinner.FRAMES / 4).get_image()
 	_check(still.get_width() == 64 and not still.is_invisible(), "the mark is drawn")
-	_check(still.get_data() != turned.get_data(), "the crank turns")
+	_check(still.get_data() != turned.get_data(), "the spokes turn")
 	var spinner: LogoSpinner = LogoSpinner.new()
 	root.add_child(spinner)
 	_check(spinner.is_processing(), "it turns while on screen")

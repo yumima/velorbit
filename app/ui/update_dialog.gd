@@ -77,7 +77,9 @@ func _show_offer() -> void:
 	else:
 		if _forbidden:
 			# Advanced Protection allows no exception for one app: only turning it off helps.
-			text += " " + tr("This device lets no app install apps, so ORQWA cannot update itself.")
+			text += (
+				" " + tr("This device lets no app install apps, so Velorbit cannot update itself.")
+			)
 			text += " " + tr("If Advanced Protection is on, turn it off in Android's settings.")
 			text += " " + tr("It is under Security & privacy; then check for updates again.")
 		else:
@@ -97,7 +99,7 @@ func _on_confirmed() -> void:
 		return
 	_downloading = true
 	get_ok_button().disabled = true
-	dialog_text = tr("Downloading ORQWA %s…") % _version
+	dialog_text = tr("Downloading Velorbit %s…") % _version
 
 
 func _on_custom_action(action: StringName) -> void:
@@ -108,7 +110,7 @@ func _on_custom_action(action: StringName) -> void:
 func _on_downloaded() -> void:
 	if not _downloading:
 		return
-	dialog_text = tr("Installing ORQWA %s…") % _version
+	dialog_text = tr("Installing Velorbit %s…") % _version
 	if Engine.has_singleton(ANDROID):
 		# Android's installer closes ORQWA itself once the update is in place.
 		Engine.get_singleton(ANDROID).call(&"installUpdate", _orqwa.downloaded_update())

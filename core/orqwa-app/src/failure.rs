@@ -221,7 +221,7 @@ impl Kind {
             Self::UnknownDevice => "The selected device is not available.",
             Self::CourseNotReady => "The course is not ready yet.",
             Self::UnknownProfile => "The rider profile was not found.",
-            Self::Runtime => "ORQWA could not start.",
+            Self::Runtime => "Velorbit could not start.",
             Self::UnknownPlatform => "The selected platform is not supported.",
             Self::ConnectFirst => "Connect %s first.",
             Self::GhostRoute => "%s does not follow this route.",
@@ -278,7 +278,7 @@ impl Kind {
             Self::StartRemote => {
                 "Could not start the remote on port %s. Another program may use it: choose another port."
             }
-            Self::CheckUpdate => "Could not look for a newer version of ORQWA.",
+            Self::CheckUpdate => "Could not look for a newer version of Velorbit.",
             Self::DownloadUpdate => "Could not download the update.",
             Self::InstallUpdate => "Could not start the update's installer.",
             Self::LoadRegions => "Could not load the regions to download.",
@@ -294,7 +294,7 @@ impl Kind {
                 "Preparing this course needs about %s more memory; %s is available after reserving %s for Android. Close other apps or lower View distance, then reopen the course."
             }
             Self::ReadMemory => {
-                "Could not check Android's available memory. Reopen ORQWA and try again."
+                "Could not check Android's available memory. Reopen Velorbit and try again."
             }
             Self::WorldName => "A world's routes keep the names their author gave them.",
             Self::WorldGroup => "Routes of worlds cannot be ridden in group rides.",

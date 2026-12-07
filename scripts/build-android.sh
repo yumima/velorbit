@@ -2,8 +2,8 @@
 # Builds the Android APK (ADR 0024) in the Android container: ORQWA's core for 64-bit ARM, the
 # project copied to a build folder with what only Android needs (its export preset, ORQWA's
 # Android plugin and Godot's Android build), exported unsigned to
-# dist/ORQWA-android-arm64-unsigned.apk and signed with the debug key to
-# dist/ORQWA-android-arm64.apk. ORQWA_ANDROID_UNSIGNED=1 stops before signing, as CI does: it
+# dist/Velorbit-android-arm64-unsigned.apk and signed with the debug key to
+# dist/Velorbit-android-arm64.apk. ORQWA_ANDROID_UNSIGNED=1 stops before signing, as CI does: it
 # signs in a job of its own (scripts/sign-android.sh), so the release key is never present while
 # a build runs third-party code. ORQWA_ANDROID_EXPORT=release exports Godot's release build
 # rather than its debug build, for releases.
@@ -82,8 +82,8 @@ cp "$stage/plugin/build/outputs/aar/orqwa-android-release.aar" \
 
 godot --headless --path "$stage/app" --import >/dev/null 2>&1 || true
 mkdir -p "$root/dist"
-unsigned="$root/dist/ORQWA-android-arm64-unsigned.apk"
-apk="$root/dist/ORQWA-android-arm64.apk"
+unsigned="$root/dist/Velorbit-android-arm64-unsigned.apk"
+apk="$root/dist/Velorbit-android-arm64.apk"
 rm -f "$unsigned" "$apk"
 # The export preset leaves the APK unsigned (package/signed=false).
 godot --headless --path "$stage/app" "--export-$export_kind" "Android" "$unsigned"
