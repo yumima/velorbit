@@ -173,6 +173,15 @@ func _group_errors(orqwa: OrqwaApp, history: FailureDetails) -> void:
 	orqwa.group_leave()
 	TranslationServer.set_locale("en")
 	_check(history._dismiss.text == "Dismiss", "Dismiss also switches back to English")
+	orqwa.android_update_failed(
+		"PackageInstaller: installation rejected by the device administrator"
+	)
+	_check(history.visible, "native Android failures use the same details and dismiss controls")
+	var install: Dictionary = orqwa.last_failure()
+	var message: String = install["message"]
+	_check(message == "Could not start the update's installer.", "native failure is classified")
+	var install_details: String = install["details"]
+	_check(install_details.contains("PackageInstaller"), "native technical cause is retained")
 
 
 func _check(condition: bool, what: String) -> void:

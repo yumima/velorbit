@@ -782,8 +782,8 @@ headless to check that it loads.
 The release jobs check what they download. Godot's editor and export templates (the
 templates become the app riders install) must match the SHA-512 sums in their job's `env`,
 copied from the release's `SHA512-SUMS.txt`, as the Dockerfiles check theirs. A Godot update
-changes `GODOT_VERSION` and these sums in `ci.yml` and `.devcontainer/Dockerfile`
-together. Third-party actions are pinned to a commit, with the
+changes `GODOT_VERSION` and these sums in `ci.yml`, `.devcontainer/Dockerfile` and
+`android/Dockerfile` together. Third-party actions are pinned to a commit, with the
 version beside it in a comment. On Windows, `AWS_LC_SYS_PREBUILT_NASM=0` makes aws-lc
 assemble its crypto from source rather than use the object files its crate ships.
 
@@ -1018,6 +1018,25 @@ could break a platform build. Most changes are left to the release run to build.
 
 A published release is left as it is by any later run. Re-render the About screenshot with
 `scripts/screenshots.sh` (it shows the version) when convenient; it is not part of a release.
+
+### Android
+
+The APK comes from a container of its own ([ADR 0024](adr/0024-android.md)), built on the dev
+image only when needed. `app/` is never changed: the build works on a copy.
+
+```sh
+scripts/android.sh scripts/build-android.sh release   # → dist/Velorbit-android-arm64.apk
+```
+
+Install it on a tablet with adb over USB or wireless debugging (`adb install -r …`) and read
+the log with `adb logcat -s ORQWA godot`. Godot exports the APK unsigned
+(`dist/Velorbit-android-arm64-unsigned.apk`); `scripts/sign-android.sh` then signs it with a debug
+key made once in the `orqwa-gradle` volume. It signs with a release key instead when
+`ORQWA_RELEASE_KEYSTORE` and `ORQWA_RELEASE_KEYSTORE_PASSWORD` are set. Set them for that script
+only: crate build scripts and Gradle could read them, so the build refuses to run with them.
+CI builds the APK only in `full` runs, signed with the debug key; releases carry none until
+Velorbit's release key is registered (R360). [android/README.md](../android/README.md) lists
+the parts and how to remove Android support again.
 
 ## More
 

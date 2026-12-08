@@ -1108,6 +1108,9 @@ msgstr "Leicht"
 msgid "Loading %s …"
 msgstr "%s wird geladen …"
 
+msgid "Copying %s …"
+msgstr "%s wird kopiert …"
+
 msgid "Checking %s …"
 msgstr "%s wird geprüft …"
 
@@ -1269,6 +1272,9 @@ msgstr "Normalisiert"
 
 msgid "Normalized power"
 msgstr "Normalisierte Leistung"
+
+msgid "Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
+msgstr "Nicht erlaubt. Setze in den Android-Einstellungen für Velorbit Fotos und Videos auf Alle zulassen."
 
 msgid "Not connected"
 msgstr "Nicht verbunden"
@@ -1740,6 +1746,15 @@ msgstr "Die ausgewählte Plattform wird nicht unterstützt."
 
 msgid "The video and the route do not match."
 msgstr "Video und Route passen nicht zusammen."
+
+msgid "This device lets no app install apps, so Velorbit cannot update itself."
+msgstr "Dieses Gerät lässt keine App Apps installieren, darum kann sich Velorbit nicht selbst aktualisieren."
+
+msgid "If Advanced Protection is on, turn it off in Android's settings."
+msgstr "Ist das erweiterte Sicherheitsprogramm an, schalte es in den Android-Einstellungen aus."
+
+msgid "It is under Security & privacy; then check for updates again."
+msgstr "Du findest es unter Datenschutz & Sicherheit › Erweiterte Sicherheit › Geräteschutz; suche dann erneut nach Updates."
 
 msgid "This course already has a video."
 msgstr "Diese Route hat bereits ein Video."
@@ -2461,6 +2476,9 @@ msgstr "Jede geplante Fahrt dieser Woche ist geschafft, alle {planned}!"
 msgid "All {planned} planned rides this week done."
 msgstr "Alle {planned} geplanten Fahrten dieser Woche erledigt."
 
+msgid "Allow videos"
+msgstr "Videos erlauben"
+
 msgid "That's {rides} rides this week, even more than the {planned} you planned!"
 msgstr "Das sind {rides} Fahrten diese Woche, sogar mehr als die {planned} geplanten!"
 
@@ -2532,6 +2550,9 @@ msgstr "Die Regionen zum Herunterladen konnten nicht geladen werden."
 
 msgid "Could not prepare the map detail of %s."
 msgstr "Die Kartendetails von %s konnten nicht vorbereitet werden."
+
+msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
+msgstr "Diese Route braucht für ihre 3D-Welt %s freien Speicherplatz, frei sind %s. Gib Speicherplatz frei und fahre dann erneut los."
 
 msgid "Delete region"
 msgstr "Region löschen"
@@ -2664,6 +2685,9 @@ msgstr "Die Aktion für die Gruppenfahrt konnte nicht abgeschlossen werden."
 
 msgid "“%s” downloads and installs the new version, then restarts the app."
 msgstr "„%s“ lädt die neue Version herunter, installiert sie und startet die App neu."
+
+msgid "“%s” downloads and installs the new version. Open the app again when it's done."
+msgstr "„%s“ lädt die neue Version herunter und installiert sie. Öffne die App danach wieder."
 
 msgid "%.1f / %.1f MiB"
 msgstr "%.1f / %.1f MiB"
@@ -3460,8 +3484,20 @@ msgstr "Wahrscheinlich ist dein eigenes Netzwerk ausgefallen. Die Plätze bleibe
 msgid "Withdraw the shared course or workout for everyone"
 msgstr "Geteilte Strecke oder geteiltes Training für alle zurückziehen"
 
+msgid "Could not store the course's 3D world. Check free storage and reopen the course."
+msgstr "Die 3D-Welt der Strecke konnte nicht gespeichert werden. Prüfe den freien Speicherplatz und öffne die Strecke erneut."
+
+msgid "Preparing this course needs about %s more memory; %s is available after reserving %s for Android. Close other apps or lower View distance, then reopen the course."
+msgstr "Die Vorbereitung dieser Strecke benötigt etwa %s zusätzlichen Arbeitsspeicher; %s sind nach einer Reserve von %s für Android verfügbar. Schließe andere Apps oder reduziere die Sichtweite und öffne die Strecke erneut."
+
 msgid "World"
 msgstr "Welt"
+
+msgid "Could not check Android's available memory. Reopen Velorbit and try again."
+msgstr "Der verfügbare Arbeitsspeicher von Android konnte nicht geprüft werden. Öffne Velorbit erneut und versuche es noch einmal."
+
+msgid "Android reports low memory (%s available). Close other apps or lower View distance, then reopen the course."
+msgstr "Android meldet zu wenig Arbeitsspeicher (%s verfügbar). Schließe andere Apps oder reduziere die Sichtweite und öffne die Strecke erneut."
 
 msgid "Segments"
 msgstr "Segmente"

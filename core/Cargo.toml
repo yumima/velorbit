@@ -49,6 +49,8 @@ geo-types = "0.7.20"
 image-webp = "0.2.4"
 mvt-reader = "2.5.0"
 netdev = "0.47.0"
+# Already used by CPAL; its embedded Android host needs the app's VM/context initialized.
+ndk-context = "0.1.1"
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["crypto", "aws_lc_rs"] }
 png = "0.18.1"
@@ -66,6 +68,10 @@ rustyfit = "0.10.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
 godot = "0.5.5"
+# Android only (ADR 0024): Bluetooth through btleplug needs Java's environment once at start.
+jni = "0.22.4"
+# Android only (ADR 0024): reqwest's certificate checks go through Android, set up once at start.
+rustls-platform-verifier = "0.7.1"
 thiserror = "2.0.21"
 tokio = "1.54.1"
 toml = "1.1.6"

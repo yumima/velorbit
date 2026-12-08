@@ -17,6 +17,7 @@ signal course_changed
 
 ## The course's side of the page takes this many times the ride options' share of its width.
 const COURSE_SHARE: float = 1.5
+const ANDROID: StringName = &"OrqwaAndroid"
 ## The map stands beside the figures only where it gets at least this width, else above them.
 const MAP_ROOM: float = 280.0
 
@@ -51,6 +52,8 @@ var _log: PreparationLog = PreparationLog.new()
 var _right_scroll: ScrollContainer
 var _status_row: HBoxContainer = HBoxContainer.new()
 var _status: Label = Label.new()
+## Asks Android to let ORQWA read a synced course video (R149), where it may not yet.
+var _videos_button: Button = Button.new()
 ## Ridden the other way, from its finish to its start (R316), as chosen in the ride options.
 var _reversed: bool = false
 ## The figures of the course at `path` ridden the other way, `OrqwaApp.route_figures()`'s: the
@@ -119,6 +122,7 @@ func open(course: Dictionary) -> void:
 		_ride_button.disabled = true
 		_loading_route = true
 		_spinner.show()
+		_videos_button.hide()
 		_show_route()
 	else:
 		# Also when it is the loaded course but has no route: it failed to open, perhaps for a
@@ -213,7 +217,9 @@ func _show_building() -> void:
 
 ## The status row is set from many places; an empty one would keep a blank line above Ride.
 func _process(_delta: float) -> void:
-	_status_row.visible = _spinner.visible or not _status.text.is_empty()
+	_status_row.visible = (
+		_spinner.visible or not _status.text.is_empty() or _videos_button.visible
+	)
 
 
 ## The log sits under the ride options: brought into view as it grows during a build.
@@ -329,6 +335,10 @@ func _init() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_color", UiTheme.MUTED)
 	_status_row.add_child(_status)
+	_videos_button.text = tr("Allow videos")
+	_videos_button.hide()
+	_videos_button.pressed.connect(_on_videos_pressed)
+	_status_row.add_child(_videos_button)
 	_ride_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_ride_button.text = tr("Ride", "ride_action")
 	_ride_button.custom_minimum_size = Vector2(0, 56)
@@ -613,6 +623,35 @@ func _on_failed(message: String) -> void:
 		_loading_bar.hide()
 		_options.set_direction_disabled(false)
 		_status.text = message
+		_videos_button.visible = _video_refused()
+
+
+## Whether opening failed because Android lets ORQWA read only the videos it wrote itself in
+## its folder (Android 16, R149): a sync app put this one there.
+func _video_refused() -> bool:
+	if not Engine.has_singleton(ANDROID):
+		return false
+	var failure: Dictionary = _orqwa.last_failure()
+	return (
+		failure.get("message", "") == "Could not open %s."
+		and not Engine.get_singleton(ANDROID).call(&"canReadVideos")
+	)
+
+
+func _on_videos_pressed() -> void:
+	var android: Object = Engine.get_singleton(ANDROID)
+	if not android.is_connected("videos_allowed", _on_videos_allowed):
+		android.connect("videos_allowed", _on_videos_allowed)
+	android.call(&"askToReadVideos")
+
+
+func _on_videos_allowed(allowed: bool) -> void:
+	if not allowed:
+		_status.text = tr(
+			"Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
+		)
+		return
+	_load_route()
 
 
 ## Opens the course the way the page shows it; `route_loaded` follows.
@@ -620,6 +659,7 @@ func _load_route() -> void:
 	_ride_button.disabled = true
 	_loading_route = true
 	_spinner.show()
+	_videos_button.hide()
 	_status.text = tr("Loading the course") + " …"
 	_orqwa.open_course_reversed(_path, _reversed)
 

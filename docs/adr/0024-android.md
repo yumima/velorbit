@@ -1,6 +1,7 @@
 # ADR 0024 — ORQWA on Android tablets
 
-- Status: superseded in Velorbit (2026-12-07, R351): removed, see the last amendment
+- Status: accepted in Velorbit again (2026-12-07, R360); removed and restored, see the last two
+  amendments
 - Date: 2026-10-19
 
 ## Context
@@ -368,3 +369,20 @@ repository's build cache. So Android is removed, as "Removing it" above planned:
 
 Nothing a released format means changes: worlds, courses and rides read as before.
 
+## Amendment 2026-12-07: restored in Velorbit (R360)
+
+Riders want Velorbit on a tablet beside the trainer after all, so R351's removal is reverted as
+it was made: `android/`, the scripts, the `android` branch of `scripts/build-ffmpeg.sh`, every
+`cfg(target_os = "android")` path with the `jni` and `ndk-context` dependencies, and the
+Android-only behaviour R351 listed. On Android the core's log goes to logcat in place of
+standard error and, like everywhere else, to `velorbit.log` (R359).
+
+- **CI.** Runs are on demand since ADR 0103, so the APK no longer costs every run: the `android`
+  job runs only in a `full` run that is not a release, and `android-sign` signs its debug export
+  with the debug key kept in the Actions cache. No release key is in reach of any job.
+- **Releases.** Still without an APK. Velorbit's release key exists outside the repository; an
+  APK joins the releases once the key is registered with Google's developer verification, which
+  certified Android devices require for sideloaded apps from 2026, and is in the repository
+  secrets. That step wires `android-sign` to the release and `publish.sh` to the APK again.
+- **Package.** `io.github.yumima.velorbit`, apart from ORQWA's, so both install side by side
+  and neither's key can update the other.

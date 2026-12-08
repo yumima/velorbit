@@ -186,6 +186,8 @@ func microphone_allowed() -> bool:
 		return false
 	_permission_hint.hide()
 	_dialog.permission_hint.hide()
+	if OS.has_feature("android"):
+		return OS.request_permission("android.permission.RECORD_AUDIO")
 	return true
 
 

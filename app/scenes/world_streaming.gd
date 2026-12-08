@@ -139,7 +139,7 @@ func upload_some(world: RideWorld) -> void:
 	var began: int = Time.get_ticks_usec()
 	var built: int = 0
 	while _cursor < _order.size() and built < RideWorld.CHUNKS_PER_FRAME:
-		if world._orqwa.world_failed():
+		if not world._orqwa.check_world_memory():
 			return
 		var index: int = _order[_cursor]
 		var density: float = world._quality["tree_density"]

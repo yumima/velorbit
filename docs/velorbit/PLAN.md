@@ -115,6 +115,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 24. Labelled Pause and End ride in the ride bar; Upload on the summary right after a ride
   (R358)
 - [x] 25. The core's log kept in `velorbit.log` for bug reports (R359)
+- [ ] 26. Android tablets again, as development builds from full CI runs; an APK in releases
+  waits for Velorbit's release key and Google's developer verification (R360)
 - [x] 27. A swipe that starts on a slider scrolls the page instead of moving the slider
   (R361)
 - [x] 28. A world's build progress stays in sight above Ride on short or crowded pages (R362)

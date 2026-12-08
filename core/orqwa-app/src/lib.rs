@@ -25,6 +25,7 @@ mod kept;
 mod leaving;
 pub mod library;
 pub mod media;
+pub mod memory;
 pub mod moments;
 pub mod paths;
 pub mod remote;
@@ -42,7 +43,7 @@ pub mod world_map;
 
 pub use detail::{DetailRegion, DetailStep, RegionOffer};
 pub use import::{Imported, LoadStage, Progress, countries, course_map, import_gpx, import_route};
-pub use kept::KeptWorld;
+pub use kept::{FreeStorage, KeptWorld};
 pub use world_chunks::{WinterMask, WorldChunks};
 
 use std::collections::HashMap;
@@ -979,6 +980,12 @@ pub struct App {
     detail: detail::DetailState,
     data_dir: PathBuf,
     cache_dir: PathBuf,
+    /// Tells the free storage where a world's store is checked for room (Android, ADR 0040).
+    free_storage: Option<kept::FreeStorage>,
+    /// Android's current shared system memory, sampled across generation and scene uploads.
+    memory: Option<memory::Guard>,
+    /// Worlds being let go of in the background, whose stores are being deleted.
+    letting_go: Vec<tokio::task::JoinHandle<()>>,
     /// This computer's own settings (R78), next to the cache: never synced with the data.
     computer: PathBuf,
     /// The version of the generator that built the loaded world: an older one when it was
@@ -1085,6 +1092,9 @@ impl App {
             detail: detail::DetailState::default(),
             data_dir,
             cache_dir,
+            free_storage: None,
+            memory: None,
+            letting_go: Vec::new(),
             computer,
             world_generator: orqwa_world::GENERATOR,
             chunks_reported: 0,
@@ -2563,7 +2573,9 @@ impl App {
 
     /// Lets go of `world` in the background: deleting its store takes a while.
     fn drop_world(&mut self, world: impl Send + 'static) {
-        self.runtime.spawn_blocking(move || drop(world));
+        self.letting_go.retain(|deleting| !deleting.is_finished());
+        let deleting = self.runtime.spawn_blocking(move || drop(world));
+        self.letting_go.push(deleting);
     }
 
     /// The world `loaded` can be ridden: the rider's surroundings are finished.
@@ -2770,6 +2782,12 @@ impl App {
         if self.take_over_background() {
             return;
         }
+        if let Err(failure) = self.room_for_world(&route) {
+            // Built on the next Ride, once the rider has made room.
+            self.world_plan = WorldPlan::OnRequest(Some(Box::new(map)));
+            let _ = self.jobs_tx.send(JobResult::Failed(failure));
+            return;
+        }
         let tx = self.jobs_tx.clone();
         let load = self.load;
         let terrain = |sources| {
@@ -2798,9 +2816,22 @@ impl App {
         self.pace = Some(Arc::clone(&pace));
         let start = self.start_build();
         let stopping = self.builds.stopping.clone();
+        let required = self.builds.required;
+        let memory = self.memory.clone();
         self.spawn_load(load, async move {
             crate::resuming::ended(&stopping).await;
             let result = async {
+                let estimate = if let Some(guard) = &memory {
+                    guard.check(memory::UPLOAD_HEADROOM, true)?;
+                    Some(memory::estimate(
+                        &route,
+                        &map,
+                        guard.radius(radius),
+                        std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get),
+                    ))
+                } else {
+                    None
+                };
                 let mut reporter = Reporter {
                     tx: tx.clone(),
                     load,
@@ -2808,6 +2839,9 @@ impl App {
                 };
                 let mut keep_as = None;
                 if let Some(course) = kept {
+                    if let (Some(guard), Some(estimate)) = (&memory, &estimate) {
+                        guard.check(estimate.ride, true)?;
+                    }
                     reporter.report(LoadStage::KeptWorld, 0, 1);
                     let finder = keeper.clone();
                     let found = tokio::task::spawn_blocking(move || finder.find(&course)).await;
@@ -2827,20 +2861,23 @@ impl App {
                         Ok(kept::Found::Unknown) | Err(_) => {}
                     }
                 }
+                if let (Some(guard), Some(estimate)) = (&memory, &estimate) {
+                    guard.check(estimate.build, true)?;
+                }
                 // Every world is built into a store and ridden from it, so its chunks are never all
                 // held (ADR 0040). It is ridden once the rider's surroundings are finished, while
                 // the rest is built. A build of the course stopped before left one to take up.
                 let (chunks, written) = start
-                    .chunks(&keeper, keep_as.as_deref().unwrap_or("ride"))
-                    .await;
+                    .chunks(&keeper, keep_as.as_deref().unwrap_or("ride"), required)
+                    .await?;
                 let mut horizon = Some(orqwa_world::horizon(&route, &mut distant).await);
                 // Its tiles are not needed again, so they are not held while the chunks are built.
                 drop(distant);
+                if let Some(guard) = &memory {
+                    guard.check(memory::batch_headroom(), true)?;
+                }
                 let mut keep_as = Some(keep_as);
-                let sink = |index, chunk| {
-                    chunks.take(index, chunk);
-                    Ok(())
-                };
+                let sink = |index, chunk| chunks.take(index, chunk);
                 let (ready_tx, structures_tx) = (tx.clone(), tx.clone());
                 let check = || {
                     if pace.stopped() {
@@ -2849,7 +2886,9 @@ impl App {
                             "the world build was stopped",
                         ))
                     } else {
-                        Ok(())
+                        memory
+                            .as_ref()
+                            .map_or(Ok(()), |guard| guard.check(memory::batch_headroom(), false))
                     }
                 };
                 let rest = orqwa_world::try_generate_into(
@@ -7957,7 +7996,7 @@ mod tests {
         // the chunk the rider is in.
         app.world_ahead.1 = Meters(0.0);
         app.group_radius = Meters(0.0);
-        let building = Arc::new(WorldChunks::building(None));
+        let building = Arc::new(WorldChunks::building(None, false));
         building.locate(built.centres());
         app.chunks = Some(Arc::clone(&building));
         assert!(!app.finished_around(Meters(200.0)));
@@ -7967,13 +8006,17 @@ mod tests {
         let around = &plan.indices[..plan.nearby];
         let (last, others) = around.split_last().unwrap();
         for &index in others {
-            building.take(index, built.get(index).unwrap().into_owned());
+            building
+                .take(index, built.get(index).unwrap().into_owned())
+                .unwrap();
         }
         assert!(
             !app.finished_around(Meters(200.0)),
             "one chunk still missing"
         );
-        building.take(*last, built.get(*last).unwrap().into_owned());
+        building
+            .take(*last, built.get(*last).unwrap().into_owned())
+            .unwrap();
         assert!(app.finished_around(Meters(200.0)));
 
         // A quality raised in the lobby after the build started: the scene draws more.

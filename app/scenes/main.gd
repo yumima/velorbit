@@ -2,6 +2,10 @@ extends Control
 ## Root scene: owns the ORQWA node and switches between the start page, the ride, the overlay
 ## (R55) and the ride summary.
 
+## ORQWA's Android plugin (ADR 0024), for picture-in-picture, which Godot's Android activity
+## already allows.
+const ANDROID: StringName = &"OrqwaAndroid"
+
 ## Video courses are ridden along their video instead of the 3D world (R17).
 var _video: VideoView = VideoView.new()
 var _idle_pointer: IdlePointer = IdlePointer.new()
@@ -18,6 +22,9 @@ var _desktop: DesktopInstall = DesktopInstall.new()
 var _pending_update: Array = []
 ## An update installed without asking, told once the ride is over (R345).
 var _pending_update_ready: Array = []
+## On Android: the ride's HUD shows in a small window on top of other apps.
+var _picture_in_picture: bool = false
+var _clear_color: Color = Color()
 var _quitting: bool = false
 var _quit_dialog: AcceptDialog
 
@@ -153,6 +160,9 @@ func _sync_idle_pointer() -> void:
 
 ## Turns the window into the overlay (R55, R57) or back; the ride goes on either way.
 func _set_overlay(on: bool) -> void:
+	if Engine.has_singleton(ANDROID):
+		_set_picture_in_picture(on)
+		return
 	if on == _overlay.active:
 		return
 	if on:
@@ -177,7 +187,46 @@ func _set_overlay(on: bool) -> void:
 		_sync_idle_pointer()
 
 
+## On Android the overlay is picture-in-picture (ADR 0024): Android makes the window small and
+## keeps it on top; the ride's HUD-only layout is scaled to fit it.
+func _set_picture_in_picture(on: bool) -> void:
+	if on == _picture_in_picture:
+		return
+	_picture_in_picture = on
+	_ride.set_overlay(on)
+	_sync_idle_pointer()
+	# Only the HUD shows, so the world is not drawn behind it, as in the overlay window.
+	get_window().disable_3d = on
+	# Around the HUD, the window is the panels' colour: Godot's grey would frame them.
+	if on:
+		_clear_color = RenderingServer.get_default_clear_color()
+		RenderingServer.set_default_clear_color(Color(UiTheme.PANEL, 1.0))
+	else:
+		RenderingServer.set_default_clear_color(_clear_color)
+	_video.visible = not on and _ride.visible and _orqwa.riding_along_video()
+	if on:
+		# One frame for the overlay's content to take its size.
+		await get_tree().process_frame
+		var content: Vector2 = _ride.overlay_content_size()
+		Engine.get_singleton(ANDROID).call(
+			"enterPictureInPicture", roundi(content.x), roundi(content.y)
+		)
+	else:
+		UiScale.apply(get_window())
+
+
 func _on_window_resized() -> void:
+	if _picture_in_picture:
+		var android: Object = Engine.get_singleton(ANDROID)
+		var still: bool = android.call("isInPictureInPicture")
+		if not still:
+			_set_picture_in_picture(false)
+			return
+		var window: Window = get_window()
+		var content: Vector2 = _ride.overlay_content_size()
+		var fits: Vector2 = Vector2(window.size) / content
+		window.content_scale_factor = minf(fits.x, fits.y)
+		return
 	if _overlay.active:
 		_overlay.window_resized()
 		_overlay.set_clickable(_ride.overlay_outline())
@@ -218,7 +267,7 @@ func _toggle_fullscreen() -> void:
 
 func _can_switch_window() -> bool:
 	# The overlay is a small window of its own; leaving it brings full screen back.
-	return not _overlay.active
+	return not _overlay.active and not _picture_in_picture
 
 
 func _notification(what: int) -> void:
