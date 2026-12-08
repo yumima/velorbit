@@ -168,7 +168,7 @@ fn a_course_prepared_with_a_regions_detail_carries_its_surfaces() {
     assert_eq!(manifest.map_detail, Vec::<String>::new());
     let surfaces = surfaces_on_opening(&dir, &plain_course, &street);
     assert!(!surfaces.is_empty() && !surfaces.contains(&RoadSurface::Cobbles));
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -211,7 +211,7 @@ fn a_course_in_the_library_takes_the_detail_of_a_region_downloaded_since_once_op
     // And it carries the detail to a computer without the region.
     let surfaces = surfaces_on_opening(&dir, &course, &street);
     assert!(!surfaces.is_empty() && surfaces.iter().all(|&s| s == RoadSurface::Cobbles));
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// How far the route runs against the traffic round each mapped roundabout it passes (R126,

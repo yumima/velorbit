@@ -486,7 +486,7 @@ mod tests {
             assert!(app.add_segment(name, Meters(start), Meters(end)).is_err());
         }
         assert_eq!(app.segments().len(), 1);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -518,7 +518,7 @@ mod tests {
         ));
         // The app's background work may still write into the folder until it is dropped.
         drop(app);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -618,7 +618,7 @@ mod tests {
         assert_eq!(app.segments()[0].best, None);
         app.delete_ride(&fit).unwrap();
         assert!(!times.exists(), "deleted with the ride");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -703,7 +703,7 @@ mod tests {
         app.change_segment(&id, "Sprint", Meters(60.0), Meters(250.0))
             .unwrap();
         assert_eq!(app.segments()[0].best, None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -750,7 +750,6 @@ mod tests {
             )),
             "{events:?}"
         );
-        // Background work may still be writing under it; the next run clears it anyway.
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -826,7 +825,7 @@ mod tests {
         assert_eq!(history[0].record.segments.len(), 1);
         assert_eq!(history[0].segment_records, [false]);
         assert_eq!(app.segments()[0].best, None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -885,7 +884,7 @@ mod tests {
         assert_eq!(saved.len(), 1, "{saved:?}");
         assert_eq!(saved[0].name, "Ridden again");
         assert_eq!(saved[0].elapsed, elapsed, "saved as told");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -915,6 +914,6 @@ mod tests {
             distance.0 > 0.0 && distance.0 <= HERALD.0,
             "told ahead of its start: {distance:?}"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

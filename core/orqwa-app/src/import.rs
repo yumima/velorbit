@@ -373,7 +373,7 @@ mod tests {
             "the course keeps the route as GPX: {}",
             imported.gpx
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[tokio::test]

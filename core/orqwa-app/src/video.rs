@@ -872,7 +872,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(source(&control).unwrap().video, videos.join("climb.mp4"));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -899,7 +899,7 @@ mod tests {
         assert_eq!(source.video, dir.join("premol.mp4"));
         assert!(source.name.starts_with("Col de Pr"), "{}", source.name);
         assert!(source.gpx.contains("<trkseg/>"));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// How often the view refreshes.
