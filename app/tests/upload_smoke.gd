@@ -124,8 +124,8 @@ func _uploads() -> void:
 	}
 	history.set("_rides", [ride])
 	history.set("_selected", 0)
-	history.call("_fill_upload_menu")
-	var upload: MenuButton = history.get("_upload_button")
+	var upload: UploadMenu = history.get("_upload_button")
+	upload.call("_fill")
 	var menu: PopupMenu = upload.get_popup()
 	_check(
 		(
@@ -139,11 +139,11 @@ func _uploads() -> void:
 	)
 	# Strava without a key: its own upload page, free for every rider (R354).
 	_check(
-		menu.get_item_id(1) == HistoryScreen.GUIDED_STRAVA,
+		menu.get_item_id(1) == UploadMenu.GUIDED_STRAVA,
 		"Strava can be uploaded to without connecting it"
 	)
 	ride["uploads"] = {"intervals": "https://intervals.icu/activities/i1"}
-	history.call("_fill_upload_menu")
+	upload.call("_fill")
 	_check(
 		(
 			menu.get_item_text(0) == "View on intervals.icu"
@@ -154,9 +154,9 @@ func _uploads() -> void:
 	# A refused upload says why, in red, and does not ask to connect again when that would
 	# not help (Strava without a subscription).
 	var refused: String = "Strava has switched off your API application."
-	history.call("_on_upload_failed", ride["path"], "strava", refused, false)
+	upload.call("_on_upload_failed", ride["path"], "strava", refused, false)
 	var history_status: Label = history.get("_export_status")
-	var reconnecting: AccountDialog = history.get("_account_dialog")
+	var reconnecting: AccountDialog = upload.account_dialog
 	_check(
 		(
 			history_status.visible

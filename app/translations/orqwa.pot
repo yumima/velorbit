@@ -187,7 +187,7 @@ msgstr ""
 msgid "%s m"
 msgstr ""
 
-#: app/scenes/history_screen.gd core/orqwa-app/src/failure.rs
+#: app/ui/upload_menu.gd core/orqwa-app/src/failure.rs
 msgid "%s no longer accepts the account: connect it again."
 msgstr ""
 
@@ -1051,7 +1051,7 @@ msgstr ""
 msgid "Connect %s again under Profile, Connected apps."
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/ui/upload_menu.gd
 msgid "Connect %s and upload…"
 msgstr ""
 
@@ -1059,7 +1059,7 @@ msgstr ""
 msgid "Connect %s first."
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/ui/upload_menu.gd
 msgid "Connect Strava for automatic uploads…"
 msgstr ""
 
@@ -1673,6 +1673,14 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "End course for everyone"
+msgstr ""
+
+#: app/ui/ride_bar.gd
+msgid "End ride"
+msgstr ""
+
+#: app/ui/ride_bar.gd
+msgid "End the ride?"
 msgstr ""
 
 #: app/ui/ui_theme.gd
@@ -2319,6 +2327,10 @@ msgstr ""
 msgid "It is timed again, and its times so far still count."
 msgstr ""
 
+#: app/scenes/ride_summary_dialog.gd
+msgid "It is uploaded or on its way: delete it there first."
+msgstr ""
+
 #: app/ui/update_dialog.gd
 msgid "It opens the next time you start Velorbit."
 msgstr ""
@@ -2401,6 +2413,10 @@ msgstr ""
 
 #: app/ui/course_settings.gd
 msgid "Keep rendered worlds on this computer for instant startup of a 3D ride."
+msgstr ""
+
+#: app/ui/ride_bar.gd
+msgid "Keep riding"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -3111,7 +3127,7 @@ msgstr ""
 msgid "Paste the reply a friend sent back"
 msgstr ""
 
-#: app/scenes/overlay_hud.gd app/scenes/remote_dialog.gd
+#: app/scenes/overlay_hud.gd app/scenes/remote_dialog.gd app/ui/ride_bar.gd
 msgid "Pause"
 msgstr ""
 
@@ -3443,6 +3459,10 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
+#: app/ui/ride_bar.gd
+msgid "Resume (P)"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Resume workout for everyone"
 msgstr ""
@@ -3701,6 +3721,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Save effort when riding behind friends."
+msgstr ""
+
+#: app/ui/ride_bar.gd
+msgid "Save the ride and see its summary"
 msgstr ""
 
 #: app/scenes/history_screen.gd
@@ -4499,7 +4523,7 @@ msgstr ""
 msgid "Update ready"
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/scenes/ride_summary_dialog.gd app/ui/upload_menu.gd
 msgid "Upload"
 msgstr ""
 
@@ -4507,7 +4531,7 @@ msgstr ""
 msgid "Upload automatically"
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/ui/upload_menu.gd
 msgid "Upload to %s"
 msgstr ""
 
@@ -4515,15 +4539,15 @@ msgstr ""
 msgid "Upload to Strava"
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/ui/upload_menu.gd
 msgid "Upload to Strava…"
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/ui/upload_menu.gd
 msgid "Uploaded to %s."
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/ui/upload_menu.gd
 msgid "Uploading to %s…"
 msgstr ""
 
@@ -4651,6 +4675,10 @@ msgstr ""
 msgid "Velorbit saved the ride to your Downloads folder:"
 msgstr ""
 
+#: app/ui/ride_bar.gd
+msgid "Velorbit saves it and shows its summary, to keep or discard."
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Version %s"
 msgstr ""
@@ -4711,7 +4739,7 @@ msgstr ""
 msgid "View distance"
 msgstr ""
 
-#: app/scenes/history_screen.gd
+#: app/ui/upload_menu.gd
 msgid "View on %s"
 msgstr ""
 
