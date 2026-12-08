@@ -111,6 +111,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   ready to paste; connecting stays for subscribers' automatic uploads (R354)
 - [x] 22. Uploads named after the route, without the date, and a Velorbit link in the
   description (R356)
+- [x] 23. A smart trainer's own power and cadence show as connected on the Devices tab (R357)
 
 ## Needs the rider or the maintainer
 

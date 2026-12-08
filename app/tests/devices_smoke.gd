@@ -184,6 +184,17 @@ func _device_states() -> void:
 	tab._show_reading("heart_rate", {"power": null, "cadence": null, "heart_rate": 142.0})
 	var strap_state: Label = tab._state_labels["heart_rate"]
 	_check(strap_state.text == "Connected  142 bpm", "the heart rate: %s" % strap_state.text)
+	# Without a power meter or cadence sensor of their own, the trainer measures (R357).
+	tab._show_trainer_measures({"power": 200.0, "cadence": 90.0})
+	var power_state: Label = tab._state_labels["power_meter"]
+	var cadence_state: Label = tab._state_labels["cadence"]
+	_check(
+		(
+			power_state.text == "Measured by the trainer  200 W"
+			and cadence_state.text == "Measured by the trainer  90 rpm"
+		),
+		"the trainer's power and cadence: %s / %s" % [power_state.text, cadence_state.text]
+	)
 	tab._show_reading("trainer", {})
 	_check(trainer_state.text == "Connected", "nothing beside a quiet trainer")
 	tab._on_device_disconnected("KICKR CORE")

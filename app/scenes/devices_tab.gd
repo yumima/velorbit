@@ -643,6 +643,30 @@ func _process(delta: float) -> void:
 	for role: String in READING_KINDS:
 		if _states[role] == "connected":
 			_show_reading(role, _orqwa.device_reading(READING_KINDS[role]))
+	var connected: bool = _states[TRAINER] == "connected"
+	_show_trainer_measures(_orqwa.device_reading(READING_KINDS[TRAINER]) if connected else {})
+
+
+## The trainer's own power and cadence (R357): with no power meter or cadence sensor of their
+## own, those rows say the connected trainer measures them, with its `trainer` reading.
+func _show_trainer_measures(trainer: Dictionary) -> void:
+	var power_meter_free: bool = _states[POWER_METER] not in ["connected", "connecting"]
+	for role: String in [POWER_METER, CADENCE]:
+		if STATE_LABELS.has(_states[role]):
+			continue  # its own device, or one being looked for
+		var value: Variant = trainer.get("power" if role == POWER_METER else "cadence")
+		var by_trainer: bool = (
+			_states[TRAINER] == "connected"
+			and (
+				role == POWER_METER
+				or (power_meter_free and CADENCE_SOURCES.get(_chosen(CADENCE), "") != "power_meter")
+			)
+		)
+		var text: String = tr("Measured by the trainer") if by_trainer else ""
+		if by_trainer and value != null:
+			var number: float = value
+			text += "  " + (tr("%d W") if role == POWER_METER else tr("%d rpm")) % roundi(number)
+		paint_state(_state_labels[role], "connected" if by_trainer else "", text)
 
 
 ## Shows what the role's device reports: the trainer's and the power meter's power and
