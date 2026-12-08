@@ -667,7 +667,7 @@ jobs:
       - name: Install and uninstall the AppImage
         run: |
           home="$RUNNER_TEMP/rider"
-          mkdir -p "$home/Downloads"
+          mkdir -p "$home/Downloads" "$home/Desktop"
           cp "dist/Velorbit-linux-${{ matrix.arch }}.AppImage" "$home/Downloads/"
           image="$home/Downloads/Velorbit-linux-${{ matrix.arch }}.AppImage"
           HOME="$home" XDG_DATA_HOME= APPIMAGE_EXTRACT_AND_RUN=1 "$image" --install | tee install.json
@@ -679,10 +679,14 @@ jobs:
           test -s "$home/.local/share/icons/hicolor/256x256/apps/io.github.yumima.velorbit.png"
           test "$(readlink "$home/.local/bin/velorbit")" = "$installed"
           if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$desktop"; fi
+          # A shortcut on the desktop too, that starts it (R353).
+          test -x "$home/Desktop/Velorbit.desktop"
+          grep -q "^Exec=\"$installed\"" "$home/Desktop/Velorbit.desktop"
           mkdir -p "$home/.local/share/velorbit/rides"
           HOME="$home" XDG_DATA_HOME= APPIMAGE_EXTRACT_AND_RUN=1 "$installed" --uninstall | tee uninstall.json
           grep -q '"ok":true' uninstall.json
           test ! -e "$installed" && test ! -e "$desktop" && test ! -e "$home/.local/bin/velorbit"
+          test ! -e "$home/Desktop/Velorbit.desktop"
           # Rides stay unless the rider asks otherwise.
           test -d "$home/.local/share/velorbit/rides"
       # The exported app itself, not the editor: it must start, load the extension and run the
