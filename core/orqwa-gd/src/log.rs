@@ -1,16 +1,37 @@
 //! The core's log (`tracing`) on standard error, so that problems show in the terminal ORQWA
 //! was started from (or Godot's output when run from the editor) — without it, warnings such
-//! as a video that cannot be decoded would go nowhere.
+//! as a video that cannot be decoded would go nowhere — and in `velorbit.log` in the cache
+//! folder (R359): Velorbit started from its menu entry or dock has no terminal, and a rider
+//! reporting a trainer or shifter that does not connect needs what Bluetooth said.
 
 use std::fmt::Write as _;
+use std::io::Write as _;
+use std::path::Path;
+use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Level, Metadata, Subscriber};
 
 /// Writes events at info level and above as
-/// `ORQWA WARN target: message key=value`.
-pub struct StderrLog;
+/// `Velorbit WARN target: message key=value`, to standard error and the log file.
+pub struct StderrLog {
+    file: Option<Mutex<std::fs::File>>,
+}
+
+impl StderrLog {
+    /// Logs to standard error and to `velorbit.log` in `dir`, the last run's kept as
+    /// `velorbit.log.1`; to standard error alone where the file cannot be written.
+    #[must_use]
+    pub fn new(dir: &Path) -> Self {
+        let path = dir.join("velorbit.log");
+        let _ = std::fs::create_dir_all(dir);
+        let _ = std::fs::rename(&path, dir.join("velorbit.log.1"));
+        let file = std::fs::File::create(&path).ok().map(Mutex::new);
+        Self { file }
+    }
+}
 
 impl Subscriber for StderrLog {
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
@@ -31,6 +52,11 @@ impl Subscriber for StderrLog {
         let mut line = format!("Velorbit {} {}:", metadata.level(), metadata.target());
         event.record(&mut Line(&mut line));
         eprintln!("{line}");
+        if let Some(file) = &self.file
+            && let Ok(mut file) = file.lock()
+        {
+            let _ = writeln!(file, "{} {line}", clock());
+        }
     }
 
     fn enter(&self, _span: &Id) {}
@@ -55,5 +81,48 @@ impl Visit for Line<'_> {
         } else {
             let _ = write!(self.0, " {}={value}", field.name());
         }
+    }
+}
+
+/// The time of day, UTC, as `12:34:56Z`: enough to line the log up with a ride.
+fn clock() -> String {
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+        % 86_400;
+    format!(
+        "{:02}:{:02}:{:02}Z",
+        seconds / 3600,
+        seconds / 60 % 60,
+        seconds % 60
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_log_goes_to_a_file_and_keeps_the_last_runs() {
+        let dir = std::env::temp_dir().join(format!("velorbit-log-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("velorbit.log"), "last run\n").unwrap();
+
+        let log = StderrLog::new(&dir);
+        tracing::subscriber::with_default(log, || {
+            tracing::warn!(target: "orqwa_devices", device = "Zwift Ride", "pod not found");
+        });
+
+        let text = std::fs::read_to_string(dir.join("velorbit.log")).unwrap();
+        assert!(
+            text.contains("Velorbit WARN orqwa_devices: pod not found device=Zwift Ride"),
+            "{text}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(dir.join("velorbit.log.1")).unwrap(),
+            "last run\n"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -2,7 +2,7 @@ class_name RideSummaryDialog
 extends AcceptDialog
 ## A quick summary over the finished ride (R113), with a line on its place in the rider's week
 ## (R124) and its times on the rider's segments (R304), which a card at the finish may not have
-## had time to tell; charts and uploads stay in its details.
+## had time to tell, and its Upload menu right away (R358); charts stay in its details.
 
 signal closed
 signal details_requested(path: String)
@@ -20,10 +20,13 @@ var _assisted: Label = Label.new()
 var _segments: VBoxContainer = VBoxContainer.new()
 var _recap: RideRecap = RideRecap.new()
 var _confirm_discard: ConfirmationDialog = ConfirmationDialog.new()
+var _upload: UploadMenu = UploadMenu.new()
+var _upload_status: Label = Label.new()
 
 
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
+	_upload.bind(orqwa, _upload_ride)
 
 
 func _ready() -> void:
@@ -48,6 +51,16 @@ func _ready() -> void:
 	_segments.add_theme_constant_override("separation", 4)
 	rows.add_child(_segments)
 	rows.add_child(_power_records)
+	var upload_row: HBoxContainer = HBoxContainer.new()
+	upload_row.add_theme_constant_override("separation", 12)
+	_upload.text = tr("Upload")
+	upload_row.add_child(_upload)
+	_upload_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_upload_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_upload_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	upload_row.add_child(_upload_status)
+	_upload.status.connect(_show_upload_status)
+	rows.add_child(upload_row)
 	add_child(rows)
 	var discard: Button = add_button(tr("Discard ride"), true, "discard")
 	UiTheme.danger_button(discard)
@@ -75,6 +88,7 @@ func open(path: String) -> void:
 
 
 func _show_ride(ride: Dictionary) -> void:
+	_upload_status.text = ""
 	var ride_name: String = ride["name"]
 	_name = ride_name
 	_title.text = ride_name
@@ -95,7 +109,7 @@ func _show_ride(ride: Dictionary) -> void:
 	_assisted.visible = assisted or simulated
 	var segments: Array = ride.get("segments", [])
 	_fill_segments(segments)
-	var height: int = 420 if _power_records.visible else 340
+	var height: int = 470 if _power_records.visible else 390
 	height += (40 if _recap.visible else 0) + (40 if _assisted.visible else 0)
 	if not segments.is_empty():
 		height += 40 + 28 * segments.size()
@@ -174,6 +188,30 @@ func _stat(caption: String, text: String) -> void:
 	value.text = text
 	cell.add_child(value)
 	_stats.add_child(cell)
+
+
+## The ride for the Upload menu (R358), its name typed so far saved first.
+func _upload_ride() -> Dictionary:
+	if _path.is_empty():
+		return {}
+	_rename()
+	var uploads: Dictionary = {}
+	for ride: Dictionary in _orqwa.history():
+		if ride["path"] == _path:
+			uploads = ride.get("uploads", {})
+	return {
+		"path": _path,
+		"name": _name,
+		"title": _name if not _name.is_empty() else _title.placeholder_text,
+		"uploads": uploads,
+	}
+
+
+func _show_upload_status(text: String, color: Color) -> void:
+	# Already in the rider's language, or the platform's own words.
+	_upload_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_upload_status.text = text
+	_upload_status.add_theme_color_override("font_color", color)
 
 
 func _rename() -> void:

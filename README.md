@@ -80,6 +80,7 @@ Uninstall: **Settings → About → Uninstall Velorbit…**, the OS uninstaller,
 |---|---|---|---|
 | Rides, courses, settings | `%APPDATA%\Velorbit` | `~/Library/Application Support/Velorbit` | `~/.local/share/velorbit` |
 | Generated worlds, map downloads | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
+| Devices, uploads and other core messages (`velorbit.log`, the last run's `velorbit.log.1`): attach to bug reports | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
 | Logs, shader cache | `%APPDATA%\Godot\app_userdata\Velorbit` | `~/Library/Application Support/Godot/app_userdata/Velorbit` | `~/.local/share/godot/app_userdata/Velorbit` |
 
 ### Build from source (Linux)

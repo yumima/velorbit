@@ -535,8 +535,13 @@ func _ride_bar() -> void:
 		await process_frame
 		await process_frame
 		_check(bar.folded and not tools.visible and folds == [true], "folded away: %s" % [folds])
-		var inset: Vector2 = bar.get_theme_stylebox("panel").get_minimum_size()
-		_check(bar.size.is_equal_approx(fold.size + inset), "folded: only room for the chevron")
+		# Pause and End ride stay in sight, folded or not (R358).
+		var pause: Button = bar.get("_pause")
+		var end: Button = bar.get("_end")
+		_check(
+			bar.size.x < expanded.x and pause.is_visible_in_tree() and end.is_visible_in_tree(),
+			"folded: only Pause, End ride and the chevron"
+		)
 		_check(
 			(bar.position + Vector2(0, bar.size.y)).is_equal_approx(corner),
 			(

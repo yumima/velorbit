@@ -327,7 +327,8 @@ impl INode for OrqwaApp {
             None
         } else {
             // Set once per process; a second node keeps the first one's.
-            let _ = tracing::subscriber::set_global_default(log::StderrLog);
+            let _ =
+                tracing::subscriber::set_global_default(log::StderrLog::new(&paths::cache_dir()));
             // Started again after an update, the replaced release can go (R268).
             App::clean_up_update();
             let app = App::new(paths::data_dir(), paths::cache_dir()).map(|mut app| {

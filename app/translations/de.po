@@ -4013,3 +4013,21 @@ msgstr "Velorbit hat die Fahrt in deinem Download-Ordner gespeichert:"
 
 msgid "Measured by the trainer"
 msgstr "Vom Trainer gemessen"
+
+msgid "End ride"
+msgstr "Fahrt beenden"
+
+msgid "End the ride?"
+msgstr "Fahrt beenden?"
+
+msgid "Keep riding"
+msgstr "Weiterfahren"
+
+msgid "Resume (P)"
+msgstr "Fortsetzen (P)"
+
+msgid "Save the ride and see its summary"
+msgstr "Fahrt speichern und Zusammenfassung zeigen"
+
+msgid "Velorbit saves it and shows its summary, to keep or discard."
+msgstr "Velorbit speichert sie und zeigt die Zusammenfassung, zum Behalten oder Verwerfen."

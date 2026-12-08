@@ -11,9 +11,6 @@ signal closed
 const KM_PER_MILE: float = 1.609344
 const METERS_PER_FOOT: float = 0.3048
 const CHART_POINTS: int = 600
-const STRAVA: String = "strava"
-## The Upload menu's id for Strava's own upload page (R354), past any account's index.
-const GUIDED_STRAVA: int = 1000
 
 ## Inside the start page's tabs: no Back button, no own background.
 var embedded: bool = false:
@@ -63,26 +60,14 @@ var _export_dialog: FileDialog = FileDialog.new()
 var _export_status: Label = Label.new()
 var _exporting: bool = false
 ## Uploading the ride to the rider's training platforms (R29), each a menu entry.
-var _upload_button: MenuButton = MenuButton.new()
-var _account_dialog: AccountDialog = AccountDialog.new()
-## The platforms with the active rider's accounts, as `OrqwaApp.accounts()` gives them.
-var _accounts: Array = []
-## Uploads the rider started here and not finished yet, by `_upload_key()`: only these
-## ask to connect again when the platform refuses the account.
-var _started: Dictionary[String, bool] = {}
-## The platform to upload the shown ride to once its account is connected.
-var _upload_after_connect: String = ""
-var _starting_upload: bool = false
-## Strava without a key of the rider's own: its upload page, with the file ready (R354).
-var _strava_upload: StravaUploadDialog = StravaUploadDialog.new()
+var _upload_button: UploadMenu = UploadMenu.new()
 
 
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_orqwa.failed.connect(_on_failed)
 	_orqwa.upload_finished.connect(_on_upload_finished)
-	_orqwa.upload_failed.connect(_on_upload_failed)
-	_account_dialog.bind(orqwa)
+	_upload_button.bind(orqwa, _upload_ride)
 
 
 ## The summary of the ride just saved in `path` (R42): only that ride, to name, keep or
@@ -198,20 +183,8 @@ func _ready() -> void:
 	_export_status.hide()
 	titles.add_child(_export_status)
 	title_row.add_child(titles)
-	_upload_button.icon = UiIcons.texture("upload")
-	_upload_button.tooltip_text = tr("Upload")
-	_upload_button.focus_mode = Control.FOCUS_NONE
-	# Drawn like the buttons beside it, not as a flat menu title.
-	_upload_button.flat = false
-	_upload_button.about_to_popup.connect(_fill_upload_menu)
-	var menu: PopupMenu = _upload_button.get_popup()
-	# Entries name the platform; they are translated as they are made.
-	menu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	menu.id_pressed.connect(_on_upload_chosen)
+	_upload_button.status.connect(_show_status)
 	_title.add_action(_upload_button)
-	_account_dialog.account_connected.connect(_on_account_connected)
-	add_child(_strava_upload)
-	add_child(_account_dialog)
 	_export_button.icon = UiIcons.texture("download")
 	_export_button.tooltip_text = tr("Export FIT file")
 	_export_button.focus_mode = Control.FOCUS_NONE
@@ -558,135 +531,30 @@ func _export(to: String) -> void:
 
 
 func _on_failed(message: String) -> void:
-	if _exporting or _starting_upload:
+	if _exporting or _upload_button.busy:
 		_show_status(message, UiTheme.DANGER)
 
 
-## Lists the platforms: the ride's page where it went, uploading where the rider has an
-## account, connecting first where not.
-func _fill_upload_menu() -> void:
-	var menu: PopupMenu = _upload_button.get_popup()
-	menu.clear()
-	if _selected < 0:
-		return
-	var ride: Dictionary = _rides[_selected]
-	var path: String = ride["path"]
-	var uploads: Dictionary = ride.get("uploads", {})
-	_accounts = _orqwa.accounts(_rider())
-	for i: int in range(_accounts.size()):
-		var account: Dictionary = _accounts[i]
-		var platform: String = account["platform"]
-		var platform_name: String = account["name"]
-		var label: String = account["label"]
-		if uploads.has(platform):
-			menu.add_item(tr("View on %s") % platform_name, i)
-		elif _orqwa.uploading(path).has(platform):
-			menu.add_item(tr("Uploading to %s…") % platform_name, i)
-			menu.set_item_disabled(menu.get_item_index(i), true)
-		elif label.is_empty() and platform == STRAVA:
-			# Free for every rider; the automatic way needs a Strava subscription (R354).
-			menu.add_item(tr("Upload to Strava…"), GUIDED_STRAVA)
-			menu.add_item(tr("Connect Strava for automatic uploads…"), i)
-		elif label.is_empty():
-			menu.add_item(tr("Connect %s and upload…") % platform_name, i)
-		else:
-			menu.add_item(tr("Upload to %s") % platform_name, i)
-
-
-func _on_upload_chosen(index: int) -> void:
-	if _selected < 0:
-		return
-	if index == GUIDED_STRAVA:
-		_rename()
-		_exporting = true
-		_strava_upload.start(_orqwa, _shown_path(), _shown_title())
-		_exporting = false
-		return
-	if index >= _accounts.size():
-		return
-	var account: Dictionary = _accounts[index]
-	var platform: String = account["platform"]
-	var ride: Dictionary = _rides[_selected]
-	var uploads: Dictionary = ride.get("uploads", {})
-	var label: String = account["label"]
-	if uploads.has(platform):
-		var url: String = uploads[platform]
-		OS.shell_open(url)
-	elif label.is_empty():
-		_upload_after_connect = platform
-		_account_dialog.open(_rider(), account)
-	else:
-		_upload(platform)
-
-
-## Sends the shown ride to `platform` under the title it shows (R50).
-func _upload(platform: String) -> void:
-	if _selected < 0:
-		return
-	# A name still being typed is the one to upload under.
+## The shown ride, for the Upload menu: its name typed so far saved first (R50).
+func _upload_ride() -> Dictionary:
+	if _selected < 0 or _selected >= _rides.size():
+		return {}
 	_rename()
-	var path: String = _shown_path()
-	_starting_upload = true
-	# The rider's own name, or none: the core names it after its route (R356).
-	var own_name: String = _rides[_selected]["name"]
-	var started: bool = _orqwa.upload_ride(path, platform, own_name)
-	_starting_upload = false
-	if started:
-		_started[_upload_key(path, platform)] = true
-		_show_status(tr("Uploading to %s…") % _platform_name(platform))
-
-
-func _on_account_connected(platform: String) -> void:
-	if platform == _upload_after_connect:
-		_upload_after_connect = ""
-		_upload(platform)
+	var ride: Dictionary = _rides[_selected]
+	return {
+		"path": ride["path"],
+		"name": ride["name"],
+		"title": _shown_title(),
+		"uploads": ride.get("uploads", {}),
+	}
 
 
 func _on_upload_finished(path: String, platform: String, url: String) -> void:
-	_started.erase(_upload_key(path, platform))
 	for ride: Dictionary in _rides:
 		if ride["path"] == path:
 			var uploads: Dictionary = ride.get("uploads", {})
 			uploads[platform] = url
 			ride["uploads"] = uploads
-	if _shown_path() == path:
-		_show_status(tr("Uploaded to %s.") % _platform_name(platform))
-
-
-func _on_upload_failed(path: String, platform: String, message: String, reconnect: bool) -> void:
-	var key: String = _upload_key(path, platform)
-	var started_here: bool = _started.has(key)
-	_started.erase(key)
-	if _shown_path() != path:
-		return
-	if not reconnect:
-		_show_status(message, UiTheme.DANGER)
-		return
-	_show_status(
-		tr("%s no longer accepts the account: connect it again.") % _platform_name(platform),
-		UiTheme.DANGER
-	)
-	# The platform no longer lets ORQWA in: connect again, then upload. Not for automatic
-	# uploads, which may end while the rider is elsewhere.
-	if not started_here or not is_visible_in_tree():
-		return
-	for account: Dictionary in _accounts:
-		if account["platform"] == platform:
-			_upload_after_connect = platform
-			_account_dialog.open(_rider(), account, message)
-
-
-func _platform_name(platform: String) -> String:
-	for account: Dictionary in _accounts:
-		if account["platform"] == platform:
-			var platform_name: String = account["name"]
-			return platform_name
-	return platform
-
-
-func _rider() -> String:
-	var id: String = _orqwa.profile().get("id", "")
-	return id
 
 
 ## The title the shown ride goes by (R50): its name, or its route and date.
@@ -703,10 +571,6 @@ func _shown_path() -> String:
 		return ""
 	var ride: Dictionary = _rides[_selected]
 	return ride["path"]
-
-
-static func _upload_key(path: String, platform: String) -> String:
-	return path + "\n" + platform
 
 
 func _show_status(text: String, color: Color = UiTheme.MUTED) -> void:
