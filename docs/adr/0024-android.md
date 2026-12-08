@@ -399,7 +399,10 @@ standard error and, like everywhere else, to `velorbit.log` (R359).
 - **Tried in the emulator** (Android 16, Pixel Tablet image, arm64 code through the image's ARM
   translation, the host's GPU): start-up, the Bluetooth permission and scan, HTTPS downloads of
   map and terrain tiles, the memory check before 3D, building the world, a ride on the fake
-  trainer to its summary, and the ride saved in shared storage. Godot's Vulkan output never
+  trainer to its summary, and the ride saved in shared storage. After a force-stop and restart
+  the rides read back in History and Analysis, the course and the device and app settings are
+  kept (the cache fix above): the history index, tile caches and worlds in the app's cache, the
+  rides, courses and settings in shared storage, none in `/data/local/tmp`. Godot's Vulkan output never
   reaches the emulator's screen (every present fails), so the emulator runs without Vulkan and
   Godot falls back to OpenGL; software OpenGL has too few uniforms for Godot's shaders, so only
   the host GPU works. Real Bluetooth devices and the Vulkan renderer still need a tablet.
