@@ -209,7 +209,6 @@ func _show_building() -> void:
 	_spinner.show()
 	_log.start()
 	_status.text = tr("Building 3D world") + " …"
-	_show_log.call_deferred()
 
 
 ## The status row is set from many places; an empty one would keep a blank line above Ride.
@@ -217,10 +216,11 @@ func _process(_delta: float) -> void:
 	_status_row.visible = _spinner.visible or not _status.text.is_empty()
 
 
-## The log sits under the ride options: brought into view once it has its first line.
+## The log sits under the ride options: brought into view as it grows during a build.
 func _show_log() -> void:
-	if is_instance_valid(_right_scroll) and _log.is_visible_in_tree():
-		_right_scroll.ensure_control_visible(_log)
+	if not (_building or _preparing_scene or _regenerating) or not _log.is_visible_in_tree():
+		return
+	_right_scroll.ensure_control_visible.call_deferred(_log)
 
 
 ## Shows why riding is not possible (e.g. no trainer); empty clears it.
@@ -320,6 +320,7 @@ func _init() -> void:
 	_regenerate.hide()
 	right.add_child(_regenerate)
 	right.add_child(_log)
+	_log.resized.connect(_show_log)
 	_status_row.add_theme_constant_override("separation", 10)
 	_spinner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_spinner.hide()

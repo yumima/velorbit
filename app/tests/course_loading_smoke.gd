@@ -278,6 +278,11 @@ func _still_loading(what: String, on_course_page: bool = true) -> void:
 	# On a tablet the ride options fill the panel; the progress must not sit below them.
 	_check(_in_sight(_detail._loading_bar), what + ": the progress bar is in sight")
 	_check(_in_sight(_detail._status), what + ": the status line is in sight")
+	var log_rect: Rect2 = _detail._log.get_global_rect()
+	_check(
+		_detail._log.visible and _detail._right_scroll.get_global_rect().intersects(log_rect),
+		what + ": the build log is scrolled into view"
+	)
 
 
 ## Whether `control` shows inside the window and every scroll area around it.
