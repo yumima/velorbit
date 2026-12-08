@@ -1029,12 +1029,15 @@ scripts/android.sh scripts/build-android.sh release   # → dist/Velorbit-androi
 ```
 
 Install it on a tablet with adb over USB or wireless debugging (`adb install -r …`) and read
-the log with `adb logcat -s ORQWA godot`. Godot exports the APK unsigned
+the log with `adb logcat -s ORQWA godot`. The core's `velorbit.log` (R359) is in the app's
+private cache; on a debug build read it with
+`adb shell run-as io.github.yumima.velorbit cat cache/orqwa/velorbit.log`. Godot exports the APK unsigned
 (`dist/Velorbit-android-arm64-unsigned.apk`); `scripts/sign-android.sh` then signs it with a debug
 key made once in the `orqwa-gradle` volume. It signs with a release key instead when
 `ORQWA_RELEASE_KEYSTORE` and `ORQWA_RELEASE_KEYSTORE_PASSWORD` are set. Set them for that script
 only: crate build scripts and Gradle could read them, so the build refuses to run with them.
-CI builds the APK only in `full` runs, signed with the debug key; releases carry none until
+CI builds the APK only in `full` runs that are not releases, signed with a debug key cached per
+branch (ADR 0024); releases carry none until
 Velorbit's release key is registered (R360).
 
 Without a tablet, the Android emulator runs the APK: an x86_64 Google APIs system image

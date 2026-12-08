@@ -344,7 +344,9 @@ impl App {
                 asked,
                 result: Ok(release),
             } => {
-                if !release.is_newer_than(orqwa_domain::version()) {
+                if !release.is_newer_than(orqwa_domain::version())
+                    || !offered(&release, cfg!(target_os = "android"))
+                {
                     return asked.then_some(AppEvent::UpToDate);
                 }
                 // Already waiting to be used: only the rider who asks hears of it again.
@@ -411,6 +413,12 @@ impl App {
             }
         }
     }
+}
+
+/// Whether a newer release is told of at all. Android takes updates as an APK only, and until
+/// Velorbit's releases carry one (R360) a release without it has nothing for a tablet.
+fn offered(release: &Release, android: bool) -> bool {
+    !android || release.installer.is_some()
 }
 
 #[cfg(test)]
@@ -676,6 +684,21 @@ mod tests {
                 sha256,
             }),
         }
+    }
+
+    /// R360: a release without an APK is never offered on Android; elsewhere the release page
+    /// is offered even without an installer.
+    #[test]
+    fn android_is_offered_only_a_release_with_its_apk() {
+        let with_apk = found("v99.0.0", None);
+        let without = Release {
+            installer: None,
+            ..found("v99.0.0", None)
+        };
+
+        assert!(offered(&with_apk, true));
+        assert!(!offered(&without, true));
+        assert!(offered(&without, false));
     }
 
     #[test]

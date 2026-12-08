@@ -379,7 +379,11 @@ standard error and, like everywhere else, to `velorbit.log` (R359).
 
 - **CI.** Runs are on demand since ADR 0103, so the APK no longer costs every run: the `android`
   job runs only in a `full` run that is not a release, and `android-sign` signs its debug export
-  with the debug key kept in the Actions cache. No release key is in reach of any job.
+  with the debug key kept in the Actions cache. No release key is in reach of any job. That cache
+  belongs to the branch whose run made it (main's would be shared, but main's runs are releases)
+  and goes after a week unused, so two test builds share a key only from the same branch within
+  that time. Otherwise Android refuses the update until the earlier APK is uninstalled, which
+  also deletes its shared folder: testers copy their rides off first.
 - **Releases.** Still without an APK. Velorbit's release key exists outside the repository; an
   APK joins the releases once the key is registered with Google's developer verification, which
   certified Android devices require for sideloaded apps from 2026, and is in the repository

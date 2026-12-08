@@ -798,8 +798,9 @@ jobs:
     # The only job the release key reaches (ADR 0024). It builds nothing and runs no third-party
     # code: a fresh checkout, so nothing a build left behind, and the SDK's own apksigner from the
     # runner image (the build tools the Android image pins). Builds sign with a debug key kept in
-    # the cache, so test builds install over one another. No release key is decoded yet: Velorbit
-    # releases no APK until Android has a release key of its own (ADR 0100).
+    # the cache, which only the branch that made it reads and which goes after a week unused: a
+    # build from another branch, or a later one, may need the earlier APK uninstalled first. No
+    # release key is decoded yet: Velorbit releases no APK until its key is registered (ADR 0100).
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 10

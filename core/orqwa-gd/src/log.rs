@@ -18,8 +18,8 @@ use tracing::{Event, Level, Metadata, Subscriber};
 /// long ride must not fill the disk.
 const FILE_LIMIT: usize = 8 * 1024 * 1024;
 
-/// Writes events at info level and above (debug on Android) as
-/// `Velorbit WARN target: message key=value`, to standard error and the log file.
+/// Writes events at info level and above as `Velorbit WARN target: message key=value`, to
+/// standard error (logcat on Android, with debug events too) and the log file.
 pub struct CoreLog {
     /// The file and how much went into it.
     file: Option<Mutex<(std::fs::File, usize)>>,
@@ -70,7 +70,9 @@ impl Subscriber for CoreLog {
         orqwa_devices::android::log(&line);
         #[cfg(not(target_os = "android"))]
         eprintln!("{line}");
-        if let Some(file) = &self.file
+        // Android's debug lines are for logcat; the file keeps to info and above (R359).
+        if *metadata.level() <= Level::INFO
+            && let Some(file) = &self.file
             && let Ok(mut guard) = file.lock()
         {
             let (file, written) = &mut *guard;

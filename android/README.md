@@ -50,10 +50,13 @@ adb logcat -s ORQWA godot
 
 ## Release signing
 
-Tagged releases are signed in CI with the release key from the secrets `ANDROID_KEYSTORE` and
-`ANDROID_KEYSTORE_PASSWORD` (the signing alias is read from the keystore). Android installs an update only over an APK with the
-same key, so losing it would make every rider uninstall, and lose their rides, to update. Its
-owner keeps a copy and the password outside GitHub.
+Velorbit's releases carry no APK yet (R360): CI signs only test builds, with a debug key. Once
+the release key is registered with Google's developer verification, it goes into the secrets
+`ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD` (the signing alias is read from the
+keystore), `android-sign` signs release runs with it, the release waits for that job, and
+`scripts/release/publish.sh` uploads the APK. Android installs an update only over an APK with
+the same key, so losing it would make every rider uninstall, and lose their rides, to update.
+Its owner keeps a copy and the password outside GitHub.
 
 Godot exports the APK unsigned, and `scripts/sign-android.sh` signs it afterwards. The build
 runs third-party code (crate build scripts, Gradle and its plugins) that could read any key
@@ -80,7 +83,8 @@ Everything Android lives here and in a few marked places; to take it out again:
    `orqwa-update`, drop the Android installer name and `target_os = "android"` from
    `can_install`; `downloaded_update` in `orqwa-app` and `orqwa-gd` may stay.
 4. Remove the Docker volume `orqwa-gradle` and the image `orqwa-android`; in CI, the `android`
-   and `android-sign` jobs, `android-sign` in the release's `needs`, the APK in
-   `scripts/release/publish.sh` and its test, and the two `ANDROID_KEYSTORE` secrets.
+   and `android-sign` jobs (and, once releases carry an APK, `android-sign` in the release's
+   `needs`, the APK in `scripts/release/publish.sh` and its test, and the two `ANDROID_KEYSTORE`
+   secrets).
 5. In `app/ui/update_dialog.gd`, remove the `ANDROID` plugin branches.
 6. Mark ADR 0024 superseded and update `docs/PLAN.md`.
