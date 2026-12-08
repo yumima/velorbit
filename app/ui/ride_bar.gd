@@ -17,6 +17,8 @@ signal overlay_requested
 signal fullscreen_requested
 ## The ride should pause, or go on (P).
 signal pause_requested
+## The rider confirmed ending the ride: save it and show its summary (R358).
+signal end_requested
 ## The way back was asked for after a ride recorded nothing.
 signal back_requested
 ## A simulation speed was chosen.
@@ -44,6 +46,12 @@ var _overlay: Button = Button.new()
 var _fullscreen: Button = Button.new()
 var _fullscreen_on: bool = false
 var _pause: Button = Button.new()
+## Ends the ride, after asking: always in sight beside Pause, even with the bar folded (R358).
+var _end: Button = Button.new()
+var _confirm_end: ConfirmationDialog = ConfirmationDialog.new()
+var _paused: bool = false
+## Asking whether to end paused the ride, which Keep riding then resumes.
+var _paused_to_ask: bool = false
 var _back: Button = Button.new()
 var _simulation: HBoxContainer = HBoxContainer.new()
 var _speed_buttons: Array[Button] = []
@@ -57,6 +65,29 @@ func _init() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	add_child(row)
+	# Pause and End ride, labelled and tinted, outside what folds away (R358).
+	_pause.text = tr("Pause")
+	_pause.icon = UiIcons.texture("pause", ICON)
+	_pause.focus_mode = Control.FOCUS_NONE
+	_pause.tooltip_text = tr("Pause the ride: the clock and the trainer wait (P)")
+	UiTheme.navigation_button(_pause)
+	_pause.pressed.connect(pause_requested.emit)
+	row.add_child(_pause)
+	_end.text = tr("End ride")
+	_end.icon = UiIcons.texture("flag", ICON)
+	_end.focus_mode = Control.FOCUS_NONE
+	_end.tooltip_text = tr("Save the ride and see its summary")
+	UiTheme.danger_button(_end)
+	_end.pressed.connect(_ask_end)
+	row.add_child(_end)
+	_confirm_end.title = tr("End the ride?")
+	_confirm_end.dialog_text = tr("Velorbit saves it and shows its summary, to keep or discard.")
+	_confirm_end.ok_button_text = tr("End ride")
+	_confirm_end.cancel_button_text = tr("Keep riding")
+	_confirm_end.confirmed.connect(_on_end_confirmed)
+	_confirm_end.canceled.connect(_on_end_canceled)
+	add_child(_confirm_end)
+	row.add_child(UiTheme.vertical_divider())
 	icon_button(_fold, "fold", "")
 	_fold.pressed.connect(_toggle_fold)
 	row.add_child(_fold)
@@ -83,9 +114,6 @@ func _init() -> void:
 	icon_button(_fullscreen, "fullscreen", tr("Full screen (F11)"))
 	_fullscreen.pressed.connect(fullscreen_requested.emit)
 	_tools.add_child(_fullscreen)
-	icon_button(_pause, "pause", tr("Pause the ride: the clock and the trainer wait (P)"))
-	_pause.pressed.connect(pause_requested.emit)
-	_tools.add_child(_pause)
 	icon_button(_back, "back", tr("Back"))
 	_back.pressed.connect(back_requested.emit)
 	_back.hide()
@@ -151,17 +179,45 @@ func show_speed(scale: float) -> void:
 		_speed_buttons[i].set_pressed_no_signal(is_equal_approx(TIME_SCALES[i], scale))
 
 
-## Shows the pause button while a ride is under way, or hides it.
+## Shows Pause and End ride while a ride is under way, or hides them.
 func show_pause(shown: bool) -> void:
 	_pause.visible = shown
+	_end.visible = shown
+	if not shown:
+		_confirm_end.hide()
 
 
-## Shows the ride as paused (play to go on) or as going (pause).
+## Shows the ride as paused (Resume to go on) or as going (Pause).
 func show_paused(paused: bool) -> void:
+	_paused = paused
 	_pause.icon = UiIcons.texture("play" if paused else "pause", ICON)
+	_pause.text = tr("Resume") if paused else tr("Pause")
 	_pause.tooltip_text = (
-		tr("Resume") if paused else tr("Pause the ride: the clock and the trainer wait (P)")
+		tr("Resume (P)") if paused else tr("Pause the ride: the clock and the trainer wait (P)")
 	)
+	if paused:
+		UiTheme.success_button(_pause)
+	else:
+		UiTheme.navigation_button(_pause)
+
+
+## The ride waits while the rider decides: the clock and the trainer stop meanwhile.
+func _ask_end() -> void:
+	_paused_to_ask = not _paused
+	if _paused_to_ask:
+		pause_requested.emit()
+	_confirm_end.popup_centered()
+
+
+func _on_end_confirmed() -> void:
+	_paused_to_ask = false
+	end_requested.emit()
+
+
+func _on_end_canceled() -> void:
+	if _paused_to_ask and _paused:
+		pause_requested.emit()
+	_paused_to_ask = false
 
 
 ## Shows the group ride's button while riding in a group, or hides it.

@@ -2,7 +2,7 @@ class_name RideSummaryDialog
 extends AcceptDialog
 ## A quick summary over the finished ride (R113), with a line on its place in the rider's week
 ## (R124) and its times on the rider's segments (R304), which a card at the finish may not have
-## had time to tell; charts and uploads stay in its details.
+## had time to tell, and its Upload menu right away (R358); charts stay in its details.
 
 signal closed
 signal details_requested(path: String)
@@ -20,10 +20,17 @@ var _assisted: Label = Label.new()
 var _segments: VBoxContainer = VBoxContainer.new()
 var _recap: RideRecap = RideRecap.new()
 var _confirm_discard: ConfirmationDialog = ConfirmationDialog.new()
+var _upload: UploadMenu = UploadMenu.new()
+var _upload_status: Label = Label.new()
+## Where the ride went, `{platform: url}`, kept up to date while the summary shows.
+var _uploads: Dictionary = {}
+var _discard_button: Button
 
 
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
+	_upload.bind(orqwa, _upload_ride)
+	_orqwa.upload_finished.connect(_on_upload_finished)
 
 
 func _ready() -> void:
@@ -48,9 +55,21 @@ func _ready() -> void:
 	_segments.add_theme_constant_override("separation", 4)
 	rows.add_child(_segments)
 	rows.add_child(_power_records)
+	var upload_row: HBoxContainer = HBoxContainer.new()
+	upload_row.add_theme_constant_override("separation", 12)
+	_upload.text = tr("Upload")
+	upload_row.add_child(_upload)
+	_upload_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_upload_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_upload_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	upload_row.add_child(_upload_status)
+	_upload.status.connect(_show_upload_status)
+	_upload.using_ride.connect(_rename)
+	_upload.upload_started.connect(func(_platform: String) -> void: _uploading())
+	rows.add_child(upload_row)
 	add_child(rows)
-	var discard: Button = add_button(tr("Discard ride"), true, "discard")
-	UiTheme.danger_button(discard)
+	_discard_button = add_button(tr("Discard ride"), true, "discard")
+	UiTheme.danger_button(_discard_button)
 	add_button(tr("View details"), false, "details")
 	custom_action.connect(_on_action)
 	confirmed.connect(_keep)
@@ -75,6 +94,10 @@ func open(path: String) -> void:
 
 
 func _show_ride(ride: Dictionary) -> void:
+	_upload_status.text = ""
+	_uploads = ride.get("uploads", {})
+	_discard_button.disabled = not _uploads.is_empty()
+	_discard_button.tooltip_text = ""
 	var ride_name: String = ride["name"]
 	_name = ride_name
 	_title.text = ride_name
@@ -95,7 +118,7 @@ func _show_ride(ride: Dictionary) -> void:
 	_assisted.visible = assisted or simulated
 	var segments: Array = ride.get("segments", [])
 	_fill_segments(segments)
-	var height: int = 420 if _power_records.visible else 340
+	var height: int = 470 if _power_records.visible else 390
 	height += (40 if _recap.visible else 0) + (40 if _assisted.visible else 0)
 	if not segments.is_empty():
 		height += 40 + 28 * segments.size()
@@ -174,6 +197,37 @@ func _stat(caption: String, text: String) -> void:
 	value.text = text
 	cell.add_child(value)
 	_stats.add_child(cell)
+
+
+## The ride for the Upload menu (R358).
+func _upload_ride() -> Dictionary:
+	if _path.is_empty():
+		return {}
+	return {
+		"path": _path,
+		"name": _name,
+		"title": _name if not _name.is_empty() else _title.placeholder_text,
+		"uploads": _uploads,
+	}
+
+
+## Going up to a platform, the ride is kept: discarding it here would leave it there alone.
+func _uploading() -> void:
+	_discard_button.disabled = true
+	_discard_button.tooltip_text = tr("It is uploaded or on its way: delete it there first.")
+
+
+func _on_upload_finished(path: String, platform: String, url: String) -> void:
+	if path == _path:
+		_uploads[platform] = url
+		_uploading()
+
+
+func _show_upload_status(text: String, color: Color) -> void:
+	# Already in the rider's language, or the platform's own words.
+	_upload_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_upload_status.text = text
+	_upload_status.add_theme_color_override("font_color", color)
 
 
 func _rename() -> void:

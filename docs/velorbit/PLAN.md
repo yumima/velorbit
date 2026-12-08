@@ -112,6 +112,9 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 22. Uploads named after the route, without the date, and a Velorbit link in the
   description (R356)
 - [x] 23. A smart trainer's own power and cadence show as connected on the Devices tab (R357)
+- [x] 24. Labelled Pause and End ride in the ride bar; Upload on the summary right after a ride
+  (R358)
+- [x] 25. The core's log kept in `velorbit.log` for bug reports (R359)
 
 ## Needs the rider or the maintainer
 

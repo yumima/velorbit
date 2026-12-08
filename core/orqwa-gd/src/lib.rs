@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use godot::classes::image::Format as ImageFormat;
-use godot::classes::{Engine, INode, Image, Node, TranslationServer};
+use godot::classes::{DisplayServer, Engine, INode, Image, Node, TranslationServer};
 use godot::prelude::*;
 use orqwa_app::analysis::{BestEffort, Comparison};
 use orqwa_app::failure::{Failure, Kind};
@@ -327,7 +327,10 @@ impl INode for OrqwaApp {
             None
         } else {
             // Set once per process; a second node keeps the first one's.
-            let _ = tracing::subscriber::set_global_default(log::StderrLog);
+            // Tests and other headless runs leave the rider's log of their last ride alone.
+            let headless = DisplayServer::singleton().get_name() == "headless";
+            let dir = (!headless).then(paths::cache_dir);
+            let _ = tracing::subscriber::set_global_default(log::CoreLog::new(dir.as_deref()));
             // Started again after an update, the replaced release can go (R268).
             App::clean_up_update();
             let app = App::new(paths::data_dir(), paths::cache_dir()).map(|mut app| {

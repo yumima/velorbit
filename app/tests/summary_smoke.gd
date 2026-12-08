@@ -38,6 +38,16 @@ func _run() -> void:
 	while not summary.visible and Time.get_ticks_msec() < until:
 		await process_frame
 	_check(summary.visible, "crossing the finish opens the summary automatically")
+	# Uploading right away, without going to History first (R358).
+	var upload: UploadMenu = summary.get("_upload")
+	upload.call("_fill")
+	var items: PackedStringArray = PackedStringArray()
+	for i: int in upload.get_popup().item_count:
+		items.append(upload.get_popup().get_item_text(i))
+	_check(
+		upload.is_visible_in_tree() and "Upload to Strava…" in items,
+		"the summary offers the uploads: %s" % ", ".join(items)
+	)
 	_check(ride.visible and not detail.visible, "the dialog stays over the ride")
 	_check(not orqwa.ambient_sound_active(), "finishing stops the core audio stream")
 	await process_frame

@@ -257,6 +257,7 @@ func _ready() -> void:
 	_overlay_hud.zoom_requested.connect(overlay_zoom_requested.emit)
 	_overlay_hud.pause_requested.connect(_toggle_pause)
 	_bar.pause_requested.connect(_toggle_pause)
+	_bar.end_requested.connect(_on_finish_requested)
 	add_child(_moment_card)
 	_moment_card.shown.connect(func(_text: String) -> void: _play_chime())
 	add_child(_chime)
