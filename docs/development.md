@@ -772,7 +772,7 @@ an `AppRun`, the icon and a desktop entry, using appimagetool and the static typ
 pinned, checksummed releases (no FUSE 2). Opened, the AppImage offers to install itself;
 `--install` and `--uninstall [--remove-data]` do it without a window (`AppRun` runs the app
 headless for them, and `DesktopInstall.run_command_line` answers in JSON). The work is in
-`orqwa_update::desktop` (R343). CI installs and uninstalls each AppImage in a fresh home folder,
+`orqwa_update::desktop` (R343; the desktop shortcut, R353). CI installs and uninstalls each AppImage in a fresh home folder,
 as `scripts/release/linux/install.sh`, the one-line installer the website serves, does.
 They are built on Ubuntu 22.04 so they run on any distribution
 with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+), not only on ones as new as

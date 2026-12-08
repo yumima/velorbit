@@ -2,7 +2,8 @@
 //!
 //! On Linux Velorbit ships as one AppImage. Started from wherever it was downloaded, it offers
 //! to install itself: it copies itself to `~/Applications`, adds an entry with its icon to the
-//! applications menu, pins itself to the dock on GNOME and adds a `velorbit` command. Nothing
+//! applications menu, puts a shortcut on the desktop, pins itself to the dock on GNOME and adds a
+//! `velorbit` command. Nothing
 //! needs root. Uninstalling removes exactly those. Windows (the MSI) and macOS (the app dragged
 //! to Applications) install the system's own way; uninstalling from Velorbit hands over to the
 //! system there too.
@@ -49,11 +50,14 @@ fn io(what: impl Into<String>) -> impl FnOnce(std::io::Error) -> DesktopError {
     move |source| DesktopError::Io { what, source }
 }
 
-/// The places a Linux install writes to, from the rider's home and `XDG_DATA_HOME`.
+/// The places a Linux install writes to, from the rider's home, `XDG_DATA_HOME` and the
+/// desktop folder.
 #[derive(Debug, Clone)]
 pub struct Places {
     home: PathBuf,
     data_home: PathBuf,
+    /// The desktop folder, where the shortcut goes; none when the rider has none.
+    desktop: Option<PathBuf>,
 }
 
 impl Places {
@@ -65,13 +69,33 @@ impl Places {
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home.join(".local/share"));
-        Some(Self { home, data_home })
+        let config_home = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| home.join(".config"));
+        let user_dirs = std::fs::read_to_string(config_home.join("user-dirs.dirs")).ok();
+        let desktop = std::env::var_os("XDG_DESKTOP_DIR")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| desktop_in(user_dirs.as_deref().unwrap_or(""), &home))
+            .unwrap_or_else(|| home.join("Desktop"));
+        // A folder the rider never had is not made for one shortcut.
+        let desktop = desktop.is_dir().then_some(desktop);
+        Some(Self {
+            home,
+            data_home,
+            desktop,
+        })
     }
 
-    /// Places under an explicit home, for tests.
+    /// Places under an explicit home and desktop folder, for tests.
     #[must_use]
-    pub fn new(home: PathBuf, data_home: PathBuf) -> Self {
-        Self { home, data_home }
+    pub fn new(home: PathBuf, data_home: PathBuf, desktop: Option<PathBuf>) -> Self {
+        Self {
+            home,
+            data_home,
+            desktop,
+        }
     }
 
     /// Where the installed AppImage lives.
@@ -84,6 +108,10 @@ impl Places {
         self.data_home
             .join("applications")
             .join(format!("{APP_ID}.desktop"))
+    }
+
+    fn shortcut(&self) -> Option<PathBuf> {
+        self.desktop.as_ref().map(|d| d.join("Velorbit.desktop"))
     }
 
     fn icon(&self) -> PathBuf {
@@ -103,9 +131,9 @@ impl Places {
             && std::fs::read_to_string(self.entry()).is_ok_and(|text| text.contains(MARKER))
     }
 
-    /// Installs the AppImage `source` (R343): copies it to `~/Applications` (replacing an
-    /// installed one), then adds the menu entry with `icon`, the `velorbit` command and, on
-    /// GNOME, the dock favourite. Returns the installed AppImage and what could not be added,
+    /// Installs the AppImage `source` (R343, R353): copies it to `~/Applications` (replacing an
+    /// installed one), then adds the menu entry with `icon`, the desktop shortcut, the
+    /// `velorbit` command and, on GNOME, the dock favourite. Returns the installed AppImage and what could not be added,
     /// in words for the rider (empty when everything was).
     ///
     /// # Errors
@@ -127,6 +155,11 @@ impl Places {
         }
         write_file(&self.entry(), &desktop_entry(&target))
             .map_err(io("could not add Velorbit to the applications menu"))?;
+        if let Some(shortcut) = self.shortcut()
+            && let Err(error) = add_shortcut(&shortcut, &desktop_entry(&target))
+        {
+            missed.push(format!("the desktop shortcut ({error})"));
+        }
         if let Err(error) = link_command(&target, &self.command()) {
             missed.push(format!("the velorbit command ({error})"));
         }
@@ -136,8 +169,8 @@ impl Places {
         Ok((target, missed))
     }
 
-    /// Removes what [`Places::install`] added: the dock favourite, the command, the menu entry,
-    /// the icon and the AppImage. Leaves the rider's data.
+    /// Removes what [`Places::install`] added: the dock favourite, the command, the desktop
+    /// shortcut, the menu entry, the icon and the AppImage. Leaves the rider's data.
     ///
     /// # Errors
     /// [`DesktopError::Io`] if the AppImage or the menu entry cannot be removed.
@@ -145,6 +178,11 @@ impl Places {
         let _ = set_favourite(false);
         if std::fs::read_link(self.command()).is_ok_and(|to| same_file(&to, &self.app_image())) {
             let _ = std::fs::remove_file(self.command());
+        }
+        if let Some(shortcut) = self.shortcut()
+            && std::fs::read_to_string(&shortcut).is_ok_and(|text| text.contains(MARKER))
+        {
+            let _ = std::fs::remove_file(shortcut);
         }
         let entry = self.entry();
         if std::fs::read_to_string(&entry).is_ok_and(|text| text.contains(MARKER)) {
@@ -456,6 +494,46 @@ fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
     std::fs::rename(fresh, path)
 }
 
+/// `XDG_DESKTOP_DIR` in `user-dirs.dirs`, where `$HOME` stands for `home`: the desktop folder
+/// in the rider's language (`~/Schreibtisch`, `~/Bureau`).
+fn desktop_in(user_dirs: &str, home: &Path) -> Option<PathBuf> {
+    let line = user_dirs
+        .lines()
+        .map(str::trim)
+        .find(|l| l.starts_with("XDG_DESKTOP_DIR="))?;
+    let value = line["XDG_DESKTOP_DIR=".len()..].trim_matches('"');
+    let path = match value.strip_prefix("$HOME") {
+        Some(rest) => home.join(rest.trim_start_matches('/')),
+        None => PathBuf::from(value),
+    };
+    (path.is_absolute() && path != home).then_some(path)
+}
+
+/// The desktop shortcut: the menu entry's text, executable and, on GNOME, marked as trusted, so
+/// that a double click starts Velorbit instead of asking whether to allow it. A shortcut the
+/// rider made is left alone.
+fn add_shortcut(path: &Path, entry: &str) -> std::io::Result<()> {
+    if std::fs::read_to_string(path).is_ok_and(|text| !text.contains(MARKER)) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            format!("{} is someone else's", path.display()),
+        ));
+    }
+    write_file(path, entry)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
+    }
+    // Only GNOME's desktop reads it; elsewhere `gio` is missing or the mark means nothing.
+    let _ = Command::new("gio")
+        .args(["set", "-t", "string"])
+        .arg(path)
+        .args(["metadata::trusted", "true"])
+        .output();
+    Ok(())
+}
+
 /// `~/.local/bin/velorbit`, a link to the AppImage; an existing file that is not such a link
 /// is left alone.
 fn link_command(target: &Path, command: &Path) -> std::io::Result<()> {
@@ -579,7 +657,13 @@ mod tests {
     fn an_app_image_installs_into_the_menu_and_uninstalls_without_the_riders_data() {
         let dir = temp("install");
         let home = dir.join("home with 'odd' $chars");
-        let places = Places::new(home.clone(), home.join(".local/share"));
+        let desktop = home.join("Desktop");
+        std::fs::create_dir_all(&desktop).unwrap();
+        let places = Places::new(
+            home.clone(),
+            home.join(".local/share"),
+            Some(desktop.clone()),
+        );
         let download = dir.join("Velorbit-0.9.0-linux-x86_64.AppImage");
         std::fs::write(&download, b"image").unwrap();
         let icon = dir.join("velorbit.png");
@@ -605,12 +689,23 @@ mod tests {
         assert!(entry.contains(&format!("Icon={APP_ID}")));
         assert!(places.icon().is_file());
         assert_eq!(std::fs::read_link(places.command()).unwrap(), installed);
+        let shortcut = desktop.join("Velorbit.desktop");
+        assert_eq!(std::fs::read_to_string(&shortcut).unwrap(), entry, "R353");
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&shortcut).unwrap().permissions().mode();
+            assert!(
+                mode & 0o100 != 0,
+                "a desktop launches only an executable shortcut"
+            );
+        }
 
         // Installing again, from the installed copy, changes nothing and fails nothing.
         places.install(&installed, Some(&icon)).unwrap();
 
         places.uninstall().unwrap();
         assert!(!installed.exists() && !places.entry().exists() && !places.icon().exists());
+        assert!(!shortcut.exists(), "the shortcut goes with Velorbit");
         assert!(std::fs::symlink_metadata(places.command()).is_err());
         assert!(rides.is_dir(), "the rider's rides stay");
         std::fs::remove_dir_all(dir).unwrap();
@@ -620,8 +715,10 @@ mod tests {
     #[cfg(unix)]
     fn uninstalling_leaves_a_menu_entry_and_a_command_that_are_not_velorbits() {
         let dir = temp("foreign");
-        let places = Places::new(dir.clone(), dir.join("share"));
+        let places = Places::new(dir.clone(), dir.join("share"), Some(dir.join("Desktop")));
         write_file(&places.entry(), "[Desktop Entry]\nName=Mine\n").unwrap();
+        let shortcut = places.shortcut().unwrap();
+        write_file(&shortcut, "[Desktop Entry]\nName=Mine\n").unwrap();
         std::fs::create_dir_all(places.command().parent().unwrap()).unwrap();
         std::fs::write(places.command(), b"#!/bin/sh\n").unwrap();
 
@@ -629,7 +726,37 @@ mod tests {
 
         assert!(places.entry().is_file());
         assert!(places.command().is_file());
+        assert!(shortcut.is_file(), "a shortcut the rider made stays");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn without_a_desktop_folder_nothing_is_put_on_the_desktop() {
+        let dir = temp("nodesktop");
+        let places = Places::new(dir.clone(), dir.join("share"), None);
+        let download = dir.join("Velorbit.AppImage.download");
+        std::fs::write(&download, b"image").unwrap();
+        let (_, missed) = places.install(&download, None).unwrap();
+        assert!(missed.is_empty(), "{missed:?}");
+        assert!(!dir.join("Desktop").exists());
+        places.uninstall().unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_desktop_folder_is_the_one_in_the_riders_language() {
+        let home = Path::new("/home/r");
+        let dirs = "# written by xdg-user-dirs-update\nXDG_DOWNLOAD_DIR=\"$HOME/Downloads\"\n\
+                    XDG_DESKTOP_DIR=\"$HOME/Schreibtisch\"\n";
+        assert_eq!(desktop_in(dirs, home), Some(home.join("Schreibtisch")));
+        assert_eq!(
+            desktop_in("XDG_DESKTOP_DIR=\"/data/desk\"", home),
+            Some(PathBuf::from("/data/desk"))
+        );
+        // A desktop turned off points at the home folder itself.
+        assert_eq!(desktop_in("XDG_DESKTOP_DIR=\"$HOME/\"", home), None);
+        assert_eq!(desktop_in("", home), None);
     }
 
     #[test]

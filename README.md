@@ -65,7 +65,8 @@ Linux, scripted:
 curl -fsSL https://yumima.github.io/velorbit/install.sh | sh
 ```
 
-Installs to `~/Applications/Velorbit.AppImage` with a desktop entry and a `velorbit` command.
+Installs to `~/Applications/Velorbit.AppImage` with a menu entry, a desktop shortcut, a dock
+favourite (GNOME) and a `velorbit` command, then prints how to start and uninstall it.
 Without FUSE (`fuse3`) the AppImage extracts itself on each start.
 
 Updates: Windows and Linux install new releases in the background, effective on next start

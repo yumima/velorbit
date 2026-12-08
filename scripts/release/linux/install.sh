@@ -5,8 +5,9 @@
 #
 # It downloads the latest release's AppImage for this computer, checks it against the release's
 # SHA256SUMS.txt, and has it install itself, as Install does when the downloaded AppImage is
-# opened: ~/Applications/Velorbit.AppImage, a menu entry with its icon, a dock favourite on
-# GNOME and a `velorbit` command. No root. Run again, it updates the installed one.
+# opened: ~/Applications/Velorbit.AppImage, a menu entry with its icon, a desktop shortcut, a
+# dock favourite on GNOME and a `velorbit` command. On a terminal a rider rolls along while it
+# downloads and installs (R353). No root. Run again, it updates the installed one.
 # Uninstall from Velorbit (Settings → About), or: velorbit --uninstall [--remove-data]
 #
 # (All of it is inside main, called on the last line: a download of this script cut short runs
@@ -19,18 +20,104 @@ RELEASES="${VELORBIT_RELEASES:-https://github.com/yumima/velorbit/releases/lates
 say() { printf '%s\n' "$*"; }
 die() { printf 'Velorbit install: %s\n' "$*" >&2; exit 1; }
 
+cleanup() {
+    [ -z "$job" ] || kill "$job" 2>/dev/null
+    [ "$animate" -eq 0 ] || printf '\033[?25h' >&2
+    rm -rf "$tmp"
+}
+
+cancelled() {
+    case "$stage" in
+        download) printf '\nCancelled: nothing was installed.\n' >&2 ;;
+        install) printf '\nCancelled while installing; run this again to finish.\n' >&2 ;;
+    esac
+    exit 130
+}
+
 fetch() { # url [file]: to the file, else to stdout
     if command -v curl >/dev/null 2>&1; then
-        if [ $# -eq 2 ]; then
-            if [ -t 2 ]; then curl -fL --progress-bar -o "$2" "$1"; else curl -fsSL -o "$2" "$1"; fi
-        else
-            curl -fsSL "$1"
-        fi
+        if [ $# -eq 2 ]; then curl -fsSL -o "$2" "$1"; else curl -fsSL "$1"; fi
     elif [ $# -eq 2 ]; then
-        wget -q --show-progress -O "$2" "$1" 2>/dev/null || wget -nv -O "$2" "$1"
+        wget -q -O "$2" "$1"
     else
-        wget -nv -O - "$1"
+        wget -q -O - "$1"
     fi
+}
+
+size_of() { # url: its size in bytes after redirects, 0 when the server does not say
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSIL "$1" 2>/dev/null
+    else
+        wget -q -S --spider "$1" 2>&1
+    fi | tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n + 0 }'
+}
+
+# The progress display, on a terminal: a rider rolling along a road, its wheels turning. It
+# shows that something is happening; a bar that seemed stuck had riders press Ctrl+C.
+job=
+animate=0
+if [ -t 2 ] && [ "${TERM:-dumb}" != dumb ]; then animate=1; fi
+
+ride_start() {
+    cols="$(stty size </dev/tty 2>/dev/null | cut -d' ' -f2)"
+    case "$cols" in '' | *[!0-9]*) cols=80 ;; esac
+    [ "$cols" -le 100 ] || cols=100
+    track=$((cols - 32)) # the road beyond the rider; the status needs the rest
+    [ "$track" -ge 10 ] || track=10
+    frame=0
+    drawn=0
+    printf '\033[?25l' >&2
+}
+
+repeat() { # count char
+    [ "$1" -gt 0 ] || return 0
+    printf "%${1}s" '' | tr ' ' "$2"
+}
+
+ride() { # position (0..track) status [road done, 0..track; the position otherwise]: one frame
+    case $((frame % 4)) in 0) w='|' ;; 1) w='/' ;; 2) w='-' ;; *) w='\' ;; esac
+    frame=$((frame + 1))
+    pad="$(repeat "$1" ' ')"
+    [ "$drawn" -eq 0 ] || printf '\033[4A' >&2
+    drawn=1
+    printf '\r\033[K  %s   __o\n' "$pad" >&2
+    printf '\r\033[K  %s _ \\<,_\n' "$pad" >&2
+    printf '\r\033[K  %s(%s)/ (%s)\n' "$pad" "$w" "$w" >&2
+    printf '\r\033[K  %s%s  %s\n' "$(repeat $((${3:-$1} + 8)) '=')" "$(repeat $((track - ${3:-$1})) '-')" "$2" >&2
+}
+
+desktop_dir() { # the rider's desktop folder, as the app finds it (user-dirs.dirs)
+    dirs="${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs"
+    if [ -f "$dirs" ]; then
+        line="$(grep '^XDG_DESKTOP_DIR=' "$dirs" | tail -n 1 | sed 's/^XDG_DESKTOP_DIR=//; s/^"//; s/"$//')"
+        case "$line" in '$HOME'/*) printf '%s\n' "$HOME/${line#\$HOME/}"; return ;; /*) printf '%s\n' "$line"; return ;; esac
+    fi
+    printf '%s\n' "$HOME/Desktop"
+}
+
+mb() { echo $((($1 + 524288) / 1048576)); }
+
+# Runs a command in the background, drawing frames until it ends; returns its status.
+# The position follows the file's size when a total is given, else the rider keeps rolling.
+rolling() { # file total status-word command...
+    file="$1" total="$2" word="$3"
+    shift 3
+    "$@" &
+    job=$!
+    while kill -0 "$job" 2>/dev/null; do
+        if [ "$total" -gt 0 ]; then
+            got=$(($(wc -c <"$file" 2>/dev/null || echo 0) + 0))
+            [ "$got" -le "$total" ] || got="$total"
+            ride $((got * track / total)) "$((got * 100 / total))%  $(mb "$got") of $(mb "$total") MB"
+        else
+            ride $((frame % (track + 1))) "$word" "$track" # the download is done
+        fi
+        sleep 0.2
+    done
+    wait "$job"
+    status=$?
+    job=
+    return "$status"
 }
 
 main() {
@@ -59,21 +146,43 @@ main() {
     cache="${XDG_CACHE_HOME:-$HOME/.cache}"
     mkdir -p "$cache" || die "cannot create $cache"
     tmp="$(mktemp -d "$cache/velorbit-install.XXXXXX")" || die "cannot create a folder in $cache"
-    trap 'rm -rf "$tmp"' EXIT
-    trap 'exit 130' HUP INT TERM
+    stage=download
+    trap 'cleanup' EXIT
+    trap 'cancelled' HUP INT TERM
     image="$tmp/$name"
+    if [ -e "$HOME/Applications/Velorbit.AppImage" ]; then update=1; else update=0; fi
 
-    say "Downloading Velorbit $version..."
-    fetch "$RELEASES/$name" "$image" || die "the download failed"
+    if [ "$animate" -eq 1 ]; then
+        total="$(size_of "$RELEASES/$name")"
+        if [ "$total" -gt 0 ]; then
+            say "Downloading Velorbit $version ($(mb "$total") MB)..."
+        else
+            say "Downloading Velorbit $version..."
+        fi
+        ride_start
+        rolling "$image" "$total" "downloading" fetch "$RELEASES/$name" "$image" ||
+            die "the download failed"
+    else
+        say "Downloading Velorbit $version..."
+        fetch "$RELEASES/$name" "$image" || die "the download failed"
+    fi
     got="$(sha256sum "$image" | cut -d' ' -f1)"
     [ "$got" = "$sum" ] || die "the download does not match its checksum; nothing was installed"
     chmod +x "$image"
 
-    if [ -e "$HOME/Applications/Velorbit.AppImage" ]; then update=1; else update=0; fi
-    say "Installing..."
     # Unpacked for this run: FUSE may be missing (a container), and no window is needed.
-    APPIMAGE_EXTRACT_AND_RUN=1 "$image" --install >"$tmp/out" 2>"$tmp/err"
-    status=$?
+    install_image() { APPIMAGE_EXTRACT_AND_RUN=1 "$image" --install >"$tmp/out" 2>"$tmp/err"; }
+    stage=install
+    if [ "$animate" -eq 1 ]; then
+        rolling "" 0 "installing..." install_image
+        status=$?
+        ride "$track" "done"
+    else
+        say "Installing..."
+        install_image
+        status=$?
+    fi
+    stage=done
     answer="$(grep '"ok"' "$tmp/out" | tail -n 1)"
     case "$status:$answer" in
         0:*'"ok":true'*) ;;
@@ -89,12 +198,22 @@ main() {
     if [ "$update" -eq 1 ]; then
         say "Velorbit is updated to $version. If it is open, quit and start it again."
     else
-        say "Velorbit $version is installed. Start it from your applications menu or dock, or run: velorbit"
+        say "Velorbit $version is installed."
     fi
+    command="velorbit"
     case ":$PATH:" in
         *":$HOME/.local/bin:"*) ;;
-        *) say "($HOME/.local/bin is not on your PATH yet: log out and in to use the velorbit command.)" ;;
+        *) command="$HOME/.local/bin/velorbit" ;; # until the next login puts it on the PATH
     esac
+    desktop="$(desktop_dir)"
+    say ""
+    say "  Start:      the Velorbit icon in your applications menu or dock$([ -n "$desktop" ] && [ -e "$desktop/Velorbit.desktop" ] && printf ', or on your desktop'),"
+    say "              or run: $command"
+    say "  Installed:  $HOME/Applications/Velorbit.AppImage"
+    say "  Your data:  ${XDG_DATA_HOME:-$HOME/.local/share}/velorbit (rides, courses, settings)"
+    say "  Updates:    install themselves in the background (Settings → About)"
+    say "  Uninstall:  Settings → About → Uninstall Velorbit…, or run: $command --uninstall"
+    say "              (add --remove-data to delete your rides, courses and settings too)"
     if ! command -v fusermount3 >/dev/null 2>&1 && ! command -v fusermount >/dev/null 2>&1; then
         say "FUSE is not installed, so Velorbit unpacks itself at each start, which is slower."
         say "Ubuntu/Debian: sudo apt install fuse3"
