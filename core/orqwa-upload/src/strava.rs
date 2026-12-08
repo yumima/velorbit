@@ -185,6 +185,7 @@ impl Strava {
         let mut fields = vec![
             ("data_type", "fit"),
             ("name", activity.name.as_str()),
+            ("description", activity.description.as_str()),
             ("external_id", activity.external_id.as_str()),
         ];
         // Strava hides the map of a trainer ride: one along a route goes up as the virtual
@@ -594,6 +595,7 @@ mod tests {
         Activity {
             fit: b"FIT activity".to_vec(),
             name: "Gurten & back".to_owned(),
+            description: "Ridden indoors on Velorbit".to_owned(),
             external_id: "orqwa-20261012-071500".to_owned(),
             along_route: true,
         }
@@ -640,6 +642,8 @@ mod tests {
         for (field, value) in [
             ("data_type", "fit"),
             ("name", "Gurten & back"),
+            // Under the name on Strava: where it was ridden (R356).
+            ("description", "Ridden indoors on Velorbit"),
             ("external_id", "orqwa-20261012-071500"),
         ] {
             assert_eq!(

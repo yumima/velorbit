@@ -627,7 +627,9 @@ func _upload(platform: String) -> void:
 	_rename()
 	var path: String = _shown_path()
 	_starting_upload = true
-	var started: bool = _orqwa.upload_ride(path, platform, _shown_title())
+	# The rider's own name, or none: the core names it after its route (R356).
+	var own_name: String = _rides[_selected]["name"]
+	var started: bool = _orqwa.upload_ride(path, platform, own_name)
 	_starting_upload = false
 	if started:
 		_started[_upload_key(path, platform)] = true
@@ -734,7 +736,8 @@ func _keep() -> void:
 	_rename()
 	var path: String = _shown_path()
 	if not path.is_empty():
-		_orqwa.keep_ride(path, _shown_title())
+		var own_name: String = _rides[_selected]["name"]
+		_orqwa.keep_ride(path, own_name)
 	_close()
 
 

@@ -25,6 +25,8 @@ pub struct Activity {
     pub fit: Vec<u8>,
     /// Its name on the platform (R50): FIT files carry none.
     pub name: String,
+    /// What the platform shows under the name, where it takes one (R356).
+    pub description: String,
     /// ORQWA's own id for it, so a platform can tell a second upload of the same ride.
     pub external_id: String,
     /// Whether the ride followed a route, so the file carries its positions: a virtual ride

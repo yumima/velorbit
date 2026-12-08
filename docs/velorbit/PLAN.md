@@ -109,6 +109,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   uninstall it when done (R353)
 - [x] 21. Strava without a subscription: Upload to Strava opens its upload page with the ride
   ready to paste; connecting stays for subscribers' automatic uploads (R354)
+- [x] 22. Uploads named after the route, without the date, and a Velorbit link in the
+  description (R356)
 
 ## Needs the rider or the maintainer
 

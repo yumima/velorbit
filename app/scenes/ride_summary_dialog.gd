@@ -194,8 +194,8 @@ func _on_action(action: StringName) -> void:
 
 func _keep() -> void:
 	_rename()
-	var shown: String = _name if not _name.is_empty() else _title.placeholder_text
-	_orqwa.keep_ride(_path, shown)
+	# The rider's own name, or none: the core names it after its route (R356).
+	_orqwa.keep_ride(_path, _name)
 	_close()
 
 
