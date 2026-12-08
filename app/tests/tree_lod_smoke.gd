@@ -24,6 +24,7 @@ func _run() -> void:
 		_model(name)
 	_batches()
 	_low_in_place()
+	_renderer_effects()
 	await _ground()
 	if not _failed:
 		print("TREE LOD SMOKE TEST PASSED")
@@ -52,6 +53,24 @@ func _low_in_place() -> void:
 	world.apply_quality("high", {"tree_density": "low"})
 	_check(tree.lod_bias == 1.0, "other presets keep trees' full detail nearby")
 	world.free()
+
+
+## SSAO and SSR reach only a renderer that draws them (R108): Android's Mobile renderer has
+## neither, so there the quality presets differ through geometry, shadows and resolution instead
+## (docs/velorbit/android-renderer.md), not through screen-space post that the tablet would drop.
+func _renderer_effects() -> void:
+	_check(RideWorld.renderer_draws("ssao", "forward_plus"), "Forward+ draws SSAO")
+	_check(
+		RideWorld.renderer_draws("ssao", "gl_compatibility"),
+		"the Compatibility fallback draws SSAO"
+	)
+	_check(not RideWorld.renderer_draws("ssao", "mobile"), "the Mobile renderer has no SSAO")
+	_check(RideWorld.renderer_draws("ssr", "forward_plus"), "Forward+ draws SSR")
+	_check(
+		not RideWorld.renderer_draws("ssr", "gl_compatibility"),
+		"the Compatibility fallback has no SSR"
+	)
+	_check(not RideWorld.renderer_draws("ssr", "mobile"), "the Mobile renderer has no SSR")
 
 
 func _model(name: String) -> void:

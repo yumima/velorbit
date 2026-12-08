@@ -392,7 +392,8 @@ standard error and, like everywhere else, to `velorbit.log` (R359).
   and neither's key can update the other.
 - **Renderer.** Android takes Godot's default Mobile renderer (desktop keeps Forward+); without
   Vulkan it falls back to Compatibility. The Mobile renderer drops SSAO, SSR and subsurface
-  scattering, so the look is flatter than desktop's and some quality-preset flags are no-ops.
+  scattering, so the look is flatter than desktop's; the quality presets now gate SSAO and SSR to
+  a renderer that draws them and otherwise differ through geometry, shadows and resolution.
   Whether to force Forward+ or Compatibility on Android waits on a real-tablet measurement:
   [docs/velorbit/android-renderer.md](../velorbit/android-renderer.md).
 - **The cache folder.** Phase C found the data and cache folders from the temporary one, which

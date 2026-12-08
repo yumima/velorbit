@@ -1,8 +1,9 @@
 # Android renderer: Forward+, Mobile or Compatibility
 
 An assessment for task 26 (R360): which Godot renderer Velorbit uses on Android, what that
-costs the look, and whether to change it. It recommends no code change yet — only a measurement
-on a real tablet — so nothing here is decided; the maintainer settles it with that data.
+costs the look, and whether to change it. One small code change follows from it (the presets now
+apply SSAO and SSR only on a renderer that draws them); the renderer *choice* itself is not
+decided here — only a measurement on a real tablet settles that, with the maintainer.
 
 ## What Velorbit uses today (verified)
 
@@ -59,11 +60,16 @@ and, on mobile, "supported, but poorly optimized. Use Mobile or Compatibility in
 
 ## Consequences on Android today (Mobile)
 
-- **No SSAO, no SSR, no subsurface scattering, no volumetric fog.** The look is flatter than
-  desktop's.
-- **The quality presets mislead on Android:** Medium/High/Ultra set `ssao`/`ssr` true, but Mobile
-  ignores them. So on Android the presets differ only in tree density, draw ranges, shadows and
-  MSAA — not in post effects. Low → Ultra is a smaller visual step there than on desktop.
+- **No SSAO, no SSR, no subsurface scattering, no volumetric fog.** Directional soft shadows
+  (PCSS, the sun's `light_angular_distance`) are Forward+-only too, so the sun's shadows are
+  hard-edged on Android. The look is flatter than desktop's.
+- **The Low → Ultra step is still large on Android** — just not through post. `world.gd` now gates
+  SSAO and SSR to a renderer that draws them (keeping SSAO on the Compatibility fallback), so the
+  presets no longer ask Mobile for effects it would drop. What still scales across Low → Ultra on
+  the Mobile-supported levers: grass off vs. drawn far, roughly 8× the trees, ~5× the view and
+  shadow distance, a sharper shadow atlas (2048 → 8192), full vs. upscaled resolution, MSAA, glow
+  and building interiors. So the presets are a real choice on a tablet; they lack only the ambient
+  occlusion and reflections that deepen the desktop high end.
 - **`BACKLIGHT` and the custom shaders are a risk.** The shaders were authored and render-reviewed
   on Forward+ (desktop); the emulator's Compatibility fallback at least compiles them, but Mobile
   is a third backend and some constructs (alpha-as-SSS, buffer reads) may differ. Verify on-device.
@@ -91,9 +97,11 @@ reads the base `rendering_method`.
 - **Decide with data, not pre-emptively.** In the task-26 tablet test, A/B the two on a Tab S7-class
   device: the default (Mobile) against `rendering_method.mobile="forward_plus"`, comparing frame
   rate at each quality preset and the look side by side. Record both.
-- **Fix the preset mismatch** either way: on Android the SSAO/SSR flags are no-ops, so document that
-  or make the Android-visible presets lean on what Mobile supports (shadow quality, ranges, MSAA,
-  density), so Low → Ultra is still a meaningful choice there.
+- **Preset mismatch — fixed.** `world.gd` now applies SSAO and SSR only on a renderer that draws
+  them, so on Android the presets no longer enable post the tablet would drop, and the Low → Ultra
+  gradient rests on the Mobile-supported levers it already scales (density, distance, shadows,
+  grass, resolution, MSAA, building detail). If the on-device test finds the Mobile high end too
+  flat, the lever to push (render scale, MSAA, shadows) is decided there with a render review.
 - **Verify `BACKLIGHT` and the custom shaders** render correctly on Mobile on the device; file any
   that don't as their own issue.
 - Any actual change touches the art direction ([orqwa-look](../../.claude/skills/orqwa-look)), so it
