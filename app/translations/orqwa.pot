@@ -255,6 +255,18 @@ msgstr ""
 msgid "+%d earlier"
 msgstr ""
 
+#: app/ui/strava_upload_dialog.gd
+msgid "1. Click Choose files.\n2. Press Ctrl+L, then Ctrl+V, then Enter."
+msgstr ""
+
+#: app/ui/strava_upload_dialog.gd
+msgid "1. Click Choose files.\n2. Press Ctrl+V, then Enter."
+msgstr ""
+
+#: app/ui/strava_upload_dialog.gd
+msgid "1. Click Choose files.\n2. Press Shift+Cmd+G, then Cmd+V, then Return twice."
+msgstr ""
+
 #: app/ui/no_gps_dialog.gd
 msgid "1. Import the GPX route of the ride shown in the video."
 msgstr ""
@@ -1047,6 +1059,10 @@ msgstr ""
 msgid "Connect %s first."
 msgstr ""
 
+#: app/scenes/history_screen.gd
+msgid "Connect Strava for automatic uploads…"
+msgstr ""
+
 #: app/ui/group_next_step.gd
 msgid "Connect your trainer"
 msgstr ""
@@ -1507,7 +1523,7 @@ msgstr ""
 msgid "Distance"
 msgstr ""
 
-#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/group_voice_dialog.gd
+#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/group_voice_dialog.gd app/ui/strava_upload_dialog.gd
 msgid "Done"
 msgstr ""
 
@@ -1893,6 +1909,10 @@ msgstr ""
 
 #: app/ui/ride_bar.gd
 msgid "Fold the controls away"
+msgstr ""
+
+#: core/orqwa-upload/src/strava.rs
+msgid "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
 msgstr ""
 
 #: app/translations/extra-msgids.txt
@@ -2959,10 +2979,6 @@ msgstr ""
 msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password."
 msgstr ""
 
-#: core/orqwa-upload/src/strava.rs
-msgid "On Strava, create an API application with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
-msgstr ""
-
 #: app/scenes/workouts_tab.gd
 msgid "On a course, the trainer holds the workout's power while you ride through its 3D world"
 msgstr ""
@@ -2997,6 +3013,10 @@ msgstr ""
 
 #: app/ui/moment_lines.gd
 msgid "Only {left} left, so bring it home strong!"
+msgstr ""
+
+#: app/ui/strava_upload_dialog.gd
+msgid "Open Strava again"
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -3037,6 +3057,10 @@ msgstr ""
 
 #: app/ui/profile_form.gd
 msgid "Optional sex for heart-rate calories. Separate from your avatar, and not needed with power."
+msgstr ""
+
+#: app/ui/strava_upload_dialog.gd
+msgid "Or drag the file from its folder onto Strava's page. Strava does the rest."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -3839,6 +3863,10 @@ msgstr ""
 msgid "Show the controls"
 msgstr ""
 
+#: app/ui/strava_upload_dialog.gd
+msgid "Show the file"
+msgstr ""
+
 #: app/scenes/profile_tab.gd
 msgid "Sign-in expired: connect %s again"
 msgstr ""
@@ -3987,6 +4015,10 @@ msgstr ""
 msgid "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again."
 msgstr ""
 
+#: app/ui/strava_upload_dialog.gd
+msgid "Strava's upload page is open in your browser. On it:"
+msgstr ""
+
 #: app/ui/found_devices.gd
 msgid "Strong signal"
 msgstr ""
@@ -4133,6 +4165,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "The course is prepared differently now."
+msgstr ""
+
+#: app/ui/strava_upload_dialog.gd
+msgid "The file's full path is copied, ready to paste."
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -4471,6 +4507,14 @@ msgstr ""
 msgid "Upload to %s"
 msgstr ""
 
+#: app/ui/strava_upload_dialog.gd
+msgid "Upload to Strava"
+msgstr ""
+
+#: app/scenes/history_screen.gd
+msgid "Upload to Strava…"
+msgstr ""
+
 #: app/scenes/history_screen.gd
 msgid "Uploaded to %s."
 msgstr ""
@@ -4597,6 +4641,10 @@ msgstr ""
 
 #: app/scenes/remote_dialog.gd
 msgid "Velorbit remote"
+msgstr ""
+
+#: app/ui/strava_upload_dialog.gd
+msgid "Velorbit saved the ride to your Downloads folder:"
 msgstr ""
 
 #: app/ui/about_page.gd

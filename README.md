@@ -25,7 +25,7 @@ Windows, macOS, Linux. GPL-3.0-or-later.
 | Route library | Public catalogue beside the rider's own routes. Search by name, place, creator; filter by length, climbing, terrain, country. Updated daily; submissions reviewed via GitHub. |
 | 3D scene | Terrain, roads, buildings, vegetation from OpenStreetMap and Mapterhorn. Time of day, weather, seasons. First-person, chase, drone cameras. |
 | Recording | FIT at 1 Hz: position, altitude, grade, distance, speed, power, cadence, heart rate. |
-| Uploads | Strava, Ride with GPS, intervals.icu with the rider's own credentials; retried on failure. |
+| Uploads | Ride with GPS, intervals.icu, Strava with the rider's own credentials, retried on failure. Strava without a subscription: Upload to Strava saves the ride and opens Strava's upload page with its path ready to paste. |
 | Other | Structured workouts, FTP tests, video rides, ghosts, pacers, peer-to-peer group rides with voice, ride history and analysis. Dark or light appearance. |
 
 ## Architecture
@@ -119,7 +119,7 @@ route's area.
 | `tiles.openfreemap.org` | Map tiles, when a route is prepared |
 | `tiles.mapterhorn.com`, `s3.amazonaws.com` | Terrain tiles, when a route is prepared |
 | `ridewithgps.com` | Pasted route links and library routes added to My routes; sign-in, routes and uploads once connected |
-| `www.strava.com` | Sign-in and uploads, once connected |
+| `www.strava.com` | Sign-in and uploads, once connected; its upload page opens in the browser for Upload to Strava |
 | `intervals.icu` | Uploads and planned workouts, once connected |
 | `download.geofabrik.de` | Map regions added under **Settings → Courses** |
 | `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Update check at start and every 6 h (**Settings → About**), downloads |

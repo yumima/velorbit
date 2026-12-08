@@ -129,19 +129,25 @@ func _uploads() -> void:
 	var menu: PopupMenu = upload.get_popup()
 	_check(
 		(
-			menu.item_count == 3
+			menu.item_count == 4
 			and menu.get_item_text(0) == "Connect intervals.icu and upload…"
-			and menu.get_item_text(1) == "Connect Strava and upload…"
-			and menu.get_item_text(2) == "Connect Ride with GPS and upload…"
+			and menu.get_item_text(1) == "Upload to Strava…"
+			and menu.get_item_text(2) == "Connect Strava for automatic uploads…"
+			and menu.get_item_text(3) == "Connect Ride with GPS and upload…"
 		),
 		"a platform not connected is connected first: %s" % menu.get_item_text(0)
+	)
+	# Strava without a key: its own upload page, free for every rider (R354).
+	_check(
+		menu.get_item_id(1) == HistoryScreen.GUIDED_STRAVA,
+		"Strava can be uploaded to without connecting it"
 	)
 	ride["uploads"] = {"intervals": "https://intervals.icu/activities/i1"}
 	history.call("_fill_upload_menu")
 	_check(
 		(
 			menu.get_item_text(0) == "View on intervals.icu"
-			and menu.get_item_text(1) == "Connect Strava and upload…"
+			and menu.get_item_text(1) == "Upload to Strava…"
 		),
 		"an uploaded ride leads to its page, per platform: %s" % menu.get_item_text(0)
 	)
@@ -169,6 +175,12 @@ func _uploads() -> void:
 		"connecting again says why: %s" % why.text
 	)
 	reconnecting.hide()
+	# The paste steps fit the system the rider is on.
+	var steps: String = StravaUploadDialog._paste_text()
+	_check(
+		steps.begins_with("1. Click Choose files.") and ("Ctrl+V" in steps or "Cmd+V" in steps),
+		"the guided upload says how to paste the file's path: %s" % steps
+	)
 	main.free()
 
 

@@ -11,6 +11,9 @@ signal closed
 const KM_PER_MILE: float = 1.609344
 const METERS_PER_FOOT: float = 0.3048
 const CHART_POINTS: int = 600
+const STRAVA: String = "strava"
+## The Upload menu's id for Strava's own upload page (R354), past any account's index.
+const GUIDED_STRAVA: int = 1000
 
 ## Inside the start page's tabs: no Back button, no own background.
 var embedded: bool = false:
@@ -70,6 +73,8 @@ var _started: Dictionary[String, bool] = {}
 ## The platform to upload the shown ride to once its account is connected.
 var _upload_after_connect: String = ""
 var _starting_upload: bool = false
+## Strava without a key of the rider's own: its upload page, with the file ready (R354).
+var _strava_upload: StravaUploadDialog = StravaUploadDialog.new()
 
 
 func bind(orqwa: OrqwaApp) -> void:
@@ -205,6 +210,7 @@ func _ready() -> void:
 	menu.id_pressed.connect(_on_upload_chosen)
 	_title.add_action(_upload_button)
 	_account_dialog.account_connected.connect(_on_account_connected)
+	add_child(_strava_upload)
 	add_child(_account_dialog)
 	_export_button.icon = UiIcons.texture("download")
 	_export_button.tooltip_text = tr("Export FIT file")
@@ -577,6 +583,10 @@ func _fill_upload_menu() -> void:
 		elif _orqwa.uploading(path).has(platform):
 			menu.add_item(tr("Uploading to %s…") % platform_name, i)
 			menu.set_item_disabled(menu.get_item_index(i), true)
+		elif label.is_empty() and platform == STRAVA:
+			# Free for every rider; the automatic way needs a Strava subscription (R354).
+			menu.add_item(tr("Upload to Strava…"), GUIDED_STRAVA)
+			menu.add_item(tr("Connect Strava for automatic uploads…"), i)
 		elif label.is_empty():
 			menu.add_item(tr("Connect %s and upload…") % platform_name, i)
 		else:
@@ -584,7 +594,15 @@ func _fill_upload_menu() -> void:
 
 
 func _on_upload_chosen(index: int) -> void:
-	if _selected < 0 or index >= _accounts.size():
+	if _selected < 0:
+		return
+	if index == GUIDED_STRAVA:
+		_rename()
+		_exporting = true
+		_strava_upload.start(_orqwa, _shown_path(), _shown_title())
+		_exporting = false
+		return
+	if index >= _accounts.size():
 		return
 	var account: Dictionary = _accounts[index]
 	var platform: String = account["platform"]
@@ -609,7 +627,9 @@ func _upload(platform: String) -> void:
 	_rename()
 	var path: String = _shown_path()
 	_starting_upload = true
-	var started: bool = _orqwa.upload_ride(path, platform, _shown_title())
+	# The rider's own name, or none: the core names it after its route (R356).
+	var own_name: String = _rides[_selected]["name"]
+	var started: bool = _orqwa.upload_ride(path, platform, own_name)
 	_starting_upload = false
 	if started:
 		_started[_upload_key(path, platform)] = true
@@ -716,7 +736,8 @@ func _keep() -> void:
 	_rename()
 	var path: String = _shown_path()
 	if not path.is_empty():
-		_orqwa.keep_ride(path, _shown_title())
+		var own_name: String = _rides[_selected]["name"]
+		_orqwa.keep_ride(path, own_name)
 	_close()
 
 
