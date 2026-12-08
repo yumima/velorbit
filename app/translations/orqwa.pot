@@ -2615,6 +2615,10 @@ msgstr ""
 msgid "May"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Measured by the trainer"
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Medium"
 msgstr ""
