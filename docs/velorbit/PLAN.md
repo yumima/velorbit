@@ -105,6 +105,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   (ADR 0103)
 - [x] 18. Laptops and desktops only: no Android app, APK or Android-only checks (R351)
 - [x] 19. Route lines crisp and thin, on a distance grid where a card has no map (R352)
+- [x] 20. Linux install: a rider rolling as progress, a desktop shortcut, how to start and
+  uninstall it when done (R353)
 
 ## Needs the rider or the maintainer
 
