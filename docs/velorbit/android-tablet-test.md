@@ -12,7 +12,8 @@ emulator"); this checklist is the rest, plus a repeat of the basics on real hard
 - **3 GB RAM or more.** The pre-3D memory check (R255) wants about 1.55 GB free after Android's
   own reservation; a 2 GB device is marginal.
 - Android 10 (API 29) or newer — the app's minimum.
-- Reference target: Samsung Galaxy Tab S7 (ORQWA ran Forward+ smoothly on it).
+- Reference target: Samsung Galaxy Tab S7 (ORQWA ran smoothly on it; on Android that is the
+  **Mobile** renderer by default, not Forward+ — see the [renderer assessment](android-renderer.md)).
 
 Install: `adb install -r dist/Velorbit-android-arm64.apk`, then read the log with
 `adb logcat -s ORQWA godot`.
@@ -21,13 +22,19 @@ Install: `adb install -r dist/Velorbit-android-arm64.apk`, then read the log wit
 
 - [ ] The 3D world renders with its **real materials, lighting and sky** (not the flat fallback
       look the emulator shows): roads, terrain, buildings, trees, the rider and bike.
-- [ ] Vulkan is actually in use, not the OpenGL fallback: `adb logcat` shows the Vulkan driver at
-      start-up, not `OpenGL API OpenGL ES`.
+- [ ] The Vulkan path (the **Mobile** renderer) is in use, not the OpenGL fallback: `adb logcat`
+      shows the Vulkan driver at start-up, not `OpenGL API OpenGL ES`.
 - [ ] Frame rate holds at a rideable level on a long, scenery-heavy course (the HUD clock and the
       world move smoothly; no long stalls).
 - [ ] Each graphics quality preset (Low → Ultra) renders and changes the load as expected.
 - [ ] Season, weather and time-of-day each look right (summer/winter, clear/rain, midday/dusk).
 - [ ] The minimap, climb card and gradient-coloured elevation profile draw correctly.
+
+- [ ] **Renderer A/B** (see the [assessment](android-renderer.md)): the default is the Mobile
+      renderer, which drops SSAO, SSR and subsurface scattering. Measure the frame rate at each
+      quality preset on Mobile, then again with `rendering_method.mobile="forward_plus"`, and
+      compare the look side by side. Confirm foliage `BACKLIGHT` and the custom shaders render
+      correctly on Mobile. Record both so the maintainer can settle the renderer.
 
 ## Bluetooth — the emulator has no real radio
 

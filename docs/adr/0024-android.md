@@ -390,6 +390,11 @@ standard error and, like everywhere else, to `velorbit.log` (R359).
   secrets. That step wires `android-sign` to the release and `publish.sh` to the APK again.
 - **Package.** `io.github.yumima.velorbit`, apart from ORQWA's, so both install side by side
   and neither's key can update the other.
+- **Renderer.** Android takes Godot's default Mobile renderer (desktop keeps Forward+); without
+  Vulkan it falls back to Compatibility. The Mobile renderer drops SSAO, SSR and subsurface
+  scattering, so the look is flatter than desktop's and some quality-preset flags are no-ops.
+  Whether to force Forward+ or Compatibility on Android waits on a real-tablet measurement:
+  [docs/velorbit/android-renderer.md](../velorbit/android-renderer.md).
 - **The cache folder.** Phase C found the data and cache folders from the temporary one, which
   the Tab S7's LineageOS gives as the app's cache. Stock Android 16, tried in the emulator, sets
   no `TMPDIR` for apps, so the core's cache landed in `/data/local/tmp`, which apps cannot
