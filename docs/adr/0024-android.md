@@ -386,3 +386,16 @@ standard error and, like everywhere else, to `velorbit.log` (R359).
   secrets. That step wires `android-sign` to the release and `publish.sh` to the APK again.
 - **Package.** `io.github.yumima.velorbit`, apart from ORQWA's, so both install side by side
   and neither's key can update the other.
+- **The cache folder.** Phase C found the data and cache folders from the temporary one, which
+  the Tab S7's LineageOS gives as the app's cache. Stock Android 16, tried in the emulator, sets
+  no `TMPDIR` for apps, so the core's cache landed in `/data/local/tmp`, which apps cannot
+  write: no history index, kept worlds or this tablet's settings. The plugin now names the app's
+  cache folder to the core with the shared folder (`initStorage`), and `paths` derives both
+  folders from it.
+- **Tried in the emulator** (Android 16, Pixel Tablet image, arm64 code through the image's ARM
+  translation, the host's GPU): start-up, the Bluetooth permission and scan, HTTPS downloads of
+  map and terrain tiles, the memory check before 3D, building the world, a ride on the fake
+  trainer to its summary, and the ride saved in shared storage. Godot's Vulkan output never
+  reaches the emulator's screen (every present fails), so the emulator runs without Vulkan and
+  Godot falls back to OpenGL; software OpenGL has too few uniforms for Godot's shaders, so only
+  the host GPU works. Real Bluetooth devices and the Vulkan renderer still need a tablet.

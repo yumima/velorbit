@@ -1,7 +1,27 @@
 //! Platform file locations and file names.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// The app's cache folder on Android, as the APK's plugin names it (ADR 0024).
+static ANDROID_APP_CACHE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Names the app's cache folder on Android (`/data/user/0/<app>/cache`), before any folder is
+/// asked for; a second call changes nothing. Stock Android sets no `TMPDIR` for apps, so the
+/// temporary folder the data and cache folders were found from is `/data/local/tmp`, which
+/// apps cannot write.
+pub fn set_android_app_cache(folder: PathBuf) {
+    let _ = ANDROID_APP_CACHE.set(folder);
+}
+
+/// The app's cache folder on Android: the one the plugin named, else the temporary one.
+fn android_app_cache() -> PathBuf {
+    ANDROID_APP_CACHE
+        .get()
+        .cloned()
+        .unwrap_or_else(std::env::temp_dir)
+}
 
 /// The platform's per-user data directory for Velorbit (rides, routes, settings). Apart from
 /// ORQWA's, so the two can be installed side by side.
@@ -10,7 +30,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[must_use]
 pub fn data_dir() -> PathBuf {
     if cfg!(target_os = "android") {
-        return android_dirs(&std::env::temp_dir()).0;
+        return android_dirs(&android_app_cache()).0;
     }
     let env = env_dir;
     let home = env("HOME").or_else(|| env("USERPROFILE"));
@@ -35,7 +55,7 @@ pub fn data_dir() -> PathBuf {
 #[must_use]
 pub fn cache_dir() -> PathBuf {
     if cfg!(target_os = "android") {
-        return android_dirs(&std::env::temp_dir()).1;
+        return android_dirs(&android_app_cache()).1;
     }
     let env = env_dir;
     let home = env("HOME").or_else(|| env("USERPROFILE"));
@@ -61,9 +81,9 @@ fn absolute(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
     value.map(PathBuf::from).filter(|p| p.is_absolute())
 }
 
-/// ORQWA's data and cache directories on Android (ADR 0024), from the app's cache directory that
-/// Android gives as the temporary one (`/data/user/0/<app>/cache`): data goes beside it into the
-/// app's own `files`, which Android never clears, unlike the cache when space runs short.
+/// ORQWA's data and cache directories on Android (ADR 0024), from the app's cache directory
+/// (`/data/user/0/<app>/cache`): data goes beside it into the app's own `files`, which Android
+/// never clears, unlike the cache when space runs short.
 fn android_dirs(app_cache: &std::path::Path) -> (PathBuf, PathBuf) {
     let app = app_cache.parent().unwrap_or(app_cache);
     (app.join("files").join("orqwa"), app_cache.join("orqwa"))
@@ -75,7 +95,7 @@ fn android_dirs(app_cache: &std::path::Path) -> (PathBuf, PathBuf) {
 /// folder held is moved there once; while that fails, the private folder stays in use.
 #[must_use]
 pub fn android_shared_data_dir(shared: &Path) -> PathBuf {
-    into_shared(&android_dirs(&std::env::temp_dir()).0, shared)
+    into_shared(&android_dirs(&android_app_cache()).0, shared)
 }
 
 /// The data directory `Velorbit` in `shared`, with `private` moved into it when only `private`

@@ -1035,7 +1035,13 @@ key made once in the `orqwa-gradle` volume. It signs with a release key instead 
 `ORQWA_RELEASE_KEYSTORE` and `ORQWA_RELEASE_KEYSTORE_PASSWORD` are set. Set them for that script
 only: crate build scripts and Gradle could read them, so the build refuses to run with them.
 CI builds the APK only in `full` runs, signed with the debug key; releases carry none until
-Velorbit's release key is registered (R360). [android/README.md](../android/README.md) lists
+Velorbit's release key is registered (R360).
+
+Without a tablet, the Android emulator runs the APK: an x86_64 Google APIs system image
+translates its arm64 code. Run it in a container from the Android image with `/dev/kvm` and
+`/dev/dri`, on the desktop's display, with `-gpu host -feature -Vulkan`: Godot's Vulkan output
+never reaches the emulator's screen, and its OpenGL fallback needs a real GPU. The emulator has
+no real Bluetooth; use the fake trainer. [android/README.md](../android/README.md) lists
 the parts and how to remove Android support again.
 
 ## More

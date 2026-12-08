@@ -56,7 +56,8 @@ public class OrqwaAndroid extends GodotPlugin {
     public OrqwaAndroid(Godot godot) {
         super(godot);
         System.loadLibrary("orqwa_gd");
-        initStorage(sharedFolder(godot.getContext()));
+        initStorage(godot.getContext().getCacheDir().getAbsolutePath(),
+                sharedFolder(godot.getContext()));
         initMemory((ActivityManager) godot.getContext().getApplicationContext()
                 .getSystemService(Context.ACTIVITY_SERVICE));
         initVoice(godot.getContext().getApplicationContext());
@@ -65,8 +66,11 @@ public class OrqwaAndroid extends GodotPlugin {
     /** Readies HTTPS's certificate checks through Android (rustls-platform-verifier). */
     private static native void initTls(Context context);
 
-    /** Names ORQWA's folder in shared storage to the core, before Godot opens it (R148). */
-    private static native void initStorage(String folder);
+    /**
+     * Names the app's cache folder and ORQWA's folder in shared storage to the core, before Godot
+     * opens it (R148). Android sets no TMPDIR for apps, so the core cannot find the cache alone.
+     */
+    private static native void initStorage(String cache, String folder);
 
     /** Readies CPAL's embedded AAudio host without opening a microphone or speaker stream. */
     private static native void initVoice(Context context);

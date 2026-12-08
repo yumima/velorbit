@@ -1018,8 +1018,11 @@ impl App {
         if let Err(error) = profiles::carry_over(&data_dir, &computer) {
             warn!(%error, "cannot carry the settings over");
         }
-        let index = HistoryIndex::open(&cache_dir.join(orqwa_storage::index::FILE))
-            .inspect_err(|error| warn!(%error, "the history reads every ride's file"))
+        let index_file = cache_dir.join(orqwa_storage::index::FILE);
+        let index = HistoryIndex::open(&index_file)
+            .inspect_err(|error| {
+                warn!(%error, file = %index_file.display(), "the history reads every ride's file");
+            })
             .ok();
         Ok(Self {
             runtime,

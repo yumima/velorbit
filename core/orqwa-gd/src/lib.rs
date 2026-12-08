@@ -6388,16 +6388,30 @@ mod android_storage {
 #[cfg(target_os = "android")]
 static ANDROID_SHARED: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
-/// Called once by the APK's plugin with ORQWA's own folder in shared storage
-/// (`Android/media/<app>`, R148), or null where Android has no shared storage ready.
+/// Called once by the APK's plugin with the app's cache folder and ORQWA's own folder in shared
+/// storage (`Android/media/<app>`, R148), the latter null where Android has no shared storage
+/// ready.
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_orqwa_android_OrqwaAndroid_initStorage<'caller>(
     mut env: orqwa_devices::android::jni::EnvUnowned<'caller>,
     _class: orqwa_devices::android::jni::objects::JClass<'caller>,
+    cache: orqwa_devices::android::jni::objects::JString<'caller>,
     folder: orqwa_devices::android::jni::objects::JString<'caller>,
 ) {
     use orqwa_devices::android::jni::Outcome;
+    match env.with_env(|env| cache.try_to_string(env)).into_outcome() {
+        Outcome::Ok(cache) => {
+            orqwa_devices::android::log(&format!("app cache: {cache}"));
+            paths::set_android_app_cache(PathBuf::from(cache));
+        }
+        Outcome::Err(error) => {
+            orqwa_devices::android::log(&format!("no app cache folder: {error}"));
+        }
+        Outcome::Panic(_) => {
+            orqwa_devices::android::log("no app cache folder: reading it panicked")
+        }
+    }
     let outcome = env.with_env(|env| folder.try_to_string(env)).into_outcome();
     orqwa_devices::android::log(&match outcome {
         Outcome::Ok(folder) => {
