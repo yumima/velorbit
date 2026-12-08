@@ -2327,6 +2327,10 @@ msgstr ""
 msgid "It is timed again, and its times so far still count."
 msgstr ""
 
+#: app/scenes/ride_summary_dialog.gd
+msgid "It is uploaded or on its way: delete it there first."
+msgstr ""
+
 #: app/ui/update_dialog.gd
 msgid "It opens the next time you start Velorbit."
 msgstr ""

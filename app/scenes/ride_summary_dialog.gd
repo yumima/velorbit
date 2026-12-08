@@ -22,11 +22,15 @@ var _recap: RideRecap = RideRecap.new()
 var _confirm_discard: ConfirmationDialog = ConfirmationDialog.new()
 var _upload: UploadMenu = UploadMenu.new()
 var _upload_status: Label = Label.new()
+## Where the ride went, `{platform: url}`, kept up to date while the summary shows.
+var _uploads: Dictionary = {}
+var _discard_button: Button
 
 
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_upload.bind(orqwa, _upload_ride)
+	_orqwa.upload_finished.connect(_on_upload_finished)
 
 
 func _ready() -> void:
@@ -60,10 +64,12 @@ func _ready() -> void:
 	_upload_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	upload_row.add_child(_upload_status)
 	_upload.status.connect(_show_upload_status)
+	_upload.using_ride.connect(_rename)
+	_upload.upload_started.connect(func(_platform: String) -> void: _uploading())
 	rows.add_child(upload_row)
 	add_child(rows)
-	var discard: Button = add_button(tr("Discard ride"), true, "discard")
-	UiTheme.danger_button(discard)
+	_discard_button = add_button(tr("Discard ride"), true, "discard")
+	UiTheme.danger_button(_discard_button)
 	add_button(tr("View details"), false, "details")
 	custom_action.connect(_on_action)
 	confirmed.connect(_keep)
@@ -89,6 +95,9 @@ func open(path: String) -> void:
 
 func _show_ride(ride: Dictionary) -> void:
 	_upload_status.text = ""
+	_uploads = ride.get("uploads", {})
+	_discard_button.disabled = not _uploads.is_empty()
+	_discard_button.tooltip_text = ""
 	var ride_name: String = ride["name"]
 	_name = ride_name
 	_title.text = ride_name
@@ -190,21 +199,28 @@ func _stat(caption: String, text: String) -> void:
 	_stats.add_child(cell)
 
 
-## The ride for the Upload menu (R358), its name typed so far saved first.
+## The ride for the Upload menu (R358).
 func _upload_ride() -> Dictionary:
 	if _path.is_empty():
 		return {}
-	_rename()
-	var uploads: Dictionary = {}
-	for ride: Dictionary in _orqwa.history():
-		if ride["path"] == _path:
-			uploads = ride.get("uploads", {})
 	return {
 		"path": _path,
 		"name": _name,
 		"title": _name if not _name.is_empty() else _title.placeholder_text,
-		"uploads": uploads,
+		"uploads": _uploads,
 	}
+
+
+## Going up to a platform, the ride is kept: discarding it here would leave it there alone.
+func _uploading() -> void:
+	_discard_button.disabled = true
+	_discard_button.tooltip_text = tr("It is uploaded or on its way: delete it there first.")
+
+
+func _on_upload_finished(path: String, platform: String, url: String) -> void:
+	if path == _path:
+		_uploads[platform] = url
+		_uploading()
 
 
 func _show_upload_status(text: String, color: Color) -> void:

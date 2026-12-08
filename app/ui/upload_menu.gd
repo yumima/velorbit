@@ -7,6 +7,10 @@ extends MenuButton
 
 ## Something to tell the rider about the upload, in the rider's language.
 signal status(text: String, color: Color)
+## The rider chose an entry: the host saves the name typed so far before the ride is used.
+signal using_ride
+## An upload of the ride started: it is on its way to a platform.
+signal upload_started(platform: String)
 
 const STRAVA: String = "strava"
 ## The menu's id for Strava's own upload page (R354), past any account's index.
@@ -18,6 +22,7 @@ var busy: bool = false
 var _orqwa: OrqwaApp
 ## Gives the ride to upload as `{path, name, title, uploads}`: its file, the rider's own name
 ## for it (empty if none), the title it is shown under, and `{platform: url}` where it went.
+## Without side effects: it is asked whenever an upload ends.
 var _ride: Callable
 ## The platforms with the active rider's accounts, as `OrqwaApp.accounts()` gives them.
 var _accounts: Array = []
@@ -51,6 +56,7 @@ func bind(orqwa: OrqwaApp, ride: Callable) -> void:
 	account_dialog.bind(orqwa)
 	_orqwa.upload_finished.connect(_on_upload_finished)
 	_orqwa.upload_failed.connect(_on_upload_failed)
+	_orqwa.failed.connect(_on_failed)
 
 
 ## The platform's name, e.g. "Strava".
@@ -92,6 +98,7 @@ func _fill() -> void:
 
 
 func _on_chosen(index: int) -> void:
+	using_ride.emit()
 	var ride: Dictionary = _ride.call()
 	if ride.is_empty():
 		return
@@ -131,13 +138,21 @@ func _upload(platform: String) -> void:
 	busy = false
 	if started:
 		_started[_key(path, platform)] = true
+		upload_started.emit(platform)
 		status.emit(tr("Uploading to %s…") % platform_name(platform), UiTheme.MUTED)
 
 
 func _on_account_connected(platform: String) -> void:
 	if platform == _upload_after_connect:
 		_upload_after_connect = ""
+		using_ride.emit()
 		_upload(platform)
+
+
+## What the core could not do while this menu started an upload or saved the file.
+func _on_failed(message: String) -> void:
+	if busy:
+		status.emit(message, UiTheme.DANGER)
 
 
 func _on_upload_finished(path: String, platform: String, _url: String) -> void:

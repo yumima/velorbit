@@ -184,6 +184,7 @@ func _ready() -> void:
 	titles.add_child(_export_status)
 	title_row.add_child(titles)
 	_upload_button.status.connect(_show_status)
+	_upload_button.using_ride.connect(_rename)
 	_title.add_action(_upload_button)
 	_export_button.icon = UiIcons.texture("download")
 	_export_button.tooltip_text = tr("Export FIT file")
@@ -531,15 +532,14 @@ func _export(to: String) -> void:
 
 
 func _on_failed(message: String) -> void:
-	if _exporting or _upload_button.busy:
+	if _exporting:
 		_show_status(message, UiTheme.DANGER)
 
 
-## The shown ride, for the Upload menu: its name typed so far saved first (R50).
+## The shown ride, for the Upload menu.
 func _upload_ride() -> Dictionary:
 	if _selected < 0 or _selected >= _rides.size():
 		return {}
-	_rename()
 	var ride: Dictionary = _rides[_selected]
 	return {
 		"path": ride["path"],

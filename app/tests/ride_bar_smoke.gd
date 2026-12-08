@@ -37,9 +37,19 @@ func _pause_and_end() -> void:
 	_check(pause_button.text == "Resume", "paused, it resumes: %s" % pause_button.text)
 	bar.show_paused(false)
 	var ended: Array[bool] = []
+	var pauses: Array[bool] = []
 	bar.end_requested.connect(func() -> void: ended.append(true))
-	end_button.pressed.emit()
+	bar.pause_requested.connect(func() -> void: pauses.append(true))
 	var confirm: ConfirmationDialog = bar.get("_confirm_end")
+	# Asking pauses the ride; Keep riding goes on again.
+	end_button.pressed.emit()
+	_check(confirm.visible and pauses.size() == 1, "asking pauses the ride")
+	bar.show_paused(true)
+	confirm.canceled.emit()
+	confirm.hide()
+	_check(pauses.size() == 2 and ended.is_empty(), "Keep riding resumes it")
+	bar.show_paused(false)
+	end_button.pressed.emit()
 	_check(confirm.visible and ended.is_empty(), "ending asks first")
 	confirm.confirmed.emit()
 	confirm.hide()

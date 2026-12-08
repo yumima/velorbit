@@ -82,10 +82,10 @@ func _fitness_and_weeks() -> void:
 	for form: float in [30.0, 10.0, 0.0, -20.0, -40.0]:
 		bands.append(FitnessChart.band(form))
 	_expect(bands, ["Transition", "Fresh", "Grey zone", "Optimal", "High risk"], "form bands")
-	_check(FitnessChart.short_date(86400 * 20738) == "12 Oct", "a short date")
+	_check(FitnessChart.short_date(_local_day(20738)) == "12 Oct", "a short date")
 	var weeks: PackedStringArray = PackedStringArray()
 	for monday: int in [20738, 20724]:
-		weeks.append(FitnessChart.week_dates(86400 * monday))
+		weeks.append(FitnessChart.week_dates(_local_day(monday)))
 	_expect(weeks, ["12–18 Oct", "28 Sep – 4 Oct"], "a week's days, Monday to Sunday (R140)")
 	var tab: AnalysisTab = AnalysisTab.new()
 	root.add_child(tab)
@@ -123,11 +123,11 @@ func _fitness_and_weeks() -> void:
 func _progress_chart() -> void:
 	var chart: TrendChart = TrendChart.new()
 	root.add_child(chart)
-	var october: int = 86400 * 20727
+	var october: int = _local_day(20727)
 	chart.set_periods(PackedInt64Array([october - 86400 * 30, october]), true)
 	var month: String = chart.call("_period_name", 1, true)
 	_check(month == "Oct 2026", "a month in full: %s" % month)
-	chart.set_periods(PackedInt64Array([86400 * 20738]), false)
+	chart.set_periods(PackedInt64Array([_local_day(20738)]), false)
 	var week: String = chart.call("_period_name", 0, true)
 	_check(week == "12–18 Oct", "a week Monday to Sunday: %s" % week)
 	chart.add_series(PackedFloat64Array([250.0, -1.0]), Color.WHITE, "20 min", false, false)
@@ -219,3 +219,11 @@ func _check(condition: bool, what: String) -> void:
 	if not condition:
 		push_error("ANALYSIS SMOKE TEST FAILED: " + what)
 		_failed = true
+
+
+## The start of day `day` (days since 1970) in local time, as the core sends periods
+## (`fitness::day_start`): the charts name them in local time, so a test west of UTC gets the
+## same dates.
+static func _local_day(day: int) -> int:
+	var bias_minutes: int = Time.get_time_zone_from_system().get("bias", 0)
+	return 86400 * day - bias_minutes * 60

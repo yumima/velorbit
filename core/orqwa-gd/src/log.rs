@@ -14,26 +14,36 @@ use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Level, Metadata, Subscriber};
 
+/// How much one run writes to the log file at most: a device failing over and over during a
+/// long ride must not fill the disk.
+const FILE_LIMIT: usize = 8 * 1024 * 1024;
+
 /// Writes events at info level and above as
 /// `Velorbit WARN target: message key=value`, to standard error and the log file.
-pub struct StderrLog {
-    file: Option<Mutex<std::fs::File>>,
+pub struct CoreLog {
+    /// The file and how much went into it.
+    file: Option<Mutex<(std::fs::File, usize)>>,
 }
 
-impl StderrLog {
-    /// Logs to standard error and to `velorbit.log` in `dir`, the last run's kept as
-    /// `velorbit.log.1`; to standard error alone where the file cannot be written.
+impl CoreLog {
+    /// Logs to standard error and, given `dir`, to `velorbit.log` in it, the last run's kept as
+    /// `velorbit.log.1`; to standard error alone without `dir` or where the file cannot be
+    /// written.
     #[must_use]
-    pub fn new(dir: &Path) -> Self {
-        let path = dir.join("velorbit.log");
-        let _ = std::fs::create_dir_all(dir);
-        let _ = std::fs::rename(&path, dir.join("velorbit.log.1"));
-        let file = std::fs::File::create(&path).ok().map(Mutex::new);
-        Self { file }
+    pub fn new(dir: Option<&Path>) -> Self {
+        let file = dir.and_then(|dir| {
+            let path = dir.join("velorbit.log");
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::rename(&path, dir.join("velorbit.log.1"));
+            std::fs::File::create(&path).ok()
+        });
+        Self {
+            file: file.map(|f| Mutex::new((f, 0))),
+        }
     }
 }
 
-impl Subscriber for StderrLog {
+impl Subscriber for CoreLog {
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
         *metadata.level() <= Level::INFO && metadata.target().starts_with("orqwa")
     }
@@ -53,9 +63,14 @@ impl Subscriber for StderrLog {
         event.record(&mut Line(&mut line));
         eprintln!("{line}");
         if let Some(file) = &self.file
-            && let Ok(mut file) = file.lock()
+            && let Ok(mut guard) = file.lock()
         {
-            let _ = writeln!(file, "{} {line}", clock());
+            let (file, written) = &mut *guard;
+            if *written < FILE_LIMIT {
+                let text = format!("{} {line}\n", clock());
+                *written += text.len();
+                let _ = file.write_all(text.as_bytes());
+            }
         }
     }
 
@@ -109,7 +124,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("velorbit.log"), "last run\n").unwrap();
 
-        let log = StderrLog::new(&dir);
+        let log = CoreLog::new(Some(&dir));
         tracing::subscriber::with_default(log, || {
             tracing::warn!(target: "orqwa_devices", device = "Zwift Ride", "pod not found");
         });

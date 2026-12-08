@@ -49,6 +49,9 @@ var _pause: Button = Button.new()
 ## Ends the ride, after asking: always in sight beside Pause, even with the bar folded (R358).
 var _end: Button = Button.new()
 var _confirm_end: ConfirmationDialog = ConfirmationDialog.new()
+var _paused: bool = false
+## Asking whether to end paused the ride, which Keep riding then resumes.
+var _paused_to_ask: bool = false
 var _back: Button = Button.new()
 var _simulation: HBoxContainer = HBoxContainer.new()
 var _speed_buttons: Array[Button] = []
@@ -81,7 +84,8 @@ func _init() -> void:
 	_confirm_end.dialog_text = tr("Velorbit saves it and shows its summary, to keep or discard.")
 	_confirm_end.ok_button_text = tr("End ride")
 	_confirm_end.cancel_button_text = tr("Keep riding")
-	_confirm_end.confirmed.connect(end_requested.emit)
+	_confirm_end.confirmed.connect(_on_end_confirmed)
+	_confirm_end.canceled.connect(_on_end_canceled)
 	add_child(_confirm_end)
 	row.add_child(UiTheme.vertical_divider())
 	icon_button(_fold, "fold", "")
@@ -185,6 +189,7 @@ func show_pause(shown: bool) -> void:
 
 ## Shows the ride as paused (Resume to go on) or as going (Pause).
 func show_paused(paused: bool) -> void:
+	_paused = paused
 	_pause.icon = UiIcons.texture("play" if paused else "pause", ICON)
 	_pause.text = tr("Resume") if paused else tr("Pause")
 	_pause.tooltip_text = (
@@ -196,8 +201,23 @@ func show_paused(paused: bool) -> void:
 		UiTheme.navigation_button(_pause)
 
 
+## The ride waits while the rider decides: the clock and the trainer stop meanwhile.
 func _ask_end() -> void:
+	_paused_to_ask = not _paused
+	if _paused_to_ask:
+		pause_requested.emit()
 	_confirm_end.popup_centered()
+
+
+func _on_end_confirmed() -> void:
+	_paused_to_ask = false
+	end_requested.emit()
+
+
+func _on_end_canceled() -> void:
+	if _paused_to_ask and _paused:
+		pause_requested.emit()
+	_paused_to_ask = false
 
 
 ## Shows the group ride's button while riding in a group, or hides it.

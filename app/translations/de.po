@@ -4031,3 +4031,6 @@ msgstr "Fahrt speichern und Zusammenfassung zeigen"
 
 msgid "Velorbit saves it and shows its summary, to keep or discard."
 msgstr "Velorbit speichert sie und zeigt die Zusammenfassung, zum Behalten oder Verwerfen."
+
+msgid "It is uploaded or on its way: delete it there first."
+msgstr "Sie ist hochgeladen oder unterwegs: lösche sie zuerst dort."
