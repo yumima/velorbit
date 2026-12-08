@@ -48,6 +48,8 @@ var _reset_progress: Button = Button.new()
 var _continuing: bool = false
 var _loading_bar: ProgressBar = ProgressBar.new()
 var _log: PreparationLog = PreparationLog.new()
+var _right_scroll: ScrollContainer
+var _status_row: HBoxContainer = HBoxContainer.new()
 var _status: Label = Label.new()
 ## Ridden the other way, from its finish to its start (R316), as chosen in the ride options.
 var _reversed: bool = false
@@ -207,6 +209,18 @@ func _show_building() -> void:
 	_spinner.show()
 	_log.start()
 	_status.text = tr("Building 3D world") + " …"
+	_show_log.call_deferred()
+
+
+## The status row is set from many places; an empty one would keep a blank line above Ride.
+func _process(_delta: float) -> void:
+	_status_row.visible = _spinner.visible or not _status.text.is_empty()
+
+
+## The log sits under the ride options: brought into view once it has its first line.
+func _show_log() -> void:
+	if is_instance_valid(_right_scroll) and _log.is_visible_in_tree():
+		_right_scroll.ensure_control_visible(_log)
 
 
 ## Shows why riding is not possible (e.g. no trainer); empty clears it.
@@ -306,17 +320,14 @@ func _init() -> void:
 	_regenerate.hide()
 	right.add_child(_regenerate)
 	right.add_child(_log)
-	right.add_child(_loading_bar)
-	var status_row: HBoxContainer = HBoxContainer.new()
-	status_row.add_theme_constant_override("separation", 10)
+	_status_row.add_theme_constant_override("separation", 10)
 	_spinner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_spinner.hide()
-	status_row.add_child(_spinner)
+	_status_row.add_child(_spinner)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_color", UiTheme.MUTED)
-	status_row.add_child(_status)
-	right.add_child(status_row)
+	_status_row.add_child(_status)
 	_ride_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_ride_button.text = tr("Ride", "ride_action")
 	_ride_button.custom_minimum_size = Vector2(0, 56)
@@ -324,10 +335,13 @@ func _init() -> void:
 	_ride_button.add_theme_stylebox_override("normal", UiTheme.accent_button())
 	_ride_button.pressed.connect(_on_ride_pressed)
 	_ride_button.add_to_group(RemoteNavigation.FIRST)
-	# The build log grows while preparing a world; Ride keeps its place on a short screen.
-	var right_scroll: ScrollContainer = UiTheme.scrolling(right)
-	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel_content.add_child(right_scroll)
+	# The build log grows while preparing a world; Ride keeps its place on a short screen, and
+	# the progress and status above it stay in sight with it (a tablet's options fill the page).
+	_right_scroll = UiTheme.scrolling(right)
+	_right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel_content.add_child(_right_scroll)
+	panel_content.add_child(_loading_bar)
+	panel_content.add_child(_status_row)
 	panel_content.add_child(_ride_button)
 	_continuation.add_theme_constant_override("separation", 12)
 	_progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
