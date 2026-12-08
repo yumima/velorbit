@@ -46,7 +46,7 @@ const FIELDS: &[Field] = &[
     },
 ];
 // One line: the translation template takes texts line by line.
-const HELP: &str = "On Strava, create an API application with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once.";
+const HELP: &str = "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once.";
 /// Strava switched the rider's application off: logging in still works, uploads do not.
 const INACTIVE: &str = "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again.";
 // i18n-end
@@ -185,6 +185,7 @@ impl Strava {
         let mut fields = vec![
             ("data_type", "fit"),
             ("name", activity.name.as_str()),
+            ("description", activity.description.as_str()),
             ("external_id", activity.external_id.as_str()),
         ];
         // Strava hides the map of a trainer ride: one along a route goes up as the virtual
@@ -594,6 +595,7 @@ mod tests {
         Activity {
             fit: b"FIT activity".to_vec(),
             name: "Gurten & back".to_owned(),
+            description: "Ridden indoors on Velorbit".to_owned(),
             external_id: "orqwa-20261012-071500".to_owned(),
             along_route: true,
         }
@@ -640,6 +642,8 @@ mod tests {
         for (field, value) in [
             ("data_type", "fit"),
             ("name", "Gurten & back"),
+            // Under the name on Strava: where it was ridden (R356).
+            ("description", "Ridden indoors on Velorbit"),
             ("external_id", "orqwa-20261012-071500"),
         ] {
             assert_eq!(

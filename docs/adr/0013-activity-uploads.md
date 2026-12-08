@@ -155,3 +155,15 @@ user's email and password. Anyone may create an API client, without review or a 
   leaves it once the ride is there or the platform refused it. What fails for a passing reason
   is tried again on the next kept ride, at start, on a rider switch and on reconnecting. A sign-in
   the platform turns down sets `needs_reconnect` on the stored account, shown as **Reconnect**.
+
+## Amendment (2026-12-07): Strava without a subscription (R354)
+
+Since June 2026 Strava requires a subscription of whoever owns an API application, so each
+rider's own application (above) costs that rider a subscription. Velorbit does not ship an
+application of its own: Strava has no flow without the client secret (no PKCE), a secret built
+into an open-source download is extractable and against Strava's API Agreement, and a
+token-exchange server would be Velorbit's first server. Instead, **Upload to Strava…** uses
+Strava's own free upload page: Velorbit saves the ride's FIT file to the Downloads folder, puts
+its full path on the clipboard, opens `https://www.strava.com/upload/select` and shows which
+keys paste the path into the page's file picker on this system. Connecting the rider's own
+application stays, labelled as needing a subscription, for automatic uploads.

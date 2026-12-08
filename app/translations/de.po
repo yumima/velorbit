@@ -1192,8 +1192,8 @@ msgstr "Name"
 msgid "Name the course"
 msgstr "Route benennen"
 
-msgid "On Strava, create an API application with Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
-msgstr "Lege auf Strava eine API-Anwendung mit \"Authorization Callback Domain\" localhost an und kopiere ihre \"Client ID\" und ihr \"Client Secret\" hierher. Velorbit öffnet dann einmal Strava zum Anmelden."
+msgid "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
+msgstr "Für automatisches Hochladen. Die nötige Anwendung können auf Strava nur Abonnenten anlegen; ohne Abo lädst du stattdessen im Verlauf mit \"Auf Strava hochladen\" hoch. Lege auf der Seite unten eine Anwendung mit beliebigem Namen an, mit \"Website\" https://yumima.github.io/velorbit/ und \"Authorization Callback Domain\" localhost, und kopiere ihre \"Client ID\" und ihr \"Client Secret\" hierher. Velorbit öffnet dann einmal Strava zum Anmelden."
 
 msgid "Neuromuscular"
 msgstr "Neuromuskulär"
@@ -3974,3 +3974,39 @@ msgstr "Heller Modus"
 
 msgid "Applies when Velorbit restarts."
 msgstr "Gilt nach einem Neustart von Velorbit."
+
+msgid "1. Click Choose files.\n2. Press Ctrl+L, then Ctrl+V, then Enter."
+msgstr "1. Klicke auf \"Choose files\".\n2. Drücke Ctrl+L, dann Ctrl+V, dann Enter."
+
+msgid "1. Click Choose files.\n2. Press Ctrl+V, then Enter."
+msgstr "1. Klicke auf \"Choose files\".\n2. Drücke Ctrl+V, dann Enter."
+
+msgid "1. Click Choose files.\n2. Press Shift+Cmd+G, then Cmd+V, then Return twice."
+msgstr "1. Klicke auf \"Choose files\".\n2. Drücke Umschalt+Cmd+G, dann Cmd+V, dann zweimal Return."
+
+msgid "Connect Strava for automatic uploads…"
+msgstr "Strava für automatisches Hochladen verbinden …"
+
+msgid "Open Strava again"
+msgstr "Strava wieder öffnen"
+
+msgid "Or drag the file from its folder onto Strava's page. Strava does the rest."
+msgstr "Oder zieh die Datei aus ihrem Ordner auf die Strava-Seite. Den Rest erledigt Strava."
+
+msgid "Show the file"
+msgstr "Datei zeigen"
+
+msgid "Strava's upload page is open in your browser. On it:"
+msgstr "Die Hochladeseite von Strava ist in deinem Browser offen. Dort:"
+
+msgid "The file's full path is copied, ready to paste."
+msgstr "Der ganze Pfad der Datei ist kopiert und bereit zum Einfügen."
+
+msgid "Upload to Strava"
+msgstr "Auf Strava hochladen"
+
+msgid "Upload to Strava…"
+msgstr "Auf Strava hochladen …"
+
+msgid "Velorbit saved the ride to your Downloads folder:"
+msgstr "Velorbit hat die Fahrt in deinem Download-Ordner gespeichert:"

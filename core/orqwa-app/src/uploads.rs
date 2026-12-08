@@ -765,16 +765,25 @@ fn upload_failure(error: &UploadError, name: &str, uploading: bool) -> Failure {
     }
 }
 
-/// The ride `fit` to upload as `title`; an empty title falls back to the ride's name or route.
+/// What an uploaded ride says under its name (R356): where it was ridden, for whoever sees it.
+pub const DESCRIPTION: &str = "Ridden indoors on Velorbit, free open-source indoor cycling: https://yumima.github.io/velorbit/";
+
+/// The ride `fit` to upload as `title`, the rider's own name for it. Without one it goes up as
+/// its route and Velorbit, "Furka - Velorbit" (R356): the platform shows the date itself.
 fn activity(fit: &Path, title: &str) -> Result<Activity, AppError> {
     let bytes = std::fs::read(fit)
         .map_err(|e| AppError::Reported(Failure::new(Kind::ReadFile, e).arg(fit.display())))?;
     let title = title.trim();
     let name = if title.is_empty() {
-        rides::load(fit).ok().map_or_else(
-            || "Ride".to_owned(),
-            |record| record.name.unwrap_or(record.route),
-        )
+        let record = rides::load(fit).ok();
+        match record
+            .as_ref()
+            .and_then(|r| r.name.as_deref())
+            .map(str::trim)
+        {
+            Some(own) if !own.is_empty() => own.to_owned(),
+            _ => untitled(record.map(|r| r.route).as_deref()),
+        }
     } else {
         title.to_owned()
     };
@@ -784,11 +793,20 @@ fn activity(fit: &Path, title: &str) -> Result<Activity, AppError> {
     Ok(Activity {
         fit: bytes,
         name,
+        description: DESCRIPTION.to_owned(),
         external_id: fit
             .file_stem()
             .map_or_else(String::new, |s| s.to_string_lossy().into_owned()),
         along_route,
     })
+}
+
+/// The name of a ride the rider did not name: its route, or the workout, and Velorbit.
+fn untitled(route: Option<&str>) -> String {
+    match route.map(str::trim) {
+        Some(route) if !route.is_empty() => format!("{route} - Velorbit"),
+        _ => "Velorbit ride".to_owned(),
+    }
 }
 
 /// Uploads `activity` with the account's credentials as they are now, and stores them again
@@ -1304,6 +1322,27 @@ mod tests {
         upload(&mut app, &fit, " ");
 
         assert_eq!(fake.received()[0].name, "Morning loop");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn an_unnamed_ride_goes_up_as_its_route_and_velorbit_with_a_link_below() {
+        let (mut app, fake, dir) = app("unnamed");
+        connect(&mut app, "good");
+        let fit = ride(&app, None);
+
+        upload(&mut app, &fit, "");
+
+        let sent = &fake.received()[0];
+        // No date: the platform shows when it was ridden (R356).
+        assert_eq!(sent.name, "Gurten - Velorbit");
+        assert!(
+            sent.description
+                .contains("https://yumima.github.io/velorbit/"),
+            "{}",
+            sent.description
+        );
+        assert_eq!(untitled(Some("  ")), "Velorbit ride");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
