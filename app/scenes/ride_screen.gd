@@ -971,8 +971,10 @@ func stop_presentation() -> void:
 
 func _finish_ride(remember: bool = false) -> void:
 	stop_presentation()
-	# A ride that never reached its spot (a workout, a short ride, one joined past it) is
-	# pictured where it ends.
+	# A shot under way is waited for; a ride that never reached its spot (a workout, a short
+	# ride, one joined past it) is pictured where it ends.
+	while _taking_picture:
+		await get_tree().process_frame
 	if not _orqwa.ride_has_picture():
 		await _take_picture()
 	if remember:
@@ -988,7 +990,7 @@ func _finish_ride(remember: bool = false) -> void:
 func _on_ride_saved(path: String) -> void:
 	stop_presentation()
 	_saved = true
-	await _keep_card(path)
+	await RideCard.keep(_orqwa, get_tree(), path)
 	summary_requested.emit(path)
 
 
@@ -1003,28 +1005,6 @@ func _take_picture() -> void:
 	if not jpg.is_empty():
 		_orqwa.keep_ride_picture(jpg)
 
-
-## Draws the summary card of the ride saved at `path` (R366) while its course is still loaded.
-func _keep_card(path: String) -> void:
-	var ride: Dictionary = {}
-	for entry: Dictionary in _orqwa.history():
-		if entry["path"] == path:
-			ride = entry
-	if ride.is_empty():
-		return
-	var course: String = _orqwa.loaded_course()
-	# A workout on its own has no course to draw.
-	var located: bool = _orqwa.has_route()
-	var png: PackedByteArray = await RideCard.render(
-		get_tree(),
-		ride,
-		_orqwa.track(2000) if located else PackedVector2Array(),
-		_orqwa.elevation_profile(600) if located else PackedVector2Array(),
-		_orqwa.course_preview(course) if not course.is_empty() else PackedByteArray(),
-		_imperial
-	)
-	if not png.is_empty():
-		_orqwa.save_ride_card(path, png)
 
 
 func _on_failed(message: String) -> void:

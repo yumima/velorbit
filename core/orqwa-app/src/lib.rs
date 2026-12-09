@@ -773,6 +773,12 @@ struct ActiveRide {
 }
 
 impl ActiveRide {
+    /// Forgets the spot for the ride's shot (R366) if the ride moved to `distance` past it
+    /// without riding there: it is taken where the ride ends instead, not of where it landed.
+    fn skip_picture_spot(&mut self, distance: Meters) {
+        self.picture_spot = self.picture_spot.filter(|spot| spot.0 > distance.0);
+    }
+
     /// What the rider passed since the last look: the milestones (R124) and, once, the spot
     /// for the ride's shot of the world (R366).
     fn passed(&mut self) -> Vec<AppEvent> {
@@ -3182,6 +3188,7 @@ impl App {
         // Climbs passed by jumping are not timed; the next one counts from where it starts.
         let distance = active.ride.state().distance;
         active.milestones.skip_to(distance);
+        active.skip_picture_spot(distance);
         let climbs = active.ride.route().map_or(&[][..], Route::climbs);
         active.next_climb = climbs
             .iter()
@@ -8412,6 +8419,34 @@ mod tests {
             Vec::<PathBuf>::new(),
             "deleted with the ride"
         );
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_ride_moved_past_the_spot_takes_no_shot_of_where_it_landed() {
+        let dir = temp_dir("picture-jump");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(200.0),
+            cadence: Rpm(90.0),
+            heart: None,
+        }))
+        .unwrap();
+        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
+        let length = app.route().unwrap().length();
+        assert!(app.jump_to(Meters(length.0 * 0.75)));
+        for _ in 0..20 {
+            std::thread::sleep(Duration::from_millis(2));
+            let events = app.update(Duration::from_millis(100));
+            assert!(
+                !events.contains(&AppEvent::PictureDue),
+                "the shot waits for the ride's end"
+            );
+        }
         app.shutdown();
     }
 

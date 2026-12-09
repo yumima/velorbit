@@ -244,7 +244,11 @@ func _rename() -> void:
 	var new_name: String = _title.text.strip_edges()
 	if new_name != _name and _orqwa.rename_ride(_path, new_name):
 		_name = new_name
-	_pictures.set_title(_ride_title())
+		_pictures.set_title(_ride_title())
+		# The card says the ride's name: drawn again with the new one.
+		if not _orqwa.ride_pictures(_path).is_empty():
+			await RideCard.keep(_orqwa, get_tree(), _path)
+			_pictures.show_ride(_orqwa, _path, _ride_title())
 
 
 func _on_action(action: StringName) -> void:

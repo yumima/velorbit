@@ -24,6 +24,31 @@ var _profile: PackedVector2Array = PackedVector2Array()
 var _profile_box: Control = Control.new()
 
 
+## Draws the card of the ride saved at `path` and saves it beside the ride, with `orqwa`'s
+## loaded course: right after the ride, or after the rider renamed it in its summary.
+static func keep(orqwa: OrqwaApp, tree: SceneTree, path: String) -> void:
+	var ride: Dictionary = {}
+	for entry: Dictionary in orqwa.history():
+		if entry["path"] == path:
+			ride = entry
+	if ride.is_empty():
+		return
+	var course: String = orqwa.loaded_course()
+	# A workout on its own has no course to draw.
+	var located: bool = orqwa.has_route()
+	var imperial: bool = orqwa.profile().get("units", "metric") == "imperial"
+	var png: PackedByteArray = await render(
+		tree,
+		ride,
+		orqwa.track(2000) if located else PackedVector2Array(),
+		orqwa.elevation_profile(600) if located else PackedVector2Array(),
+		orqwa.course_preview(course) if not course.is_empty() else PackedByteArray(),
+		imperial
+	)
+	if not png.is_empty():
+		orqwa.save_ride_card(path, png)
+
+
 ## Draws the card of `ride` (an `OrqwaApp.history()` entry) and returns it as PNG: the course's
 ## `track` and `profile` and its map picture `map_png` (each empty without one), in miles and
 ## feet when `imperial`. Empty with no renderer to draw with (headless).
