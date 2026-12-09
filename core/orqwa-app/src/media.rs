@@ -16,12 +16,10 @@ pub use commands::{MediaCommand, command_line};
 pub fn send(command: MediaCommand) -> Result<(), Failure> {
     let (program, args) = command_line(command)
         .ok_or_else(|| Failure::new(Kind::MusicControl, "music control is not supported here"))?;
-    let output = Command::new(&program).args(&args).output().map_err(|e| {
-        Failure::new(
-            Kind::MusicControl,
-            format!("cannot control music ({program}: {e})"),
-        )
-    })?;
+    let output = Command::new(&program)
+        .args(&args)
+        .output()
+        .map_err(|e| spawn_failure(&program, &e))?;
     if output.status.success() {
         Ok(())
     } else {
@@ -30,5 +28,38 @@ pub fn send(command: MediaCommand) -> Result<(), Failure> {
             Kind::MusicResponse,
             format!("no music player reacted: {}", error.trim()),
         ))
+    }
+}
+
+/// Why the helper `program` did not start. Linux distributions do not ship `playerctl` by
+/// default, and a missing one is the usual reason music does not answer there: name the fix.
+fn spawn_failure(program: &str, error: &std::io::Error) -> Failure {
+    let kind = if program == "playerctl" && error.kind() == std::io::ErrorKind::NotFound {
+        Kind::Playerctl
+    } else {
+        Kind::MusicControl
+    };
+    Failure::new(kind, format!("cannot control music ({program}: {error})"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Error, ErrorKind};
+
+    #[test]
+    fn a_missing_playerctl_says_to_install_it() {
+        let missing = spawn_failure("playerctl", &Error::from(ErrorKind::NotFound));
+        assert_eq!(missing.kind, Kind::Playerctl);
+        assert!(missing.kind.message().contains("apt install playerctl"));
+        assert_eq!(
+            spawn_failure("playerctl", &Error::from(ErrorKind::PermissionDenied)).kind,
+            Kind::MusicControl,
+            "installed but not runnable: not a missing package"
+        );
+        assert_eq!(
+            spawn_failure("osascript", &Error::from(ErrorKind::NotFound)).kind,
+            Kind::MusicControl
+        );
     }
 }

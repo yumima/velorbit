@@ -2307,6 +2307,10 @@ msgstr ""
 msgid "Install Velorbit on this computer?"
 msgstr ""
 
+#: core/orqwa-app/src/failure.rs
+msgid "Install playerctl to control music (on Ubuntu and Debian: sudo apt install playerctl)."
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Install updates automatically"
 msgstr ""

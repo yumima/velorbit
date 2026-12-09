@@ -1234,6 +1234,9 @@ msgstr "Noch keine Strecken. Füge einen Ride-with-GPS-Link ein oder importiere 
 msgid "No music player responded."
 msgstr "Keine Reaktion vom Musikplayer."
 
+msgid "Install playerctl to control music (on Ubuntu and Debian: sudo apt install playerctl)."
+msgstr "Installiere playerctl, um Musik zu steuern (unter Ubuntu und Debian: sudo apt install playerctl)."
+
 msgid "No rides with power yet: your best efforts show here once you ride with power."
 msgstr "Noch keine Aktivitäten mit Leistungsdaten: Sobald du mit Leistungsmessung fährst, erscheinen hier deine Bestleistungen."
 

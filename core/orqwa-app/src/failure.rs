@@ -76,6 +76,8 @@ pub enum Kind {
     MusicControl,
     /// No music player responded.
     MusicResponse,
+    /// Install playerctl to control music (on Ubuntu and Debian: sudo apt install playerctl).
+    Playerctl,
     /// An error occurred with the trainer.
     Trainer,
     /// Could not read the connected accounts.
@@ -235,6 +237,9 @@ impl Kind {
             Self::VideoEnd => "The route must end within the video.",
             Self::MusicControl => "Could not control the music player.",
             Self::MusicResponse => "No music player responded.",
+            Self::Playerctl => {
+                "Install playerctl to control music (on Ubuntu and Debian: sudo apt install playerctl)."
+            }
             Self::Trainer => "An error occurred with the trainer.",
             Self::ReadAccounts => "Could not read the connected accounts.",
             Self::HeartRate => "Communication with the heart-rate sensor failed.",

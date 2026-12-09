@@ -116,6 +116,9 @@ virtual gears.
    cog the figures end with your gear: a cassette with your cog lit, the gear (19 / 24) and how
    many are left harder and easier; it flashes the end you press against at the hardest or
    easiest gear.
+6. Music from a shifter button or the phone remote: on Linux install `playerctl`
+   (`sudo apt install playerctl`) and play something in Spotify, a browser or any media player;
+   on macOS it controls Spotify, else Apple Music.
 
 Issues: [GitHub](https://github.com/yumima/velorbit/issues); include the trainer model. Usage
 guide for features shared with ORQWA: [ORQWA wiki](https://github.com/ORQWA/ORQWA/wiki).
