@@ -121,9 +121,9 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 27. A swipe that starts on a slider scrolls the page instead of moving the slider
   (R361)
 - [x] 28. A world's build progress stays in sight above Ride on short or crowded pages (R362)
-- [x] 29. Gear ladder (R363): on virtual gears the ride view and the overlay always show the gear
-  (19 / 24), a ladder of all 24 with the current one lit and how many are left harder and
-  easier; a shift pulses it, a press past the hardest or easiest gear flashes that end (a new
+- [x] 29. Gear display (R363): on virtual gears the HUD's panel, in the ride view and the
+  overlay, ends with the gear: a cassette with the current cog lit, the gear (19 / 24) and how
+  many are left harder and easier; a shift pulses it, a press past the hardest or easiest gear flashes that end (a new
   core event; today such a press shows nothing), dimmed with "ERG" in ERG workouts, hidden on
   a cassette. Replaces the "Gear N of 24" toast. Works with every shifter: the gears are the
   app's own (ADR 0003), no shifter reports one
@@ -136,6 +136,11 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   and later: connect it in the Zwift app once a day) from other failures, with a clear
   message. Correct the wiki's "Zwift Ride not supported". Waits for a log and the firmware
   version of a Ride that failed to connect
+- [ ] 33. Long courses start sooner: a ride already starts once the start's surroundings are
+  built and builds the rest while riding (R240, ADR 0040), but the whole-route preparation
+  before it (map and terrain for the whole corridor, the road index, the urban network,
+  tunnels) grows with the course. Measure where a long course's wait goes, then prepare the
+  slow part for the first stretch only and the rest while riding
 - [ ] 32. Optional, after 29 is ridden: read the trainer's supported grade range (FTMS
   `0x2AD5`) and shade the gears that would only meet the trainer's limit on the climb ahead
 

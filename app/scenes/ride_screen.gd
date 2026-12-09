@@ -203,7 +203,7 @@ func _ready() -> void:
 	map_panel.add_theme_stylebox_override("panel", opaque)
 	_build_backdrop()
 	_workout_panel.hide()
-	($HudColumn as VBoxContainer).add_child(_gear_ladder)
+	_embed_gear_ladder()
 	($HudColumn as VBoxContainer).add_child(_workout_panel)
 	(%RightColumn as VBoxContainer).add_child(_climb_panel)
 	(%RightColumn as VBoxContainer).add_child(_segment_panel)
@@ -310,6 +310,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## The gear goes at the foot of the HUD's own panel, under its figures (R363).
+func _embed_gear_ladder() -> void:
+	var panel: PanelContainer = _hud.get_parent() as PanelContainer
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.remove_child(_hud)
+	stack.add_child(_hud)
+	stack.add_child(_gear_ladder)
+	panel.add_child(stack)
 
 
 func _process(delta: float) -> void:

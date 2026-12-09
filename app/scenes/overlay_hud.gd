@@ -68,11 +68,14 @@ func _init() -> void:
 
 	var hud_panel: PanelContainer = PanelContainer.new()
 	hud_panel.custom_minimum_size.x = HUD_WIDTH
-	hud_panel.add_child(_hud)
+	# The gear at the foot of the HUD's panel, as in the ride screen (R363).
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(_hud)
+	stack.add_child(_gear)
+	hud_panel.add_child(stack)
 	_box.add_child(hud_panel)
-	# Its own opaque panel, as the HUD's: over a video the ladder must not show through.
-	_gear.custom_minimum_size.x = HUD_WIDTH
-	_box.add_child(_gear)
 	_workout.hide()
 	_box.add_child(_workout)
 

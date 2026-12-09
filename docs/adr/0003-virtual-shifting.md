@@ -217,9 +217,9 @@ at about 100 W and gear 5 24 km/h at about 40 W, where the road alone would take
 ## Amendment 2026-12-09: the gear always in sight (R363)
 
 No shifter reports a gear, so the rider learns it from Velorbit alone. The ride screen and the
-overlay show it as a ladder under the HUD, with how many gears are left each way, instead of a
-toast on each shift. `orqwa_session::Gear` carries two facts the ladder needs and only the core
-knows: `limit_presses`, the shifts that asked for a gear past either end (the ladder flashes
+overlay show it at the foot of the HUD's panel, as a cassette with the gear ridden lit and how
+many gears are left each way, instead of a toast on each shift. `orqwa_session::Gear` carries two facts the display needs and only the core
+knows: `limit_presses`, the shifts that asked for a gear past either end (the cassette flashes
 that end, where the press would otherwise show nothing), and `holds_power`, whether a workout's
 target power holds the trainer (ERG), when the gear changes only the cadence.
 

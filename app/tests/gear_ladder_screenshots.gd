@@ -1,6 +1,6 @@
 extends SceneTree
-## Captures the gear ladder (R363) under the HUD as a ride shows it, in dark and light: a gear
-## mid-range, a press flashing the hardest end, and ERG. For review images and the wiki.
+## Captures the gear (R363) at the foot of the HUD as a ride shows it, in dark and light: a
+## gear mid-range, a press flashing the hardest end, and ERG. For review images and the wiki.
 ## Run (software Vulkan on a virtual display):
 ## xvfb-run godot --path app --rendering-driver vulkan -s res://tests/gear_ladder_screenshots.gd
 
@@ -37,13 +37,16 @@ func _run() -> void:
 		column.add_theme_constant_override("separation", 8)
 		stage.add_child(column)
 		var metrics: PanelContainer = PanelContainer.new()
+		var stack: VBoxContainer = VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 12)
 		var hud: HudPanel = HudPanel.new()
 		hud.show_layout(PackedStringArray(["power", "speed", "grade", "cadence"]))
 		hud.show_samples()
-		metrics.add_child(hud)
-		column.add_child(metrics)
+		stack.add_child(hud)
 		var ladder: GearLadder = GearLadder.new()
-		column.add_child(ladder)
+		stack.add_child(ladder)
+		metrics.add_child(stack)
+		column.add_child(metrics)
 		root.add_child(stage)
 		for state: Dictionary in STATES:
 			var gear: Dictionary = {"number": state["number"], "of": 24, "ratio": 0.0}
