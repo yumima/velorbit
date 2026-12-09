@@ -754,7 +754,36 @@ func _check_appearance() -> void:
 		var panel: float = UiTheme.PANEL.get_luminance()
 		_check(absf(text - panel) > 0.6, "%s: text stands out from panels" % mode)
 		_check((UiTheme.INK.get_luminance() > 0.5) != light, "%s: overlays tint away" % mode)
+		# Status text (errors, warnings, links) reads at WCAG AA on the page and on a button.
+		var surface: Color = UiTheme.PAGE.blend(UiTheme.SURFACE)
+		for status: Color in [
+			UiTheme.ACCENT_TEXT, UiTheme.DANGER_TEXT, UiTheme.WARNING_TEXT, UiTheme.SUCCESS_TEXT
+		]:
+			var worst: float = minf(_contrast(status, UiTheme.PAGE), _contrast(status, surface))
+			_check(worst >= 4.5, "%s: %s reads at %.2f:1" % [mode, status, worst])
+		var main: Button = Button.new()
+		UiTheme.main_action(main)
+		var fill: Color = (main.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+		var hover: Color = (main.get_theme_stylebox("hover") as StyleBoxFlat).bg_color
+		var white: Color = main.get_theme_color("font_color")
+		_check(_contrast(white, fill) >= 4.5, "%s: the main action's text reads" % mode)
+		_check(
+			hover.b > 0.4 and hover.b > hover.r, "%s: hovered, the main action stays blue" % mode
+		)
+		main.free()
 	UiTheme.use_light(was_light)
+
+
+## WCAG's contrast ratio between two opaque colours.
+func _contrast(a: Color, b: Color) -> float:
+	var la: float = _relative_luminance(a)
+	var lb: float = _relative_luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _relative_luminance(color: Color) -> float:
+	var linear: Color = color.srgb_to_linear()
+	return 0.2126 * linear.r + 0.7152 * linear.g + 0.0722 * linear.b
 
 
 ## The profile's area and the route line share one scale (R241, R347, R349): lime on the flat,

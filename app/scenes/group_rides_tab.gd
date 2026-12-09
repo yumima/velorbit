@@ -184,7 +184,7 @@ func _build_setup() -> void:
 		host, tr("Create a ride"), func() -> void: _connection.ask_create()
 	)
 	create.custom_minimum_size.y = 48
-	create.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(create)
 	_card(_setup).add_child(_join)
 	_join.invitation_entered.connect(_join_ride)
 
@@ -255,7 +255,7 @@ func _build_organizer() -> void:
 	_organizer_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(_organizer_status)
 	_organizer_reach.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_organizer_reach.add_theme_color_override("font_color", UiTheme.WARNING)
+	_organizer_reach.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 	card.add_child(_organizer_reach)
 	_organizer_change = _button(card, tr("Change organizer…"), _choose_organizer.bind(false))
 	_fallback_change = _button(card, tr("Choose fallback organizer…"), _choose_organizer.bind(true))
@@ -266,7 +266,7 @@ func _build_organizer() -> void:
 	_organizer_accept = _button(
 		card, tr("Accept organizer duties"), func() -> void: _orqwa.group_handover_answer(true)
 	)
-	_organizer_accept.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_organizer_accept)
 	_organizer_decline = _button(
 		card, tr("Decline"), func() -> void: _orqwa.group_handover_answer(false)
 	)
@@ -710,7 +710,9 @@ func _show_roster(phase: String, host: bool) -> void:
 			and rider["ready"]
 			and (phase != "riding" or rider["me"] or rider.get("present", false))
 		)
-		state.add_theme_color_override("font_color", UiTheme.SUCCESS if live else UiTheme.MUTED)
+		state.add_theme_color_override(
+			"font_color", UiTheme.SUCCESS_TEXT if live else UiTheme.MUTED
+		)
 		state.visible = before or phase == "countdown" or not state.text.is_empty()
 		row.add_child(text)
 		var id: int = rider["id"]
@@ -719,7 +721,7 @@ func _show_roster(phase: String, host: bool) -> void:
 		# reply there instead (R249).
 		var away: bool = rider.get("away", false)
 		if away:
-			state.add_theme_color_override("font_color", UiTheme.DANGER)
+			state.add_theme_color_override("font_color", UiTheme.DANGER_TEXT)
 		if not me and not away:
 			var ping: Label = _label(heading, "", 13)
 			ping.custom_minimum_size.x = 95

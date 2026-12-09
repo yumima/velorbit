@@ -226,7 +226,7 @@ func _ready() -> void:
 	_ftp_row.add_theme_constant_override("separation", 16)
 	_ftp_text.add_theme_font_size_override("font_size", 18)
 	_ftp_row.add_child(_ftp_text)
-	_ftp_button.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_ftp_button)
 	_ftp_button.pressed.connect(_use_ftp)
 	_ftp_row.add_child(_ftp_button)
 	_ftp_row.hide()
@@ -534,7 +534,7 @@ func _export(to: String) -> void:
 
 func _on_failed(message: String) -> void:
 	if _exporting:
-		_show_status(message, UiTheme.DANGER)
+		_show_status(message, UiTheme.DANGER_TEXT)
 
 
 ## The shown ride, for the Upload menu.

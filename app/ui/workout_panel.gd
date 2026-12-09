@@ -23,7 +23,7 @@ func _init() -> void:
 		label.hide()
 		rows.add_child(label)
 	_cue.add_theme_font_size_override("font_size", 15)
-	_cue.add_theme_color_override("font_color", UiTheme.ACCENT)
+	_cue.add_theme_color_override("font_color", UiTheme.ACCENT_TEXT)
 	_cue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_cue.custom_minimum_size.x = 220.0
 	_cue.hide()

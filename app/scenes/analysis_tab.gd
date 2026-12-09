@@ -294,7 +294,7 @@ func _progress_card() -> PanelContainer:
 	_estimate_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estimate_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_estimate_row.add_child(_estimate_text)
-	_estimate_button.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_estimate_button)
 	_estimate_button.pressed.connect(_use_estimate)
 	_estimate_row.add_child(_estimate_button)
 	_estimate_row.hide()

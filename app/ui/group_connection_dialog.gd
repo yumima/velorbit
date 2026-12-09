@@ -32,7 +32,7 @@ func bind(orqwa: OrqwaApp) -> void:
 
 func _ready() -> void:
 	theme = UiTheme.build()
-	get_ok_button().add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(get_ok_button())
 	title = tr("Where will everyone ride?")
 	dialog_hide_on_ok = false
 	UiTheme.scroll_down_only(_scroll)
@@ -63,7 +63,7 @@ func _ready() -> void:
 	_advanced.add_child(_servers_help)
 	_content.add_child(_advanced)
 	_text(_error)
-	_error.add_theme_color_override("font_color", UiTheme.DANGER)
+	_error.add_theme_color_override("font_color", UiTheme.DANGER_TEXT)
 	confirmed.connect(_confirm)
 	canceled.connect(_cancel)
 	_translate()
@@ -180,7 +180,9 @@ func _update_servers() -> void:
 			"The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
 		)
 	)
-	_servers_help.add_theme_color_override("font_color", UiTheme.DANGER if wrong else UiTheme.MUTED)
+	_servers_help.add_theme_color_override(
+		"font_color", UiTheme.DANGER_TEXT if wrong else UiTheme.MUTED
+	)
 
 
 func _servers_valid() -> bool:

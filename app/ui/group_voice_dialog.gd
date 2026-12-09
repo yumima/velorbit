@@ -37,7 +37,7 @@ var _joining_voice: bool = false
 func _ready() -> void:
 	theme = UiTheme.build()
 	dialog_hide_on_ok = false
-	get_ok_button().add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(get_ok_button())
 	_back = add_button(tr("Back"), false, "back")
 	custom_action.connect(_on_action)
 	confirmed.connect(_confirm)
@@ -328,7 +328,9 @@ func update_status(status: Dictionary) -> void:
 	_level.value = status.get("microphone_level", 0.0)
 	var detected: bool = status.get("microphone_voice_detected", false)
 	_heard.text = tr("Voice detected") if detected else tr("Listening for voice…")
-	_heard.add_theme_color_override("font_color", UiTheme.SUCCESS if detected else UiTheme.MUTED)
+	_heard.add_theme_color_override(
+		"font_color", UiTheme.SUCCESS_TEXT if detected else UiTheme.MUTED
+	)
 	_show_devices(status)
 
 
