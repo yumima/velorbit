@@ -135,6 +135,32 @@ if args[1] == "view":
                     f"releases/download/v0.5.2/{versioned(name, '0.5.2')})", notes
                 )
 
+    def test_a_versions_highlights_come_first_with_pictures_from_the_released_commit(self):
+        self.env["RELEASE_TAG"] = "v0.5.2"
+        (self.root / "docs" / "releases").mkdir(parents=True)
+        (self.root / "docs" / "releases" / "0.5.2.md").write_text(
+            "## New in {{version}}\n\n"
+            "![Gears](https://raw.githubusercontent.com/{{repo}}/{{commit}}/docs/clip.webp)\n"
+        )
+        self.assertEqual(self.publish().returncode, 0)
+        notes = (self.root / "dist" / "release-notes.md").read_text()
+        self.assertTrue(notes.startswith("## New in 0.5.2\n"), notes)
+        self.assertIn(
+            "raw.githubusercontent.com/example/ORQWA/"
+            f"{self.env['RELEASE_COMMIT']}/docs/clip.webp)",
+            notes,
+        )
+        self.assertNotIn("{{", notes)
+        self.assertLess(notes.index("New in 0.5.2"), notes.index("## Packages"))
+
+    def test_a_version_without_highlights_starts_with_its_packages(self):
+        self.env["RELEASE_TAG"] = "v0.5.2"
+        (self.root / "docs" / "releases").mkdir(parents=True)
+        (self.root / "docs" / "releases" / "0.5.1.md").write_text("## Not this one\n")
+        self.assertEqual(self.publish().returncode, 0)
+        notes = (self.root / "dist" / "release-notes.md").read_text()
+        self.assertTrue(notes.startswith("## Packages\n"), notes)
+
     def test_the_android_app_is_released_only_when_turned_on(self):
         # R360: releases carry the APK once Velorbit's release key is registered.
         self.env["RELEASE_TAG"] = "v0.5.2"

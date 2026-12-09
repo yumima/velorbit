@@ -127,10 +127,13 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   easiest gear flashes that end (the core counts such presses). Dimmed with "ERG" in ERG
   workouts, hidden on a real cassette. Replaces the "Gear N of 24" toast. Works with every
   shifter: the gears are the app's own (ADR 0003), no shifter reports one
-- [ ] 30. A demo clip of the gear cassette, in the ride view and the overlay: rendered with
-  Godot's Movie Maker in the container, joined into an animated PNG by a standard-library
-  script, committed under `docs/images/`; the release notes gain an optional Highlights
-  section above the packages that shows it (`scripts/release/publish.sh`, tested)
+- [x] 30. A demo clip of the gear cassette, in the ride view and the overlay: a real ride on the
+  sample course recorded at a fixed frame rate with lavapipe
+  (`scripts/render-gear-demo.sh`), joined into animated WebPs by a standard-library
+  script (`scripts/release/animate_webp.py`; WebP, as animated PNG came to about seven times
+  the size), committed under `docs/images/gear-cassette/`; a version's highlights
+  (`docs/releases/<version>.md`) go above the packages in its release notes, the clips in
+  0.9.4's
 - [ ] 31. Zwift Ride: ridden on 2026-12-09, it connected (right half first, the left as its
   partner, R337) and both halves' paddles shifted; the left half failed once
   (`le-connection-abort-by-local`) and joined on the retry. Left: tell the rider, beside the

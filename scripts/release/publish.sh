@@ -54,9 +54,18 @@ EOF_BUILT
 (cd dist && for file in "$@"; do sha256sum "${file#dist/}"; done) >dist/SHA256SUMS.txt
 set -- "$@" dist/SHA256SUMS.txt
 
-# The release body: one row per package, then GitHub's generated list of changes.
+# The release body: the version's highlights if it has any, one row per package, then GitHub's
+# generated list of changes. Highlights (docs/releases/<version>.md) show what riders notice;
+# their pictures name {{repo}} and {{commit}}, so they link to the files as released.
 base="https://github.com/$GH_REPO/releases/download/$RELEASE_TAG"
-cat >dist/release-notes.md <<EOF_NOTES
+: >dist/release-notes.md
+highlights="docs/releases/$version.md"
+if [ -f "$highlights" ]; then
+    sed -e "s#{{repo}}#$GH_REPO#g" -e "s#{{commit}}#$RELEASE_COMMIT#g" \
+        -e "s#{{version}}#$version#g" "$highlights" >dist/release-notes.md
+    printf '\n' >>dist/release-notes.md
+fi
+cat >>dist/release-notes.md <<EOF_NOTES
 ## Packages
 
 | System | File | Install |

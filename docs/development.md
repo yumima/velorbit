@@ -1000,6 +1000,15 @@ names (`Velorbit-0.9.1-windows-x86_64.msi`, `orqwa-cli-0.9.1-linux-arm64.tar.gz`
 the checksums, and publishes it. No tag exists until then, so none names a commit that did not
 build. Only that job has `contents: write`, with the automatic `GITHUB_TOKEN`.
 
+A version can have **highlights**, `docs/releases/<version>.md`, merged before the release:
+what riders will notice, with pictures or clips. The `release` job puts them above the
+packages, replacing `{{repo}}`, `{{commit}}` and `{{version}}`, so a picture linked as
+`https://raw.githubusercontent.com/{{repo}}/{{commit}}/docs/images/…` shows the file as
+released. Clips are animated WebPs, which GitHub shows inline: `scripts/render-gear-demo.sh`
+records the gear cassette's from a real ride (lavapipe, a fixed frame rate) and joins the frames
+with `scripts/release/animate_webp.py`, using Python's standard library only. A version without
+the file starts with its packages, as before.
+
 The script follows the run. A job GitHub could not run (no runner came, the time ran out, the
 runner went away: the job failed with none of its steps failing) is run again, up to twice. A
 failed build or check stops it: fix that on main and run the same command again. It goes on
