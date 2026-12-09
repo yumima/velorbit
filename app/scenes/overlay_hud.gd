@@ -129,6 +129,9 @@ func begin(layout: PackedStringArray, imperial: bool, workout: Dictionary) -> vo
 	_hud.show_layout(layout)
 	_workout.visible = not workout.is_empty()
 	_workout.show_workout(workout)
+	# The gear's presses against an end are counted afresh from the next state: those made
+	# while the overlay was away, or on an earlier ride, flash nothing.
+	_gear.show_gear(null)
 	_box.reset_size()
 
 
