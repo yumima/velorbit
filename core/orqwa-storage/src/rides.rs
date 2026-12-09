@@ -76,6 +76,11 @@ pub struct RideRecord {
     pub simulated: bool,
     /// Drafting or keep together was enabled; speed records are excluded, measured power is real.
     pub assisted: bool,
+    /// The trainer ridden, by make and model where it told them (R364); `None` for rides
+    /// saved before Velorbit kept it.
+    pub trainer: Option<String>,
+    /// The shifter on the bike, e.g. "Zwift Ride" (R364); `None` without one.
+    pub shifter: Option<String>,
     /// What the analysis across rides keeps of the ride (R62); `None` until it is computed
     /// from the FIT file, or if an older ORQWA computed less than this one keeps.
     pub analysis: Option<RideAnalysis>,
@@ -205,6 +210,10 @@ struct RideFile {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     assisted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    trainer: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    shifter: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     analysis: Option<AnalysisFile>,
 }
 
@@ -327,6 +336,8 @@ impl From<&RideRecord> for RideFile {
             rider_mass_kg: r.rider_mass.map(|m| m.0),
             simulated: r.simulated,
             assisted: r.assisted,
+            trainer: r.trainer.clone(),
+            shifter: r.shifter.clone(),
             analysis: r.analysis.as_ref().map(AnalysisFile::from),
             uploads: r.uploads.clone(),
             route_time_s: r.route_time.map(|t| t.as_secs_f64()),
@@ -372,6 +383,8 @@ impl From<RideFile> for RideRecord {
             rider_mass: f.rider_mass_kg.map(Kilograms),
             simulated: f.simulated,
             assisted: f.assisted,
+            trainer: f.trainer,
+            shifter: f.shifter,
             analysis: f
                 .analysis
                 .filter(|a| a.version >= ANALYSIS_VERSION)
@@ -642,6 +655,8 @@ mod tests {
             rider_mass: Some(Kilograms(72.5)),
             simulated: false,
             assisted: false,
+            trainer: None,
+            shifter: None,
             analysis: Some(RideAnalysis {
                 power_curve: PowerCurve(vec![
                     (Duration::from_secs(1), Watts(612.5)),

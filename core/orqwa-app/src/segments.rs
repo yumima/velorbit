@@ -557,6 +557,8 @@ mod tests {
             rider_mass: None,
             simulated: secs == 30,
             assisted: false,
+            trainer: None,
+            shifter: None,
             analysis: None,
             uploads: std::collections::BTreeMap::new(),
         };

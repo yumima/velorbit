@@ -145,6 +145,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   before it (map and terrain for the whole corridor, the road index, the urban network,
   tunnels) grows with the course. Measure where a long course's wait goes, then prepare the
   slow part for the first stretch only and the rest while riding
+- [x] 34. Uploads say what the ride was ridden on: the trainer by make and model, the shifter,
+  then the Velorbit link; an untitled ride's name says Vel🚲rbit (R364)
 
 ## Needs the rider or the maintainer
 
