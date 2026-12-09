@@ -1201,7 +1201,7 @@ mod tests {
         assert!(app.fetch_planned_workouts("2026-10-17"));
         run_until(&mut app, |e| matches!(e, AppEvent::PlannedWorkouts { .. }));
         assert_eq!(app.planned_workouts(), []);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1230,7 +1230,7 @@ mod tests {
         app.disconnect_account(&planner, "fake").unwrap();
         assert_eq!(app.planned_workouts(), [], "not without the account");
         assert!(!app.fetch_planned_workouts("2026-10-16"));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1250,7 +1250,7 @@ mod tests {
             ["intervals", "strava", "rwgps"],
             "intervals.icu, Strava and Ride with GPS are offered in the app"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1270,7 +1270,7 @@ mod tests {
         );
         assert_eq!(label(&app, &rider).as_deref(), Some("Ann on Fake"));
         assert_eq!(label(&app, "someone-else"), None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1285,7 +1285,7 @@ mod tests {
             "{event:?}"
         );
         assert_eq!(label(&app, &rider), None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1310,7 +1310,7 @@ mod tests {
         assert_eq!(sent.external_id, "orqwa-20261012-071500");
         let uploads = &app.history()[0].record.uploads;
         assert_eq!(uploads["fake"].url, "https://fake.example/a1");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1322,7 +1322,7 @@ mod tests {
         upload(&mut app, &fit, " ");
 
         assert_eq!(fake.received()[0].name, "Morning loop");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1343,7 +1343,7 @@ mod tests {
             sent.description
         );
         assert_eq!(untitled(Some("  ")), "Velorbit ride");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1380,7 +1380,7 @@ mod tests {
         let sent = fake.received();
         assert!(sent[0].along_route, "a ride along a route keeps its map");
         assert!(!sent[1].along_route, "a workout without a route has none");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1395,7 +1395,7 @@ mod tests {
         let stored = accounts::load(&app.data_dir, &app.profile().id).unwrap();
         assert_eq!(stored["fake"].credentials["token"], "renewed 2");
         assert_eq!(stored["fake"].credentials["key"], "good");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1411,7 +1411,7 @@ mod tests {
             app.upload_ride(&fit, "elsewhere", "Ride"),
             Err(AppError::UnknownPlatform)
         ));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1445,7 +1445,7 @@ mod tests {
             "{event:?}"
         );
         assert!(app.history()[0].record.uploads.is_empty());
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1457,7 +1457,7 @@ mod tests {
         app.disconnect_account(&rider, "fake").unwrap();
 
         assert_eq!(label(&app, &rider), None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1491,7 +1491,7 @@ mod tests {
             accounts.iter().map(|a| a.auto_upload).collect::<Vec<_>>(),
             [true, false, false]
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1522,7 +1522,7 @@ mod tests {
             [("fake", false), ("routes", false)],
             "connected again, an account keeps the rider's choice"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1556,7 +1556,7 @@ mod tests {
             app.uploading(&fit).is_empty(),
             "gone up: nothing waits any more"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1576,7 +1576,7 @@ mod tests {
 
         assert_eq!(app.uploading(&fit), [] as [&str; 0]);
         assert_eq!(upload_queue::load(&app.data_dir, &rider), []);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1604,7 +1604,7 @@ mod tests {
             matches!(event, AppEvent::UploadFinished { .. }),
             "{event:?}"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1636,7 +1636,7 @@ mod tests {
         );
         assert!(!app.accounts(&rider)[0].needs_reconnect);
         assert_eq!(fake.received().len(), 1);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1658,7 +1658,7 @@ mod tests {
         assert!(kept_while_uploading.is_empty() && kept_after.is_empty());
         assert_eq!(app.uploading(&fit), [""; 0]);
         assert_eq!(fake.received().len(), 1);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1681,7 +1681,7 @@ mod tests {
         assert_eq!(fake.received().len(), 2);
         let stored = accounts::load(&app.data_dir, &app.profile().id).unwrap();
         assert_eq!(stored["fake"].credentials["token"], "renewed 2");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1698,7 +1698,7 @@ mod tests {
         connect(&mut app, "good");
 
         assert!(app.accounts(&rider)[0].auto_upload);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1715,7 +1715,7 @@ mod tests {
             opened.is_some_and(|i| i < events.len() - 1),
             "the login opens before the account is connected: {events:?}"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1742,7 +1742,7 @@ mod tests {
         );
         assert!(matches!(connected_after, AppEvent::AccountConnected { .. }));
         assert_eq!(label(&app, &rider).as_deref(), Some("Ann on Fake"));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1756,7 +1756,7 @@ mod tests {
         let revoked = fake.revoked(1);
         assert_eq!(revoked.len(), 1);
         assert_eq!(revoked[0]["key"], "good");
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -1773,7 +1773,7 @@ mod tests {
         app.delete_profile(&leaving).unwrap();
 
         assert_eq!(fake.revoked(1).len(), 1);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
 

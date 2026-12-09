@@ -5699,7 +5699,7 @@ mod tests {
 
         assert_eq!(activity_points(&dir.join("Ride.GPX")).unwrap().len(), 2);
         assert!(activity_points(&dir.join("Ride.txt")).is_err());
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -5740,7 +5740,7 @@ mod tests {
             assert!(right * expected_side > 0.0);
         }
         app.shutdown();
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -5773,7 +5773,7 @@ mod tests {
         assert!(!app.loaded_reversed());
         assert_eq!(app.route().unwrap().key(), forward_key);
         app.shutdown();
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// Calls `update` like a 60 fps frame loop until `done` returns true (or 120 s pass).
@@ -8420,7 +8420,7 @@ mod tests {
             remembered.cadence_sensor.is_none(),
             "the sensor is not looked for again"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

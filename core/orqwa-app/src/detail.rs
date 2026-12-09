@@ -603,7 +603,7 @@ mod tests {
             format!("switzerland-2026-10-24-c{}", orqwa_osm::detail::CONTENT)
         );
         app.shutdown();
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -675,7 +675,7 @@ mod tests {
         app.set_map_detail(false).unwrap();
         assert_eq!(detail::kept(&cache.join("osm")), [], "all deleted");
         app.shutdown();
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -700,7 +700,7 @@ mod tests {
         );
         assert!(!app.map_detail_busy());
         app.shutdown();
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// A job under way that does nothing, standing for a download.
@@ -742,6 +742,6 @@ mod tests {
             .collect();
         assert_eq!(names, ["Us California"]);
         app.shutdown();
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

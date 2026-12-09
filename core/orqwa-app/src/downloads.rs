@@ -151,7 +151,7 @@ mod tests {
         assert_eq!(watch.poll(), Some(route(&dir, "Hawk Hill.gpx")));
         assert_eq!(watch.poll(), None, "given once");
         assert_eq!(watch.poll(), None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -162,7 +162,7 @@ mod tests {
 
         assert_eq!(watch.poll(), None);
         assert_eq!(watch.poll(), None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -174,7 +174,7 @@ mod tests {
         watch.poll();
 
         assert_eq!(watch.poll(), Some(route(&dir, "Hawk Hill.gpx")));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -215,7 +215,7 @@ mod tests {
         watch.poll();
 
         assert_eq!(watch.poll(), Some(route(&dir, "b.gpx")));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -228,7 +228,7 @@ mod tests {
 
         assert_eq!(watch.poll(), None, "it grew since the last look");
         assert_eq!(watch.poll(), Some(route(&dir, "r.gpx")));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -252,7 +252,7 @@ mod tests {
             Some(route(&dir, "r.gpx")),
             "finished after all"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -263,6 +263,6 @@ mod tests {
         watch.poll();
 
         assert_eq!(watch.poll(), Some(route(&dir, "Route.GPX")));
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

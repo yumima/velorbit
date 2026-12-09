@@ -218,7 +218,7 @@ fn a_world_file_is_imported_whole_and_each_route_is_a_ride() {
     assert!(added(&mut app).is_err());
     assert_eq!(app.courses().len(), 2);
     app.shutdown();
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// Opens a world's route and rides it with the fake trainer; returns the saved activity.
@@ -339,7 +339,7 @@ fn a_worlds_route_is_ridden_as_authored_without_building_or_fetching() {
     let (_, samples) = orqwa_storage::decode_fit(&std::fs::read(&fit).unwrap()).unwrap();
     assert!(samples.iter().any(|s| s.location.is_some()));
     app.shutdown();
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -353,7 +353,7 @@ fn rides_on_a_world_not_on_earth_keep_no_positions() {
     assert_ne!(samples.len(), 0);
     assert!(samples.iter().all(|s| s.location.is_none()));
     app.shutdown();
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -369,7 +369,7 @@ fn a_worlds_routes_keep_their_names_and_go_with_it() {
     assert!(!which.file.exists());
     assert_eq!(app.courses().len(), 0);
     app.shutdown();
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -425,7 +425,7 @@ fn a_worlds_route_is_ridden_the_other_way_from_its_end() {
     assert_ne!(route.key(), forward_key);
     assert!(app.loaded_reversed());
     app.shutdown();
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -467,7 +467,7 @@ fn a_worlds_own_map_is_its_routes_minimap_offline() {
     let (land, corridor) = app.minimap().unwrap();
     assert!(land.is_none() && corridor.vertices.is_empty());
     app.shutdown();
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
     std::fs::remove_dir_all(dir_plain).unwrap();
 }
 
@@ -492,5 +492,5 @@ fn a_route_shows_its_own_picture_and_its_world_the_cover() {
     assert_eq!(App::world_preview(&climb).as_deref(), Some(COVER));
     assert_eq!(App::world_preview(&flat).as_deref(), Some(COVER));
     app.shutdown();
-    std::fs::remove_dir_all(dir).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }

@@ -445,7 +445,7 @@ mod tests {
         let (app, other) = self::app("route-platforms-on", Some("good"));
 
         assert_eq!(app.route_platforms(), [("routes", "Routes")]);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
         std::fs::remove_dir_all(other).unwrap();
     }
 
@@ -479,7 +479,7 @@ mod tests {
             matches!(&in_collection, AppEvent::RemoteRoutes { routes, .. } if routes[0].name == "Grimsel"),
             "{in_collection:?}"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -518,7 +518,7 @@ mod tests {
             None,
             "none made yet"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -547,7 +547,7 @@ mod tests {
             ),
             "{listed:?}"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -564,7 +564,7 @@ mod tests {
             "{event:?}"
         );
         assert!(app.accounts(&rider)[0].needs_reconnect);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -591,6 +591,6 @@ mod tests {
             .route_link("routes", "https://routes.example/3")
             .unwrap();
         assert_eq!(app.course_from_route("routes", &other), None);
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
