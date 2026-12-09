@@ -402,6 +402,19 @@ func apply_conditions(time_of_day: String, weather: String) -> void:
 
 
 ## Applies a named graphics preset and R90 overrides; "auto" follows the preset.
+## Which screen-space effects the active renderer can draw: SSAO needs Forward+ (desktop) or the
+## Compatibility fallback; SSR needs Forward+. The Mobile renderer — Android's default — draws
+## neither (docs/velorbit/android-renderer.md). `method` is
+## `RenderingServer.get_current_rendering_method()`: "forward_plus", "mobile" or "gl_compatibility".
+static func renderer_draws(effect: String, method: String) -> bool:
+	match effect:
+		"ssao":
+			return method != "mobile"
+		"ssr":
+			return method == "forward_plus"
+	return true
+
+
 func apply_quality(name: String, options: Dictionary = {}) -> void:
 	if _authored != null:
 		_authored.apply_quality(name)
@@ -422,9 +435,15 @@ func apply_quality(name: String, options: Dictionary = {}) -> void:
 	)
 	# A sun of real size casts soft shadows (PCSS): softer further from the caster.
 	_sun.light_angular_distance = _quality["soft_shadows"]
-	_environment.ssao_enabled = _quality["ssao"]
-	# Water mirrors the land, not only the sky (ADR 0020); costly, so only on stronger GPUs.
-	_environment.ssr_enabled = _quality["ssr"]
+	# SSAO and SSR are drawn only by a renderer that has them: on Android's Mobile renderer both
+	# are absent (docs/velorbit/android-renderer.md), so the presets differ there through geometry,
+	# draw distance, shadows, grass, resolution and anti-aliasing instead, and setting them would
+	# only warn. The presets still carry their intent for desktop and the Compatibility fallback.
+	var method: String = RenderingServer.get_current_rendering_method()
+	_environment.ssao_enabled = _quality["ssao"] and renderer_draws("ssao", method)
+	# Water mirrors the land, not only the sky (ADR 0020); Forward+ only, and costly, so only on
+	# stronger GPUs.
+	_environment.ssr_enabled = _quality["ssr"] and renderer_draws("ssr", method)
 	_environment.glow_enabled = _quality["glow"]
 	_rain.amount = _quality["rain"]
 	var viewport: Viewport = get_viewport()
@@ -639,6 +658,8 @@ func _process(delta: float) -> void:
 			_chunk_count = 0
 		_ground_lods.add_ready(true)
 		return
+	if visible and _orqwa != null and _chunk_count > 0 and not _orqwa.check_world_memory():
+		return
 	if not _paused:
 		_wind_time += delta
 		RenderingServer.global_shader_parameter_set("wind_time", _wind_time)
@@ -678,7 +699,7 @@ func _apply_rider() -> void:
 
 
 func _on_world_ready(_info: Dictionary) -> void:
-	if _orqwa.world_failed():
+	if not _orqwa.check_world_memory():
 		return
 	_authored.follow(self, _orqwa)
 	apply_quality(_orqwa.graphics_quality(), _orqwa.graphics_options())
@@ -709,7 +730,7 @@ func _on_world_ready(_info: Dictionary) -> void:
 
 ## The world being ridden grew: the bridges built since, and the chunks the scene waits for.
 func _on_world_grew(info: Dictionary) -> void:
-	if _orqwa.world_failed():
+	if not _orqwa.check_world_memory():
 		return
 	if info.get("structures", false):
 		# Only the new bridges: drawing every structure again stalls the frame.

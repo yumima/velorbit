@@ -121,7 +121,7 @@ func _init() -> void:
 	add_child(_form)
 	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_file_dialog.filters = PackedStringArray(["*.gpx ; GPX"])
+	_file_dialog.filters = PickedFile.open_filters(PackedStringArray(["*.gpx ; GPX"]))
 	_file_dialog.use_native_dialog = true
 	_file_dialog.file_selected.connect(_on_file_selected)
 	add_child(_file_dialog)
@@ -349,13 +349,16 @@ func _remove(id: String) -> void:
 
 
 ## A GPX track becomes a new segment in the form, for the rider to check and name before saving.
-func _on_file_selected(path: String) -> void:
-	var refusal: String = PickedFile.refusal(path, PackedStringArray(["gpx"]))
+func _on_file_selected(picked: String) -> void:
+	var refusal: String = PickedFile.refusal(picked, PackedStringArray(["gpx"]))
 	if not refusal.is_empty():
 		_refused.dialog_text = refusal
 		_refused.popup_centered()
 		return
+	# A segment's track is small: copied on this thread, unlike a course.
+	var path: String = PickedFile.local_path(picked)
 	var found: Dictionary = _orqwa.segment_from_gpx(path)
+	PickedFile.forget(path)
 	if found.is_empty():
 		return
 	var found_name: String = found["name"]

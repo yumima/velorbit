@@ -1,6 +1,7 @@
 # ADR 0024 — ORQWA on Android tablets
 
-- Status: superseded in Velorbit (2026-12-07, R351): removed, see the last amendment
+- Status: accepted in Velorbit again (2026-12-07, R360); removed and restored, see the last two
+  amendments
 - Date: 2026-10-19
 
 ## Context
@@ -368,3 +369,46 @@ repository's build cache. So Android is removed, as "Removing it" above planned:
 
 Nothing a released format means changes: worlds, courses and rides read as before.
 
+## Amendment 2026-12-07: restored in Velorbit (R360)
+
+Riders want Velorbit on a tablet beside the trainer after all, so R351's removal is reverted as
+it was made: `android/`, the scripts, the `android` branch of `scripts/build-ffmpeg.sh`, every
+`cfg(target_os = "android")` path with the `jni` and `ndk-context` dependencies, and the
+Android-only behaviour R351 listed. On Android the core's log goes to logcat in place of
+standard error and, like everywhere else, to `velorbit.log` (R359).
+
+- **CI.** Runs are on demand since ADR 0103, so the APK no longer costs every run: the `android`
+  job runs only in a `full` run that is not a release, and `android-sign` signs its debug export
+  with the debug key kept in the Actions cache. No release key is in reach of any job. That cache
+  belongs to the branch whose run made it (main's would be shared, but main's runs are releases)
+  and goes after a week unused, so two test builds share a key only from the same branch within
+  that time. Otherwise Android refuses the update until the earlier APK is uninstalled, which
+  also deletes its shared folder: testers copy their rides off first.
+- **Releases.** Still without an APK. Velorbit's release key exists outside the repository; an
+  APK joins the releases once the key is registered with Google's developer verification, which
+  certified Android devices require for sideloaded apps from 2026, and is in the repository
+  secrets. That step wires `android-sign` to the release and `publish.sh` to the APK again.
+- **Package.** `io.github.yumima.velorbit`, apart from ORQWA's, so both install side by side
+  and neither's key can update the other.
+- **Renderer.** Android takes Godot's default Mobile renderer (desktop keeps Forward+); without
+  Vulkan it falls back to Compatibility. The Mobile renderer drops SSAO, SSR and subsurface
+  scattering, so the look is flatter than desktop's; the quality presets now gate SSAO and SSR to
+  a renderer that draws them and otherwise differ through geometry, shadows and resolution.
+  Whether to force Forward+ or Compatibility on Android waits on a real-tablet measurement:
+  [docs/velorbit/android-renderer.md](../velorbit/android-renderer.md).
+- **The cache folder.** Phase C found the data and cache folders from the temporary one, which
+  the Tab S7's LineageOS gives as the app's cache. Stock Android 16, tried in the emulator, sets
+  no `TMPDIR` for apps, so the core's cache landed in `/data/local/tmp`, which apps cannot
+  write: no history index, kept worlds or this tablet's settings. The plugin now names the app's
+  cache folder to the core with the shared folder (`initStorage`), and `paths` derives both
+  folders from it.
+- **Tried in the emulator** (Android 16, Pixel Tablet image, arm64 code through the image's ARM
+  translation, the host's GPU): start-up, the Bluetooth permission and scan, HTTPS downloads of
+  map and terrain tiles, the memory check before 3D, building the world, a ride on the fake
+  trainer to its summary, and the ride saved in shared storage. After a force-stop and restart
+  the rides read back in History and Analysis, the course and the device and app settings are
+  kept (the cache fix above): the history index, tile caches and worlds in the app's cache, the
+  rides, courses and settings in shared storage, none in `/data/local/tmp`. Godot's Vulkan output never
+  reaches the emulator's screen (every present fails), so the emulator runs without Vulkan and
+  Godot falls back to OpenGL; software OpenGL has too few uniforms for Godot's shaders, so only
+  the host GPU works. Real Bluetooth devices and the Vulkan renderer still need a tablet.

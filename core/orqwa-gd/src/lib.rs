@@ -47,6 +47,10 @@ const _: () = assert!(
     "dev-keys is for development builds only: release builds must not trust it"
 );
 
+#[cfg(target_os = "android")]
+mod android_audio;
+#[cfg(target_os = "android")]
+mod android_memory;
 mod authored;
 mod background;
 mod graphics;
@@ -333,8 +337,15 @@ impl INode for OrqwaApp {
             let _ = tracing::subscriber::set_global_default(log::CoreLog::new(dir.as_deref()));
             // Started again after an update, the replaced release can go (R268).
             App::clean_up_update();
-            let app = App::new(paths::data_dir(), paths::cache_dir()).map(|mut app| {
+            let app = App::new(data_dir(), paths::cache_dir()).map(|mut app| {
                 app.set_lower_priority(background::lower_this_thread);
+                app
+            });
+            #[cfg(target_os = "android")]
+            let app = app.map(|mut app| {
+                app.require_world_store();
+                app.check_free_memory(std::sync::Arc::new(android_memory::free));
+                app.check_free_storage(std::sync::Arc::new(android_storage::free));
                 app
             });
             // Uploads that could not finish before, offline say, go up now (R336).
@@ -1145,6 +1156,14 @@ impl OrqwaApp {
         }
     }
 
+    /// Actual graphics residency, separate from generation waiting for a whole course.
+    #[func]
+    fn set_world_upload_radius(&mut self, radius: f64) {
+        if let Some(app) = self.app.as_mut() {
+            app.set_world_upload_radius(Meters(radius));
+        }
+    }
+
     /// Whether stopped background builds have released their memory for the next ride.
     #[func]
     fn prepare_ride(&mut self) -> bool {
@@ -1157,12 +1176,22 @@ impl OrqwaApp {
         self.app.as_ref().is_some_and(App::world_failed)
     }
 
+    /// Whether Android has room for more 3D scene allocations; failure pauses the local ride.
+    #[func]
+    fn check_world_memory(&mut self) -> bool {
+        self.app.as_mut().is_some_and(App::check_world_memory)
+    }
+
     /// Builds the loaded course's world again with this ORQWA, in place of the one kept from an
     /// older one (R101); emits `world_ready` like `build_world`. False if no library course is
     /// loaded.
     #[func]
     fn regenerate_world(&mut self) -> bool {
-        self.app.as_mut().is_some_and(App::regenerate_world)
+        let mut regenerating = false;
+        self.command(|app| {
+            regenerating = app.regenerate_world()?;
+            Ok(())
+        }) && regenerating
     }
 
     /// Whether the course at `path` has a world kept that an older ORQWA built, which
@@ -2509,6 +2538,17 @@ impl OrqwaApp {
         self.command(App::install_update)
     }
 
+    /// The downloaded update's path, "" before one is: on Android, ORQWA's Android plugin
+    /// installs it (ADR 0024).
+    #[func]
+    fn downloaded_update(&self) -> GString {
+        self.app
+            .as_ref()
+            .and_then(App::downloaded_update)
+            .map(|path| GString::from(path.to_string_lossy().as_ref()))
+            .unwrap_or_default()
+    }
+
     /// How the phone remote (#228) is set and doing: `{on, port, address ("" while off or
     /// without a network), connected}`.
     #[func]
@@ -2539,6 +2579,15 @@ impl OrqwaApp {
         self.app
             .as_ref()
             .map_or_else(VarDictionary::new, group::status)
+    }
+
+    /// Routes an Android package installer's original diagnostic through the same translated
+    /// summary and technical-details history as core update failures.
+    #[func]
+    fn android_update_failed(&mut self, cause: GString) {
+        let failure = Failure::new(Kind::InstallUpdate, cause);
+        let summary = self.record_failure(&failure);
+        self.signals().update_failed().emit(&summary);
     }
 
     /// Creates an empty lobby, or answers a pasted invite; discovery is explicitly opt-in.
@@ -6256,6 +6305,145 @@ mod sample_course_tests {
         assert_eq!(fallback_samples, 0, "terrain missing from the course");
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+/// Android loads ORQWA's library from Java first (ADR 0024: the APK's plugin does, before Godot
+/// opens it as an extension), on a thread with the app's class loader: the one moment Bluetooth
+/// can find btleplug's Java classes.
+#[cfg(target_os = "android")]
+#[allow(non_snake_case)] // the name Android looks for
+#[unsafe(no_mangle)]
+pub extern "system" fn JNI_OnLoad(
+    vm: *mut orqwa_devices::android::sys::JavaVM,
+    _reserved: *mut std::ffi::c_void,
+) -> orqwa_devices::android::sys::jint {
+    // SAFETY: Android passes its Java VM to JNI_OnLoad.
+    match unsafe { orqwa_devices::android::init(vm) } {
+        Ok(()) => orqwa_devices::android::log("Bluetooth ready"),
+        Err(error) => orqwa_devices::android::log(&format!("Bluetooth not ready: {error}")),
+    }
+    orqwa_devices::android::sys::JNI_VERSION_1_6
+}
+
+/// ORQWA's data directory: on Android in shared storage once the APK's plugin has named it
+/// (R148, ADR 0024), which it does before Godot opens this extension.
+fn data_dir() -> PathBuf {
+    #[cfg(target_os = "android")]
+    if let Some(shared) = ANDROID_SHARED.get() {
+        return paths::android_shared_data_dir(shared);
+    }
+    paths::data_dir()
+}
+
+/// Free storage on Android, for the check before a world is built (ADR 0040).
+#[cfg(target_os = "android")]
+mod android_storage {
+    use std::path::Path;
+
+    use orqwa_devices::android::jni::objects::JValue;
+    use orqwa_devices::android::jni::{self, JavaVM, jni_sig, jni_str};
+
+    /// The storage this app may still use on the filesystem holding `dir`, as Java's
+    /// `File.getUsableSpace` tells it, Rust's standard library having no way to ask. Asked of
+    /// the nearest directory there is: Java answers 0 for one that is missing.
+    pub(super) fn free(dir: &Path) -> Option<u64> {
+        // Unchecked, the world's store may not fit: the low-memory kill again.
+        let skipped = |why: &dyn std::fmt::Display| {
+            tracing::warn!(%why, "cannot tell the free storage; not checked");
+        };
+        let Some(dir) = dir.ancestors().find(|dir| dir.is_dir()) else {
+            skipped(&"no directory of the cache is there");
+            return None;
+        };
+        let Some(dir) = dir.to_str() else {
+            skipped(&"the cache path is not UTF-8");
+            return None;
+        };
+        // Set when Android loaded the library (`JNI_OnLoad`).
+        let vm = JavaVM::singleton()
+            .inspect_err(|error| skipped(error))
+            .ok()?;
+        let free = vm.attach_current_thread(|env| -> jni::errors::Result<i64> {
+            let path = env.new_string(dir)?;
+            let file = env.new_object(
+                jni_str!(jni = orqwa_devices::android::jni, "java/io/File"),
+                jni_sig!(jni = orqwa_devices::android::jni, "(Ljava/lang/String;)V"),
+                &[JValue::Object(&path)],
+            )?;
+            env.call_method(
+                &file,
+                jni_str!(jni = orqwa_devices::android::jni, "getUsableSpace"),
+                jni_sig!(jni = orqwa_devices::android::jni, "()J"),
+                &[],
+            )?
+            .j()
+        });
+        free.inspect_err(|error| skipped(error))
+            .ok()
+            .and_then(|free| u64::try_from(free).ok())
+    }
+}
+
+/// ORQWA's own folder in Android's shared storage, from the APK's plugin.
+#[cfg(target_os = "android")]
+static ANDROID_SHARED: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Called once by the APK's plugin with the app's cache folder and ORQWA's own folder in shared
+/// storage (`Android/media/<app>`, R148), the latter null where Android has no shared storage
+/// ready.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_orqwa_android_OrqwaAndroid_initStorage<'caller>(
+    mut env: orqwa_devices::android::jni::EnvUnowned<'caller>,
+    _class: orqwa_devices::android::jni::objects::JClass<'caller>,
+    cache: orqwa_devices::android::jni::objects::JString<'caller>,
+    folder: orqwa_devices::android::jni::objects::JString<'caller>,
+) {
+    use orqwa_devices::android::jni::Outcome;
+    match env.with_env(|env| cache.try_to_string(env)).into_outcome() {
+        Outcome::Ok(cache) => {
+            orqwa_devices::android::log(&format!("app cache: {cache}"));
+            paths::set_android_app_cache(PathBuf::from(cache));
+        }
+        Outcome::Err(error) => {
+            orqwa_devices::android::log(&format!("no app cache folder: {error}"));
+        }
+        Outcome::Panic(_) => {
+            orqwa_devices::android::log("no app cache folder: reading it panicked")
+        }
+    }
+    let outcome = env.with_env(|env| folder.try_to_string(env)).into_outcome();
+    orqwa_devices::android::log(&match outcome {
+        Outcome::Ok(folder) => {
+            let message = format!("shared storage: {folder}");
+            let _ = ANDROID_SHARED.set(PathBuf::from(folder));
+            message
+        }
+        Outcome::Err(error) => format!("no shared storage, data stays private: {error}"),
+        Outcome::Panic(_) => {
+            "no shared storage, data stays private: reading it panicked".to_owned()
+        }
+    });
+}
+
+/// Called once by the APK's plugin with the app's context (ADR 0024): HTTPS checks certificates
+/// through Android, which needs it before the first download (map tiles, uploads, updates).
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_orqwa_android_OrqwaAndroid_initTls<'caller>(
+    mut env: orqwa_devices::android::jni::EnvUnowned<'caller>,
+    _class: orqwa_devices::android::jni::objects::JClass<'caller>,
+    context: orqwa_devices::android::jni::objects::JObject<'caller>,
+) {
+    use orqwa_devices::android::jni::Outcome;
+    let outcome = env
+        .with_env(|env| rustls_platform_verifier::android::init_with_env(env, context))
+        .into_outcome();
+    orqwa_devices::android::log(&match outcome {
+        Outcome::Ok(()) => "HTTPS ready".to_owned(),
+        Outcome::Err(error) => format!("HTTPS not ready: {error}"),
+        Outcome::Panic(_) => "HTTPS not ready: the set-up panicked".to_owned(),
+    });
 }
 
 /// A request's number as Godot holds it.

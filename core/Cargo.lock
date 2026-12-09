@@ -2082,6 +2082,7 @@ version = "0.9.2"
 dependencies = [
  "btleplug",
  "futures",
+ "jni 0.22.4",
  "orqwa-domain",
  "thiserror 2.0.21",
  "tokio",
@@ -2097,6 +2098,7 @@ name = "orqwa-gd"
 version = "0.9.2"
 dependencies = [
  "godot",
+ "ndk-context",
  "orqwa-app",
  "orqwa-devices",
  "orqwa-domain",
@@ -2106,6 +2108,7 @@ dependencies = [
  "orqwa-session",
  "orqwa-workouts",
  "orqwa-world",
+ "rustls-platform-verifier",
  "tracing",
 ]
 
