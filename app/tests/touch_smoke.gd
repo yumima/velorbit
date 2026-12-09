@@ -14,6 +14,7 @@ func _run() -> void:
 	root.size = Vector2i(800, 600)
 	root.theme = UiTheme.build()
 	await _controls()
+	await _sliders()
 	await _course_card()
 	await _nested_pages()
 	await _connection_choices()
@@ -76,6 +77,39 @@ func _controls() -> void:
 	typed.pressed = true
 	root.push_input(typed)
 	_check(field.text.contains("x"), "text fields remain editable")
+	scroll.free()
+
+
+## R361: a swipe up or down that starts on a slider scrolls the page and leaves the setting
+## as it was; dragging sideways moves the slider and not the page.
+func _sliders() -> void:
+	var rows: VBoxContainer = VBoxContainer.new()
+	var slider: HSlider = HSlider.new()
+	slider.custom_minimum_size.y = 130
+	slider.value = 20.0
+	var changes: Array[float] = []
+	rows.add_child(slider)
+	var space: Control = Control.new()
+	space.custom_minimum_size.y = 1000
+	rows.add_child(space)
+	var scroll: ScrollContainer = _page(rows)
+	await _settle()
+	slider.value_changed.connect(func(value: float) -> void: changes.append(value))
+	await _swipe(scroll, slider)
+	_check(is_equal_approx(slider.value, 20.0), "a swipe over a slider keeps its value")
+	_check(slider.editable, "a slider is editable again after a swipe")
+	scroll.scroll_vertical = 0
+	await _settle()
+	var point: Vector2 = _point(scroll, slider)
+	_touch(point, true)
+	for step: int in range(1, 5):
+		_drag(point + Vector2(step * 12, step * 3), Vector2(12, 3))
+	_touch(point + Vector2(48, 12), false)
+	await _settle()
+	_check(slider.value > 50.0, "dragging sideways moves the slider")
+	_check(scroll.scroll_vertical == 0, "dragging a slider sideways does not scroll the page")
+	_check(scroll.scroll_deadzone == 0, "the page scrolls as before once the finger lifts")
+	_check(not changes.is_empty(), "the setting hears the dragged value")
 	scroll.free()
 
 
