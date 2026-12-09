@@ -131,11 +131,11 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   Godot's Movie Maker in the container, joined into an animated PNG by a standard-library
   script, committed under `docs/images/`; the release notes gain an optional Highlights
   section above the packages that shows it (`scripts/release/publish.sh`, tested)
-- [ ] 31. Zwift Ride: connect only the left controller, which relays the right one's buttons,
-  the right only when the left is out of reach; tell a Ride V2 locked by Zwift (firmware 1.3
-  and later: connect it in the Zwift app once a day) from other failures, with a clear
-  message. Correct the wiki's "Zwift Ride not supported". Waits for a log and the firmware
-  version of a Ride that failed to connect
+- [ ] 31. Zwift Ride: ridden on 2026-12-09, it connected (right half first, the left as its
+  partner, R337) and shifted; the left half failed once (`le-connection-abort-by-local`) and
+  joined on the retry. Left: tell the rider, beside the device, when a half is locked by Zwift
+  (today only the log says so), and check which of the four paddles and two side buttons
+  shift
 - [ ] 32. Optional, after 29 is ridden: read the trainer's supported grade range (FTMS
   `0x2AD5`) and shade the gears that would only meet the trainer's limit on the climb ahead
 - [ ] 33. Long courses start sooner: a ride already starts once the start's surroundings are
