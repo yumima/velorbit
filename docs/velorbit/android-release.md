@@ -31,6 +31,10 @@ enforces verification may ask for its advanced flow.
    It turns the APK on in release runs; without the secrets a release then stops with a message
    rather than publishing without the APK. Remove it to release without the APK again.
 
-The next `scripts/release/release.sh <version>` then publishes the APK. Tablets with a
+The next `scripts/release/release.sh <version>` then publishes the APK, and expects it among the
+release's files. That first release is also the first run of Godot's *release* export for
+Android (test builds use the debug export): if the `android` or `android-sign` job fails, the
+other platforms wait. Delete the variable and run the same command again to release without the
+APK, then fix the export. Tablets with a
 development build installed must uninstall it first (its key differs), which deletes its shared
 folder: copy the rides off first.

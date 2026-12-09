@@ -910,4 +910,6 @@ jobs:
           RELEASE_TAG: ${{ needs.version.outputs.tag }}
           # The commit that was built: the release creates its tag there.
           RELEASE_COMMIT: ${{ github.sha }}
+          # Whether this release must carry the Android app.
+          ANDROID_RELEASE: ${{ vars.ANDROID_RELEASE }}
         run: sh scripts/release/publish.sh

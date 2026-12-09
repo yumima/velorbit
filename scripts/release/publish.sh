@@ -19,8 +19,11 @@ built="
     orqwa-cli linux-x86_64.tar.gz
     orqwa-cli linux-arm64.tar.gz
 "
-# The Android app, once releases carry it (R360: built when Velorbit's release key is registered).
-if [ -e dist/Velorbit-android-arm64.apk ]; then
+# The Android app, once releases carry it (R360): ANDROID_RELEASE=true when Velorbit's release key
+# is registered. Then it is required like every other build.
+android=false
+if [ "${ANDROID_RELEASE:-}" = true ]; then
+    android=true
     built="$built
     Velorbit android-arm64.apk"
 fi
@@ -63,15 +66,15 @@ cat >dist/release-notes.md <<EOF_NOTES
 | Linux x86-64 | [Velorbit-$version-linux-x86_64.AppImage]($base/Velorbit-$version-linux-x86_64.AppImage) | \`chmod +x\`, run, choose **Install**. Or: \`curl -fsSL https://yumima.github.io/velorbit/install.sh \| sh\` |
 | Linux arm64 | [Velorbit-$version-linux-arm64.AppImage]($base/Velorbit-$version-linux-arm64.AppImage) | As x86-64. |
 EOF_NOTES
-if [ -e dist/Velorbit-android-arm64.apk ]; then
+if [ "$android" = true ]; then
     cat >>dist/release-notes.md <<EOF_NOTES
-| Android 10+ tablet (arm64) | [Velorbit-$version-android-arm64.apk]($base/Velorbit-$version-android-arm64.apk) | Open it on the tablet and allow the install. |
+| Android 10+ tablet (arm64) | [Velorbit-$version-android-arm64.apk]($base/Velorbit-$version-android-arm64.apk) | Open it on the tablet and allow the install. A development build installed from CI must be uninstalled first: copy its rides off. |
 EOF_NOTES
 fi
 cat >>dist/release-notes.md <<EOF_NOTES
 
 \`SHA256SUMS.txt\`: checksums of all files. \`orqwa-cli-*\`: command-line tool for trainer diagnostics.
-Existing installs update in place (Windows, Linux) or link here (macOS); user data is kept.
+Existing installs update in place (Windows, Linux, Android) or link here (macOS); user data is kept.
 
 EOF_NOTES
 
