@@ -66,6 +66,12 @@ Install: `adb install -r dist/Velorbit-android-arm64.apk`, then read the log wit
 - [ ] End ride → summary → Upload; an upload to a connected service goes through.
 - [ ] The **picture-in-picture** overlay shows the HUD over another app, scaled, world not drawn.
 - [ ] The phone remote (R86) controls the ride.
+- [ ] Choosing a **large video** for a course from a content:// source does not freeze the UI
+      while it copies, and does not leave a stray copy in the app's `picked` folder afterwards
+      (`course_edit_dialog`/`courses_tab` copy videos on the main thread and may not reclaim them —
+      a known follow-up to settle on hardware).
+- [ ] **Group voice**: granting the microphone on first use is picked up without a retry
+      (`group_voice_controls.microphone_allowed` reports the request, not yet the grant — follow-up).
 - [ ] Touch: a tap on a slider sets it; a swipe that starts on a slider scrolls the page (R361);
       the build progress stays in sight above **Ride** while a world builds (R362).
 
