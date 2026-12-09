@@ -19,6 +19,7 @@ var _box: VBoxContainer = VBoxContainer.new()
 var _bar: PanelContainer = PanelContainer.new()
 var _hud: HudPanel = HudPanel.new()
 var _workout: WorkoutPanel = WorkoutPanel.new()
+var _gear: GearCassette = GearCassette.new()
 var _grip: Control = Control.new()
 ## The bar's caption: "Velorbit", or for a while a moment of the ride (R124).
 var _title: Label = UiTheme.caption("Velorbit")
@@ -67,7 +68,13 @@ func _init() -> void:
 
 	var hud_panel: PanelContainer = PanelContainer.new()
 	hud_panel.custom_minimum_size.x = HUD_WIDTH
-	hud_panel.add_child(_hud)
+	# The gear at the foot of the HUD's panel, as in the ride screen (R363).
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(_hud)
+	stack.add_child(_gear)
+	hud_panel.add_child(stack)
 	_box.add_child(hud_panel)
 	_workout.hide()
 	_box.add_child(_workout)
@@ -122,6 +129,9 @@ func begin(layout: PackedStringArray, imperial: bool, workout: Dictionary) -> vo
 	_hud.show_layout(layout)
 	_workout.visible = not workout.is_empty()
 	_workout.show_workout(workout)
+	# The gear's presses against an end are counted afresh from the next state: those made
+	# while the overlay was away, or on an earlier ride, flash nothing.
+	_gear.show_gear(null)
 	_box.reset_size()
 
 
@@ -133,6 +143,7 @@ func show_state(state: Dictionary) -> void:
 	var zones: Dictionary = state["metric_zones"]
 	_hud.show_zones(zones)
 	_workout.show_state(state["workout"], state["heart_rate"])
+	_gear.show_gear(state.get("gear"))
 
 
 ## The size the overlay's content needs, in interface units: the overlay window's base size.

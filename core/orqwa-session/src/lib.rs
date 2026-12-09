@@ -75,6 +75,12 @@ pub struct Gear {
     pub of: usize,
     /// Its ratio, as chainring over cog.
     pub ratio: f64,
+    /// How many shifts so far asked for a gear past the hardest or the easiest, which change
+    /// nothing; a new one is the rider pressing against the end of the gears (R363).
+    pub limit_presses: u32,
+    /// Whether a structured workout's target power holds the trainer (ERG): the gear then
+    /// changes only the cadence the power is pedalled at, not the effort (R363).
+    pub holds_power: bool,
 }
 
 /// A snapshot for display.
@@ -153,6 +159,8 @@ pub struct Ride {
     last_control: Option<(TrainerControl, Duration)>,
     /// The virtual gear (index from 0), with virtual gears.
     gear: usize,
+    /// Shifts past the hardest or the easiest gear so far (R363).
+    limit_presses: u32,
 }
 
 impl Ride {
@@ -197,6 +205,7 @@ impl Ride {
             next_sample: Duration::ZERO,
             last_control: None,
             gear: config.gears.map_or(0, |gears| gears.neutral()),
+            limit_presses: 0,
         }
     }
 
@@ -389,6 +398,15 @@ impl Ride {
         if self.config.gears.is_none() {
             return;
         }
+        let past_the_end = match shift {
+            Shift::Up => self.gear == GEARS - 1,
+            Shift::Down => self.gear == 0,
+            Shift::To(_) => false,
+        };
+        if past_the_end {
+            self.limit_presses = self.limit_presses.saturating_add(1);
+            return;
+        }
         let gear = match shift {
             Shift::Up => self.gear + 1,
             Shift::Down => self.gear.saturating_sub(1),
@@ -525,6 +543,11 @@ impl Ride {
                 number: self.gear + 1,
                 of: GEARS,
                 ratio: gears.ratio(self.gear),
+                limit_presses: self.limit_presses,
+                holds_power: self
+                    .workout
+                    .as_ref()
+                    .is_some_and(|workout| !workout.paused() && workout.power().is_some()),
             }),
         }
     }
@@ -1563,6 +1586,80 @@ mod tests {
         assert!(
             (grade_of(&back[0]) - grade_of(&road[0])).abs() < 1e-9,
             "the road again: {back:?} {road:?}"
+        );
+    }
+
+    fn geared() -> RideConfig {
+        RideConfig {
+            gears: Some(VirtualGears::new(50, 14)),
+            ..RideConfig::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_press_past_the_hardest_or_easiest_gear_is_told_and_changes_nothing() {
+        let mut ride = Ride::new(route(&[2.0], 3000.0).await, geared());
+        let presses = |ride: &Ride| ride.state().gear.unwrap().limit_presses;
+
+        ride.shift(Shift::To(24));
+        ride.shift(Shift::Down);
+        ride.shift(Shift::Up);
+        assert_eq!(
+            presses(&ride),
+            0,
+            "shifts within the gears are no limit presses"
+        );
+        ride.shift(Shift::Up);
+        ride.shift(Shift::Up);
+        assert_eq!(
+            ride.state().gear.unwrap().number,
+            24,
+            "the hardest gear stays"
+        );
+        assert_eq!(
+            presses(&ride),
+            2,
+            "each press against the hardest gear counts"
+        );
+
+        ride.shift(Shift::To(1));
+        ride.shift(Shift::To(1));
+        assert_eq!(presses(&ride), 2, "choosing a gear is never a limit press");
+        ride.shift(Shift::Down);
+        assert_eq!(
+            ride.state().gear.unwrap().number,
+            1,
+            "the easiest gear stays"
+        );
+        assert_eq!(
+            presses(&ride),
+            3,
+            "a press against the easiest gear counts too"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_ride_without_virtual_gears_counts_no_limit_presses() {
+        let mut ride = Ride::new(route(&[2.0], 3000.0).await, RideConfig::default());
+        ride.shift(Shift::Up);
+        assert_eq!(ride.state().gear, None);
+    }
+
+    #[test]
+    fn the_gear_tells_when_a_workouts_target_power_holds_the_trainer() {
+        let workout = Workout::Structured {
+            plan: plan(),
+            ftp: Watts(240.0),
+        };
+        let mut ride = Ride::workout(workout, geared());
+        let holds = |ride: &Ride| ride.state().gear.unwrap().holds_power;
+
+        pedal(&mut ride, 150.0, 1);
+        assert!(holds(&ride), "a step with a target power is ERG");
+        pedal(&mut ride, 150.0, 95);
+        assert!(
+            !holds(&ride),
+            "a free step simulates the road, where gears matter"
         );
     }
 

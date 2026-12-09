@@ -3901,6 +3901,8 @@ impl OrqwaApp {
                     "number" => i64::try_from(g.number).unwrap_or(0),
                     "of" => i64::try_from(g.of).unwrap_or(0),
                     "ratio" => g.ratio,
+                    "limit_presses" => i64::from(g.limit_presses),
+                    "holds_power" => g.holds_power,
                 }
                 .to_variant()
             }),
