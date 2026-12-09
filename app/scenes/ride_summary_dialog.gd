@@ -22,6 +22,7 @@ var _recap: RideRecap = RideRecap.new()
 var _confirm_discard: ConfirmationDialog = ConfirmationDialog.new()
 var _upload: UploadMenu = UploadMenu.new()
 var _upload_status: Label = Label.new()
+var _pictures: RidePictures = RidePictures.new()
 ## Where the ride went, `{platform: url}`, kept up to date while the summary shows.
 var _uploads: Dictionary = {}
 var _discard_button: Button
@@ -55,6 +56,8 @@ func _ready() -> void:
 	_segments.add_theme_constant_override("separation", 4)
 	rows.add_child(_segments)
 	rows.add_child(_power_records)
+	_pictures.status.connect(_show_upload_status)
+	rows.add_child(_pictures)
 	var upload_row: HBoxContainer = HBoxContainer.new()
 	upload_row.add_theme_constant_override("separation", 12)
 	_upload.text = tr("Upload")
@@ -118,7 +121,9 @@ func _show_ride(ride: Dictionary) -> void:
 	_assisted.visible = assisted or simulated
 	var segments: Array = ride.get("segments", [])
 	_fill_segments(segments)
+	_pictures.show_ride(_orqwa, _path, _ride_title())
 	var height: int = 470 if _power_records.visible else 390
+	height += 96 if _pictures.visible else 0
 	height += (40 if _recap.visible else 0) + (40 if _assisted.visible else 0)
 	if not segments.is_empty():
 		height += 40 + 28 * segments.size()
@@ -206,9 +211,14 @@ func _upload_ride() -> Dictionary:
 	return {
 		"path": _path,
 		"name": _name,
-		"title": _name if not _name.is_empty() else _title.placeholder_text,
+		"title": _ride_title(),
 		"uploads": _uploads,
 	}
+
+
+## What the ride goes by elsewhere: the rider's name for it, else its route and date.
+func _ride_title() -> String:
+	return _name if not _name.is_empty() else _title.placeholder_text
 
 
 ## Going up to a platform, the ride is kept: discarding it here would leave it there alone.
@@ -234,6 +244,7 @@ func _rename() -> void:
 	var new_name: String = _title.text.strip_edges()
 	if new_name != _name and _orqwa.rename_ride(_path, new_name):
 		_name = new_name
+	_pictures.set_title(_ride_title())
 
 
 func _on_action(action: StringName) -> void:

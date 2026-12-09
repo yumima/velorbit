@@ -147,6 +147,10 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   slow part for the first stretch only and the rest while riding
 - [x] 34. Uploads say what the ride was ridden on: the trainer by make and model, the shifter,
   then the Velorbit link; an untitled ride's name says Vel🚲rbit (R364)
+- [x] 35. Pictures to post with a ride: a shot of the 3D world without the HUD, taken on top of
+  the route's biggest climb (else halfway, else where the ride ends), and a summary card with
+  the map, figures and profile; in the summary with Save pictures, and beside the FIT file for
+  Strava's upload page (R366)
 
 ## Needs the rider or the maintainer
 

@@ -53,6 +53,8 @@ var _finished: bool = false
 ## How far along the route the rider is, as of this frame.
 var _position_m: float = 0.0
 var _saved: bool = false
+## A shot of the world (R366) is being taken.
+var _taking_picture: bool = false
 var _toast_left: float = 0.0
 ## The moments of the ride (R124).
 var _moment_card: MomentCard = MomentCard.new()
@@ -116,6 +118,8 @@ func bind(orqwa: OrqwaApp, world: RideWorld) -> void:
 	# Deferred: the handler calls back into ORQWA, which is still busy emitting the signal.
 	_orqwa.ride_finished.connect(_on_ride_finished, CONNECT_DEFERRED)
 	_orqwa.ride_saved.connect(_on_ride_saved)
+	# Deferred, as ride_finished: the shot's frames are drawn after ORQWA's update.
+	_orqwa.picture_due.connect(_take_picture, CONNECT_DEFERRED)
 	_orqwa.moment.connect(_on_moment)
 	_orqwa.group_connection.connect(func(n: Dictionary) -> void: _tell.callv(GroupNotices.card(n)))
 	_orqwa.failed.connect(_on_failed)
@@ -967,6 +971,10 @@ func stop_presentation() -> void:
 
 func _finish_ride(remember: bool = false) -> void:
 	stop_presentation()
+	# A ride that never reached its spot (a workout, a short ride, one joined past it) is
+	# pictured where it ends.
+	if not _orqwa.ride_has_picture():
+		await _take_picture()
 	if remember:
 		_orqwa.finish_ride_remembering()
 	else:
@@ -980,7 +988,43 @@ func _finish_ride(remember: bool = false) -> void:
 func _on_ride_saved(path: String) -> void:
 	stop_presentation()
 	_saved = true
+	await _keep_card(path)
 	summary_requested.emit(path)
+
+
+## Takes the ride's shot of the world (R366) for ORQWA to save with it; none while the world is
+## hidden, as on a video course.
+func _take_picture() -> void:
+	if _taking_picture or _world == null or not _world.is_visible_in_tree():
+		return
+	_taking_picture = true
+	var jpg: PackedByteArray = await SceneShot.take(get_viewport())
+	_taking_picture = false
+	if not jpg.is_empty():
+		_orqwa.keep_ride_picture(jpg)
+
+
+## Draws the summary card of the ride saved at `path` (R366) while its course is still loaded.
+func _keep_card(path: String) -> void:
+	var ride: Dictionary = {}
+	for entry: Dictionary in _orqwa.history():
+		if entry["path"] == path:
+			ride = entry
+	if ride.is_empty():
+		return
+	var course: String = _orqwa.loaded_course()
+	# A workout on its own has no course to draw.
+	var located: bool = _orqwa.has_route()
+	var png: PackedByteArray = await RideCard.render(
+		get_tree(),
+		ride,
+		_orqwa.track(2000) if located else PackedVector2Array(),
+		_orqwa.elevation_profile(600) if located else PackedVector2Array(),
+		_orqwa.course_preview(course) if not course.is_empty() else PackedByteArray(),
+		_imperial
+	)
+	if not png.is_empty():
+		_orqwa.save_ride_card(path, png)
 
 
 func _on_failed(message: String) -> void:
