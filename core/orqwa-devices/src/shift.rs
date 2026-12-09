@@ -93,6 +93,18 @@ impl ShiftInput for Controller {
         self.handle.name()
     }
 
+    fn equipment(&self) -> Option<String> {
+        // A Di2 advertises its derailleur ("RDR8150"); the Zwift ones their product.
+        let name = match self.model {
+            ControllerModel::Di2 => "Shimano Di2",
+            ControllerModel::ZwiftClick => "Zwift Click",
+            ControllerModel::ZwiftClickV2 => "Zwift Click v2",
+            ControllerModel::ZwiftRide => "Zwift Ride",
+            ControllerModel::PhoneRemote => return None,
+        };
+        Some(name.to_owned())
+    }
+
     fn poll(&mut self) -> Vec<Shift> {
         let mut shifts = Vec::new();
         while let Ok(Some(event)) = self.handle.try_next_event() {

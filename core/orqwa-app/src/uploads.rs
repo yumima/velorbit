@@ -765,24 +765,29 @@ fn upload_failure(error: &UploadError, name: &str, uploading: bool) -> Failure {
     }
 }
 
-/// What an uploaded ride says under its name (R356): where it was ridden, for whoever sees it.
-pub const DESCRIPTION: &str = "Ridden indoors on Velorbit, free open-source indoor cycling: https://yumima.github.io/velorbit/";
+/// The line under an uploaded ride's equipment that says where it was ridden, with a link
+/// (R356, R364).
+pub const VELORBIT_LINE: &str =
+    "Velorbit, free open-source indoor cycling: https://yumima.github.io/velorbit/";
+
+/// Velorbit as an untitled ride's name says it, its "o" a bicycle as in its logo (R364).
+pub const TITLE_NAME: &str = "Vel\u{1F6B2}rbit";
 
 /// The ride `fit` to upload as `title`, the rider's own name for it. Without one it goes up as
-/// its route and Velorbit, "Furka - Velorbit" (R356): the platform shows the date itself.
+/// its route and Velorbit, "Furka - Vel🚲rbit" (R356, R364): the platform shows the date itself.
 fn activity(fit: &Path, title: &str) -> Result<Activity, AppError> {
     let bytes = std::fs::read(fit)
         .map_err(|e| AppError::Reported(Failure::new(Kind::ReadFile, e).arg(fit.display())))?;
+    let record = rides::load(fit).ok();
     let title = title.trim();
     let name = if title.is_empty() {
-        let record = rides::load(fit).ok();
         match record
             .as_ref()
             .and_then(|r| r.name.as_deref())
             .map(str::trim)
         {
             Some(own) if !own.is_empty() => own.to_owned(),
-            _ => untitled(record.map(|r| r.route).as_deref()),
+            _ => untitled(record.as_ref().map(|r| r.route.as_str())),
         }
     } else {
         title.to_owned()
@@ -793,7 +798,10 @@ fn activity(fit: &Path, title: &str) -> Result<Activity, AppError> {
     Ok(Activity {
         fit: bytes,
         name,
-        description: DESCRIPTION.to_owned(),
+        description: description(
+            record.as_ref().and_then(|r| r.trainer.as_deref()),
+            record.as_ref().and_then(|r| r.shifter.as_deref()),
+        ),
         external_id: fit
             .file_stem()
             .map_or_else(String::new, |s| s.to_string_lossy().into_owned()),
@@ -801,11 +809,27 @@ fn activity(fit: &Path, title: &str) -> Result<Activity, AppError> {
     })
 }
 
+/// What an uploaded ride says under its name (R364): what it was ridden on, "Elite SUITO-T ·
+/// Zwift Ride", then where, with a link. Without either device only the second line.
+fn description(trainer: Option<&str>, shifter: Option<&str>) -> String {
+    let equipment: Vec<&str> = [trainer, shifter]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .collect();
+    if equipment.is_empty() {
+        VELORBIT_LINE.to_owned()
+    } else {
+        format!("{}\n{VELORBIT_LINE}", equipment.join(" · "))
+    }
+}
+
 /// The name of a ride the rider did not name: its route, or the workout, and Velorbit.
 fn untitled(route: Option<&str>) -> String {
     match route.map(str::trim) {
-        Some(route) if !route.is_empty() => format!("{route} - Velorbit"),
-        _ => "Velorbit ride".to_owned(),
+        Some(route) if !route.is_empty() => format!("{route} - {TITLE_NAME}"),
+        _ => format!("{TITLE_NAME} ride"),
     }
 }
 
@@ -1108,6 +1132,8 @@ mod tests {
             rider_mass: None,
             simulated: false,
             assisted: false,
+            trainer: None,
+            shifter: None,
             analysis: None,
             uploads: BTreeMap::new(),
         };
@@ -1335,14 +1361,46 @@ mod tests {
 
         let sent = &fake.received()[0];
         // No date: the platform shows when it was ridden (R356).
-        assert_eq!(sent.name, "Gurten - Velorbit");
-        assert!(
-            sent.description
-                .contains("https://yumima.github.io/velorbit/"),
-            "{}",
-            sent.description
+        assert_eq!(sent.name, "Gurten - Vel\u{1F6B2}rbit");
+        assert_eq!(
+            sent.description, VELORBIT_LINE,
+            "no devices known: the link alone"
         );
-        assert_eq!(untitled(Some("  ")), "Velorbit ride");
+        assert_eq!(untitled(Some("  ")), "Vel\u{1F6B2}rbit ride");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_description_says_what_the_ride_was_ridden_on_then_links_velorbit() {
+        assert_eq!(
+            description(Some("Elite SUITO-T"), Some("Zwift Ride")),
+            format!("Elite SUITO-T · Zwift Ride\n{VELORBIT_LINE}")
+        );
+        assert_eq!(
+            description(Some("Wahoo KICKR CORE"), None),
+            format!("Wahoo KICKR CORE\n{VELORBIT_LINE}"),
+            "shifting from the keyboard names no shifter"
+        );
+        assert_eq!(description(None, Some(" ")), VELORBIT_LINE);
+        assert!(!VELORBIT_LINE.contains("Ridden indoors"));
+    }
+
+    #[test]
+    fn a_ride_keeps_its_equipment_for_its_upload() {
+        let (mut app, fake, dir) = app("equipment");
+        connect(&mut app, "good");
+        let fit = ride(&app, None);
+        let mut record = rides::load(&fit).unwrap();
+        record.trainer = Some("Elite SUITO-T".to_owned());
+        record.shifter = Some("Zwift Ride".to_owned());
+        rides::save(&fit, &record).unwrap();
+
+        upload(&mut app, &fit, "");
+
+        assert_eq!(
+            fake.received()[0].description,
+            format!("Elite SUITO-T · Zwift Ride\n{VELORBIT_LINE}")
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 

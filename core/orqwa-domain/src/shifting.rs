@@ -387,6 +387,12 @@ pub trait ShiftInput: Send {
     /// What the rider knows it by, e.g. "Keyboard".
     fn name(&self) -> &str;
 
+    /// The shifter's make and model for an uploaded ride's description, e.g. "Zwift Ride"
+    /// (R364); `None` for inputs that are no shifter on the bike, as the keyboard.
+    fn equipment(&self) -> Option<String> {
+        None
+    }
+
     /// The shifts asked for since the last call, oldest first.
     fn poll(&mut self) -> Vec<Shift>;
 

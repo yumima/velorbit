@@ -23,4 +23,4 @@ pub mod zwift_click;
 pub mod zwift_click_v2;
 
 pub use bytes::ParseError;
-pub use handle::{DeviceError, DeviceEvent, DeviceHandle};
+pub use handle::{DeviceError, DeviceEvent, DeviceHandle, Identity};

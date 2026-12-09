@@ -1,6 +1,7 @@
 //! The driver-independent interface to a running device.
 
 use std::future::Future;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use orqwa_domain::battery::Battery;
@@ -58,6 +59,16 @@ pub enum DeviceError {
     Bluetooth(#[from] btleplug::Error),
 }
 
+/// Who made a device and which model it is, as its Bluetooth Device Information service tells
+/// (R364); either may be missing, as devices fill in what they like.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Identity {
+    /// The manufacturer's name, e.g. "Elite".
+    pub manufacturer: Option<String>,
+    /// The model, e.g. "SUITO-T".
+    pub model: Option<String>,
+}
+
 /// A running device. Dropping the handle stops its driver and disconnects the device in the
 /// background; use [`DeviceHandle::close`] to wait for the disconnect.
 #[derive(Debug)]
@@ -65,6 +76,7 @@ pub struct DeviceHandle {
     name: String,
     events: mpsc::Receiver<DeviceEvent>,
     control: Option<mpsc::Sender<TrainerControl>>,
+    identity: Arc<Mutex<Option<Identity>>>,
     task: JoinHandle<()>,
 }
 
@@ -72,6 +84,8 @@ pub struct DeviceHandle {
 pub(crate) struct DriverChannels {
     pub(crate) events: mpsc::Sender<DeviceEvent>,
     pub(crate) control: Option<mpsc::Receiver<TrainerControl>>,
+    /// Where the driver puts what the device told of itself once connected.
+    pub(crate) identity: Arc<Mutex<Option<Identity>>>,
 }
 
 const CHANNEL_CAPACITY: usize = 64;
@@ -90,14 +104,17 @@ impl DeviceHandle {
         } else {
             (None, None)
         };
+        let identity = Arc::new(Mutex::new(None));
         let task = tokio::spawn(driver(DriverChannels {
             events: events_tx,
             control: control_rx,
+            identity: Arc::clone(&identity),
         }));
         Self {
             name,
             events: events_rx,
             control: control_tx,
+            identity,
             task,
         }
     }
@@ -121,6 +138,15 @@ impl DeviceHandle {
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// Who made the device and which model it is, once connected, if it tells (R364).
+    #[must_use]
+    pub fn identity(&self) -> Option<Identity> {
+        self.identity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// Whether the device accepts [`TrainerControl`]s.

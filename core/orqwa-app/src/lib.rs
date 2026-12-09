@@ -19,6 +19,7 @@ mod detail;
 #[cfg(test)]
 mod detail_tests;
 pub mod downloads;
+pub mod equipment;
 pub mod hud;
 mod import;
 mod kept;
@@ -3719,6 +3720,27 @@ impl App {
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
     }
 
+    /// The connected trainer by make and model, for the ride's record (R364).
+    fn trainer_equipment(&self) -> Option<String> {
+        let trainer = self
+            .trainer
+            .as_ref()
+            .filter(|_| self.trainer_connected.is_some())?;
+        Some(equipment::trainer(
+            trainer.name(),
+            trainer.identity().as_ref(),
+        ))
+    }
+
+    /// The connected shifter on the bike, for the ride's record (R364): not the keyboard.
+    fn shifter_equipment(&self) -> Option<String> {
+        self.shift_inputs
+            .iter()
+            .zip(&self.shift_inputs_connected)
+            .filter(|(_, connected)| **connected)
+            .find_map(|(input, _)| input.equipment())
+    }
+
     /// Shifts from `input` from now on, instead of the shifter connected before (R7).
     pub fn add_shift_input(&mut self, input: Box<dyn ShiftInput>) {
         // The keyboard stays first; one controller at a time after it.
@@ -4173,6 +4195,8 @@ impl App {
                 rider_mass: Some(self.profile.profile.rider_mass),
                 simulated: active.simulated,
                 assisted: active.assisted,
+                trainer: self.trainer_equipment(),
+                shifter: self.shifter_equipment(),
                 analysis: Some(analyse(samples)),
                 uploads: std::collections::BTreeMap::new(),
             };
@@ -4715,6 +4739,8 @@ impl App {
             rider_mass: None,
             simulated: false,
             assisted: false,
+            trainer: None,
+            shifter: None,
             analysis: Some(analyse(&samples)),
             uploads: std::collections::BTreeMap::new(),
         };
@@ -6581,6 +6607,10 @@ mod tests {
             "RDR9250"
         }
 
+        fn equipment(&self) -> Option<String> {
+            Some("Shimano Di2".to_owned())
+        }
+
         fn poll(&mut self) -> Vec<Shift> {
             std::mem::take(&mut self.shifts)
         }
@@ -6640,6 +6670,36 @@ mod tests {
             ]
         );
         assert_eq!(app.ride_state().unwrap().gear.unwrap().number, before + 2);
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_saved_ride_names_its_trainer_and_its_shifter_but_not_the_keyboard() {
+        let dir = temp_dir("equipment");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(200.0),
+            cadence: Rpm(90.0),
+            heart: None,
+        }))
+        .unwrap();
+        run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
+        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        app.add_shift_input(Box::new(Shifter {
+            shifts: Vec::new(),
+            controls: Vec::new(),
+            connected: true,
+        }));
+        app.update(Duration::from_millis(16));
+        app.finish_ride();
+
+        let record = &app.history()[0].record;
+        // The fake trainer tells no maker or model: it goes by its name.
+        assert_eq!(record.trainer.as_deref(), Some("Fake trainer"));
+        assert_eq!(record.shifter.as_deref(), Some("Shimano Di2"));
         app.shutdown();
     }
 
@@ -6846,6 +6906,8 @@ mod tests {
             rider_mass: None,
             simulated: false,
             assisted: false,
+            trainer: None,
+            shifter: None,
             analysis: None,
             uploads: std::collections::BTreeMap::new(),
         };
