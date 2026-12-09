@@ -198,6 +198,7 @@ impl Bluetooth {
         let adapter = self.adapter.clone();
         DeviceHandle::spawn(device.name.clone(), controllable, move |channels| {
             Driver {
+                connected: false,
                 adapter,
                 device,
                 channels,
@@ -298,6 +299,9 @@ enum SessionEnd {
 }
 
 struct Driver {
+    /// The session under way got as far as connected: a failure after it is a drop, retried
+    /// at once, not one more failed attempt (R365).
+    connected: bool,
     adapter: Adapter,
     device: DiscoveredDevice,
     channels: DriverChannels,
@@ -341,6 +345,9 @@ impl Driver {
                 end = attempt => end,
                 () = closed.closed() => break,
             };
+            if std::mem::take(&mut self.connected) {
+                failures = 0;
+            }
             let failure = match end {
                 Ok(SessionEnd::HandleDropped) => break,
                 Ok(SessionEnd::Disconnected) => {
@@ -450,6 +457,7 @@ impl Driver {
             self.read_identity(&peripheral).await;
         }
         info!(device = %self.device.name, "connected");
+        self.connected = true;
         if events.send(DeviceEvent::Connected).await.is_err()
             || (self.battery.is_known()
                 && events
