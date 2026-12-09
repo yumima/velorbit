@@ -249,6 +249,17 @@ and releases through the viewport and checks scrolling without activation over c
 history-style buttons, checkboxes, menus and panels, followed by ordinary taps, mouse clicks,
 keyboard acceptance and text editing. No Rust, Android plugin or network change is needed.
 
+## Amendment 2026-12-08: sliders on scrolling pages (R361)
+
+A slider follows the finger from the moment it lands and never accepts the event, so the page
+received the same drag and both moved. `TouchScroll` now listens to each slider's `gui_input`
+signal, which Godot emits before the slider handles the event. While a finger is on a slider,
+the page's scroll dead zone is raised to 12 interface pixels; the first motion past that
+decides. A swipe along the page makes the slider non-editable until the finger lifts and puts
+its value back; a sideways drag raises the dead zone so the page never starts scrolling. The
+release restores both before the slider sees it, so its drag ends normally. `touch_smoke.gd`
+checks both gestures.
+
 ## Amendment 2026-10-28: native audio and the minimum Android API
 
 The Rust extension's compiler/linker and bindgen now target API 29, matching the already
