@@ -58,6 +58,7 @@ is prepared.
 | Windows 10/11 x86-64 | `Velorbit-<version>-windows-x86_64.msi` | Run it. Unsigned: SmartScreen → **More info → Run anyway**. |
 | macOS 11+ (arm64, x86-64) | `Velorbit-<version>-macos-universal.dmg` | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
 | Linux x86-64, arm64 | `Velorbit-<version>-linux-<arch>.AppImage` | `chmod +x`, run, choose **Install**. No root. |
+| Android 10+ tablet or phone (64-bit) | `Velorbit-<version>-android-arm64.apk` | Open it on the device, allow your browser or Files to **install unknown apps**, then **Install**. If Play Protect asks: **More details → Install anyway**. |
 
 Linux, scripted:
 
@@ -70,8 +71,9 @@ favourite (GNOME) and a `velorbit` command, then prints how to start and uninsta
 Without FUSE (`fuse3`) the AppImage extracts itself on each start.
 
 Updates: Windows and Linux install new releases in the background, effective on next start
-(Windows: on quit); off under **Settings → About → Install updates automatically**. macOS links
-to the release.
+(Windows: on quit); off under **Settings → About → Install updates automatically**. Android
+downloads the new APK and hands it to Android's installer, which asks once. macOS links to the
+release.
 
 Uninstall: **Settings → About → Uninstall Velorbit…**, the OS uninstaller, or
 `velorbit --uninstall [--remove-data]` (Linux). User data is kept unless removal is selected.

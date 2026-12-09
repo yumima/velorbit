@@ -392,6 +392,10 @@ standard error and, like everywhere else, to `velorbit.log` (R359).
   variable `ANDROID_RELEASE` is `true`, with the key from the secrets `ANDROID_KEYSTORE` and
   `ANDROID_KEYSTORE_PASSWORD`; the owner sets all three once the key is registered. Steps:
   [docs/velorbit/android-release.md](../velorbit/android-release.md).)*
+  *(2026-12-09: the key is in the secrets and `io.github.yumima.velorbit` is registered with that
+  key in a limited-distribution Android Developer Console account, in review; 0.9.3 is the first
+  release with the APK. Google enforces verification in a few countries from 2026-09-30 and
+  everywhere in 2027, so riders elsewhere install it as before meanwhile.)*
 - **Package.** `io.github.yumima.velorbit`, apart from ORQWA's, so both install side by side
   and neither's key can update the other.
 - **Renderer.** Android takes Godot's default Mobile renderer (desktop keeps Forward+); without

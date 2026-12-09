@@ -14,6 +14,15 @@ A full CI run that is not a release (`gh workflow run ci.yml --ref main -f full=
 Opening the APK on the tablet works as well, though certified devices in regions where Google
 enforces verification may ask for its advanced flow.
 
+## Status
+
+Done on 2026-12-09: the key exists outside the repository, both secrets are set, the package is
+registered in a **limited distribution** account (free, up to 50 authorised devices; in review),
+and `ANDROID_RELEASE` is on. Devices are authorised in the console's **Devices** page: the
+console's invite link is opened on the device, which shows an authorisation code to enter back in
+the console. Public distribution beyond 50 devices needs a full-distribution account (USD 25) and
+the package moved to it.
+
 ## Owner steps
 
 1. **Keep the release key safe.** Velorbit's release keystore exists outside the repository
