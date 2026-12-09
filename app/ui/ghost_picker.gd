@@ -37,7 +37,9 @@ func _init() -> void:
 	_file_dialog.title = tr("Race against a recorded activity")
 	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_file_dialog.filters = PackedStringArray(["*.gpx, *.fit ; GPX or FIT activities"])
+	_file_dialog.filters = PickedFile.open_filters(
+		PackedStringArray(["*.gpx, *.fit ; GPX or FIT activities"])
+	)
 	_file_dialog.use_native_dialog = true
 	_file_dialog.file_selected.connect(_on_file_selected)
 	_file_dialog.canceled.connect(func() -> void: _option.select(Ghost.NONE))
@@ -91,12 +93,13 @@ func _set_value(low: float, high: float, step: float, suffix: String, value: flo
 	_value.value = value
 
 
-func _on_file_selected(path: String) -> void:
-	var refusal: String = PickedFile.refusal(path, PackedStringArray(["gpx", "fit"]))
+func _on_file_selected(picked: String) -> void:
+	var refusal: String = PickedFile.refusal(picked, PackedStringArray(["gpx", "fit"]))
 	if not refusal.is_empty():
 		_option.select(Ghost.NONE)
 		_refused.dialog_text = refusal
 		_refused.popup_centered()
 		return
+	var path: String = PickedFile.local_path(picked)
 	_activity = path
 	_option.set_item_text(Ghost.ACTIVITY, tr("Activity: %s") % path.get_file())

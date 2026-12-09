@@ -484,6 +484,10 @@ msgid "Allow microphone access in the macOS prompt, then try the microphone agai
 msgstr ""
 
 #: app/scenes/course_detail.gd
+msgid "Allow videos"
+msgstr ""
+
+#: app/scenes/course_detail.gd
 msgid "Along the video"
 msgstr ""
 
@@ -509,6 +513,10 @@ msgstr ""
 
 #: app/scenes/start_page.gd
 msgid "Analysis"
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Android reports low memory (%s available). Close other apps or lower View distance, then reopen the course."
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -1139,8 +1147,16 @@ msgstr ""
 msgid "Copy the version, e.g. for a bug report"
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "Copying %s …"
+msgstr ""
+
 #: core/orqwa-app/src/import.rs
 msgid "Correcting elevations"
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Could not check Android's available memory. Reopen Velorbit and try again."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1321,6 +1337,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "Could not start the update's installer."
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Could not store the course's 3D world. Check free storage and reopen the course."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -2243,6 +2263,10 @@ msgstr ""
 msgid "How to check"
 msgstr ""
 
+#: app/ui/update_dialog.gd
+msgid "If Advanced Protection is on, turn it off in Android's settings."
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Imperial (mi, lb)"
 msgstr ""
@@ -2325,6 +2349,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "It is timed again, and its times so far still count."
+msgstr ""
+
+#: app/ui/update_dialog.gd
+msgid "It is under Security & privacy; then check for updates again."
 msgstr ""
 
 #: app/scenes/ride_summary_dialog.gd
@@ -2923,6 +2951,10 @@ msgstr ""
 msgid "Normalized power"
 msgstr ""
 
+#: app/scenes/course_detail.gd
+msgid "Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
+msgstr ""
+
 #: app/scenes/profile_tab.gd
 msgid "Not connected"
 msgstr ""
@@ -3283,6 +3315,10 @@ msgstr ""
 msgid "Preparing the 3D scene"
 msgstr ""
 
+#: core/orqwa-app/src/failure.rs
+msgid "Preparing this course needs about %s more memory; %s is available after reserving %s for Android. Close other apps or lower View distance, then reopen the course."
+msgstr ""
+
 #: app/scenes/button_dialog.gd
 msgid "Press"
 msgstr ""
@@ -3585,6 +3621,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Riding"
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
 msgstr ""
 
 #: app/scenes/ride_camera.gd
@@ -4321,6 +4361,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "This course needs its video because it has no geographic route."
+msgstr ""
+
+#: app/ui/update_dialog.gd
+msgid "This device lets no app install apps, so Velorbit cannot update itself."
 msgstr ""
 
 #: app/ui/group_join_card.gd
@@ -5297,6 +5341,10 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "“%s” downloads and installs the new version, then restarts the app."
+msgstr ""
+
+#: app/ui/update_dialog.gd
+msgid "“%s” downloads and installs the new version. Open the app again when it's done."
 msgstr ""
 
 #: app/ui/power_record_badges.gd

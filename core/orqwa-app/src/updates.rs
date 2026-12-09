@@ -1,5 +1,5 @@
 //! Newer versions of ORQWA (R99, ADR 0023): looked for at start-up unless this computer turned
-//! that off, or when the rider asks; never during a ride. On Windows and Linux the new
+//! that off, or when the rider asks; never during a ride. On Windows, Android and Linux the new
 //! installer is downloaded and installed over ORQWA when the rider agrees (on Linux where ORQWA
 //! may replace its own AppImage, R268); elsewhere the rider gets its page. Also installing
 //! Velorbit into the desktop and uninstalling it (R343).
@@ -321,6 +321,13 @@ impl App {
         orqwa_update::clean_up();
     }
 
+    /// The downloaded update, for the front end that installs it itself: on Android, ORQWA's
+    /// Android plugin hands the APK to Android's installer (ADR 0024).
+    #[must_use]
+    pub fn downloaded_update(&self) -> Option<&std::path::Path> {
+        self.updates.downloaded.as_deref()
+    }
+
     fn ready_event(ready: &Ready) -> AppEvent {
         AppEvent::UpdateReady {
             version: ready.release.version.to_string(),
@@ -337,7 +344,9 @@ impl App {
                 asked,
                 result: Ok(release),
             } => {
-                if !release.is_newer_than(orqwa_domain::version()) {
+                if !release.is_newer_than(orqwa_domain::version())
+                    || !offered(&release, cfg!(target_os = "android"))
+                {
                     return asked.then_some(AppEvent::UpToDate);
                 }
                 // Already waiting to be used: only the rider who asks hears of it again.
@@ -404,6 +413,12 @@ impl App {
             }
         }
     }
+}
+
+/// Whether a newer release is told of at all. Android takes updates as an APK only, and until
+/// Velorbit's releases carry one (R360) a release without it has nothing for a tablet.
+fn offered(release: &Release, android: bool) -> bool {
+    !android || release.installer.is_some()
 }
 
 #[cfg(test)]
@@ -545,6 +560,7 @@ mod tests {
         let mut app = app("update-install", vec![release("v99.0.0")]);
 
         assert!(app.install_update().is_err(), "nothing downloaded");
+        assert!(app.downloaded_update().is_none());
         assert!(!app.download_update(), "no newer release known yet");
         app.check_for_updates(true);
         settle(&mut app);
@@ -668,6 +684,21 @@ mod tests {
                 sha256,
             }),
         }
+    }
+
+    /// R360: a release without an APK is never offered on Android; elsewhere the release page
+    /// is offered even without an installer.
+    #[test]
+    fn android_is_offered_only_a_release_with_its_apk() {
+        let with_apk = found("v99.0.0", None);
+        let without = Release {
+            installer: None,
+            ..found("v99.0.0", None)
+        };
+
+        assert!(offered(&with_apk, true));
+        assert!(!offered(&without, true));
+        assert!(offered(&without, false));
     }
 
     #[test]

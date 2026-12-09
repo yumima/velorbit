@@ -110,9 +110,19 @@ var _name_edit: LineEdit = LineEdit.new()
 var _replace_dialog: ConfirmationDialog = ConfirmationDialog.new()
 ## The file waiting for its course name.
 var _pending: String = ""
-## What the running import is: "" none, "gpx" a route or "video" a video course being
-## prepared, "oqc" a course file, "probe" a video being looked at.
+## What the running import is: "" none, "copy" an Android file being copied in, "gpx" a route
+## or "video" a video course being prepared, "oqc" a course file, "probe" a video being looked
+## at.
 var _importing: String = ""
+var _copy: PickedCopy
+## The course or world file being imported, removed once the core has copied it (see
+## [method PickedFile.forget]).
+var _imported_file: String = ""
+
+
+func _exit_tree() -> void:
+	if _copy != null:
+		_copy.stop()
 
 
 func bind(orqwa: OrqwaApp) -> void:
@@ -286,7 +296,7 @@ func _init() -> void:
 	_file_dialog.title = tr("Open a route file, video, ORQWA course or world")
 	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_file_dialog.filters = PickedFile.course_filters()
+	_file_dialog.filters = PickedFile.open_filters(PickedFile.course_filters())
 	_file_dialog.use_native_dialog = true
 	_file_dialog.file_selected.connect(_on_file_selected)
 	add_child(_file_dialog)
@@ -766,10 +776,11 @@ func _tell(message: String, news: bool = false) -> void:
 	_status.add_theme_color_override("font_color", UiTheme.MUTED if news else UiTheme.DANGER)
 
 
-## Whether a file is being imported or named, so another must wait.
+## Whether a file is being imported, copied or named, so another must wait.
 func _is_busy() -> bool:
 	return (
 		not _importing.is_empty()
+		or _copy != null
 		or _name_dialog.visible
 		or _replace_dialog.visible
 		or _no_gps_dialog.visible
@@ -785,7 +796,29 @@ func _on_file_selected(picked: String) -> void:
 		_status.show()
 		return
 	_status.hide()
-	_open_picked(picked)
+	if not picked.begins_with("content://"):
+		_open_picked(picked)
+		return
+	_start_loading("copy", tr("Copying %s …") % PickedFile.name_of(picked).get_file())
+	_copy = PickedCopy.new()
+	_copy.progressed.connect(_on_copy_progressed.bind(_copy))
+	_copy.finished.connect(_on_copied.bind(_copy, picked))
+	_copy.start(picked)
+
+
+# Each copy's signals carry it: one cancelled reports after the next has started.
+func _on_copy_progressed(done: int, total: int, copy: PickedCopy) -> void:
+	if copy == _copy:
+		_loading.set_share(float(done) / float(maxi(total, 1)))
+
+
+func _on_copied(path: String, copy: PickedCopy, picked: String) -> void:
+	if copy != _copy:
+		return
+	_copy = null
+	_stop_loading()
+	# Not copied: the core reports the address itself as unreadable.
+	_open_picked(path if not path.is_empty() else picked)
 
 
 ## Opens a picked file the core can read: a world or course file is imported, anything else
@@ -796,6 +829,7 @@ func _open_picked(path: String) -> void:
 		# A world's routes keep their author's names (R282): nothing to name. Checking a large
 		# world takes a while and cannot be stopped halfway.
 		_start_loading("oqx", tr("Checking %s …") % path.get_file(), false)
+		_imported_file = path
 		_orqwa.import_course(path)
 		return
 	if not extension in OrqwaApp.route_extensions() and not extension in ["oqc", "xml", "rlv"]:
@@ -843,9 +877,11 @@ func _import(replace: bool) -> void:
 	match extension:
 		"oqc":
 			_importing = "oqc"
+			_imported_file = path
 			_orqwa.import_course(path)
 		_ when extension in OrqwaApp.route_extensions():
 			_start_loading("gpx", tr("Loading %s …") % path.get_file())
+			_imported_file = path
 			_orqwa.load_route(path, false)
 		_:
 			_start_loading("video", tr("Loading %s …") % path.get_file())
@@ -867,6 +903,11 @@ func _on_loading_progress(step: String, unit: String, done: int, total: int) -> 
 
 
 func _cancel_loading() -> void:
+	if _importing == "copy" and _copy != null:
+		_copy.cancel()
+		_copy = null
+		_stop_loading()
+		return
 	if _importing != "gpx" and _importing != "video":
 		return
 	_orqwa.cancel_loading()
@@ -883,6 +924,7 @@ func _stop_loading() -> void:
 ## A prepared route (or an imported course file) is in the library: show it and open it.
 func _on_course_added(path: String) -> void:
 	var importing: String = _importing
+	_forget_imported_file()
 	_stop_loading()
 	# The course's map picture for its card (#192), from the map loaded with it (#203).
 	if _orqwa.course_preview_outdated(path):
@@ -912,8 +954,14 @@ func _on_course_added(path: String) -> void:
 func _on_failed(message: String) -> void:
 	if _importing.is_empty():
 		return
+	_forget_imported_file()
 	_stop_loading()
 	_tell(message)
+
+
+func _forget_imported_file() -> void:
+	PickedFile.forget(_imported_file)
+	_imported_file = ""
 
 
 ## Shows the Public library (R346) or the rider's own courses, remembered when `remember`;
