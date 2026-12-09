@@ -132,10 +132,9 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   script, committed under `docs/images/`; the release notes gain an optional Highlights
   section above the packages that shows it (`scripts/release/publish.sh`, tested)
 - [ ] 31. Zwift Ride: ridden on 2026-12-09, it connected (right half first, the left as its
-  partner, R337) and shifted; the left half failed once (`le-connection-abort-by-local`) and
-  joined on the retry. Left: tell the rider, beside the device, when a half is locked by Zwift
-  (today only the log says so), and check which of the four paddles and two side buttons
-  shift
+  partner, R337) and both halves' paddles shifted; the left half failed once
+  (`le-connection-abort-by-local`) and joined on the retry. Left: tell the rider, beside the
+  device, when a half is locked by Zwift (today only the log says so)
 - [ ] 32. Optional, after 29 is ridden: read the trainer's supported grade range (FTMS
   `0x2AD5`) and shade the gears that would only meet the trainer's limit on the climb ahead
 - [ ] 33. Long courses start sooner: a ride already starts once the start's surroundings are
