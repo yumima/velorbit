@@ -308,7 +308,7 @@ impl App {
         // One that can't be read is built again, so it takes room like any other.
         let kept = fingerprint
             .as_deref()
-            .filter(|_| self.keeps_worlds())
+            .filter(|_| self.keeps_worlds() && !self.reversed)
             .is_some_and(|fingerprint| self.keeper().kept.generator(fingerprint).is_some());
         if kept {
             return Ok(());
@@ -335,10 +335,8 @@ impl App {
             return Ok(());
         };
         let needed = store_size(length);
-        let short = |left: Option<u64>| {
-            left.map(|left| left.saturating_add(freed))
-                .filter(|left| *left < needed)
-        };
+        // The room given back counts towards the store, but the rider is told what is free now.
+        let short = |left: Option<u64>| left.filter(|left| left.saturating_add(freed) < needed);
         let mut left = short(free(&self.cache_dir));
         if left.is_some() && !self.letting_go.is_empty() {
             // The world of a course closed just before may still be being deleted: its room is
@@ -963,6 +961,43 @@ mod tests {
             matches!(events.last(), Some(AppEvent::WorldReady { .. })),
             "{events:?}"
         );
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_kept_course_ridden_the_other_way_needs_room_for_its_own_world() {
+        let dir = temp_dir("kept-reversed-room");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(true).unwrap();
+        let course = prepare(&mut app, &dir);
+        let keeper = app.keeper();
+        let fingerprint = course::fingerprint(&course).unwrap();
+        wait_for(&mut app, |_| keeper.kept.has(&fingerprint));
+        // Ridden the other way it is built afresh into a store (R316), not read where it is kept.
+        free_storage(&mut app, 0);
+        app.open_course_reversed(course, true);
+        app.build_world(false, crate::WHOLE_WORLD);
+        let events = run_until(&mut app, |e| {
+            matches!(e, AppEvent::WorldReady { .. } | AppEvent::Error(_))
+        });
+        assert!(
+            matches!(events.last(), Some(AppEvent::Error(failure)) if failure.kind == Kind::WorldStorage),
+            "{events:?}"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn the_rider_is_told_what_is_free_now_not_with_the_world_to_be_replaced() {
+        let dir = temp_dir("kept-room-told");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        let left = free_storage(&mut app, 3_000_000);
+        let failure = app
+            .room(Meters(10_000.0), 4_000_000)
+            .expect_err("7 MB is short of a 10 km world's store");
+        assert_eq!(failure.args[1], "3 MB", "{failure:?}");
+        left.store(u64::MAX - 1, std::sync::atomic::Ordering::Relaxed);
+        assert!(app.room(Meters(10_000.0), 4_000_000).is_ok());
         app.shutdown();
     }
 

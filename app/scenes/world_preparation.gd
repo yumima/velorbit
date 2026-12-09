@@ -79,3 +79,13 @@ static func restart(world: RideWorld) -> void:
 	for chunk: Node in world._terrain.get_children():
 		world._terrain.remove_child(chunk)
 		chunk.queue_free()
+
+
+## Waits out memory for `world`'s scene uploads that is only briefly short (Android); false
+## once the 3D ride has stopped for it.
+static func memory_for_uploads(world: Node, orqwa: OrqwaApp) -> bool:
+	while not orqwa.check_world_memory():
+		if orqwa.world_failed():
+			return false
+		await world.get_tree().process_frame
+	return true
