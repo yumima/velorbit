@@ -19,7 +19,7 @@ var _box: VBoxContainer = VBoxContainer.new()
 var _bar: PanelContainer = PanelContainer.new()
 var _hud: HudPanel = HudPanel.new()
 var _workout: WorkoutPanel = WorkoutPanel.new()
-var _gear: GearLadder = GearLadder.new()
+var _gear: GearCassette = GearCassette.new()
 var _grip: Control = Control.new()
 ## The bar's caption: "Velorbit", or for a while a moment of the ride (R124).
 var _title: Label = UiTheme.caption("Velorbit")

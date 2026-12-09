@@ -275,27 +275,27 @@ func _run() -> void:
 	_check(
 		first_gear > 0 and second_gear == first_gear + 1, "shifted up: %s → %s" % [gear, shifted]
 	)
-	# The ladder (R363) follows the gear and flashes the end a press runs into.
-	var ladder: GearLadder = GearLadder.new()
-	root.add_child(ladder)
-	ladder.show_gear(_orqwa.ride_state()["gear"])
-	_check(ladder.visible and ladder.gear() == second_gear, "the ladder shows the gear")
+	# The cassette (R363) follows the gear and flashes the end a press runs into.
+	var cassette: GearCassette = GearCassette.new()
+	root.add_child(cassette)
+	cassette.show_gear(_orqwa.ride_state()["gear"])
+	_check(cassette.visible and cassette.gear() == second_gear, "the cassette shows the gear")
 	var of: int = shifted.get("of", 0)
 	# Each press reaches the ride on its next tick, as a shifter's do.
 	for _i: int in range(of - second_gear):
 		_orqwa.shift(1)
 		await process_frame
-	ladder.show_gear(_orqwa.ride_state()["gear"])
-	_check(ladder.flashing_end() == 0, "shifting up to the hardest gear flashes nothing")
+	cassette.show_gear(_orqwa.ride_state()["gear"])
+	_check(cassette.flashing_end() == 0, "shifting up to the hardest gear flashes nothing")
 	_orqwa.shift(1)
 	await process_frame
 	var top: Dictionary = _orqwa.ride_state()["gear"]
-	ladder.show_gear(top)
+	cassette.show_gear(top)
 	var top_number: int = top.get("number", 0)
 	var presses: int = top.get("limit_presses", 0)
 	_check(top_number == of and presses == 1, "a press past the hardest gear is counted: %s" % top)
-	_check(ladder.flashing_end() == 1, "and flashes the hardest end")
-	ladder.queue_free()
+	_check(cassette.flashing_end() == 1, "and flashes the hardest end")
+	cassette.queue_free()
 	for _i: int in range(of - second_gear):
 		_orqwa.shift(-1)
 		await process_frame

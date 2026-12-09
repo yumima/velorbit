@@ -89,7 +89,7 @@ var _overlay_hud: OverlayHud = OverlayHud.new()
 var _hidden_by_overlay: Array[Control] = []
 var _time_scale: float = 1.0
 ## The virtual gear, always in sight on a single cog (R363).
-var _gear_ladder: GearLadder = GearLadder.new()
+var _gear_cassette: GearCassette = GearCassette.new()
 var _frame_time: float = 0.0
 var _slow_for: float = 0.0
 var _budget_noted: bool = false
@@ -133,7 +133,7 @@ func begin(options: Dictionary) -> void:
 	_jumps.cancel()
 	_moment_card.clear()
 	# A new ride's first gear is no shift.
-	_gear_ladder.show_gear(null)
+	_gear_cassette.show_gear(null)
 	_assistance.show_feedback({})
 	_bar.show_settings(true)
 	_bar.show_back(false)
@@ -203,7 +203,7 @@ func _ready() -> void:
 	map_panel.add_theme_stylebox_override("panel", opaque)
 	_build_backdrop()
 	_workout_panel.hide()
-	_embed_gear_ladder()
+	_embed_gear_cassette()
 	($HudColumn as VBoxContainer).add_child(_workout_panel)
 	(%RightColumn as VBoxContainer).add_child(_climb_panel)
 	(%RightColumn as VBoxContainer).add_child(_segment_panel)
@@ -313,14 +313,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## The gear goes at the foot of the HUD's own panel, under its figures (R363).
-func _embed_gear_ladder() -> void:
+func _embed_gear_cassette() -> void:
 	var panel: PanelContainer = _hud.get_parent() as PanelContainer
 	var stack: VBoxContainer = VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 12)
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.remove_child(_hud)
 	stack.add_child(_hud)
-	stack.add_child(_gear_ladder)
+	stack.add_child(_gear_cassette)
 	panel.add_child(stack)
 
 
@@ -348,7 +348,7 @@ func _process(delta: float) -> void:
 	_profile.set_group_riders(peers)
 	if is_overlay():
 		_overlay_hud.show_state(state)
-	_gear_ladder.show_gear(state.get("gear"))
+	_gear_cassette.show_gear(state.get("gear"))
 	var metrics: Dictionary = state["metrics"]
 	var details: Dictionary = state.get("metric_details", {})
 	_hud.show_values(metrics, state["watts_per_kg"], state["power_zone"], details)

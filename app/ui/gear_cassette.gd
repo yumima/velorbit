@@ -1,4 +1,4 @@
-class_name GearLadder
+class_name GearCassette
 extends VBoxContainer
 ## The virtual gear at a glance (R363), at the foot of the HUD's panel: a cassette seen from
 ## the side, every virtual gear a cog from the largest (easiest) to the smallest (hardest) with

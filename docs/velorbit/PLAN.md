@@ -127,7 +127,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   core event; today such a press shows nothing), dimmed with "ERG" in ERG workouts, hidden on
   a cassette. Replaces the "Gear N of 24" toast. Works with every shifter: the gears are the
   app's own (ADR 0003), no shifter reports one
-- [ ] 30. A demo clip of the gear ladder, in the ride view and the overlay: rendered with
+- [ ] 30. A demo clip of the gear cassette, in the ride view and the overlay: rendered with
   Godot's Movie Maker in the container, joined into an animated PNG by a standard-library
   script, committed under `docs/images/`; the release notes gain an optional Highlights
   section above the packages that shows it (`scripts/release/publish.sh`, tested)

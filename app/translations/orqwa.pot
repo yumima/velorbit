@@ -1643,7 +1643,7 @@ msgstr ""
 msgid "Duration"
 msgstr ""
 
-#: app/ui/gear_ladder.gd
+#: app/ui/gear_cassette.gd
 msgid "ERG: the trainer holds the power; gears change only your cadence"
 msgstr ""
 
@@ -5347,19 +5347,19 @@ msgstr ""
 msgid "“%s” downloads and installs the new version. Open the app again when it's done."
 msgstr ""
 
-#: app/ui/gear_ladder.gd
+#: app/ui/gear_cassette.gd
 msgid "▲ %d harder"
 msgstr ""
 
-#: app/ui/gear_ladder.gd
+#: app/ui/gear_cassette.gd
 msgid "▲ hardest gear"
 msgstr ""
 
-#: app/ui/gear_ladder.gd
+#: app/ui/gear_cassette.gd
 msgid "▼ %d easier"
 msgstr ""
 
-#: app/ui/gear_ladder.gd
+#: app/ui/gear_cassette.gd
 msgid "▼ easiest gear"
 msgstr ""
 

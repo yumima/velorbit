@@ -2,7 +2,7 @@ extends SceneTree
 ## Captures the gear (R363) at the foot of the HUD as a ride shows it, in dark and light: a
 ## gear mid-range, a press flashing the hardest end, and ERG. For review images and the wiki.
 ## Run (software Vulkan on a virtual display):
-## xvfb-run godot --path app --rendering-driver vulkan -s res://tests/gear_ladder_screenshots.gd
+## xvfb-run godot --path app --rendering-driver vulkan -s res://tests/gear_cassette_screenshots.gd
 
 const STATES: Array[Dictionary] = [
 	{"name": "mid", "number": 19, "presses": 0, "holds_power": false},
@@ -43,8 +43,8 @@ func _run() -> void:
 		hud.show_layout(PackedStringArray(["power", "speed", "grade", "cadence"]))
 		hud.show_samples()
 		stack.add_child(hud)
-		var ladder: GearLadder = GearLadder.new()
-		stack.add_child(ladder)
+		var cassette: GearCassette = GearCassette.new()
+		stack.add_child(cassette)
 		metrics.add_child(stack)
 		column.add_child(metrics)
 		root.add_child(stage)
@@ -53,16 +53,16 @@ func _run() -> void:
 			var presses: int = state["presses"]
 			gear["limit_presses"] = 0
 			gear["holds_power"] = state["holds_power"]
-			ladder.show_gear(null)
-			ladder.show_gear(gear)
+			cassette.show_gear(null)
+			cassette.show_gear(gear)
 			if presses > 0:
 				gear["limit_presses"] = presses
-				ladder.show_gear(gear)
+				cassette.show_gear(gear)
 			# Mid-flash for a limit, the pulse settled otherwise.
 			await create_timer(0.15 if presses > 0 else 0.5).timeout
 			await process_frame
 			var path: String = out.path_join(
-				"gear-ladder-%s-%s.png" % [state["name"], "light" if light else "dark"]
+				"gear-cassette-%s-%s.png" % [state["name"], "light" if light else "dark"]
 			)
 			root.get_texture().get_image().save_png(path)
 			print("saved ", path)
