@@ -181,6 +181,42 @@ fn memory_falling_during_generation_stops_before_world_ready() {
 }
 
 #[test]
+fn memory_short_for_a_moment_only_holds_uploads_back() {
+    let dir = temp_dir("memory-dip");
+    let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+    let short = Arc::new(AtomicBool::new(true));
+    let reading = Arc::clone(&short);
+    app.check_free_memory(Arc::new(move || {
+        if reading.load(Ordering::Relaxed) {
+            None
+        } else {
+            Some(memory(4_000 * MB))
+        }
+    }));
+    app.memory.as_mut().unwrap().lasting = Duration::from_millis(200);
+    assert!(
+        !app.check_world_memory(),
+        "an unreadable sample holds uploads back"
+    );
+    short.store(false, Ordering::Relaxed);
+    // The next reading is taken once the last is a sample interval old.
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !app.check_world_memory() {
+        assert!(std::time::Instant::now() < deadline, "memory came back");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(!app.world_failed());
+    short.store(true, Ordering::Relaxed);
+    std::thread::sleep(Duration::from_millis(150));
+    assert!(!app.check_world_memory());
+    assert!(
+        !app.world_failed(),
+        "a new dip is timed from its own start, not the first one's"
+    );
+    app.shutdown();
+}
+
+#[test]
 fn memory_pressure_during_a_ride_preserves_samples_and_blocks_further_uploads() {
     let dir = temp_dir("memory-during-ride");
     let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
@@ -202,6 +238,16 @@ fn memory_pressure_during_a_ride_preserves_samples_and_blocks_further_uploads() 
         .is_empty()));
     let samples = app.ride.as_ref().unwrap().ride.samples().len();
     app.check_free_memory(Arc::new(|| Some(memory(100 * MB))));
+    app.memory.as_mut().unwrap().lasting = Duration::from_millis(50);
+    assert!(
+        !app.check_world_memory(),
+        "uploads wait while memory is short"
+    );
+    assert!(
+        !app.is_paused() && !app.world_failed(),
+        "a brief dip does not stop the ride"
+    );
+    std::thread::sleep(Duration::from_millis(60));
     assert!(!app.check_world_memory());
     assert!(app.is_paused());
     assert!(

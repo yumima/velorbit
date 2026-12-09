@@ -1176,7 +1176,8 @@ impl OrqwaApp {
         self.app.as_ref().is_some_and(App::world_failed)
     }
 
-    /// Whether Android has room for more 3D scene allocations; failure pauses the local ride.
+    /// Whether Android has room for more 3D scene allocations now; false holds uploads back.
+    /// Memory short for a couple of seconds pauses the local ride and fails the world.
     #[func]
     fn check_world_memory(&mut self) -> bool {
         self.app.as_mut().is_some_and(App::check_world_memory)

@@ -106,7 +106,10 @@ static func copy_of(picked: String, file_name: String, on_chunk: Callable) -> St
 	var total: int = source.get_length()
 	DirAccess.make_dir_recursive_absolute(COPIES)
 	var copy: String = COPIES.path_join(file_name)
-	var file: FileAccess = FileAccess.open(copy, FileAccess.WRITE)
+	# Written under a name of its own, then moved into place whole: a cancelled copy still
+	# finishing its last piece deletes only its own, never one the rider started since.
+	var part: String = "%s.%d.part" % [copy, Time.get_ticks_usec()]
+	var file: FileAccess = FileAccess.open(part, FileAccess.WRITE)
 	if file == null:
 		return ""
 	# In pieces: a world runs to gigabytes, and Android kills an app that holds one whole.
@@ -126,7 +129,10 @@ static func copy_of(picked: String, file_name: String, on_chunk: Callable) -> St
 	# A copy cut short reads as a damaged file to the core: never hand one over. Nothing read is
 	# no file; a known length not reached is a truncated one.
 	if not whole or done == 0 or (total > 0 and done != total):
-		DirAccess.remove_absolute(copy)
+		DirAccess.remove_absolute(part)
+		return ""
+	if DirAccess.rename_absolute(part, copy) != OK:
+		DirAccess.remove_absolute(part)
 		return ""
 	return ProjectSettings.globalize_path(copy)
 

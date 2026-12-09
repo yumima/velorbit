@@ -20,6 +20,9 @@ const LOW_UPLOAD_RADIUS: Meters = Meters(3925.0);
 const SAMPLE_INTERVAL: Duration = Duration::from_millis(100);
 /// Room for a chunk's deserialization, Godot arrays and mesh upload, beyond the OS reserve.
 pub(crate) const UPLOAD_HEADROOM: u64 = 128 * MB;
+/// How long the memory for scene uploads may stay short, or unreadable, before the 3D ride
+/// stops: another app may take some for a moment, or one reading may fail.
+const LASTING_SHORTAGE: Duration = Duration::from_secs(2);
 
 /// Android's current system memory, not its Java heap limit or the APK/course file size.
 #[derive(Debug, Clone, Copy)]
@@ -45,6 +48,10 @@ pub(crate) struct Guard {
     // Generation workers and the frame thread share one sample instead of querying Java for
     // every sink in a batch. Admission always takes a fresh sample after stopped jobs end.
     sample: Arc<Mutex<Option<Sample>>>,
+    /// Since when scene uploads have found memory short, while they still do.
+    short_since: Option<Instant>,
+    /// How long they may before the 3D ride stops: [`LASTING_SHORTAGE`].
+    pub(crate) lasting: Duration,
 }
 
 #[derive(Clone, Copy)]
@@ -321,6 +328,8 @@ impl App {
             free,
             radius: None,
             sample: Arc::default(),
+            short_since: None,
+            lasting: LASTING_SHORTAGE,
         });
     }
 
@@ -335,30 +344,39 @@ impl App {
         }
     }
 
-    /// Checks headroom before scene uploads, including after generation has finished. A failed
-    /// check stops generation, pauses only the local 3D ride and preserves its recording.
+    /// Checks headroom before scene uploads, including after generation has finished: false
+    /// holds them back. Memory short for [`LASTING_SHORTAGE`] stops generation, pauses only the
+    /// local 3D ride and preserves its recording; a briefer dip only holds the uploads back.
     pub fn check_world_memory(&mut self) -> bool {
         if self.world_failed() {
             return false;
         }
-        let result = self
-            .memory
-            .as_ref()
-            .map_or(Ok(()), |guard| guard.check(UPLOAD_HEADROOM, false));
-        if let Err(failure) = result {
-            self.stop_background();
-            if let Some(pace) = self.pace.take() {
-                pace.stop();
+        let Some(guard) = self.memory.as_mut() else {
+            return true;
+        };
+        let failure = match guard.check(UPLOAD_HEADROOM, false) {
+            Ok(()) => {
+                guard.short_since = None;
+                return true;
             }
-            if let Some(job) = self.loading.take() {
-                let slot = self.builds.building.take();
-                self.stop_build(job, slot);
-            }
-            self.world_build_failed();
-            let _ = self.jobs_tx.send(crate::JobResult::Failed(failure));
+            Err(failure) => failure,
+        };
+        let since = *guard.short_since.get_or_insert_with(Instant::now);
+        if since.elapsed() < guard.lasting {
             return false;
         }
-        true
+        guard.short_since = None;
+        self.stop_background();
+        if let Some(pace) = self.pace.take() {
+            pace.stop();
+        }
+        if let Some(job) = self.loading.take() {
+            let slot = self.builds.building.take();
+            self.stop_build(job, slot);
+        }
+        self.world_build_failed();
+        let _ = self.jobs_tx.send(crate::JobResult::Failed(failure));
+        false
     }
 }
 
@@ -371,6 +389,8 @@ mod tests {
             free: Arc::new(move || info),
             radius: None,
             sample: Arc::default(),
+            short_since: None,
+            lasting: LASTING_SHORTAGE,
         }
     }
 

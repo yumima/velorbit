@@ -13,21 +13,27 @@ pub use jni;
 /// The Java VM's types, for the library's entry point.
 pub use jni::sys;
 
+/// Bluetooth could not be readied: what btleplug or the Java VM reported.
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub struct InitError(String);
+
 /// Readies Bluetooth for scans and connections, from the thread that loads the library.
 ///
 /// # Errors
-/// What btleplug reports, e.g. when its Java classes are missing from the APK.
+/// [`InitError`] with what btleplug reports, e.g. when its Java classes are missing from the
+/// APK.
 ///
 /// # Safety
 /// `vm` must be the Java VM Android passes to `JNI_OnLoad`.
-pub unsafe fn init(vm: *mut sys::JavaVM) -> Result<(), String> {
+pub unsafe fn init(vm: *mut sys::JavaVM) -> Result<(), InitError> {
     // SAFETY: the caller passes the VM that Android handed to JNI_OnLoad.
     let vm = unsafe { JavaVM::from_raw(vm) };
     vm.attach_current_thread(|env| -> Result<(), Box<dyn std::error::Error>> {
         btleplug::platform::init(env)?;
         Ok(())
     })
-    .map_err(|e| e.to_string())
+    .map_err(|e| InitError(e.to_string()))
 }
 
 #[link(name = "log")]
