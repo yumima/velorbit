@@ -31,6 +31,17 @@ use crate::zwift_click;
 use crate::zwift_click_v2::{self, Answer, Side};
 
 const RECONNECT_DELAY: Duration = Duration::from_secs(2);
+/// The longest wait between attempts at a device that keeps failing (asleep, out of reach):
+/// often enough to find it soon after it wakes, rarely enough not to keep the adapter busy for
+/// the devices that are there.
+const RECONNECT_DELAY_MAX: Duration = Duration::from_secs(30);
+
+/// The wait before the next attempt after `failures` failed in a row: doubling from
+/// [`RECONNECT_DELAY`] up to [`RECONNECT_DELAY_MAX`].
+fn reconnect_delay(failures: u32) -> Duration {
+    let doublings = failures.saturating_sub(1).min(8);
+    (RECONNECT_DELAY * 2u32.pow(doublings)).min(RECONNECT_DELAY_MAX)
+}
 /// How long a reconnect scans for a device the system no longer knows.
 const RECONNECT_SCAN: Duration = Duration::from_secs(5);
 /// How long connecting and setting up may take before the attempt starts over.
@@ -187,6 +198,7 @@ impl Bluetooth {
         let adapter = self.adapter.clone();
         DeviceHandle::spawn(device.name.clone(), controllable, move |channels| {
             Driver {
+                connected: false,
                 adapter,
                 device,
                 channels,
@@ -287,6 +299,9 @@ enum SessionEnd {
 }
 
 struct Driver {
+    /// The session under way got as far as connected: a failure after it is a drop, retried
+    /// at once, not one more failed attempt (R365).
+    connected: bool,
     adapter: Adapter,
     device: DiscoveredDevice,
     channels: DriverChannels,
@@ -317,6 +332,7 @@ impl Driver {
     async fn run(mut self) {
         let closed = self.channels.events.clone();
         let mut first = true;
+        let mut failures = 0;
         loop {
             let attempt = async {
                 // The device found by the scan is fresh; after a drop it must be found again.
@@ -329,14 +345,22 @@ impl Driver {
                 end = attempt => end,
                 () = closed.closed() => break,
             };
+            if std::mem::take(&mut self.connected) {
+                failures = 0;
+            }
             let failure = match end {
                 Ok(SessionEnd::HandleDropped) => break,
                 Ok(SessionEnd::Disconnected) => {
                     info!(device = %self.device.name, "disconnected");
+                    failures = 0;
                     None
                 }
                 Err(error) => {
                     warn!(device = %self.device.name, %error, "connection failed");
+                    failures += 1;
+                    // BlueZ goes on connecting after its own reply times out, and refuses
+                    // every later attempt as already in progress until that one is cancelled.
+                    let _ = timeout(RECONNECT_DELAY, self.device.peripheral.disconnect()).await;
                     Some(error.to_string())
                 }
             };
@@ -362,7 +386,7 @@ impl Driver {
                 break;
             }
             tokio::select! {
-                () = sleep(RECONNECT_DELAY) => {}
+                () = sleep(reconnect_delay(failures)) => {}
                 () = self.channels.events.closed() => break,
             }
         }
@@ -433,6 +457,7 @@ impl Driver {
             self.read_identity(&peripheral).await;
         }
         info!(device = %self.device.name, "connected");
+        self.connected = true;
         if events.send(DeviceEvent::Connected).await.is_err()
             || (self.battery.is_known()
                 && events
@@ -1061,6 +1086,18 @@ mod tests {
     use btleplug::api::CharPropFlags;
 
     use super::*;
+
+    #[test]
+    fn a_device_that_keeps_failing_is_tried_less_often_up_to_every_half_minute() {
+        let waits: Vec<u64> = (1..=7).map(|n| reconnect_delay(n).as_secs()).collect();
+        assert_eq!(waits, [2, 4, 8, 16, 30, 30, 30]);
+        assert_eq!(
+            reconnect_delay(0),
+            RECONNECT_DELAY,
+            "after a drop, at once again"
+        );
+        assert_eq!(reconnect_delay(u32::MAX), RECONNECT_DELAY_MAX);
+    }
 
     #[test]
     fn tacx_is_a_trainer_even_when_it_also_advertises_cycling_power() {
