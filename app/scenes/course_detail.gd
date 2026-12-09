@@ -351,6 +351,9 @@ func _init() -> void:
 	_right_scroll = UiTheme.scrolling(right)
 	_right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel_content.add_child(_right_scroll)
+	# The log's own resize comes before the scroll area has room for the new line; scrolling
+	# then stops at the old end, so the log follows once the scroll range has grown too.
+	_right_scroll.get_v_scroll_bar().changed.connect(_show_log)
 	panel_content.add_child(_loading_bar)
 	panel_content.add_child(_status_row)
 	panel_content.add_child(_ride_button)
