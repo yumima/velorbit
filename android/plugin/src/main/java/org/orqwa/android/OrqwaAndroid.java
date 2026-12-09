@@ -189,7 +189,13 @@ public class OrqwaAndroid extends GodotPlugin {
         }
         float limit = 2.39f;
         float shape = Math.max(1f / limit, Math.min(limit, (float) width / Math.max(height, 1)));
-        Rational ratio = new Rational(Math.round(shape * 1000), 1000);
+        // Round to a 1/1000 rational, but keep it inside Android's 1:2.39 to 2.39:1 bounds:
+        // rounding the lower limit down (418/1000 < 1/2.39) makes enterPictureInPictureMode throw.
+        int thousandths =
+                Math.max(
+                        (int) Math.ceil(1000f / limit),
+                        Math.min((int) Math.floor(1000f * limit), Math.round(shape * 1000f)));
+        Rational ratio = new Rational(thousandths, 1000);
         PictureInPictureParams params =
                 new PictureInPictureParams.Builder().setAspectRatio(ratio).build();
         activity.runOnUiThread(() -> activity.enterPictureInPictureMode(params));

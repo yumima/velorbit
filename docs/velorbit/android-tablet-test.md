@@ -59,7 +59,9 @@ Install: `adb install -r dist/Velorbit-android-arm64.apk`, then read the log wit
 
 ## Flows on hardware
 
-- [ ] Import a course from a GPX file and from Ride with GPS; build and ride it.
+- [ ] Import a course from a GPX file and from Ride with GPS; build and ride it. Include a file
+      from a sync/cloud provider (Drive, Dropbox) that may report no size, and two imports with the
+      same file name, to confirm both copy and import (the `picked_file.gd` content:// edge cases).
 - [ ] A workout on a course holds the target power while riding through the world.
 - [ ] End ride → summary → Upload; an upload to a connected service goes through.
 - [ ] The **picture-in-picture** overlay shows the HUD over another app, scaled, world not drawn.

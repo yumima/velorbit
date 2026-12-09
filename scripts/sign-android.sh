@@ -11,9 +11,16 @@ set -eu
 unsigned="${1:?usage: $0 <unsigned.apk> <signed.apk>}"
 signed="${2:?usage: $0 <unsigned.apk> <signed.apk>}"
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
-# The build tools android/Dockerfile installs (ANDROID_BUILD_TOOLS); keep the two equal.
-tools="$ANDROID_HOME/build-tools/36.1.0"
-test -x "$tools/apksigner" || { echo "No Android build tools 36.1.0 in $ANDROID_HOME" >&2; exit 1; }
+# The build tools android/Dockerfile installs (ANDROID_BUILD_TOOLS); the container pins this
+# version. A GitHub runner image ships its own, so fall back to the newest present when the pinned
+# one is absent: apksigner and zipalign are stable across recent build-tools.
+tools="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS:-36.1.0}"
+if [ ! -x "$tools/apksigner" ]; then
+    for dir in "$ANDROID_HOME"/build-tools/*/; do
+        [ -x "${dir}apksigner" ] && tools="${dir%/}"
+    done
+fi
+test -x "$tools/apksigner" || { echo "No Android build tools with apksigner in $ANDROID_HOME" >&2; exit 1; }
 
 if [ -n "${ORQWA_RELEASE_KEYSTORE:-}" ]; then
     : "${ORQWA_RELEASE_KEYSTORE_PASSWORD:?Set it with ORQWA_RELEASE_KEYSTORE}"
