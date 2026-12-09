@@ -121,9 +121,32 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 27. A swipe that starts on a slider scrolls the page instead of moving the slider
   (R361)
 - [x] 28. A world's build progress stays in sight above Ride on short or crowded pages (R362)
+- [x] 29. Gear display (R363): on virtual gears the HUD's panel, in the ride view and the
+  overlay, ends with the gear: a cassette with the current cog lit, the gear (19 / 24) and how
+  many are left harder and easier. A shift swells the number; a press past the hardest or
+  easiest gear flashes that end (the core counts such presses). Dimmed with "ERG" in ERG
+  workouts, hidden on a real cassette. Replaces the "Gear N of 24" toast. Works with every
+  shifter: the gears are the app's own (ADR 0003), no shifter reports one
+- [ ] 30. A demo clip of the gear cassette, in the ride view and the overlay: rendered with
+  Godot's Movie Maker in the container, joined into an animated PNG by a standard-library
+  script, committed under `docs/images/`; the release notes gain an optional Highlights
+  section above the packages that shows it (`scripts/release/publish.sh`, tested)
+- [ ] 31. Zwift Ride: ridden on 2026-12-09, it connected (right half first, the left as its
+  partner, R337) and both halves' paddles shifted; the left half failed once
+  (`le-connection-abort-by-local`) and joined on the retry. Left: tell the rider, beside the
+  device, when a half is locked by Zwift (today only the log says so)
+- [ ] 32. Optional, after 29 is ridden: read the trainer's supported grade range (FTMS
+  `0x2AD5`) and shade the gears that would only meet the trainer's limit on the climb ahead
+- [ ] 33. Long courses start sooner: a ride already starts once the start's surroundings are
+  built and builds the rest while riding (R240, ADR 0040), but the whole-route preparation
+  before it (map and terrain for the whole corridor, the road index, the urban network,
+  tunnels) grows with the course. Measure where a long course's wait goes, then prepare the
+  slow part for the first stretch only and the rest while riding
 
 ## Needs the rider or the maintainer
 
 - A ride on each trainer and the Zwift Ride frame: what the code can't check by itself.
+- The Zwift Ride that failed to connect: its firmware version (Zwift Companion) and
+  `velorbit.log` from that attempt, for task 31.
 - Code signing: an Apple Developer account for macOS, SignPath or similar for Windows. Until
   then, macOS asks to open the app with right-click → Open, and Windows SmartScreen warns once.

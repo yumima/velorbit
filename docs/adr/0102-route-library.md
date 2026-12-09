@@ -96,3 +96,12 @@ Requirements (2026-12-07), from a survey of existing route-library implementatio
   passes. This is an open problem of route import, not of the library.
 - One file holds thousands of routes at about 25 KB each before compression (the seed: 10
   routes, 251 KB). Past a few hundred routes, the line and profile move to a file per route.
+
+## Amendment 2026-12-09: no videos in the library
+
+A video course's video stays on the rider's computer, as before (R17, R35): the course file
+refers to it and riders share both files themselves. The library lists no videos and gains no
+field for them: hosting them would cost storage and bandwidth Velorbit has no server for, and
+each video carries its own licence. A later library could link to videos their creators host,
+under a licence that allows it; that would need a decision of its own.
+

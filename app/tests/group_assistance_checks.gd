@@ -49,7 +49,8 @@ static func check(tree: SceneTree, verify: Callable) -> void:
 				verify.call(
 					ride.get_global_rect().encloses(bounds), "indicators fit the riding view"
 				)
-				var hud_bounds: Rect2 = (ride._hud.get_parent() as Control).get_global_rect()
+				var panel: Control = ride.get_node("HudColumn/MetricsPanel")
+				var hud_bounds: Rect2 = panel.get_global_rect()
 				verify.call(
 					(
 						is_equal_approx(bounds.position.x, hud_bounds.position.x)
@@ -72,7 +73,7 @@ static func check(tree: SceneTree, verify: Callable) -> void:
 	ride._show_assistance(state)
 	await tree.process_frame
 	await tree.process_frame
-	var hud: Rect2 = (ride._hud.get_parent() as Control).get_global_rect()
+	var hud: Rect2 = (ride.get_node("HudColumn/MetricsPanel") as Control).get_global_rect()
 	verify.call(
 		(
 			is_equal_approx(indicator.size.x, hud.size.x)

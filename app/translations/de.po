@@ -958,9 +958,6 @@ msgstr "Routendateien (GPX, TCX, FIT), Videos mit GPS, Routenvideos und Strecken
 msgid "Gear"
 msgstr "Gang"
 
-msgid "Gear %d of %d"
-msgstr "Gang %d von %d"
-
 msgid "Grade"
 msgstr "Steigung"
 
@@ -4070,3 +4067,18 @@ msgstr "Velorbit speichert sie und zeigt die Zusammenfassung, zum Behalten oder 
 
 msgid "It is uploaded or on its way: delete it there first."
 msgstr "Sie ist hochgeladen oder unterwegs: lösche sie zuerst dort."
+
+msgid "ERG: the trainer holds the power; gears change only your cadence"
+msgstr "ERG: Der Trainer hält die Leistung; die Gänge ändern nur deine Trittfrequenz"
+
+msgid "▲ %d harder"
+msgstr "▲ %d schwerer"
+
+msgid "▼ %d easier"
+msgstr "▼ %d leichter"
+
+msgid "▲ hardest gear"
+msgstr "▲ schwerster Gang"
+
+msgid "▼ easiest gear"
+msgstr "▼ leichtester Gang"
