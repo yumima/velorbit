@@ -24,7 +24,7 @@ Windows, macOS, Linux. GPL-3.0-or-later.
 | Routes | Ride with GPS links (public routes without account), Ride with GPS account routes and collections, GPX/TCX/FIT files. Elevation corrected from a terrain model. |
 | Route library | Public catalogue beside the rider's own routes. Search by name, place, creator; filter by length, climbing, terrain, country. Updated daily; submissions reviewed via GitHub. |
 | 3D scene | Terrain, roads, buildings, vegetation from OpenStreetMap and Mapterhorn. Time of day, weather, seasons. First-person, chase, drone cameras. |
-| Recording | FIT at 1 Hz: position, altitude, grade, distance, speed, power, cadence, heart rate. |
+| Recording | FIT at 1 Hz: position, altitude, grade, distance, speed, power, cadence, heart rate. Two pictures per ride to post with it: a shot of the 3D world from the top of the route's biggest climb, and a summary card with the map, figures and profile. |
 | Uploads | Ride with GPS, intervals.icu, Strava with the rider's own credentials, retried on failure. Strava without a subscription: Upload to Strava saves the ride and opens Strava's upload page with its path ready to paste. |
 | Other | Structured workouts, FTP tests, video rides, ghosts, pacers, peer-to-peer group rides with voice, ride history and analysis. Dark or light appearance. |
 

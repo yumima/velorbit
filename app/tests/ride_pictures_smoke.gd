@@ -1,0 +1,87 @@
+extends SceneTree
+## Checks a ride's pictures (R366) on a real ride, and saves them for review: the bundled
+## sample course with the fake trainer, ended early, so its shot is taken where it ends; then
+## the card drawn as the ride is saved. Both must exist beside the ride's FIT file, at their
+## sizes. Needs a renderer:
+## xvfb-run godot --path app --rendering-driver vulkan --resolution 1280x720
+##     -s res://tests/ride_pictures_smoke.gd
+## With REVIEW_DIR set, copies both there.
+
+const TIMEOUT_S: float = 300.0
+
+var _main: Control
+var _orqwa: OrqwaApp
+var _started: bool = false
+var _saved: String = ""
+var _failed: bool = false
+
+
+func _initialize() -> void:
+	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(_main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_orqwa = _main.get_node("Orqwa")
+	var start: StartPage = _main.get_node("StartPage")
+	var world: RideWorld = _main.get_node("World")
+	var screen: RideScreen = _main.get_node("RideScreen")
+	start.ride_started.connect(func(_options: Dictionary) -> void: _started = true)
+	screen.summary_requested.connect(func(path: String) -> void: _saved = path)
+	_orqwa.set_graphics_quality("low")
+	if not _orqwa.connect_fake_trainer(230.0, 88.0):
+		_fail("fake trainer")
+		return
+	# A new data folder starts with the sample course (R95).
+	var course: Dictionary = _orqwa.courses()[0]
+	start.call("_open_course", course)
+	var detail: CourseDetail = start.get("_detail")
+	if not await _until(func() -> bool: return not detail._loading_route, "course opened"):
+		return
+	detail.call("_ride", false)
+	if not await _until(func() -> bool: return _started, "ride started"):
+		return
+	if not await _until(world.chunks_uploaded, "surroundings built"):
+		return
+	for _i: int in range(60):
+		await process_frame
+	_check(not _orqwa.ride_has_picture(), "no shot before its spot")
+	screen.call("_finish_ride")
+	if not await _until(func() -> bool: return not _saved.is_empty(), "ride saved"):
+		return
+	var pictures: PackedStringArray = _orqwa.ride_pictures(_saved)
+	_check(pictures.size() == 2, "a shot and a card beside the ride: %s" % [pictures])
+	var sizes: Array[Vector2i] = [SceneShot.SIZE, RideCard.SIZE]
+	for i: int in range(pictures.size()):
+		var image: Image = Image.load_from_file(pictures[i])
+		_check(image != null and image.get_size() == sizes[i], "%s at its size" % pictures[i])
+	var review: String = OS.get_environment("REVIEW_DIR")
+	if not review.is_empty():
+		DirAccess.make_dir_recursive_absolute(review)
+		for exported: String in _orqwa.export_ride_pictures(_saved, review, "sample"):
+			print("saved ", exported)
+	if not _failed:
+		print("RIDE PICTURES SMOKE TEST PASSED")
+		quit(0)
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_fail(what)
+
+
+func _until(done: Callable, what: String) -> bool:
+	var deadline: float = Time.get_ticks_msec() / 1000.0 + TIMEOUT_S
+	while not done.call():
+		if Time.get_ticks_msec() / 1000.0 > deadline:
+			_fail("timed out: " + what)
+			return false
+		await process_frame
+	return true
+
+
+func _fail(message: String) -> void:
+	_failed = true
+	push_error("RIDE PICTURES SMOKE TEST FAILED: " + message)
+	quit(1)
