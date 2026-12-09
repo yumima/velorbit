@@ -60,6 +60,7 @@ def main():
         ("surface", 120, ["--rendering-driver", "vulkan", "--resolution", "800x240"]),
         ("nameplate_render", 90, ["--rendering-driver", "vulkan", "--resolution", "800x450"]),
         ("path_card_render", 90, ["--rendering-driver", "vulkan", "--resolution", "320x240"]),
+        ("ride_pictures", 300, ["--rendering-driver", "vulkan", "--resolution", "1280x720"]),
         ("idle_pointer", 90, []),
     ):
         run_check(

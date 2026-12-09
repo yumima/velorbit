@@ -10,6 +10,8 @@ const UPLOAD_PAGE: String = "https://www.strava.com/upload/select"
 var _file: String = ""
 var _file_label: Label = Label.new()
 var _paste_steps: Label = Label.new()
+## That the ride's pictures (R366) were saved beside the file.
+var _pictures: Label
 var _status: Label = Label.new()
 
 
@@ -35,6 +37,12 @@ func _init() -> void:
 	_paste_steps.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_paste_steps.custom_minimum_size = Vector2(520, 0)
 	rows.add_child(_paste_steps)
+	_pictures = _wrapped(
+		tr("The ride's pictures are beside it: add them on Strava with Add photos."),
+		UiTheme.MUTED
+	)
+	_pictures.hide()
+	rows.add_child(_pictures)
 	rows.add_child(
 		_wrapped(
 			tr("Or drag the file from its folder onto Strava's page. Strava does the rest."),
@@ -55,19 +63,26 @@ func _ready() -> void:
 ## Strava's upload page and shows how to pick the file there. False when it could not be saved
 ## (OrqwaApp says why).
 func start(orqwa: OrqwaApp, ride_path: String, title: String) -> bool:
-	var folder: String = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
-	if folder.is_empty():
-		folder = OS.get_environment("HOME")
+	var folder: String = downloads_folder()
 	_file = folder.path_join(OrqwaApp.ride_export_file_name(title))
 	if not orqwa.export_ride(ride_path, _file):
 		return false
 	_file_label.text = _file
 	_paste_steps.text = _paste_text()
+	# Strava takes no pictures with an upload: they go beside the file, for Add photos (R366).
+	var pictures: PackedStringArray = orqwa.export_ride_pictures(ride_path, folder, title)
+	_pictures.visible = not pictures.is_empty()
 	DisplayServer.clipboard_set(_file)
 	_status.text = tr("The file's full path is copied, ready to paste.")
 	OS.shell_open(UPLOAD_PAGE)
 	popup_centered()
 	return true
+
+
+## Where Velorbit saves what the rider takes elsewhere: the Downloads folder, else home.
+static func downloads_folder() -> String:
+	var folder: String = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	return folder if not folder.is_empty() else OS.get_environment("HOME")
 
 
 ## The keys that put a copied path into the browser's file picker, on this system.

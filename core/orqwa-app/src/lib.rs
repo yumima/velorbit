@@ -29,6 +29,7 @@ pub mod media;
 pub mod memory;
 pub mod moments;
 pub mod paths;
+pub mod pictures;
 pub mod remote;
 mod remote_routes;
 mod resuming;
@@ -396,6 +397,10 @@ pub enum AppEvent {
     },
     /// The rider reached the finish.
     RideFinished,
+    /// The rider reached the spot for the ride's shot of the world (R366): the top of the
+    /// route's biggest climb, else halfway. The front end takes it and hands it to
+    /// [`App::keep_ride_picture`].
+    PictureDue,
     /// The ride was saved as a FIT file.
     RideSaved(PathBuf),
     /// A course was saved or imported into the library.
@@ -760,9 +765,37 @@ struct ActiveRide {
     solo_course: bool,
     /// The group activity this ride is, so joining the group again rides on in it (#536).
     group_activity: Option<group::Activity>,
+    /// Where along the route the shot of the world is due (R366); `None` without a route or
+    /// once passed or taken.
+    picture_spot: Option<Meters>,
+    /// The shot of the world (R366), as the front end took it, saved with the ride.
+    picture: Option<Vec<u8>>,
 }
 
 impl ActiveRide {
+    /// Forgets the spot for the ride's shot (R366) if the ride moved to `distance` past it
+    /// without riding there: it is taken where the ride ends instead, not of where it landed.
+    fn skip_picture_spot(&mut self, distance: Meters) {
+        self.picture_spot = self.picture_spot.filter(|spot| spot.0 > distance.0);
+    }
+
+    /// What the rider passed since the last look: the milestones (R124) and, once, the spot
+    /// for the ride's shot of the world (R366).
+    fn passed(&mut self) -> Vec<AppEvent> {
+        let distance = self.ride.state().distance;
+        let mut events: Vec<AppEvent> = self
+            .milestones
+            .reach(distance)
+            .into_iter()
+            .map(AppEvent::Moment)
+            .collect();
+        if self.picture_spot.is_some_and(|spot| distance.0 >= spot.0) {
+            self.picture_spot = None;
+            events.push(AppEvent::PictureDue);
+        }
+        events
+    }
+
     /// Refreshes estimates together when recording advances, independently of frame rate.
     fn refresh_estimates(&mut self, profile: &Profile, year: u16) -> bool {
         let samples = self.ride.samples();
@@ -3155,6 +3188,7 @@ impl App {
         // Climbs passed by jumping are not timed; the next one counts from where it starts.
         let distance = active.ride.state().distance;
         active.milestones.skip_to(distance);
+        active.skip_picture_spot(distance);
         let climbs = active.ride.route().map_or(&[][..], Route::climbs);
         active.next_climb = climbs
             .iter()
@@ -3991,6 +4025,11 @@ impl App {
                 course: course.clone(),
             });
         let segments_done = segments::passed(&records.segments, ride.entry_distance());
+        // A ride that joins the route past the spot takes its shot at the finish instead.
+        let picture_spot = ride
+            .route()
+            .map(|route| pictures::spot(route.length(), route.climbs()))
+            .filter(|spot| spot.0 > ride.state().distance.0);
         self.ride = Some(ActiveRide {
             ride,
             name,
@@ -4029,6 +4068,8 @@ impl App {
             paused: false,
             simulated: false,
             assisted: false,
+            picture_spot,
+            picture: None,
             solo_course,
             group_activity: None,
         });
@@ -4162,6 +4203,11 @@ impl App {
             });
         let mut lost_times = None;
         if saved.is_ok() {
+            if let Some(jpg) = active.picture.take()
+                && let Err(error) = rides::save_picture(&rides::scene_path(&path), &jpg)
+            {
+                warn!(%error, "cannot save the ride's picture");
+            }
             let route = active.ride.route();
             let finished = active.ride.is_finished();
             // A simulated ride's times are not real: like a ride known only from its FIT file,
@@ -4697,6 +4743,8 @@ impl App {
         })?;
         let _ = std::fs::remove_file(rides::metadata_path(fit));
         let _ = std::fs::remove_file(rides::segments_path(fit));
+        let _ = std::fs::remove_file(rides::scene_path(fit));
+        let _ = std::fs::remove_file(rides::card_path(fit));
         self.restore_discarded_continuation(fit)?;
         Ok(())
     }
@@ -4709,6 +4757,63 @@ impl App {
     pub fn export_ride(&self, fit: &Path, to: &Path) -> Result<(), AppError> {
         rides::export(fit, to)
             .map_err(|e| AppError::Reported(Failure::new(Kind::ExportFile, e).arg(to.display())))
+    }
+
+    /// Keeps `jpg`, the shot of the world the front end took (R366), to save with the ride; a
+    /// later shot replaces it. Without a ride, nothing.
+    pub fn keep_ride_picture(&mut self, jpg: Vec<u8>) {
+        if let Some(active) = &mut self.ride {
+            active.picture_spot = None;
+            active.picture = Some(jpg);
+        }
+    }
+
+    /// Whether the ride under way has its shot of the world yet (R366): without one, the front
+    /// end takes it as the ride ends.
+    #[must_use]
+    pub fn ride_has_picture(&self) -> bool {
+        self.ride
+            .as_ref()
+            .is_some_and(|active| active.picture.is_some())
+    }
+
+    /// Saves `png`, the summary card the front end drew of the saved ride `fit` (R366).
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be written.
+    pub fn save_ride_card(&self, fit: &Path, png: &[u8]) -> Result<(), AppError> {
+        let path = rides::card_path(fit);
+        rides::save_picture(&path, png)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveFile, e).arg(path.display())))
+    }
+
+    /// Copies the ride `fit`'s pictures (R366) into `folder`, named after `title` as its FIT
+    /// file is exported (R50); returns where they went, the shot first.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if one cannot be copied.
+    pub fn export_ride_pictures(
+        &self,
+        fit: &Path,
+        folder: &Path,
+        title: &str,
+    ) -> Result<Vec<PathBuf>, AppError> {
+        let names = pictures::export_names(&rides::export_file_name(title));
+        let mut saved = Vec::new();
+        for (from, name) in [rides::scene_path(fit), rides::card_path(fit)]
+            .into_iter()
+            .zip(names)
+        {
+            if !from.is_file() {
+                continue;
+            }
+            let to = folder.join(name);
+            rides::export(&from, &to).map_err(|e| {
+                AppError::Reported(Failure::new(Kind::ExportFile, e).arg(to.display()))
+            })?;
+            saved.push(to);
+        }
+        Ok(saved)
     }
 
     /// The file name to suggest when exporting the ride titled `title` (R50).
@@ -4880,14 +4985,7 @@ impl App {
                 active.finished = true;
                 events.push(AppEvent::RideFinished);
             } else {
-                let distance = active.ride.state().distance;
-                events.extend(
-                    active
-                        .milestones
-                        .reach(distance)
-                        .into_iter()
-                        .map(AppEvent::Moment),
-                );
+                events.extend(active.passed());
             }
         }
         self.end_finished_group(&mut events);
@@ -8258,6 +8356,98 @@ mod tests {
             }
         }
         panic!("did not finish: {events:?}");
+    }
+
+    #[test]
+    fn the_rides_shot_is_due_once_along_the_route_and_kept_and_deleted_with_the_ride() {
+        let dir = temp_dir("picture");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(400.0),
+            cadence: Rpm(90.0),
+            heart: None,
+        }))
+        .unwrap();
+        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        let mut due = 0;
+        let mut finished = false;
+        for _ in 0..4000 {
+            std::thread::sleep(Duration::from_millis(2));
+            for event in app.update(Duration::from_millis(250)) {
+                match event {
+                    AppEvent::PictureDue => {
+                        due += 1;
+                        // Halfway along a route without climbs.
+                        let distance = app.ride_state().unwrap().distance.0;
+                        let half = app.route().unwrap().length().0 / 2.0;
+                        assert!((half..half + 50.0).contains(&distance), "{distance} m");
+                        assert!(!app.ride_has_picture());
+                        app.keep_ride_picture(b"jpg".to_vec());
+                    }
+                    AppEvent::RideFinished => finished = true,
+                    _ => {}
+                }
+            }
+            if finished {
+                break;
+            }
+        }
+        assert!(finished);
+        assert_eq!(due, 1, "once");
+        assert!(app.ride_has_picture());
+        app.finish_ride();
+
+        let fit = app.history()[0].fit.clone();
+        assert_eq!(std::fs::read(rides::scene_path(&fit)).unwrap(), b"jpg");
+        app.save_ride_card(&fit, b"png").unwrap();
+        let out = dir.join("out");
+        std::fs::create_dir_all(&out).unwrap();
+        let saved = app.export_ride_pictures(&fit, &out, "Test loop").unwrap();
+        assert_eq!(
+            saved,
+            [
+                out.join("Test loop - scene.jpg"),
+                out.join("Test loop - card.png")
+            ]
+        );
+        app.delete_ride(&fit).unwrap();
+        assert_eq!(
+            pictures::of(&fit),
+            Vec::<PathBuf>::new(),
+            "deleted with the ride"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_ride_moved_past_the_spot_takes_no_shot_of_where_it_landed() {
+        let dir = temp_dir("picture-jump");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(200.0),
+            cadence: Rpm(90.0),
+            heart: None,
+        }))
+        .unwrap();
+        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
+        let length = app.route().unwrap().length();
+        assert!(app.jump_to(Meters(length.0 * 0.75)));
+        for _ in 0..20 {
+            std::thread::sleep(Duration::from_millis(2));
+            let events = app.update(Duration::from_millis(100));
+            assert!(
+                !events.contains(&AppEvent::PictureDue),
+                "the shot waits for the ride's end"
+            );
+        }
+        app.shutdown();
     }
 
     #[test]

@@ -120,6 +120,7 @@ impl App {
         let entered = active.ride.enter_course(distance);
         debug_assert!(entered, "validated course point must be enterable");
         active.milestones.skip_to(distance);
+        active.skip_picture_spot(distance);
         active.greeting = None;
         let climbs = active.ride.route().map_or(&[][..], Route::climbs);
         active.next_climb = climbs.partition_point(|climb| climb.start.0 < distance.0);

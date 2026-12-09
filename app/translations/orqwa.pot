@@ -627,15 +627,15 @@ msgstr ""
 msgid "Average ascent speed over the ride so far: total climbing divided by riding time, excluding pauses. Unavailable without a course or recorded riding time."
 msgstr ""
 
-#: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd
+#: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/ride_card.gd
 msgid "Avg cadence"
 msgstr ""
 
-#: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd
+#: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/ride_card.gd
 msgid "Avg heart rate"
 msgstr ""
 
-#: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd core/orqwa-app/src/hud.rs
+#: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/ride_card.gd core/orqwa-app/src/hud.rs
 msgid "Avg power"
 msgstr ""
 
@@ -1003,7 +1003,7 @@ msgstr ""
 msgid "Climbed"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/courses_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/course_card.gd
+#: app/scenes/analysis_tab.gd app/scenes/courses_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/course_card.gd app/ui/ride_card.gd
 msgid "Climbing"
 msgstr ""
 
@@ -1539,7 +1539,7 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/route_browser.gd app/scenes/world_detail.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/route_browser.gd app/scenes/world_detail.gd app/ui/ride_card.gd core/orqwa-app/src/hud.rs
 msgid "Distance"
 msgstr ""
 
@@ -3195,6 +3195,10 @@ msgstr ""
 msgid "Phones and tablets with the old address can no longer control the ride"
 msgstr ""
 
+#: app/ui/ride_pictures.gd
+msgid "Pictures saved to your Downloads folder."
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Ping %d ms"
 msgstr ""
@@ -3767,6 +3771,10 @@ msgstr ""
 msgid "Save effort when riding behind friends."
 msgstr ""
 
+#: app/ui/ride_pictures.gd
+msgid "Save pictures"
+msgstr ""
+
 #: app/ui/ride_bar.gd
 msgid "Save the ride and see its summary"
 msgstr ""
@@ -3781,6 +3789,10 @@ msgstr ""
 
 #: app/scenes/workouts_tab.gd
 msgid "Saved to your workouts."
+msgstr ""
+
+#: app/ui/ride_pictures.gd
+msgid "Saves the ride's pictures to your Downloads folder, to add to its post"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -4307,6 +4319,10 @@ msgstr ""
 msgid "The ride is saved, but its segment times could not be saved to %s."
 msgstr ""
 
+#: app/ui/strava_upload_dialog.gd
+msgid "The ride's pictures are beside it: add them on Strava with Add photos."
+msgstr ""
+
 #: app/ui/profile_form.gd
 msgid "The ride's summary counts your rides this week against it; 0 if you plan no number"
 msgstr ""
@@ -4403,7 +4419,7 @@ msgstr ""
 msgid "Thu"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/ride_card.gd core/orqwa-app/src/hud.rs
 msgid "Time"
 msgstr ""
 

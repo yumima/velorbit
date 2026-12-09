@@ -460,6 +460,11 @@ impl OrqwaApp {
     #[signal]
     fn ride_finished();
 
+    /// The ride reached the spot for its shot of the world (R366): take it and hand it to
+    /// `keep_ride_picture`.
+    #[signal]
+    fn picture_due();
+
     /// Something worth telling the rider of happened on the ride (R124), as `moment_dict`
     /// describes it.
     #[signal]
@@ -1855,6 +1860,64 @@ impl OrqwaApp {
         let path = PathBuf::from(path.to_string());
         let to = PathBuf::from(to.to_string());
         self.command(|app| app.export_ride(&path, &to))
+    }
+
+    /// Keeps `jpg`, the shot of the world taken on the ride under way, to save with it (R366).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn keep_ride_picture(&mut self, jpg: PackedByteArray) {
+        if let Some(app) = self.app.as_mut() {
+            app.keep_ride_picture(jpg.to_vec());
+        }
+    }
+
+    /// Whether the ride under way has its shot of the world yet (R366).
+    #[func]
+    fn ride_has_picture(&self) -> bool {
+        self.app.as_ref().is_some_and(App::ride_has_picture)
+    }
+
+    /// Saves `png`, the summary card drawn of the saved ride at `path` (R366); emits `failed`
+    /// on errors.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn save_ride_card(&mut self, path: GString, png: PackedByteArray) -> bool {
+        let path = PathBuf::from(path.to_string());
+        self.command(|app| app.save_ride_card(&path, png.as_slice()))
+    }
+
+    /// The pictures of the ride at `path` (R366) that exist: its shot, then its card.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    #[allow(clippy::unused_self)] // a #[func] is called on the node
+    fn ride_pictures(&self, path: GString) -> PackedStringArray {
+        orqwa_app::pictures::of(std::path::Path::new(&path.to_string()))
+            .iter()
+            .map(|p| GString::from(p.to_string_lossy().as_ref()))
+            .collect()
+    }
+
+    /// Copies the pictures of the ride at `path` (R366) into `folder`, named after `title`;
+    /// returns where they went, empty (and emits `failed`) on errors.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn export_ride_pictures(
+        &mut self,
+        path: GString,
+        folder: GString,
+        title: GString,
+    ) -> PackedStringArray {
+        let path = PathBuf::from(path.to_string());
+        let folder = PathBuf::from(folder.to_string());
+        let mut saved = Vec::new();
+        self.command(|app| {
+            saved = app.export_ride_pictures(&path, &folder, &title.to_string())?;
+            Ok(())
+        });
+        saved
+            .iter()
+            .map(|p| GString::from(p.to_string_lossy().as_ref()))
+            .collect()
     }
 
     /// Every platform rides can be uploaded to, with rider `rider`'s account on it (R29):
@@ -5155,6 +5218,7 @@ impl OrqwaApp {
                 );
             }
             AppEvent::RideFinished => self.signals().ride_finished().emit(),
+            AppEvent::PictureDue => self.signals().picture_due().emit(),
             AppEvent::RideSaved(path) => {
                 let path = path.display().to_string();
                 self.signals()

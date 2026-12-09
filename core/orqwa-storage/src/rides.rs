@@ -420,6 +420,28 @@ pub fn segments_path(fit: &Path) -> PathBuf {
     fit.with_extension("segments.json")
 }
 
+/// The picture of the world taken on the ride (R366): same name, `.scene.jpg`. Releases
+/// before it list rides by their FIT files, so they leave it be.
+#[must_use]
+pub fn scene_path(fit: &Path) -> PathBuf {
+    fit.with_extension("scene.jpg")
+}
+
+/// The ride's summary card (R366): same name, `.card.png`.
+#[must_use]
+pub fn card_path(fit: &Path) -> PathBuf {
+    fit.with_extension("card.png")
+}
+
+/// Writes one of a ride's pictures (R366), atomically: `path` is [`scene_path`] or
+/// [`card_path`].
+///
+/// # Errors
+/// On file system errors.
+pub fn save_picture(path: &Path, bytes: &[u8]) -> Result<(), RideError> {
+    write_atomically(path, bytes)
+}
+
 /// Writes `bytes` to `path` through a `.part` file beside it, so a reader or a sync client
 /// never sees half of it.
 fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), RideError> {

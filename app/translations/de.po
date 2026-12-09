@@ -4085,3 +4085,15 @@ msgstr "▲ schwerster Gang"
 
 msgid "▼ easiest gear"
 msgstr "▼ leichtester Gang"
+
+msgid "Save pictures"
+msgstr "Bilder speichern"
+
+msgid "Saves the ride's pictures to your Downloads folder, to add to its post"
+msgstr "Speichert die Bilder der Fahrt in deinem Download-Ordner, um sie deinem Beitrag hinzuzufügen"
+
+msgid "Pictures saved to your Downloads folder."
+msgstr "Bilder in deinem Download-Ordner gespeichert."
+
+msgid "The ride's pictures are beside it: add them on Strava with Add photos."
+msgstr "Die Bilder der Fahrt liegen daneben: Füge sie auf Strava mit „Add photos“ hinzu."
