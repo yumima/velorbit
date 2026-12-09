@@ -623,6 +623,22 @@ enum JobResult {
     /// (#230); `None` once the lookup is over.
     Countries(Option<(PathBuf, u64, Vec<CourseCountry>)>),
     Failed(Failure),
+    /// A world build refused for memory before it took up the store a stopped build left:
+    /// that store, held on to again.
+    Unstarted(Box<resuming::Stopped>),
+}
+
+/// `refused`, once the store a stopped build left, which the refused build in `start` was to
+/// take up, is sent back to be held on to: dropped, it would be deleted.
+fn give_back(
+    tx: &std::sync::mpsc::Sender<JobResult>,
+    start: &mut Option<resuming::Start>,
+    refused: Failure,
+) -> Failure {
+    if let Some(stopped) = start.take().and_then(resuming::Start::unstarted) {
+        let _ = tx.send(JobResult::Unstarted(Box::new(stopped)));
+    }
+    refused
 }
 
 /// Forwards load progress to the frame loop, at most once per percent per stage.
@@ -2817,7 +2833,7 @@ impl App {
         let keeper = self.keeper();
         let pace = Arc::new(orqwa_world::Pace::new(radius, self.lower_priority));
         self.pace = Some(Arc::clone(&pace));
-        let start = self.start_build();
+        let mut start = Some(self.start_build());
         let stopping = self.builds.stopping.clone();
         let required = self.builds.required;
         let memory = self.memory.clone();
@@ -2825,7 +2841,9 @@ impl App {
             crate::resuming::ended(&stopping).await;
             let result = async {
                 let estimate = if let Some(guard) = &memory {
-                    guard.check(memory::UPLOAD_HEADROOM, true)?;
+                    guard
+                        .check(memory::UPLOAD_HEADROOM, true)
+                        .map_err(|refused| give_back(&tx, &mut start, refused))?;
                     Some(memory::estimate(
                         &route,
                         &map,
@@ -2843,7 +2861,9 @@ impl App {
                 let mut keep_as = None;
                 if let Some(course) = kept {
                     if let (Some(guard), Some(estimate)) = (&memory, &estimate) {
-                        guard.check(estimate.ride, true)?;
+                        guard
+                            .check(estimate.ride, true)
+                            .map_err(|refused| give_back(&tx, &mut start, refused))?;
                     }
                     reporter.report(LoadStage::KeptWorld, 0, 1);
                     let finder = keeper.clone();
@@ -2865,12 +2885,16 @@ impl App {
                     }
                 }
                 if let (Some(guard), Some(estimate)) = (&memory, &estimate) {
-                    guard.check(estimate.build, true)?;
+                    guard
+                        .check(estimate.build, true)
+                        .map_err(|refused| give_back(&tx, &mut start, refused))?;
                 }
                 // Every world is built into a store and ridden from it, so its chunks are never all
                 // held (ADR 0040). It is ridden once the rider's surroundings are finished, while
                 // the rest is built. A build of the course stopped before left one to take up.
                 let (chunks, written) = start
+                    .take()
+                    .expect("the build starts once")
                     .chunks(&keeper, keep_as.as_deref().unwrap_or("ride"), required)
                     .await?;
                 let mut horizon = Some(orqwa_world::horizon(&route, &mut distant).await);
@@ -4964,6 +4988,7 @@ impl App {
                 JobResult::Scan(Ok((bluetooth, devices))) => {
                     self.scanned(bluetooth, devices, events);
                 }
+                JobResult::Unstarted(stopped) => self.hold_unstarted(*stopped),
                 result if self.background_result(&result) => self.in_background(result),
                 JobResult::World(load, loaded) if load != self.world_load => {
                     // Deleting its store takes a while.
@@ -5033,6 +5058,14 @@ impl App {
                 JobResult::CourseAdded(Ok(path)) => events.push(AppEvent::CourseAdded(path)),
                 JobResult::CourseSaved(Ok(path)) => {
                     self.saving = None;
+                    // A video course plays the course's own copy of its video from now on: the
+                    // file it was imported from may go (#165), as a picked file's copy does.
+                    if let (Some(video), Ok(manifest)) =
+                        (&mut self.video, course::read_manifest(&path))
+                        && let Some(kept) = manifest.video
+                    {
+                        video.video = PathBuf::from(kept.path);
+                    }
                     self.course = Some(path.clone());
                     events.push(AppEvent::CourseAdded(path));
                 }
@@ -5044,6 +5077,10 @@ impl App {
                 JobResult::VideoKept(course, kept) => {
                     if let Err(e) = refer_to_kept_video(&course, &kept) {
                         events.push(AppEvent::Error(Failure::new(Kind::SaveVideo, e)));
+                    } else if self.course.as_ref() == Some(&course)
+                        && let Some(video) = &mut self.video
+                    {
+                        video.video = kept;
                     }
                 }
                 JobResult::Upload(done) => events.push(self.upload_work_done(*done)),
@@ -7238,7 +7275,12 @@ mod tests {
         // Ridden along the video unless the rider asks for 3D: no world built for it.
         assert!(app.world().is_none());
         let course = app.video().unwrap();
-        assert_eq!(course.video, video);
+        // Saved as a course, it plays the course's own copy beside it (#165).
+        let Some(AppEvent::CourseAdded(file)) = events.last() else {
+            panic!("{events:?}")
+        };
+        assert_eq!(course.video, file.with_file_name("Ride.MOV"));
+        assert_ne!(course.video, video);
         // 10 m every quarter second: the video is 2.5 s in after 100 m.
         let at = |m: f64| course.time_at(Meters(m)).as_secs_f64();
         assert!(at(0.0) < 0.05, "{}", at(0.0));
@@ -7340,6 +7382,11 @@ mod tests {
         };
         let kept = file.parent().unwrap().join("Ride.MOV");
         assert!(kept.is_file(), "no copy beside {}", file.display());
+        assert_eq!(
+            app.video().map(|v| v.video.clone()),
+            Some(kept.clone()),
+            "plays the course's own copy at once: the imported file may go (a picked file's copy)"
+        );
         std::fs::remove_file(&video).unwrap();
 
         let mut later = App::new(dir.join("data"), dir.join("cache")).unwrap();

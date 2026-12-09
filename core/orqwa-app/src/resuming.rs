@@ -44,6 +44,12 @@ pub(crate) struct Start {
 }
 
 impl Start {
+    /// The store a stopped build left, given back by a build refused before it took it up:
+    /// the course's next build still finishes it rather than starting afresh.
+    pub(crate) fn unstarted(self) -> Option<Stopped> {
+        self.stopped
+    }
+
     /// The chunks of the world to build, into a store named `name` if new, and which are
     /// in it already, by index: the store the stopped build left, or a new one, or none, with
     /// the chunks held in memory, if it cannot be made.
@@ -192,6 +198,16 @@ impl App {
             }) {
                 self.drop_stopped(before);
             }
+        }
+    }
+
+    /// Holds on to `stopped` again, given back by a build refused before it took it up,
+    /// unless another build has been stopped since: the last stopped is the one held.
+    pub(crate) fn hold_unstarted(&mut self, stopped: Stopped) {
+        if self.builds.stopped.is_some() {
+            self.drop_stopped(stopped);
+        } else {
+            self.builds.stopped = Some(stopped);
         }
     }
 
@@ -345,6 +361,30 @@ mod tests {
             .chunks
             .as_ref()
             .is_some_and(|chunks| chunks.complete())));
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_build_refused_for_memory_leaves_the_stopped_store_for_the_next() {
+        let dir = temp_dir("taken-up-refused");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        let left = course(&mut app, &dir, 1000, 0.0);
+        open(&mut app, &left);
+        app.build_world(false, Meters(0.0));
+        some_written(&mut app);
+        app.cancel_loading();
+        let store = held(&app);
+
+        // Another app holds the memory (Android): the build is refused before it gets going.
+        app.check_free_memory(Arc::new(|| None));
+        open(&mut app, &left);
+        app.build_world(false, Meters(0.0));
+        run_until(&mut app, |e| matches!(e, AppEvent::Error(_)));
+        assert!(wait_for(&mut app, |app| app.builds.stopped.is_some()));
+        assert!(
+            Arc::ptr_eq(&held(&app), &store),
+            "the same store, held again"
+        );
         app.shutdown();
     }
 

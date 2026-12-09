@@ -25,6 +25,13 @@ var _new_video: bool = false
 ## The video chosen, until its alignment is confirmed.
 var _choosing: String = ""
 var _choosing_duration_s: float = 0.0
+## The Android video being copied in to be read ([PickedCopy]), if one is.
+var _copy: PickedCopy
+## The copies of picked Android videos made here, not yet handed on: removed once not added.
+var _copies: PackedStringArray = PackedStringArray()
+## The copy added to the course, removed once the course plays its own copy instead (#165).
+var _added_copy: String = ""
+var _kept_check: Timer = Timer.new()
 var _name_edit: LineEdit = LineEdit.new()
 var _video_section: VBoxContainer = VBoxContainer.new()
 var _video_name: Label = Label.new()
@@ -45,6 +52,8 @@ func edit(orqwa: OrqwaApp, course_name: String, video: Dictionary, with_video: b
 	_edited = _video.duplicate(true)
 	_new_video = false
 	_choosing = ""
+	_stop_copy()
+	_forget_copies()
 	_video_section.visible = with_video
 	_show_video()
 	popup_centered()
@@ -91,6 +100,10 @@ func _init() -> void:
 	rows.add_child(_video_section)
 	add_child(rows)
 	confirmed.connect(_on_confirmed)
+	canceled.connect(_on_canceled)
+	_kept_check.wait_time = 1.0
+	_kept_check.timeout.connect(_on_kept_check)
+	add_child(_kept_check)
 
 	# Inside this dialog, so they open over it.
 	_file_dialog.title = tr("Choose a video of this course")
@@ -125,7 +138,42 @@ func _show_video() -> void:
 
 
 func _on_video_chosen(picked: String) -> void:
-	var path: String = PickedFile.local_path(picked)
+	if not picked.begins_with("content://"):
+		_probe(picked)
+		return
+	# Copied on a thread: a long video takes minutes, and the app must keep drawing.
+	_stop_copy()
+	_video_name.text = tr("Copying %s …") % PickedFile.name_of(picked).get_file()
+	_add_button.disabled = true
+	_copy = PickedCopy.new()
+	_copy.finished.connect(_on_copied.bind(_copy, picked))
+	_copy.start(picked)
+
+
+# Each copy's signal carries it: one cancelled reports after the next has started.
+func _on_copied(path: String, copy: PickedCopy, picked: String) -> void:
+	if copy != _copy:
+		PickedFile.forget(path)
+		return
+	_copy = null
+	_add_button.disabled = false
+	_show_video()
+	if path.is_empty():
+		# Not copied: the core reports the address itself as unreadable.
+		_probe(picked)
+		return
+	_copies.append(path)
+	_probe(path)
+
+
+func _stop_copy() -> void:
+	if _copy != null:
+		_copy.cancel()
+		_copy = null
+	_add_button.disabled = false
+
+
+func _probe(path: String) -> void:
 	var probe: Dictionary = _orqwa.video_probe(path)
 	if probe.is_empty():
 		return
@@ -171,18 +219,48 @@ func _remove() -> void:
 	_show_video()
 
 
+func _on_canceled() -> void:
+	_stop_copy()
+	_forget_copies()
+
+
+## Removes the copies made here, but `added`.
+func _forget_copies(added: String = "") -> void:
+	for copy: String in _copies:
+		if copy != added:
+			PickedFile.forget(copy)
+	_copies.clear()
+
+
+## The course reads the added copy until its own copy of the video is made, in the background.
+func _on_kept_check() -> void:
+	if _orqwa != null and _orqwa.video().get("path", "") == _added_copy:
+		return
+	PickedFile.forget(_added_copy)
+	_added_copy = ""
+	_kept_check.stop()
+
+
 func _on_confirmed() -> void:
+	_stop_copy()
 	var new_name: String = _name_edit.text.strip_edges()
 	if not new_name.is_empty() and new_name != _course_name:
 		course_renamed.emit(new_name)
 	if not _video_section.visible:
+		_forget_copies()
 		return
+	var added: String = _edited.get("path", "") if _new_video else ""
+	_forget_copies(added)
 	if not _video.is_empty() and (_edited.is_empty() or _new_video):
 		video_removed.emit()
 	if _new_video:
-		var path: String = _edited["path"]
 		var marks: PackedVector2Array = _edited["marks"]
-		video_added.emit(path, marks)
+		if added.get_base_dir() == ProjectSettings.globalize_path(PickedFile.COPIES):
+			if not _added_copy.is_empty():
+				PickedFile.forget(_added_copy)
+			_added_copy = added
+			_kept_check.start()
+		video_added.emit(added, marks)
 	elif not _edited.is_empty() and _edited.get("marks") != _video.get("marks"):
 		var new_marks: PackedVector2Array = _edited["marks"]
 		video_aligned.emit(new_marks)

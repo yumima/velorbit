@@ -307,6 +307,7 @@ func _init() -> void:
 	_name_dialog.add_child(_name_edit)
 	_name_dialog.register_text_enter(_name_edit)
 	_name_dialog.confirmed.connect(_on_name_confirmed)
+	_name_dialog.canceled.connect(func() -> void: PickedFile.forget(_pending))  # not imported
 	add_child(_name_dialog)
 	_replace_dialog.title = tr("Course name in use")
 	_replace_dialog.ok_button_text = tr("Replace")
@@ -836,12 +837,14 @@ func _open_picked(path: String) -> void:
 		# Set so that a video that cannot be read is reported like a failed import.
 		_importing = "probe"
 		var probe: Dictionary = _orqwa.video_probe(path)
-		if probe.is_empty():
+		if probe.is_empty() or not probe["has_gps"]:
+			# One without GPS is added from its GPX course's page, picked there again.
+			PickedFile.forget(path)
+			if not probe.is_empty():
+				_importing = ""
+				_no_gps_dialog.explain(path.get_file())
 			return
 		_importing = ""
-		if not probe["has_gps"]:
-			_no_gps_dialog.explain(path.get_file())
-			return
 	_pending = path
 	_name_edit.text = OrqwaApp.suggested_course_name(path)
 	_name_dialog.popup_centered()
@@ -885,6 +888,7 @@ func _import(replace: bool) -> void:
 			_orqwa.load_route(path, false)
 		_:
 			_start_loading("video", tr("Loading %s …") % path.get_file())
+			_imported_file = path  # the course gets its own copy of the video (#165)
 			_orqwa.load_video(path, false)
 
 
@@ -914,7 +918,9 @@ func _cancel_loading() -> void:
 	_stop_loading()
 
 
+## Ends the import, done or not: a picked file's copy goes (the core has its own if done).
 func _stop_loading() -> void:
+	_forget_imported_file()
 	_importing = ""
 	_loading.hide()
 	_import_button.disabled = false
@@ -924,7 +930,6 @@ func _stop_loading() -> void:
 ## A prepared route (or an imported course file) is in the library: show it and open it.
 func _on_course_added(path: String) -> void:
 	var importing: String = _importing
-	_forget_imported_file()
 	_stop_loading()
 	# The course's map picture for its card (#192), from the map loaded with it (#203).
 	if _orqwa.course_preview_outdated(path):
@@ -954,7 +959,6 @@ func _on_course_added(path: String) -> void:
 func _on_failed(message: String) -> void:
 	if _importing.is_empty():
 		return
-	_forget_imported_file()
 	_stop_loading()
 	_tell(message)
 

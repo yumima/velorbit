@@ -1147,7 +1147,7 @@ msgstr ""
 msgid "Copy the version, e.g. for a bug report"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_edit_dialog.gd app/scenes/courses_tab.gd
 msgid "Copying %s …"
 msgstr ""
 
