@@ -17,6 +17,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# A tablet's page in interface pixels (2560 × 1600 at twice the scale).
+	root.size = Vector2i(1280, 800)
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Control
 	root.add_child(_main)
 	await process_frame
@@ -229,7 +231,7 @@ func _workout(course: Dictionary) -> void:
 	workouts.call("_on_start_pressed")
 	await _wait_until(func() -> bool: return workouts._preparing_scene, "workout scene preparation")
 	_check(workouts._start_button.disabled, "workout Start stays disabled while preparing")
-	await _still_loading("a course workout")
+	await _still_loading("a course workout", false)
 	_world.set_process(true)
 	await _wait_until(func() -> bool: return _starts == 4, "course workout starts")
 	_back_home()
@@ -264,13 +266,39 @@ func _along_video() -> void:
 	_world.set_process(true)
 
 
-func _still_loading(what: String) -> void:
+func _still_loading(what: String, on_course_page: bool = true) -> void:
 	var history_size: int = _orqwa.history().size()
 	await create_timer(0.1).timeout
 	_check(_start.visible and not _world.visible, what + ": the loading page stays visible")
 	_check(_orqwa.ride_state().is_empty(), what + ": the ride clock has not started")
 	_check(_orqwa.history().size() == history_size, what + ": no recorded ride")
 	_check(not _world._streaming.nearby_ready(), what + ": visible surroundings are incomplete")
+	if not on_course_page:
+		return  # A course workout shows its progress on the Workouts tab.
+	# On a tablet the ride options fill the panel; the progress must not sit below them.
+	_check(_in_sight(_detail._loading_bar), what + ": the progress bar is in sight")
+	_check(_in_sight(_detail._status), what + ": the status line is in sight")
+	var log_rect: Rect2 = _detail._log.get_global_rect()
+	_check(
+		_detail._log.visible and _detail._right_scroll.get_global_rect().intersects(log_rect),
+		what + ": the build log is scrolled into view"
+	)
+
+
+## Whether `control` shows inside the window and every scroll area around it.
+func _in_sight(control: Control) -> bool:
+	if not control.is_visible_in_tree():
+		return false
+	var rect: Rect2 = control.get_global_rect()
+	if not root.get_visible_rect().encloses(rect):
+		return false
+	var parent: Node = control.get_parent()
+	while parent != null:
+		var scroll: ScrollContainer = parent as ScrollContainer
+		if scroll != null and not scroll.get_global_rect().encloses(rect):
+			return false
+		parent = parent.get_parent()
+	return true
 
 
 func _on_started(options: Dictionary) -> void:
