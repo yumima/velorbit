@@ -53,11 +53,11 @@ func _ready() -> void:
 	var plain: StyleBox = _renew.get_theme_stylebox("normal")
 	accent.content_margin_top = plain.content_margin_top
 	accent.content_margin_bottom = plain.content_margin_bottom
-	_renew.add_theme_stylebox_override("normal", accent)
+	UiTheme.main_action(_renew, accent)
 	_renew.pressed.connect(renewed.emit)
 	second.add_child(_renew)
 	_reason.add_theme_font_size_override("font_size", 13)
-	_reason.add_theme_color_override("font_color", UiTheme.DANGER)
+	_reason.add_theme_color_override("font_color", UiTheme.DANGER_TEXT)
 	_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reason.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_why.add_child(_reason)
@@ -66,7 +66,7 @@ func _ready() -> void:
 	guide.text = tr("Connection troubleshooting")
 	guide.uri = TROUBLESHOOTING
 	guide.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
-	guide.add_theme_color_override("font_color", UiTheme.ACCENT)
+	guide.add_theme_color_override("font_color", UiTheme.ACCENT_TEXT)
 	guide.add_theme_font_size_override("font_size", 13)
 	guide.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_why.add_child(guide)

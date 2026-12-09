@@ -192,7 +192,7 @@ func begin(options: Dictionary) -> void:
 
 func _ready() -> void:
 	_pause_banner.add_theme_stylebox_override("panel", UiTheme.pause_banner())
-	(%PauseStatus as Label).add_theme_color_override("font_color", UiTheme.WARNING)
+	(%PauseStatus as Label).add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 	add_child(_sound)
 	# The map panel clips the map to its rounded shape; it must be opaque, as the clip mask
 	# also takes its transparency.

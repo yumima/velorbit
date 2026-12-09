@@ -26,7 +26,7 @@ func _init() -> void:
 		button.custom_minimum_size.y = 48.0
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(button)
-	_save_point.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_save_point)
 	UiTheme.danger_button(_not_now)
 	_not_now.pressed.connect(
 		func() -> void:

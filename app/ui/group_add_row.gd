@@ -40,7 +40,7 @@ func _ready() -> void:
 	below.add_theme_constant_override("margin_left", 46)
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_error.add_theme_font_size_override("font_size", 13)
-	_error.add_theme_color_override("font_color", UiTheme.DANGER)
+	_error.add_theme_color_override("font_color", UiTheme.DANGER_TEXT)
 	_error.hide()
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.add_child(_error)
@@ -48,7 +48,7 @@ func _ready() -> void:
 	_check.text = tr("How to check")
 	_check.uri = GroupInviteCard.HOSTING_GUIDE
 	_check.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
-	_check.add_theme_color_override("font_color", UiTheme.ACCENT)
+	_check.add_theme_color_override("font_color", UiTheme.ACCENT_TEXT)
 	_check.add_theme_font_size_override("font_size", 13)
 	_check.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_check.hide()

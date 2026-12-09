@@ -16,7 +16,7 @@ static func make(ready: bool, width: float) -> PanelContainer:
 	)
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.add_theme_font_size_override("font_size", 14)
-	word.add_theme_color_override("font_color", color)
+	word.add_theme_color_override("font_color", UiTheme.SUCCESS_TEXT if ready else color)
 	pill.add_child(word)
 	return pill
 

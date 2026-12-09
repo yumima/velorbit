@@ -348,7 +348,7 @@ func _on_failed(request: int, platform: String, message: String, reconnect: bool
 	_show_ok()
 	if reconnect:
 		message += " " + (tr("Connect %s again under Profile, Connected apps.") % _platform_name)
-	_say(message, UiTheme.DANGER)
+	_say(message, UiTheme.DANGER_TEXT)
 
 
 ## Without an account the dialog stays, for the link the rider copies there.
@@ -368,7 +368,7 @@ func _show_ok() -> void:
 
 
 func _say_not_a_route() -> void:
-	_say(tr("This link does not point to a route on %s.") % _platform_name, UiTheme.DANGER)
+	_say(tr("This link does not point to a route on %s.") % _platform_name, UiTheme.DANGER_TEXT)
 
 
 func _say(text: String, color: Color) -> void:

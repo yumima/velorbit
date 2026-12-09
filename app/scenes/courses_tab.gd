@@ -774,7 +774,7 @@ func _take_route(path: String, route_name: String) -> void:
 func _tell(message: String, news: bool = false) -> void:
 	_status.text = message
 	_status.visible = not message.is_empty()
-	_status.add_theme_color_override("font_color", UiTheme.MUTED if news else UiTheme.DANGER)
+	_status.add_theme_color_override("font_color", UiTheme.MUTED if news else UiTheme.DANGER_TEXT)
 
 
 ## Whether a file is being imported, copied or named, so another must wait.

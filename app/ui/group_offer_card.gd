@@ -44,7 +44,7 @@ func _init() -> void:
 	box.add_child(_text)
 	_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_warning.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_warning.add_theme_color_override("font_color", UiTheme.WARNING)
+	_warning.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 	box.add_child(_warning)
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
@@ -52,7 +52,7 @@ func _init() -> void:
 	_decline.text = tr("Decline")
 	_decline.pressed.connect(_answer.bind(false))
 	buttons.add_child(_decline)
-	_accept.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_accept)
 	# The remote's first arrow reaches the answer without a mouse.
 	_accept.add_to_group(RemoteNavigation.FIRST)
 	_accept.pressed.connect(_answer.bind(true))

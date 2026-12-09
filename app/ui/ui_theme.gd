@@ -11,6 +11,8 @@ const DANGER: Color = Color(0.93, 0.33, 0.36)
 const WARNING: Color = Color(0.98, 0.75, 0.3)
 ## Something that worked, e.g. a device connected (R76).
 const SUCCESS: Color = Color(0.36, 0.82, 0.56)
+## The main action's fill: the accent a step darker (see `accent_button`).
+const ACCENT_FILL: Color = Color(0.03, 0.46, 0.72)
 const RADIUS: int = 14
 # i18n-begin: zone and climb names are shown translated.
 ## Power zones 1–7 (Coggan): name and colour, as commonly used by training platforms.
@@ -68,6 +70,12 @@ static var INK: Color
 static var PAGE: Color
 ## Dialogs, menus and popovers, which sit over the page.
 static var RAISED: Color
+## The status colours as text, at least 4.5:1 (WCAG AA) on pages, panels and buttons: the bright
+## tones read on dark screens; on light ones yellow and green all but vanish, so they darken.
+static var ACCENT_TEXT: Color
+static var DANGER_TEXT: Color
+static var WARNING_TEXT: Color
+static var SUCCESS_TEXT: Color
 # gdlint: enable=class-variable-name
 
 
@@ -95,6 +103,10 @@ static func use_light(light: bool) -> void:
 		PAGE = Color(0.07, 0.08, 0.1)
 		RAISED = Color(0.09, 0.1, 0.12)
 	SURFACE = Color(INK, 0.06 if light else 0.07)
+	ACCENT_TEXT = ACCENT.darkened(0.33) if light else ACCENT
+	DANGER_TEXT = DANGER.darkened(0.28) if light else DANGER.lightened(0.1)
+	WARNING_TEXT = WARNING.darkened(0.5) if light else WARNING
+	SUCCESS_TEXT = SUCCESS.darkened(0.47) if light else SUCCESS
 
 
 static func build() -> Theme:
@@ -249,9 +261,24 @@ static func panel(alpha: float = PANEL.a) -> StyleBoxFlat:
 	return box
 
 
-## The main action of a screen (e.g. Ride), in the accent colour.
+## The main action of a screen (e.g. Ride), in the accent colour: a step darker than the
+## accent itself, so its white text reads at 4.5:1 (the accent gives 3:1).
 static func accent_button() -> StyleBoxFlat:
-	return _box(ACCENT, 12, 18, 10)
+	return _box(ACCENT_FILL, 12, 18, 10)
+
+
+## Gives `button` the main action's look in every state, `normal` its resting box: hover and
+## press go a step darker rather than back to the grey of other buttons.
+static func main_action(button: Button, normal: StyleBoxFlat = accent_button()) -> void:
+	button.add_theme_stylebox_override("normal", normal)
+	for state: String in ["hover", "pressed", "hover_pressed"]:
+		var box: StyleBoxFlat = normal.duplicate()
+		box.bg_color = normal.bg_color.darkened(0.12 if state == "hover" else 0.24)
+		button.add_theme_stylebox_override(state, box)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, Color.WHITE)
+	button.add_theme_color_override("font_focus_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
 
 
 ## Marks `button` as deleting something: tinted red with light red text and icon, solid red
@@ -367,7 +394,7 @@ static func chip_action(text: String, icon: String) -> Button:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_size_override("font_size", 13)
-	button.add_theme_color_override("font_color", ACCENT)
+	button.add_theme_color_override("font_color", ACCENT_TEXT)
 	button.add_theme_color_override("font_hover_color", TEXT)
 	button.add_theme_color_override("font_pressed_color", TEXT)
 	var plain: StyleBoxFlat = chip(false)

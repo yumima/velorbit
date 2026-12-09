@@ -152,7 +152,7 @@ func _on_account_connected(platform: String) -> void:
 ## What the core could not do while this menu started an upload or saved the file.
 func _on_failed(message: String) -> void:
 	if busy:
-		status.emit(message, UiTheme.DANGER)
+		status.emit(message, UiTheme.DANGER_TEXT)
 
 
 func _on_upload_finished(path: String, platform: String, _url: String) -> void:
@@ -168,11 +168,11 @@ func _on_upload_failed(path: String, platform: String, message: String, reconnec
 	if not _shown(path):
 		return
 	if not reconnect:
-		status.emit(message, UiTheme.DANGER)
+		status.emit(message, UiTheme.DANGER_TEXT)
 		return
 	status.emit(
 		tr("%s no longer accepts the account: connect it again.") % platform_name(platform),
-		UiTheme.DANGER
+		UiTheme.DANGER_TEXT
 	)
 	# The platform no longer lets Velorbit in: connect again, then upload. Not for automatic
 	# uploads, which may end while the rider is elsewhere.

@@ -68,7 +68,7 @@ func _ready() -> void:
 	_action_slot.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_action_slot.offset_bottom = 48
 	_action_slot.add_theme_constant_override("separation", 10)
-	_main.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_main)
 	_main.pressed.connect(_act)
 	_cancel.text = tr("Cancel")
 	_cancel.tooltip_text = tr("Withdraw the shared course or workout for everyone")
@@ -80,7 +80,7 @@ func _ready() -> void:
 	_reconnect.text = tr("Reconnect now")
 	_reconnect.pressed.connect(func() -> void: _orqwa.group_reconnect())
 	_rejoin.text = tr("Join again")
-	_rejoin.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_rejoin)
 	_rejoin.pressed.connect(func() -> void: _orqwa.group_rejoin())
 	# Every step's button the same size, whichever is next.
 	for button: Button in [_main, _cancel, _retry, _reconnect, _rejoin]:
@@ -259,5 +259,5 @@ func _show_line(status: Dictionary, organizer: String, reconnect: float) -> void
 	_line.text = text
 	_line.tooltip_text = text
 	_line.visible = not text.is_empty()
-	var color: Color = UiTheme.SUCCESS if good else UiTheme.MUTED
-	_line.add_theme_color_override("font_color", UiTheme.DANGER if moved else color)
+	var color: Color = UiTheme.SUCCESS_TEXT if good else UiTheme.MUTED
+	_line.add_theme_color_override("font_color", UiTheme.DANGER_TEXT if moved else color)

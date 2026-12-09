@@ -76,7 +76,7 @@ func _build_ask() -> void:
 	_ask_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Says the device's name, which is never translated.
 	_ask_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_ask_title.add_theme_color_override("font_color", UiTheme.WARNING)
+	_ask_title.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 	_ask.add_child(_ask_title)
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
