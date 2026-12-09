@@ -35,7 +35,7 @@ const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 const RECONNECT_SCAN: Duration = Duration::from_secs(5);
 /// How long connecting and setting up may take before the attempt starts over.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
-/// The longest a trainer may take to tell its maker or model (R364).
+/// The longest a trainer may take to tell its maker and model, both together (R364).
 const IDENTITY_TIMEOUT: Duration = Duration::from_secs(2);
 /// Device Information's manufacturer name and model number characteristics.
 const MANUFACTURER_NAME: u16 = 0x2A29;
@@ -678,13 +678,25 @@ impl Driver {
     /// (R364), for the rides it records. Bounded and quiet: a trainer that tells nothing, or
     /// slowly, is ridden all the same under its advertised name.
     async fn read_identity(&mut self, peripheral: &Peripheral) {
+        // Asked once per device: a reconnection mid-ride waits for nothing it knows already.
+        if self
+            .channels
+            .identity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_some()
+        {
+            return;
+        }
         let characteristics = peripheral.characteristics();
+        // One deadline for both reads: the connection waits at most that long in all.
+        let deadline = tokio::time::Instant::now() + IDENTITY_TIMEOUT;
         let read = |uuid: u16| {
             let wanted = uuid_from_u16(uuid);
             let found = characteristics.iter().find(|c| c.uuid == wanted).cloned();
             async move {
                 let characteristic = found?;
-                let value = timeout(IDENTITY_TIMEOUT, peripheral.read(&characteristic))
+                let value = tokio::time::timeout_at(deadline, peripheral.read(&characteristic))
                     .await
                     .ok()?
                     .ok()?;
