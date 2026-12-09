@@ -39,7 +39,7 @@ func _ready() -> void:
 	row.add_child(_join)
 	add_child(row)
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_error.add_theme_color_override("font_color", UiTheme.DANGER)
+	_error.add_theme_color_override("font_color", UiTheme.DANGER_TEXT)
 	_error.hide()
 	add_child(_error)
 

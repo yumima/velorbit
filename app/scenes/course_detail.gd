@@ -343,7 +343,7 @@ func _init() -> void:
 	_ride_button.text = tr("Ride", "ride_action")
 	_ride_button.custom_minimum_size = Vector2(0, 56)
 	_ride_button.add_theme_font_size_override("font_size", 22)
-	_ride_button.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_ride_button)
 	_ride_button.pressed.connect(_on_ride_pressed)
 	_ride_button.add_to_group(RemoteNavigation.FIRST)
 	# The build log grows while preparing a world; Ride keeps its place on a short screen, and
@@ -369,7 +369,7 @@ func _init() -> void:
 	_continue_button.text = tr("Continue ride")
 	_from_start.text = tr("From start")
 	_reset_progress.text = tr("Reset progress")
-	_continue_button.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_continue_button)
 	UiTheme.danger_button(_reset_progress)
 	for button: Button in [_continue_button, _from_start, _reset_progress]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

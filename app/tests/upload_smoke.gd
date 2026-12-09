@@ -161,7 +161,7 @@ func _uploads() -> void:
 		(
 			history_status.visible
 			and history_status.text == refused
-			and history_status.get_theme_color("font_color") == UiTheme.DANGER
+			and history_status.get_theme_color("font_color") == UiTheme.DANGER_TEXT
 			and not reconnecting.visible
 		),
 		"a refused upload says why: %s" % history_status.text

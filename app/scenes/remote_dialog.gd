@@ -96,7 +96,7 @@ func _init() -> void:
 		"This computer has no network: connect it to the same Wi-Fi as the phone or tablet."
 	)
 	_no_network.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_no_network.add_theme_color_override("font_color", UiTheme.WARNING)
+	_no_network.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 	rows.add_child(_no_network)
 	var port_row: HBoxContainer = HBoxContainer.new()
 	port_row.add_theme_constant_override("separation", 12)

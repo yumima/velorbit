@@ -218,7 +218,7 @@ func _lookup_servers(host: OrqwaApp, connection: GroupConnectionDialog) -> void:
 	connection._servers.text = "stun.example.org:0"
 	connection._servers.text_changed.emit(connection._servers.text)
 	_check(
-		connection._servers_help.get_theme_color("font_color") == UiTheme.DANGER,
+		connection._servers_help.get_theme_color("font_color") == UiTheme.DANGER_TEXT,
 		"a server that cannot be asked is pointed out while typing"
 	)
 	connection._advanced.hide()

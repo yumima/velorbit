@@ -66,7 +66,7 @@ func open(rider: String, account: Dictionary, why: String = "") -> void:
 	_failure_details.clear()
 	if not why.is_empty():
 		# Already in the rider's language: OrqwaApp translates failures before formatting them.
-		_show_status(why, UiTheme.DANGER)
+		_show_status(why, UiTheme.DANGER_TEXT)
 	_login_link.hide()
 	_set_connecting(false)
 	popup_centered()
@@ -118,7 +118,7 @@ func _on_confirmed() -> void:
 	for key: String in _edits:
 		var text: String = _edits[key].text.strip_edges()
 		if text.is_empty():
-			_show_status(tr("Fill in every field."), UiTheme.DANGER)
+			_show_status(tr("Fill in every field."), UiTheme.DANGER_TEXT)
 			return
 		entered[key] = text
 	_set_connecting(true)
@@ -128,7 +128,7 @@ func _on_confirmed() -> void:
 	var failed_page: String = tr("Velorbit could not connect. Go back to Velorbit to try again.")
 	if not _orqwa.connect_account(_rider, _platform, entered, connected_page, failed_page):
 		_set_connecting(false)
-		_show_status(tr("Cannot connect."), UiTheme.DANGER)
+		_show_status(tr("Cannot connect."), UiTheme.DANGER_TEXT)
 
 
 ## The platform's login (Strava): shown in the rider's browser while the dialog waits.
@@ -169,7 +169,7 @@ func _on_failed(rider: String, platform: String, message: String) -> void:
 		return
 	_set_connecting(false)
 	_login_link.hide()
-	_show_status(message, UiTheme.DANGER)
+	_show_status(message, UiTheme.DANGER_TEXT)
 	_failure_details.report(_orqwa.last_failure())
 
 

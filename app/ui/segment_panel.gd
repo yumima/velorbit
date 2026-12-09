@@ -83,5 +83,7 @@ func _against_best(best: Variant, best_power: Variant, elapsed: float, share: fl
 		return text
 	var gap: float = elapsed - best_s * share
 	var ahead: bool = gap < 0.0
-	_best.add_theme_color_override("font_color", UiTheme.SUCCESS if ahead else UiTheme.DANGER)
+	_best.add_theme_color_override(
+		"font_color", UiTheme.SUCCESS_TEXT if ahead else UiTheme.DANGER_TEXT
+	)
 	return "%s · %s%s" % [text, "−" if ahead else "+", UiTheme.duration(absf(gap))]

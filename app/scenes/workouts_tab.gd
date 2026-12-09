@@ -247,7 +247,7 @@ func _init() -> void:
 	_start_button.add_to_group(RemoteNavigation.FIRST)
 	_start_button.custom_minimum_size = Vector2(0, 56)
 	_start_button.add_theme_font_size_override("font_size", 22)
-	_start_button.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_start_button)
 	_start_button.pressed.connect(_on_start_pressed)
 	right.add_child(_start_button)
 	panel.add_child(right)
@@ -326,7 +326,7 @@ func _on_planned_workouts(_platform: String, _day: String) -> void:
 
 func _on_planned_workouts_failed(_platform: String, message: String) -> void:
 	_planned_note.text = message
-	_planned_note.add_theme_color_override("font_color", UiTheme.DANGER)
+	_planned_note.add_theme_color_override("font_color", UiTheme.DANGER_TEXT)
 	_planned_note.show()
 
 

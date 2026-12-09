@@ -217,7 +217,7 @@ func _account_section(id: String, accounts: Array) -> VBoxContainer:
 		status.add_theme_color_override("font_color", UiTheme.MUTED)
 		if reconnect and not label.is_empty():
 			status.text = tr("Sign-in expired: connect %s again") % platform_text
-			status.add_theme_color_override("font_color", UiTheme.WARNING)
+			status.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 		status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(status)
 		if not label.is_empty():

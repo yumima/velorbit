@@ -902,11 +902,11 @@ static func paint_state(label: Label, state: String, text: String) -> void:
 	label.text = text
 	var color: Color = UiTheme.MUTED
 	if state == "connected":
-		color = UiTheme.SUCCESS
+		color = UiTheme.SUCCESS_TEXT
 	elif state in ["searching", "connecting", "reconnecting", "waiting"]:
-		color = UiTheme.WARNING
+		color = UiTheme.WARNING_TEXT
 	elif state in ["missing", "failed"]:
-		color = UiTheme.DANGER
+		color = UiTheme.DANGER_TEXT
 	label.add_theme_color_override("font_color", color)
 
 

@@ -391,7 +391,7 @@ func _continuation(
 	var no_style: StyleBoxFlat = question._not_now.get_theme_stylebox("normal")
 	_check(
 		(
-			Color(yes_style.bg_color, 1.0).is_equal_approx(UiTheme.ACCENT)
+			Color(yes_style.bg_color, 1.0).is_equal_approx(UiTheme.ACCENT_FILL)
 			and Color(no_style.bg_color, 1.0).is_equal_approx(UiTheme.DANGER)
 		),
 		"Yes is blue and No is red"

@@ -409,7 +409,7 @@ func _on_up_to_date(region: String) -> void:
 
 func _on_detail_failed(message: String) -> void:
 	_working.hide()
-	_show_status(message, UiTheme.DANGER)
+	_show_status(message, UiTheme.DANGER_TEXT)
 	_show_regions()
 
 

@@ -26,12 +26,12 @@ func _ready() -> void:
 	_code.qr_hint = tr("Scan with your phone, then send the text to your friends.")
 	add_child(_code)
 	_reach_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_reach_text.add_theme_color_override("font_color", UiTheme.WARNING)
+	_reach_text.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 	_reach.add_child(_reach_text)
 	var check: Button = Button.new()
 	check.text = tr("How to check")
 	check.flat = true
-	check.add_theme_color_override("font_color", UiTheme.ACCENT)
+	check.add_theme_color_override("font_color", UiTheme.ACCENT_TEXT)
 	check.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	check.pressed.connect(func() -> void: OS.shell_open(HOSTING_GUIDE))
 	_reach.add_child(check)

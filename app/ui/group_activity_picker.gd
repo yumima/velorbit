@@ -115,7 +115,7 @@ func _ready() -> void:
 	add_child(options)
 	_apply.text = tr("Share with the group")
 	_apply.custom_minimum_size.y = 44
-	_apply.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_apply)
 	_apply.pressed.connect(func() -> void: chosen.emit(course(), workout()))
 	add_child(_apply)
 	resized.connect(_reflow)

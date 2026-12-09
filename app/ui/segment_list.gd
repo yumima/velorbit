@@ -173,13 +173,13 @@ func _build_form() -> void:
 	)
 	_check_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_check_note.add_theme_font_size_override("font_size", 13)
-	_check_note.add_theme_color_override("font_color", UiTheme.WARNING)
+	_check_note.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 	_check_note.hide()
 	_form.add_child(_check_note)
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	_save.text = tr("Save")
-	_save.add_theme_stylebox_override("normal", UiTheme.accent_button())
+	UiTheme.main_action(_save)
 	_save.pressed.connect(_on_save)
 	buttons.add_child(_save)
 	var cancel: Button = Button.new()
@@ -264,7 +264,7 @@ func _row(segment: Dictionary) -> HBoxContainer:
 			"%s %s"
 			% [tr("The course is prepared differently now."), tr("Not timed until checked.")]
 		)
-		check.add_theme_color_override("font_color", UiTheme.WARNING)
+		check.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 		check.pressed.connect(open)
 		row.add_child(check)
 	var edit: Button = _icon_button("pencil", tr("Rename or move the segment"))
