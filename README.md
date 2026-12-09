@@ -58,6 +58,7 @@ is prepared.
 | Windows 10/11 x86-64 | `Velorbit-<version>-windows-x86_64.msi` | Run it. Unsigned: SmartScreen → **More info → Run anyway**. |
 | macOS 11+ (arm64, x86-64) | `Velorbit-<version>-macos-universal.dmg` | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
 | Linux x86-64, arm64 | `Velorbit-<version>-linux-<arch>.AppImage` | `chmod +x`, run, choose **Install**. No root. |
+| Android 10+ 64-bit tablet (phones run it at the Low preset) | `Velorbit-<version>-android-arm64.apk` | Open it on the device, allow your browser or Files to **install unknown apps**, then **Install**. If Play Protect asks: **More details → Install anyway**. |
 
 Linux, scripted:
 
@@ -69,19 +70,25 @@ Installs to `~/Applications/Velorbit.AppImage` with a menu entry, a desktop shor
 favourite (GNOME) and a `velorbit` command, then prints how to start and uninstall it.
 Without FUSE (`fuse3`) the AppImage extracts itself on each start.
 
+Android: in the few countries where Google already enforces developer verification (2027
+everywhere), Velorbit installs only on devices its developer has authorised; ask on the
+[issues](https://github.com/yumima/velorbit/issues) page. Elsewhere it installs on any device.
+
 Updates: Windows and Linux install new releases in the background, effective on next start
-(Windows: on quit); off under **Settings → About → Install updates automatically**. macOS links
-to the release.
+(Windows: on quit); off under **Settings → About → Install updates automatically**. Android
+downloads the new APK; allow Velorbit to **install unknown apps** the first time, and Android
+installs it and closes Velorbit: open it again. macOS links to the release.
 
 Uninstall: **Settings → About → Uninstall Velorbit…**, the OS uninstaller, or
 `velorbit --uninstall [--remove-data]` (Linux). User data is kept unless removal is selected.
+On Android, uninstalling deletes the data folder too: copy the rides off first.
 
-| Data | Windows | macOS | Linux |
-|---|---|---|---|
-| Rides, courses, settings | `%APPDATA%\Velorbit` | `~/Library/Application Support/Velorbit` | `~/.local/share/velorbit` |
-| Generated worlds, map downloads | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
-| Devices, uploads and other core messages (`velorbit.log`, the last run's `velorbit.log.1`): attach to bug reports | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` |
-| Logs, shader cache | `%APPDATA%\Godot\app_userdata\Velorbit` | `~/Library/Application Support/Godot/app_userdata/Velorbit` | `~/.local/share/godot/app_userdata/Velorbit` |
+| Data | Windows | macOS | Linux | Android |
+|---|---|---|---|---|
+| Rides, courses, settings | `%APPDATA%\Velorbit` | `~/Library/Application Support/Velorbit` | `~/.local/share/velorbit` | `Android/media/io.github.yumima.velorbit/Velorbit` |
+| Generated worlds, map downloads | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` | the app's private cache |
+| Devices, uploads and other core messages (`velorbit.log`, the last run's `velorbit.log.1`): attach to bug reports | `%LOCALAPPDATA%\velorbit` | `~/Library/Caches/velorbit` | `~/.cache/velorbit` | the app's private cache; `adb logcat -s ORQWA` |
+| Logs, shader cache | `%APPDATA%\Godot\app_userdata\Velorbit` | `~/Library/Application Support/Godot/app_userdata/Velorbit` | `~/.local/share/godot/app_userdata/Velorbit` | the app's private folder |
 
 ### Build from source (Linux)
 
