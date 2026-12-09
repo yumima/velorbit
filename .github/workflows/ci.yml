@@ -728,8 +728,9 @@ jobs:
     name: Android app (arm64)
     # Built in the Android image (ADR 0024): the dev image plus the SDK, NDK and Java, kept apart so
     # the dev image and the checks stay small. Only in full runs, beside the other builds: it adds
-    # about 14 minutes. Releases carry no APK until Velorbit has its release key (ADR 0100).
-    if: ${{ inputs.full && !inputs.release }}
+    # about 14 minutes. A release builds it once the repository variable ANDROID_RELEASE is true:
+    # set when Velorbit's release key is registered with Google and in the secrets (ADR 0100).
+    if: ${{ (inputs.full && !inputs.release) || (inputs.release && vars.ANDROID_RELEASE == 'true') }}
     needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -773,7 +774,7 @@ jobs:
       - name: Build the APK
         run: |
           mkdir -p ~/.cargo/registry ~/.gradle core/target
-          export_kind=debug
+          export_kind="${{ inputs.release && 'release' || 'debug' }}"
           docker run --rm \
             -e CARGO_INCREMENTAL=0 \
             -e ORQWA_BRANCH \
@@ -799,8 +800,9 @@ jobs:
     # code: a fresh checkout, so nothing a build left behind, and the SDK's own apksigner from the
     # runner image (the build tools the Android image pins). Builds sign with a debug key kept in
     # the cache, which only the branch that made it reads and which goes after a week unused: a
-    # build from another branch, or a later one, may need the earlier APK uninstalled first. No
-    # release key is decoded yet: Velorbit releases no APK until its key is registered (ADR 0100).
+    # build from another branch, or a later one, may need the earlier APK uninstalled first. A
+    # release signs with Velorbit's release key from the secrets, only once ANDROID_RELEASE says
+    # the key is registered with Google's developer verification (ADR 0100).
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -814,14 +816,31 @@ jobs:
           path: dist
           skip-decompress: true
       - name: Restore the debug key
+        if: ${{ !inputs.release }}
         uses: actions/cache@v6
         with:
           path: ~/.android-debug-key
           key: android-debug-key
       - name: Sign the APK
+        env:
+          RELEASE: ${{ inputs.release }}
+          KEYSTORE: ${{ inputs.release && secrets.ANDROID_KEYSTORE || '' }}
+          KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
-          mkdir -p "$HOME/.android-debug-key"
-          export ORQWA_DEBUG_KEYSTORE="$HOME/.android-debug-key/orqwa-debug.keystore"
+          if [ "$RELEASE" = true ]; then
+            if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+              echo "ANDROID_RELEASE is true: a release needs the ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets" >&2
+              exit 1
+            fi
+            keys="$(mktemp -d)"
+            trap 'rm -rf "$keys"' EXIT
+            printf '%s' "$KEYSTORE" | base64 -d > "$keys/release.keystore"
+            export ORQWA_RELEASE_KEYSTORE="$keys/release.keystore"
+            export ORQWA_RELEASE_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+          else
+            mkdir -p "$HOME/.android-debug-key"
+            export ORQWA_DEBUG_KEYSTORE="$HOME/.android-debug-key/orqwa-debug.keystore"
+          fi
           scripts/sign-android.sh dist/Velorbit-android-arm64-unsigned.apk dist/Velorbit-android-arm64.apk
       - uses: actions/upload-artifact@v7
         with:
@@ -863,8 +882,14 @@ jobs:
 
   release:
     name: Publish the release
-    if: inputs.release
-    needs: [version, checks, macos, windows, linux]
+    # The APK, when a release builds one (ANDROID_RELEASE), must be signed; otherwise its jobs
+    # are skipped and the release goes on without it.
+    if: >-
+      ${{ !cancelled() && inputs.release && needs.version.result == 'success'
+      && needs.checks.result == 'success' && needs.macos.result == 'success'
+      && needs.windows.result == 'success' && needs.linux.result == 'success'
+      && (needs.android-sign.result == 'success' || vars.ANDROID_RELEASE != 'true') }}
+    needs: [version, checks, macos, windows, linux, android-sign]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

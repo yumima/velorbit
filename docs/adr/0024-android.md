@@ -388,6 +388,10 @@ standard error and, like everywhere else, to `velorbit.log` (R359).
   APK joins the releases once the key is registered with Google's developer verification, which
   certified Android devices require for sideloaded apps from 2026, and is in the repository
   secrets. That step wires `android-sign` to the release and `publish.sh` to the APK again.
+  *(2026-12-09: wired. A release builds, signs and publishes the APK when the repository
+  variable `ANDROID_RELEASE` is `true`, with the key from the secrets `ANDROID_KEYSTORE` and
+  `ANDROID_KEYSTORE_PASSWORD`; the owner sets all three once the key is registered. Steps:
+  [docs/velorbit/android-release.md](../velorbit/android-release.md).)*
 - **Package.** `io.github.yumima.velorbit`, apart from ORQWA's, so both install side by side
   and neither's key can update the other.
 - **Renderer.** Android takes Godot's default Mobile renderer (desktop keeps Forward+); without

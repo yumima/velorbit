@@ -19,6 +19,11 @@ built="
     orqwa-cli linux-x86_64.tar.gz
     orqwa-cli linux-arm64.tar.gz
 "
+# The Android app, once releases carry it (R360: built when Velorbit's release key is registered).
+if [ -e dist/Velorbit-android-arm64.apk ]; then
+    built="$built
+    Velorbit android-arm64.apk"
+fi
 version="${RELEASE_TAG##*/}"
 version="${version#v}"
 
@@ -57,6 +62,13 @@ cat >dist/release-notes.md <<EOF_NOTES
 | macOS 11+ (arm64, x86-64) | [Velorbit-$version-macos-universal.dmg]($base/Velorbit-$version-macos-universal.dmg) | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
 | Linux x86-64 | [Velorbit-$version-linux-x86_64.AppImage]($base/Velorbit-$version-linux-x86_64.AppImage) | \`chmod +x\`, run, choose **Install**. Or: \`curl -fsSL https://yumima.github.io/velorbit/install.sh \| sh\` |
 | Linux arm64 | [Velorbit-$version-linux-arm64.AppImage]($base/Velorbit-$version-linux-arm64.AppImage) | As x86-64. |
+EOF_NOTES
+if [ -e dist/Velorbit-android-arm64.apk ]; then
+    cat >>dist/release-notes.md <<EOF_NOTES
+| Android 10+ tablet (arm64) | [Velorbit-$version-android-arm64.apk]($base/Velorbit-$version-android-arm64.apk) | Open it on the tablet and allow the install. |
+EOF_NOTES
+fi
+cat >>dist/release-notes.md <<EOF_NOTES
 
 \`SHA256SUMS.txt\`: checksums of all files. \`orqwa-cli-*\`: command-line tool for trainer diagnostics.
 Existing installs update in place (Windows, Linux) or link here (macOS); user data is kept.

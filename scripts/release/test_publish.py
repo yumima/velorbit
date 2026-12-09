@@ -134,6 +134,23 @@ if args[1] == "view":
                     f"releases/download/v0.5.2/{versioned(name, '0.5.2')})", notes
                 )
 
+    def test_the_android_app_is_released_only_when_built(self):
+        # R360: releases carry the APK once Velorbit's release key is registered.
+        self.env["RELEASE_TAG"] = "v0.5.2"
+        self.assertEqual(self.publish().returncode, 0)
+        self.assertFalse(any("android" in upload for upload in self.calls()[2]))
+        self.assertNotIn("Android", (self.root / "dist" / "release-notes.md").read_text())
+        self.log.unlink()
+        (self.root / "dist" / "Velorbit-android-arm64.apk").write_bytes(b"archive")
+        self.assertEqual(self.publish().returncode, 0)
+        self.assertIn("dist/Velorbit-0.5.2-android-arm64.apk", self.calls()[2])
+        sums = (self.root / "dist" / "SHA256SUMS.txt").read_text()
+        self.assertIn("Velorbit-0.5.2-android-arm64.apk", sums)
+        notes = (self.root / "dist" / "release-notes.md").read_text()
+        self.assertIn("releases/download/v0.5.2/Velorbit-0.5.2-android-arm64.apk)", notes)
+        self.assertLess(notes.index("Linux arm64"), notes.index("Android"))
+        self.assertLess(notes.index("Android"), notes.index("SHA256SUMS.txt"))
+
     def test_each_missing_or_empty_archive_blocks_all_github_changes(self):
         for name in ASSETS:
             asset = self.root / "dist" / name
