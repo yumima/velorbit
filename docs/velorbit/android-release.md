@@ -1,12 +1,12 @@
 # Releasing the Android app (R360)
 
-What the repository owner does, once, so that Velorbit's releases carry an APK that tablets
-install and update from. Everything else is already in place: CI builds the APK with Godot's
+How Velorbit's releases came to carry an APK that tablets install and update from, and the
+owner's steps should the key or the account ever need setting up again. Everything else is already in place: CI builds the APK with Godot's
 release export, signs it in `android-sign` (the only job the key reaches, ADR 0024), and
 `publish.sh` adds `Velorbit-<version>-android-arm64.apk` to the release, its checksum and a row
 in the release notes. The tablet's update check offers a release only when it has that APK.
 
-## Until then: test builds
+## Test builds
 
 A full CI run that is not a release (`gh workflow run ci.yml --ref main -f full=true`) builds
 `Velorbit-android-arm64.apk`, signed with a development key. Install it with
@@ -14,7 +14,16 @@ A full CI run that is not a release (`gh workflow run ci.yml --ref main -f full=
 Opening the APK on the tablet works as well, though certified devices in regions where Google
 enforces verification may ask for its advanced flow.
 
-## Owner steps
+## Status
+
+Done on 2026-12-09: the key exists outside the repository, both secrets are set, the package is
+registered in a **limited distribution** account (free, up to 50 authorised devices; in review),
+and `ANDROID_RELEASE` is on. Devices are authorised in the console's **Devices** page: the
+console's invite link is opened on the device, which shows an authorisation code to enter back in
+the console. Public distribution beyond 50 devices needs a full-distribution account (USD 25) and
+the package moved to it.
+
+## Owner steps (done once; kept for setting up again)
 
 1. **Keep the release key safe.** Velorbit's release keystore exists outside the repository
    (ADR 0024). It must hold exactly one signing key. Back it up: every rider's update needs it,
