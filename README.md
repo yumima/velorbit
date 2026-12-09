@@ -112,7 +112,10 @@ virtual gears.
 3. **Profile:** single cog → drivetrain **Single cog: virtual gears**.
 4. **Courses:** paste a Ride with GPS link, **Import** a file, or **Public library → Add to My
    routes**.
-5. While riding: **↑ / ↓** shift; Shift + arrows or the camera button change camera.
+5. While riding: **↑ / ↓** shift; Shift + arrows or the camera button change camera. On a single
+   cog the panel under the figures shows your gear (19 / 24), a ladder of all 24 and how many
+   are left harder and easier; it flashes the end you press against at the hardest or easiest
+   gear.
 
 Issues: [GitHub](https://github.com/yumima/velorbit/issues); include the trainer model. Usage
 guide for features shared with ORQWA: [ORQWA wiki](https://github.com/ORQWA/ORQWA/wiki).

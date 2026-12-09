@@ -121,9 +121,28 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 27. A swipe that starts on a slider scrolls the page instead of moving the slider
   (R361)
 - [x] 28. A world's build progress stays in sight above Ride on short or crowded pages (R362)
+- [x] 29. Gear ladder (R363): on virtual gears the ride view and the overlay always show the gear
+  (19 / 24), a ladder of all 24 with the current one lit and how many are left harder and
+  easier; a shift pulses it, a press past the hardest or easiest gear flashes that end (a new
+  core event; today such a press shows nothing), dimmed with "ERG" in ERG workouts, hidden on
+  a cassette. Replaces the "Gear N of 24" toast. Works with every shifter: the gears are the
+  app's own (ADR 0003), no shifter reports one
+- [ ] 30. A demo clip of the gear ladder, in the ride view and the overlay: rendered with
+  Godot's Movie Maker in the container, joined into an animated PNG by a standard-library
+  script, committed under `docs/images/`; the release notes gain an optional Highlights
+  section above the packages that shows it (`scripts/release/publish.sh`, tested)
+- [ ] 31. Zwift Ride: connect only the left controller, which relays the right one's buttons,
+  the right only when the left is out of reach; tell a Ride V2 locked by Zwift (firmware 1.3
+  and later: connect it in the Zwift app once a day) from other failures, with a clear
+  message. Correct the wiki's "Zwift Ride not supported". Waits for a log and the firmware
+  version of a Ride that failed to connect
+- [ ] 32. Optional, after 29 is ridden: read the trainer's supported grade range (FTMS
+  `0x2AD5`) and shade the gears that would only meet the trainer's limit on the climb ahead
 
 ## Needs the rider or the maintainer
 
 - A ride on each trainer and the Zwift Ride frame: what the code can't check by itself.
+- The Zwift Ride that failed to connect: its firmware version (Zwift Companion) and
+  `velorbit.log` from that attempt, for task 31.
 - Code signing: an Apple Developer account for macOS, SignPath or similar for Windows. Until
   then, macOS asks to open the app with right-click → Open, and Windows SmartScreen warns once.

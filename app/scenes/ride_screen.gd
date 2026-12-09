@@ -88,8 +88,8 @@ var _plan_chart: WorkoutChart = WorkoutChart.new()
 var _overlay_hud: OverlayHud = OverlayHud.new()
 var _hidden_by_overlay: Array[Control] = []
 var _time_scale: float = 1.0
-## The virtual gear shown last (R9), to tell the rider of a shift; 0 before the first.
-var _gear: int = 0
+## The virtual gear, always in sight on a single cog (R363).
+var _gear_ladder: GearLadder = GearLadder.new()
 var _frame_time: float = 0.0
 var _slow_for: float = 0.0
 var _budget_noted: bool = false
@@ -131,8 +131,9 @@ func begin(options: Dictionary) -> void:
 	_finished = false
 	_saved = false
 	_jumps.cancel()
-	_gear = 0
 	_moment_card.clear()
+	# A new ride's first gear is no shift.
+	_gear_ladder.show_gear(null)
 	_assistance.show_feedback({})
 	_bar.show_settings(true)
 	_bar.show_back(false)
@@ -202,6 +203,7 @@ func _ready() -> void:
 	map_panel.add_theme_stylebox_override("panel", opaque)
 	_build_backdrop()
 	_workout_panel.hide()
+	($HudColumn as VBoxContainer).add_child(_gear_ladder)
 	($HudColumn as VBoxContainer).add_child(_workout_panel)
 	(%RightColumn as VBoxContainer).add_child(_climb_panel)
 	(%RightColumn as VBoxContainer).add_child(_segment_panel)
@@ -334,7 +336,7 @@ func _process(delta: float) -> void:
 	_profile.set_group_riders(peers)
 	if is_overlay():
 		_overlay_hud.show_state(state)
-	_show_gear(state["gear"])
+	_gear_ladder.show_gear(state.get("gear"))
 	var metrics: Dictionary = state["metrics"]
 	var details: Dictionary = state.get("metric_details", {})
 	_hud.show_values(metrics, state["watts_per_kg"], state["power_zone"], details)
@@ -429,17 +431,6 @@ func overlay_content_size() -> Vector2:
 ## The outline of the overlay's content in window pixels.
 func overlay_outline() -> PackedVector2Array:
 	return _overlay_hud.clickable_outline()
-
-
-func _show_gear(gear: Variant) -> void:
-	if gear == null:
-		return
-	var info: Dictionary = gear
-	var number: int = info["number"]
-	var of: int = info["of"]
-	if _gear != 0 and number != _gear:
-		_show_toast(tr("Gear %d of %d") % [number, of])
-	_gear = number
 
 
 func _open_settings() -> void:

@@ -1643,6 +1643,10 @@ msgstr ""
 msgid "Duration"
 msgstr ""
 
+#: app/ui/gear_ladder.gd
+msgid "ERG: the trainer holds the power; gears change only your cadence"
+msgstr ""
+
 #: app/scenes/button_dialog.gd
 msgid "Each press shifts, changes the view, controls music or the workout, or does nothing."
 msgstr ""
@@ -2053,10 +2057,6 @@ msgstr ""
 
 #: app/scenes/remote_dialog.gd core/orqwa-app/src/hud.rs
 msgid "Gear"
-msgstr ""
-
-#: app/scenes/ride_screen.gd
-msgid "Gear %d of %d"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -5345,6 +5345,22 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "“%s” downloads and installs the new version. Open the app again when it's done."
+msgstr ""
+
+#: app/ui/gear_ladder.gd
+msgid "▲ %d harder"
+msgstr ""
+
+#: app/ui/gear_ladder.gd
+msgid "▲ hardest gear"
+msgstr ""
+
+#: app/ui/gear_ladder.gd
+msgid "▼ %d easier"
+msgstr ""
+
+#: app/ui/gear_ladder.gd
+msgid "▼ easiest gear"
 msgstr ""
 
 #: app/ui/power_record_badges.gd

@@ -19,6 +19,7 @@ var _box: VBoxContainer = VBoxContainer.new()
 var _bar: PanelContainer = PanelContainer.new()
 var _hud: HudPanel = HudPanel.new()
 var _workout: WorkoutPanel = WorkoutPanel.new()
+var _gear: GearLadder = GearLadder.new()
 var _grip: Control = Control.new()
 ## The bar's caption: "Velorbit", or for a while a moment of the ride (R124).
 var _title: Label = UiTheme.caption("Velorbit")
@@ -69,6 +70,9 @@ func _init() -> void:
 	hud_panel.custom_minimum_size.x = HUD_WIDTH
 	hud_panel.add_child(_hud)
 	_box.add_child(hud_panel)
+	# Its own opaque panel, as the HUD's: over a video the ladder must not show through.
+	_gear.custom_minimum_size.x = HUD_WIDTH
+	_box.add_child(_gear)
 	_workout.hide()
 	_box.add_child(_workout)
 
@@ -133,6 +137,7 @@ func show_state(state: Dictionary) -> void:
 	var zones: Dictionary = state["metric_zones"]
 	_hud.show_zones(zones)
 	_workout.show_state(state["workout"], state["heart_rate"])
+	_gear.show_gear(state.get("gear"))
 
 
 ## The size the overlay's content needs, in interface units: the overlay window's base size.

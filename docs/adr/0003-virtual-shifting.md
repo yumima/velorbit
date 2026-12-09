@@ -213,3 +213,13 @@ Checked on a KICKR CORE the same day (`orqwa-cli gear-check`, Zwift Click v1 shi
 trainer follows the scaled Crr and Cw as well as the grade. On the flat, gear 24 held 18.5 km/h
 at about 100 W and gear 5 24 km/h at about 40 W, where the road alone would take about 44 and
 79 W. The easiest gears cannot go below what the trainer brakes at the least.
+
+## Amendment 2026-12-09: the gear always in sight (R363)
+
+No shifter reports a gear, so the rider learns it from Velorbit alone. The ride screen and the
+overlay show it as a ladder under the HUD, with how many gears are left each way, instead of a
+toast on each shift. `orqwa_session::Gear` carries two facts the ladder needs and only the core
+knows: `limit_presses`, the shifts that asked for a gear past either end (the ladder flashes
+that end, where the press would otherwise show nothing), and `holds_power`, whether a workout's
+target power holds the trainer (ERG), when the gear changes only the cadence.
+
