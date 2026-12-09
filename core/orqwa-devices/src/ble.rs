@@ -22,7 +22,7 @@ use crate::battery;
 use crate::cycling_power;
 use crate::di2;
 use crate::ftms::{self, ControlResult, ResistanceRange};
-use crate::handle::{DeviceError, DeviceEvent, DeviceHandle, DriverChannels};
+use crate::handle::{DeviceError, DeviceEvent, DeviceHandle, DriverChannels, Identity};
 use crate::heart_rate;
 use crate::speed_cadence;
 use crate::tacx;
@@ -35,6 +35,11 @@ const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 const RECONNECT_SCAN: Duration = Duration::from_secs(5);
 /// How long connecting and setting up may take before the attempt starts over.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// The longest a trainer may take to tell its maker or model (R364).
+const IDENTITY_TIMEOUT: Duration = Duration::from_secs(2);
+/// Device Information's manufacturer name and model number characteristics.
+const MANUFACTURER_NAME: u16 = 0x2A29;
+const MODEL_NUMBER: u16 = 0x2A24;
 /// A battery that does not answer in this time stays unknown rather than holding up the
 /// connection (R97).
 const BATTERY_TIMEOUT: Duration = Duration::from_secs(3);
@@ -424,6 +429,9 @@ impl Driver {
         if let Some(partner) = &partner {
             notifications = self.set_up_partner(partner, notifications).await;
         }
+        if self.device.kind == DeviceKind::Trainer {
+            self.read_identity(&peripheral).await;
+        }
         info!(device = %self.device.name, "connected");
         if events.send(DeviceEvent::Connected).await.is_err()
             || (self.battery.is_known()
@@ -664,6 +672,43 @@ impl Driver {
         let battery = battery::note(&mut self.battery, side, level)?;
         debug!(device = %self.device.name, pod = ?side, level, "battery level");
         Some(DeviceEvent::Battery(battery))
+    }
+
+    /// Reads who made the trainer and which model it is from its Device Information service
+    /// (R364), for the rides it records. Bounded and quiet: a trainer that tells nothing, or
+    /// slowly, is ridden all the same under its advertised name.
+    async fn read_identity(&mut self, peripheral: &Peripheral) {
+        let characteristics = peripheral.characteristics();
+        let read = |uuid: u16| {
+            let wanted = uuid_from_u16(uuid);
+            let found = characteristics.iter().find(|c| c.uuid == wanted).cloned();
+            async move {
+                let characteristic = found?;
+                let value = timeout(IDENTITY_TIMEOUT, peripheral.read(&characteristic))
+                    .await
+                    .ok()?
+                    .ok()?;
+                let text = String::from_utf8_lossy(&value)
+                    .trim_matches(|c: char| c == '\0' || c.is_whitespace())
+                    .to_owned();
+                (!text.is_empty()).then_some(text)
+            }
+        };
+        let identity = Identity {
+            manufacturer: read(MANUFACTURER_NAME).await,
+            model: read(MODEL_NUMBER).await,
+        };
+        info!(
+            device = %self.device.name,
+            manufacturer = identity.manufacturer.as_deref().unwrap_or("-"),
+            model = identity.model.as_deref().unwrap_or("-"),
+            "device information"
+        );
+        *self
+            .channels
+            .identity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(identity);
     }
 
     /// Subscribes to a Zwift Click's (or a Click v2 pod's) buttons and starts its session
