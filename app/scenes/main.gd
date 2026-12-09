@@ -205,8 +205,11 @@ func _set_picture_in_picture(on: bool) -> void:
 		RenderingServer.set_default_clear_color(_clear_color)
 	_video.visible = not on and _ride.visible and _orqwa.riding_along_video()
 	if on:
-		# One frame for the overlay's content to take its size.
+		# One frame for the overlay's content to take its size; it may be turned off again in that
+		# frame, and then Android must not be sent into picture-in-picture.
 		await get_tree().process_frame
+		if not _picture_in_picture:
+			return
 		var content: Vector2 = _ride.overlay_content_size()
 		Engine.get_singleton(ANDROID).call(
 			"enterPictureInPicture", roundi(content.x), roundi(content.y)

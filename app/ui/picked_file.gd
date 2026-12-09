@@ -99,8 +99,10 @@ static func local_path(picked: String) -> String:
 ## thread.
 static func copy_of(picked: String, file_name: String, on_chunk: Callable) -> String:
 	var source: FileAccess = FileAccess.open(picked, FileAccess.READ)
-	if source == null or source.get_length() == 0:
+	if source == null:
 		return ""
+	# Some content providers (cloud and sync apps) report no length; copy by reading to the end
+	# and take the length only as a hint for progress.
 	var total: int = source.get_length()
 	DirAccess.make_dir_recursive_absolute(COPIES)
 	var copy: String = COPIES.path_join(file_name)
@@ -110,7 +112,7 @@ static func copy_of(picked: String, file_name: String, on_chunk: Callable) -> St
 	# In pieces: a world runs to gigabytes, and Android kills an app that holds one whole.
 	var done: int = 0
 	var whole: bool = true
-	while done < total:
+	while true:
 		var chunk: PackedByteArray = source.get_buffer(CHUNK)
 		# The last read reaching the end sets ERR_FILE_EOF: only a read that brings nothing fails.
 		if chunk.is_empty():
@@ -121,8 +123,9 @@ static func copy_of(picked: String, file_name: String, on_chunk: Callable) -> St
 			whole = false
 			break
 	file.close()
-	# A copy cut short reads as a damaged file to the core: never hand one over.
-	if not whole or done != total:
+	# A copy cut short reads as a damaged file to the core: never hand one over. Nothing read is
+	# no file; a known length not reached is a truncated one.
+	if not whole or done == 0 or (total > 0 and done != total):
 		DirAccess.remove_absolute(copy)
 		return ""
 	return ProjectSettings.globalize_path(copy)
@@ -149,8 +152,12 @@ static func save(written: String, picked: String) -> bool:
 	if written == picked:
 		return true
 	var data: PackedByteArray = FileAccess.get_file_as_bytes(written)
+	# Opening the destination truncates it, so refuse an empty or unreadable source first: it must
+	# not wipe the rider's file before failing.
+	if data.is_empty():
+		return false
 	var file: FileAccess = FileAccess.open(picked, FileAccess.WRITE)
-	if data.is_empty() or file == null:
+	if file == null:
 		return false
 	file.store_buffer(data)
 	file.close()

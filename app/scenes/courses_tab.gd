@@ -881,6 +881,7 @@ func _import(replace: bool) -> void:
 			_orqwa.import_course(path)
 		_ when extension in OrqwaApp.route_extensions():
 			_start_loading("gpx", tr("Loading %s …") % path.get_file())
+			_imported_file = path
 			_orqwa.load_route(path, false)
 		_:
 			_start_loading("video", tr("Loading %s …") % path.get_file())
