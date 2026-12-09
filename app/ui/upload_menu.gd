@@ -172,7 +172,7 @@ func _on_upload_failed(path: String, platform: String, message: String, reconnec
 		return
 	status.emit(
 		tr("%s no longer accepts the account: connect it again.") % platform_name(platform),
-		UiTheme.DANGER
+		UiTheme.DANGER_TEXT
 	)
 	# The platform no longer lets Velorbit in: connect again, then upload. Not for automatic
 	# uploads, which may end while the rider is elsewhere.

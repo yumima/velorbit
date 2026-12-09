@@ -259,5 +259,5 @@ func _show_line(status: Dictionary, organizer: String, reconnect: float) -> void
 	_line.text = text
 	_line.tooltip_text = text
 	_line.visible = not text.is_empty()
-	var color: Color = UiTheme.SUCCESS if good else UiTheme.MUTED
+	var color: Color = UiTheme.SUCCESS_TEXT if good else UiTheme.MUTED
 	_line.add_theme_color_override("font_color", UiTheme.DANGER_TEXT if moved else color)

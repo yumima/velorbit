@@ -82,11 +82,11 @@ func refresh() -> void:
 		var failure: String = device.get("failure", "")
 		if not connected and not failure.is_empty():
 			state.text = tr("Failed") + ": " + tr(failure)
-		var color: Color = UiTheme.DANGER
+		var color: Color = UiTheme.DANGER_TEXT
 		if connected:
-			color = UiTheme.SUCCESS
+			color = UiTheme.SUCCESS_TEXT
 		elif state_name == "connecting" and failure.is_empty():
-			color = UiTheme.WARNING
+			color = UiTheme.WARNING_TEXT
 		state.add_theme_color_override("font_color", color)
 		_rows.add_child(state)
 	if devices.is_empty():

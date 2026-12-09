@@ -890,9 +890,9 @@ func _show_ready_pill() -> void:
 		if rider["me"]:
 			_own_state.text = _rider_state(rider, phase, true)
 			_own_state.tooltip_text = _own_state.text
-	var color: Color = UiTheme.SUCCESS if ready else UiTheme.MUTED
+	var color: Color = UiTheme.SUCCESS_TEXT if ready else UiTheme.MUTED
 	if _can_mark_ready():
-		color = UiTheme.ACCENT
+		color = UiTheme.ACCENT_TEXT
 	_own_state.add_theme_color_override("font_color", color)
 	_own_row.queue_redraw()
 	var box: StyleBoxFlat = GroupPill.box(UiTheme.SUCCESS, true)
