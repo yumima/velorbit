@@ -31,6 +31,7 @@ const GROUP_LABELS: Dictionary[String, String] = {
 	"terrain": "Terrain",
 	"length": "Length",
 	"country": "Country",
+	"collection": "Collection",
 }
 const KIND_LABELS: Dictionary[String, String] = {"3d": "3D", "video": "Video", "world": "World"}
 const TERRAIN_LABELS: Dictionary[String, String] = {
@@ -549,8 +550,8 @@ func _add_chips(caption: String, kind: String, names: PackedStringArray) -> void
 		label.custom_minimum_size.y = (flow.get_child(0) as Control).get_combined_minimum_size().y
 
 
-## The label of chip or group `choice` of `kind` (`kinds`, `terrains`, `lengths` or
-## `countries`, or `progress`), untranslated where it is a word: the control translates itself.
+## The label of chip or group `choice` of `kind` (`kinds`, `terrains`, `lengths`, `countries`,
+## `collections` or `progress`), untranslated where it is a word: the control translates itself.
 func _choice_label(kind: String, choice: String) -> String:
 	var label: String = choice
 	match kind:
@@ -562,6 +563,9 @@ func _choice_label(kind: String, choice: String) -> String:
 			label = TERRAIN_LABELS.get(choice, choice)
 		"countries":
 			label = _country_label(choice)
+		"collections":
+			# The others carry their name with them.
+			label = tr("Not in a collection")
 		_:
 			label = _length_label(choice)
 	return label
@@ -610,7 +614,7 @@ func _add_group(group: Dictionary) -> void:
 		title.text = _choice_label(_group_kind(), group_name)
 		var label: String = group.get("label", "")
 		if not label.is_empty():
-			# A country, named by the core.
+			# A country or collection, named by the core.
 			title.text = label
 			title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		title.add_theme_font_size_override("font_size", 18)
@@ -694,6 +698,8 @@ func _group_kind() -> String:
 			return "terrains"
 		"country":
 			return "countries"
+		"collection":
+			return "collections"
 		_:
 			return "lengths"
 

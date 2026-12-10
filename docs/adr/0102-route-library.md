@@ -97,6 +97,18 @@ Requirements (2026-12-07), from a survey of existing route-library implementatio
 - One file holds thousands of routes at about 25 KB each before compression (the seed: 10
   routes, 251 KB). Past a few hundred routes, the line and profile move to a file per route.
 
+## Amendment 2026-12-10: collections and other sports
+
+Each route names the source collections it is in (`collections`, R368). The sync rebuilds this from
+the sources every time, so a renamed or changed collection needs no care. The names are in the
+route rather than in a list of collections because a reader needs nothing else, and older
+Velorbits ignore the field: the format stays 1.
+
+Speed alone no longer tells the rides. A collection of planned routes has no speeds, but Ride with
+GPS gives those `activity_types`; a run can be faster than 8 km/h, but its device names it. The
+speed limit stays at 8 km/h: the climbs to Alpe d'Huez and Mont Ventoux in "France 2024" and
+"France 2023" were ridden at 8.6 and 8.7 km/h.
+
 ## Amendment 2026-12-09: no videos in the library
 
 A video course's video stays on the rider's computer, as before (R17, R35): the course file

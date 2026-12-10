@@ -1317,8 +1317,9 @@ impl OrqwaApp {
     /// default, limiting results to the active rider's saved points. Returns
     /// `{total, groups: [{group, label, courses}], countries}`: how
     /// many cards the library holds; the groups shown, `group` the name of their kind,
-    /// terrain or length band, or a country's code or `none` (empty when not grouped) and
-    /// `label` a country's name; and the countries the library's courses pass as `[{code,
+    /// terrain or length band, a country's code or a public library collection's name (R368),
+    /// or `none` without one (empty when not grouped) and `label` the country's or collection's
+    /// name; and the countries the library's courses pass as `[{code,
     /// name}]` (#230). Countries are named and searched in the interface language. Courses are
     /// as in `courses()`, with `estimated_s` at the planned share of FTP (R66, from the card's
     /// profile; `null` out of reach), `last_ridden_unix_s` (`null` if never) and `terrain`.
@@ -5671,7 +5672,8 @@ fn gallery_dict(
                 dict.to_variant()
             })
             .collect();
-        let label = if group.label == group.group.name() {
+        let country = matches!(group.group, library::Group::Country(_));
+        let label = if country && group.label == group.group.name() {
             // A country the map named only by its code.
             country_name_or_godots(&group.label)
         } else {

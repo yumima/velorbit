@@ -155,6 +155,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   zones do for the activity but not for its pictures: the route on the card leaves out its
   first and last few hundred metres, without start and finish markers there, and the map
   picture under it is drawn without the hidden ends (R366)
+- [x] 37. Public library collections: whole Ride with GPS collections taken in and grouped by
+  name in Courses, leaving out what is no bike ride (R368)
 
 ## Needs the rider or the maintainer
 

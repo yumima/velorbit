@@ -113,6 +113,10 @@ pub struct LibraryRoute {
     /// The [`PREPARATION`] its figures were made with; 0 for one from before it was recorded.
     #[serde(default)]
     pub prepared_with: u32,
+    /// The names of the sources' collections it is in where it lives, e.g. `France 2024`;
+    /// empty for a route suggested on its own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub collections: Vec<String>,
 }
 
 impl LibraryRoute {
@@ -286,6 +290,7 @@ mod tests {
             added: "2026-12-07".to_owned(),
             revision: "1758897271".to_owned(),
             prepared_with: 1,
+            collections: Vec::new(),
         }
     }
 

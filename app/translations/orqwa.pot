@@ -1031,6 +1031,10 @@ msgstr ""
 msgid "Coggan's power zones and the usual heart-rate zones"
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "Collection"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Colored"
 msgstr ""
@@ -2969,6 +2973,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Not found: %s. Wake the devices, then scan again."
+msgstr ""
+
+#: app/scenes/courses_tab.gd
+msgid "Not in a collection"
 msgstr ""
 
 #: app/ui/desktop_install.gd

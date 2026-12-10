@@ -48,6 +48,17 @@ func _run() -> void:
 	_check(remembered, "the choice is remembered")
 	_check(_chip(tab, "3D") == null, "the library's routes are all 3D: no type chips")
 	_check(_chip(tab, "Not ridden yet") != null, "routes not ridden yet can be found")
+	var groups: PackedStringArray = orqwa.course_library_choices()["groups"]
+	_check("collection" in groups, "grouped by collection (R368): %s" % [groups])
+	tab.call("_select", tab.get("_group"), "collection")
+	tab.call("_add_group", {"group": "France 2024", "label": "France 2024", "courses": []})
+	tab.call("_add_group", {"group": "none", "label": "", "courses": []})
+	var gallery: Node = tab.get("_gallery")
+	var headers: PackedStringArray = _labels(gallery)
+	_check(
+		headers.has("France 2024") and headers.has("Not in a collection"),
+		"groups named after their collections: %s" % [headers]
+	)
 	var search: LineEdit = tab.get("_search")
 	_check(search.placeholder_text.contains("place"), "searched by place too")
 

@@ -682,6 +682,12 @@ msgstr "Länder"
 msgid "Country"
 msgstr "Land"
 
+msgid "Collection"
+msgstr "Sammlung"
+
+msgid "Not in a collection"
+msgstr "In keiner Sammlung"
+
 msgid "Course name in use"
 msgstr "Routenname bereits vergeben"
 
