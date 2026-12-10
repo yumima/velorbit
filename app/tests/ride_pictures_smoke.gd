@@ -44,7 +44,8 @@ func _run() -> void:
 		return
 	if not await _until(world.chunks_uploaded, "surroundings built"):
 		return
-	for _i: int in range(60):
+	# Few: the ride goes on in real time, and software rendering takes most of a second for each.
+	for _i: int in range(5):
 		await process_frame
 	_check(not _orqwa.ride_has_picture(), "no shot before its spot")
 	screen.call("_finish_ride")
