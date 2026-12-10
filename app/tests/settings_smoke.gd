@@ -370,16 +370,16 @@ func _ride_volumes(orqwa: OrqwaApp, sound: SoundSettings) -> void:
 	_check(wind.value == 50.0 and bike.value == 50.0, "the sliders show the setting")
 
 
-## Keeping the courses' worlds (R101): off until this computer turns it on, which lists them;
-## off again, they are deleted.
+## Keeping the courses' worlds (R101): on until this computer turns it off (R372), which lists
+## them; turned off, they are deleted.
 func _courses(orqwa: OrqwaApp, dialog: SettingsDialog) -> void:
 	var courses: CourseSettings = dialog.get("_courses")
 	var keep: CheckBox = courses.get("_keep")
 	var info: Button = courses.get("_keep_info")
 	var worlds: VBoxContainer = courses.get("_worlds")
-	orqwa.set_keeps_worlds(false)
 	courses.refresh()
-	_check(not keep.button_pressed, "worlds are not kept until asked")
+	_check(keep.button_pressed, "worlds are kept until turned off")
+	keep.button_pressed = false
 	_check(
 		keep.text == "Keep rendered worlds on this computer for instant startup of a 3D ride.",
 		"the switch: %s" % keep.text
@@ -391,10 +391,46 @@ func _courses(orqwa: OrqwaApp, dialog: SettingsDialog) -> void:
 	keep.button_pressed = true
 	_check(orqwa.keeps_worlds(), "kept on this computer")
 	_check(worlds.visible, "listing the kept worlds")
+	_kept_worlds_limits(orqwa, courses)
 	_kept_worlds(courses, worlds)
 	keep.button_pressed = false
 	_check(not orqwa.keeps_worlds(), "and off again")
 	_check(not worlds.visible, "they are deleted")
+
+
+## How much room the kept worlds may take and how long they stay unridden (R372): 10 GB and for
+## ever until chosen, also as set by hand; and deleting them all, asked first.
+func _kept_worlds_limits(orqwa: OrqwaApp, courses: CourseSettings) -> void:
+	var limit: OptionButton = courses.get("_limit")
+	var unridden: OptionButton = courses.get("_unridden")
+	_check(limit.text == "10 GB", "the limit until chosen: %s" % limit.text)
+	_check(unridden.text == "Never", "none deleted for its age: %s" % unridden.text)
+	for choice: Array in [["No limit", 0], ["50 GB", 50]]:
+		var gb: int = choice[1]
+		var index: int = limit.get_item_index(gb)
+		limit.select(index)
+		limit.item_selected.emit(index)
+		_check(orqwa.kept_worlds_gb() == gb, "a limit of %d" % gb)
+		var label: String = choice[0]
+		_check(limit.text == label, "shown: %s" % limit.text)
+	var months: int = unridden.get_item_index(90)
+	unridden.select(months)
+	unridden.item_selected.emit(months)
+	_check(orqwa.kept_worlds_days() == 90, "those not ridden for three months go")
+	orqwa.set_kept_worlds_gb(35)
+	orqwa.set_kept_worlds_days(45)
+	courses.refresh()
+	_check(limit.text == "35 GB", "a limit set by hand: %s" % limit.text)
+	_check(unridden.text == "Not ridden for 45 days", "and an age: %s" % unridden.text)
+	orqwa.set_kept_worlds_gb(10)
+	orqwa.set_kept_worlds_days(0)
+	courses.refresh()
+	var all: Button = courses.get("_delete_all")
+	_check(all.disabled == orqwa.kept_worlds().is_empty(), "only worlds there are deleted")
+	var confirm: ConfirmationDialog = courses.get("_confirm_delete_all")
+	confirm.confirmed.emit()
+	_check(orqwa.kept_worlds().is_empty(), "all deleted")
+	_check(orqwa.keeps_worlds(), "later ones are still kept")
 
 
 ## Each kept world by the names of its courses, the room it takes and a bin to delete it
@@ -405,13 +441,15 @@ func _kept_worlds(courses: CourseSettings, worlds: VBoxContainer) -> void:
 	_check(not _shows(worlds, "Total"), "no total of nothing")
 	var shared: PackedStringArray = PackedStringArray(["Lakeside", "Lakeside again"])
 	var listed: Array[Dictionary] = [
-		{"path": "/courses/lakeside.oqc", "names": shared, "size": 1288490189},
+		{"path": "/courses/lakeside.oqc", "names": shared, "size": 1288490189, "ridden": 1791000000},
 		{"path": "/courses/hills.oqc", "names": PackedStringArray(["Hills"]), "size": 104857600},
 	]
 	courses.call("_list", listed, 1288490189 + 104857600)
 	_check(not _shows(worlds, "None yet."), "two kept")
 	_check(_shows(worlds, "Lakeside, Lakeside again"), "a world two courses share, once")
 	_check(_shows(worlds, "Hills"), "the other")
+	var day: String = UiTheme.date(1791000000).get_slice(",", 0)
+	_check(day.contains("2026") and _shows(worlds, day), "the day last ridden: %s" % day)
 	for room: String in ["1.3 GB", "105 MB"]:
 		_check(_shows(worlds, room), "each with the room it takes: %s" % room)
 	_check(_shows(worlds, "Total") and _shows(worlds, "1.4 GB"), "and their total")
