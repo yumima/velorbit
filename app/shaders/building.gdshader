@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
 
 varying vec3 winter_position;
@@ -48,23 +49,19 @@ float band(float x, float from, float to, float soft) {
 	return smoothstep(from - soft, from + soft, x) * (1.0 - smoothstep(to - soft, to + soft, x));
 }
 
-vec3 to_linear(vec3 srgb) {
-	return mix(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, srgb));
-}
-
 void fragment() {
 	int style = int(round(COLOR.a * 11.0));
 	vec2 uv = UV;
 	// The surface's texture, light and neutral, tinted by its colour.
 	vec3 surface = vec3(0.8);
 	if (style == TILES) {
-		surface = texture(tiles_texture, uv / 2.0).rgb;
+		surface = linear(texture(tiles_texture, uv / 2.0).rgb);
 	} else if (style == FLAT) {
-		surface = texture(gravel_texture, uv / 1.5).rgb * 1.6;
+		surface = linear(texture(gravel_texture, uv / 1.5).rgb) * 1.6;
 	} else if (style == BOARDS || style == TIMBER) {
-		surface = texture(boards_texture, uv / 2.0).rgb * 1.8;
+		surface = linear(texture(boards_texture, uv / 2.0).rgb) * 1.8;
 	} else if (style != WINDOW && style != SHEET) {
-		surface = texture(plaster_texture, uv / 2.0).rgb;
+		surface = linear(texture(plaster_texture, uv / 2.0).rgb);
 	}
 	vec3 base = to_linear(COLOR.rgb) * surface * 1.25;
 	float soft = max(max(fwidth(uv.x), fwidth(uv.y)) * 0.5, 1e-4);
@@ -88,9 +85,9 @@ void fragment() {
 		float lowest = step(1.0, uv.y);
 		float pane = band(in_row, 1.05, 2.34, soft) * band(in_column, 0.96, 2.24, soft) * lowest;
 		float casing = band(in_row, 0.95, 2.44, soft) * band(in_column, 0.86, 2.34, soft) * lowest;
-		color = mix(color, frame, casing - pane);
-		color = mix(color, glass * 0.55, pane);
-		average = mix(base, glass * 0.55, 0.15 * lowest);
+		color = mix(color, linear(frame), casing - pane);
+		color = mix(color, linear(glass) * 0.55, pane);
+		average = mix(base, linear(glass) * 0.55, 0.15 * lowest);
 		roughness = mix(0.9, 0.05, pane * detail);
 		specular = mix(0.3, 0.5, pane);
 	} else if (style == CHURCH) {
@@ -109,23 +106,23 @@ void fragment() {
 			(1.0 - smoothstep(outer - soft, outer + soft, length(vec2(x, uv.y - spring))))
 				* step(spring, uv.y)
 		);
-		color = mix(color, stone, surround - pane);
-		color = mix(color, stained_glass, pane);
-		average = mix(base, stained_glass, 0.12);
+		color = mix(color, linear(stone), surround - pane);
+		color = mix(color, linear(stained_glass), pane);
+		average = mix(base, linear(stained_glass), 0.12);
 	} else if (style == CLADDING) {
 		// A plinth and a band of windows high up.
 		float plinth = 1.0 - smoothstep(0.5 - soft, 0.5 + soft, uv.y);
 		float strip = band(uv.y, 3.1, 3.9, soft);
-		color = mix(color, stone, plinth);
-		color = mix(color, glass, strip);
+		color = mix(color, linear(stone), plinth);
+		color = mix(color, linear(glass), strip);
 		average = base;
 	} else if (style == SHOP) {
 		// A shop front: in each bay a big pane over a low base, a fascia above; the frame
 		// in the shop's colour (`base`).
 		float in_column = fract(uv.x / window_spacing) * window_spacing;
 		float pane = band(in_column, 0.18, window_spacing - 0.18, soft) * band(uv.y, 0.45, 2.55, soft);
-		color = mix(base, glass, pane);
-		average = mix(base, glass, 0.55);
+		color = mix(base, linear(glass), pane);
+		average = mix(base, linear(glass), 0.55);
 		roughness = mix(0.9, 0.05, pane);
 	} else if (style == RIBBON) {
 		// Offices: a band of glass along every storey from the first floor up, framed above
@@ -134,15 +131,15 @@ void fragment() {
 		float upper = step(storey, uv.y);
 		float pane = band(in_row, 0.95, 2.35, soft) * upper;
 		float casing = band(in_row, 0.85, 2.45, soft) * upper;
-		color = mix(color, frame, casing - pane);
-		color = mix(color, glass * 0.55, pane);
-		average = mix(base, glass * 0.55, 0.45 * upper);
+		color = mix(color, linear(frame), casing - pane);
+		color = mix(color, linear(glass) * 0.55, pane);
+		average = mix(base, linear(glass) * 0.55, 0.45 * upper);
 		roughness = mix(0.9, 0.05, pane);
 	} else if (style == WINDOW) {
 		// UV spans the window: a frame round the glass.
 		float pane = band(uv.x, 0.12, 0.88, soft) * band(uv.y, 0.1, 0.9, soft);
-		color = mix(base, glass, pane);
-		average = mix(base, glass, 0.6);
+		color = mix(base, linear(glass), pane);
+		average = mix(base, linear(glass), 0.6);
 		roughness = mix(0.9, 0.05, pane);
 	}
 	// Blank walls, boards and roofs (tiles, sheet, flat) are their textured colour alone.
@@ -153,8 +150,9 @@ void fragment() {
 		color *= mix(0.72, 1.0, smoothstep(0.0, 1.4, uv.y));
 	}
 	float snow = wall ? 0.0 : winter_cover(winter_position, winter_normal);
-	ALBEDO = mix(color, winter_snow_color.rgb, snow);
+	ALBEDO = mix(color, linear(winter_snow_color.rgb), snow);
 	roughness = mix(roughness, 0.8, snow);
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
+	ALBEDO = drawn(ALBEDO);
 }

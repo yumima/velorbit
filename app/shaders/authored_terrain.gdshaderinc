@@ -1,3 +1,5 @@
+#include "res://shaders/colour.gdshaderinc"
+
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform sampler2D base_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool has_base_texture = false;
@@ -27,13 +29,13 @@ vec3 projections(vec3 n) {
 	return w / (w.x + w.y + w.z);
 }
 
-vec4 layer_sample(sampler2D map, vec3 at, vec3 w) {
-	vec4 colour = texture(map, at.xz) * w.y;
+vec3 layer_sample(sampler2D map, vec3 at, vec3 w) {
+	vec3 colour = linear(texture(map, at.xz).rgb) * w.y;
 	if (w.x > 0.01) {
-		colour += texture(map, at.zy) * w.x;
+		colour += linear(texture(map, at.zy).rgb) * w.x;
 	}
 	if (w.z > 0.01) {
-		colour += texture(map, at.xy) * w.z;
+		colour += linear(texture(map, at.xy).rgb) * w.z;
 	}
 	return colour;
 }
@@ -44,9 +46,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 base = base_color;
+	vec4 base = vec4(linear(base_color.rgb), base_color.a);
 	if (has_base_texture) {
-		base *= texture(base_texture, UV);
+		vec4 texel = texture(base_texture, UV);
+		base *= vec4(linear(texel.rgb), texel.a);
 	}
 	ALBEDO = base.rgb;
 	ROUGHNESS = base_roughness;
@@ -69,7 +72,7 @@ void fragment() {
 				continue;
 			}
 			vec3 at = world_position / layer_size[i];
-			detail += weights[i] * layer_sample(layer_albedo[i], at, w).rgb / layer_mean[i];
+			detail += weights[i] * layer_sample(layer_albedo[i], at, w) / layer_mean[i];
 			// Bumps from above only: on cliffs the photo and the side projections carry the
 			// detail.
 			vec3 bump = layer_has_normal[i] > 0.5
@@ -92,4 +95,5 @@ void fragment() {
 			NORMAL = normalize((VIEW_MATRIX * vec4(mix(n, bent, amount), 0.0)).xyz);
 		}
 	}
+	ALBEDO = drawn(ALBEDO);
 }

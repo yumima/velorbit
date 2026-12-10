@@ -3,6 +3,7 @@ shader_type spatial;
 // Fresnel effect of physically based light, so it mirrors more at a low angle — rippled by small
 // waves drifting with the wind, larger swell further out. Shallow water shows a lighter green.
 
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 
 uniform vec3 deep_color : source_color = vec3(0.071, 0.141, 0.153);
@@ -36,8 +37,9 @@ void fragment() {
 	vec3 world_normal = normalize(vec3(-slope.x * wave_strength * near, 1.0, -slope.y * wave_strength * near));
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_normal, 0.0)).xyz);
 	float facing = clamp(dot(normalize(VIEW), NORMAL), 0.0, 1.0);
-	ALBEDO = mix(deep_color, shallow_color, (1.0 - facing) * 0.4);
+	ALBEDO = mix(linear(deep_color), linear(shallow_color), (1.0 - facing) * 0.4);
 	// Not lower: the sun on a nearly perfect mirror is a pinpoint bright enough to bloom.
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.5;
+	ALBEDO = drawn(ALBEDO);
 }

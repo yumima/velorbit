@@ -401,16 +401,17 @@ func apply_conditions(time_of_day: String, weather: String) -> void:
 		material.set_shader_parameter("puddle_color", sky_horizon)
 
 
-## Which screen-space effects the active renderer can draw: SSAO needs Forward+ (desktop) or the
-## Compatibility fallback; SSR needs Forward+. The Mobile renderer — Android's default — draws
-## neither (docs/velorbit/android-renderer.md). `method` is
-## `RenderingServer.get_current_rendering_method()`: "forward_plus", "mobile" or "gl_compatibility".
+## Which screen-space effects the active renderer can draw: "forward_plus" all of them, "mobile"
+## (Android, docs/velorbit/android-renderer.md) only FXAA, "gl_compatibility" (Intel Macs, R369)
+## only SSAO. `method` is `RenderingServer.get_current_rendering_method()`.
 static func renderer_draws(effect: String, method: String) -> bool:
 	match effect:
 		"ssao":
 			return method != "mobile"
-		"ssr":
+		"ssr", "fsr":
 			return method == "forward_plus"
+		"fxaa":
+			return method != "gl_compatibility"
 	return true
 
 
@@ -448,12 +449,18 @@ func apply_quality(name: String, options: Dictionary = {}) -> void:
 	_rain.amount = _quality["rain"]
 	var viewport: Viewport = get_viewport()
 	viewport.msaa_3d = _quality["msaa"]
+	var fxaa: bool = _quality["fxaa"]
+	if fxaa and not renderer_draws("fxaa", method):
+		fxaa = false
+		viewport.msaa_3d = maxi(viewport.msaa_3d, Viewport.MSAA_2X) as Viewport.MSAA
 	viewport.screen_space_aa = (
-		Viewport.SCREEN_SPACE_AA_FXAA if _quality["fxaa"] else Viewport.SCREEN_SPACE_AA_DISABLED
+		Viewport.SCREEN_SPACE_AA_FXAA if fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
 	)
 	var render_scale: float = _quality["render_scale"]
 	viewport.scaling_3d_mode = (
-		Viewport.SCALING_3D_MODE_FSR if render_scale < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+		Viewport.SCALING_3D_MODE_FSR
+		if render_scale < 1.0 and renderer_draws("fsr", method)
+		else Viewport.SCALING_3D_MODE_BILINEAR
 	)
 	viewport.scaling_3d_scale = render_scale
 	# Lighter presets refresh the sky's light over several frames.
