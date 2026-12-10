@@ -3939,8 +3939,8 @@ msgstr "Keine Route passt zu dieser Suche und diesen Filtern."
 msgid "Not ridden yet"
 msgstr "Noch nicht gefahren"
 
-msgid "Open in My routes"
-msgstr "In meinen Routen öffnen"
+msgid "Ride this route"
+msgstr "Diese Route fahren"
 
 msgid "Open on Ride with GPS"
 msgstr "Auf Ride with GPS öffnen"
@@ -3993,8 +3993,8 @@ msgstr "Die öffentliche Bibliothek ist aktuell: %d Routen."
 msgid "This route cannot be downloaded."
 msgstr "Diese Route lässt sich nicht laden."
 
-msgid "Velorbit downloads it from Ride with GPS and adds it to My routes."
-msgstr "Velorbit lädt sie von Ride with GPS und fügt sie deinen Routen hinzu."
+msgid "To ride it, Velorbit downloads it from Ride with GPS into My routes."
+msgstr "Zum Fahren lädt Velorbit sie von Ride with GPS in deine Routen."
 
 msgid "Wait for the route being downloaded, then try again."
 msgstr "Warte, bis die Route geladen ist, und versuche es dann noch einmal."
@@ -4103,3 +4103,9 @@ msgstr "Bilder in deinem Download-Ordner gespeichert."
 
 msgid "The ride's pictures are beside it: add them on Strava with Add photos."
 msgstr "Die Bilder der Fahrt liegen daneben: Füge sie auf Strava mit „Add photos“ hinzu."
+
+msgid "Downloading the terrain"
+msgstr "Gelände wird heruntergeladen"
+
+msgid "%s is in My routes, ready to ride."
+msgstr "%s ist in deinen Routen und bereit zum Fahren."

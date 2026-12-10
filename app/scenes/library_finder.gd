@@ -5,8 +5,9 @@ extends Node
 ## with GPS like a pasted link. The Courses tab places [member actions], shows the gallery and
 ## prepares what comes.
 
-## The route file `path` is here, to prepare as the course `route_name`.
-signal route_ready(path: String, route_name: String)
+## The route file `path` is here, to add to My routes as the course `route_name` and, with
+## `ride`, to open.
+signal route_ready(path: String, route_name: String, ride: bool)
 ## The rider wants their own `course` (a `OrqwaApp.courses()` entry), made of a library route.
 signal course_wanted(course: Dictionary)
 ## A route is being downloaded, named `route_name`; `""` once it is over.
@@ -34,6 +35,8 @@ var _dialog: LibraryRouteDialog = LibraryRouteDialog.new()
 ## The route being downloaded, by its request's number (0 for none), and its name.
 var _request: int = 0
 var _route_name: String = ""
+## The rider wants to ride the route being downloaded, not only keep it.
+var _ride: bool = false
 
 
 func _init() -> void:
@@ -67,7 +70,8 @@ func _init() -> void:
 	suggest.pressed.connect(func() -> void: OS.shell_open(OrqwaApp.library_suggest_page("")))
 	actions.add_child(suggest)
 	actions.hide()
-	_dialog.add_wanted.connect(_add)
+	_dialog.ride_wanted.connect(_take.bind(true))
+	_dialog.add_wanted.connect(_take.bind(false))
 	_dialog.own_wanted.connect(_open_own)
 	add_child(_dialog)
 
@@ -142,9 +146,9 @@ func _on_failed(message: String) -> void:
 		changed.emit()
 
 
-## Downloads the route of `card` to prepare it in My routes, as a pasted link would be; a
-## course made of it before opens at once.
-func _add(card: Dictionary) -> void:
+## Downloads the route of `card` to add it to My routes, as a pasted link would be, and with
+## `ride` to open it there; a course made of it before opens at once.
+func _take(card: Dictionary, ride: bool) -> void:
 	if _request != 0:
 		told.emit(tr("Wait for the route being downloaded, then try again."), false)
 		return
@@ -160,6 +164,7 @@ func _add(card: Dictionary) -> void:
 		return
 	_request = request
 	_route_name = card["name"]
+	_ride = ride
 	fetching.emit(_route_name)
 
 
@@ -168,7 +173,7 @@ func _on_fetched(request: int, path: String) -> void:
 		return
 	_request = 0
 	fetching.emit("")
-	route_ready.emit(path, _route_name)
+	route_ready.emit(path, _route_name, _ride)
 
 
 func _on_fetch_failed(request: int, _platform: String, message: String, _again: bool) -> void:

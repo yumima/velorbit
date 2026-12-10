@@ -823,6 +823,16 @@ impl OrqwaApp {
         }
     }
 
+    /// Adds a route file to the library without building its 3D world (R370): everything it
+    /// needs is downloaded, then `route_loaded` and `course_added` are emitted.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn add_route(&mut self, path: GString, offline: bool) {
+        if let Some(app) = self.app.as_mut() {
+            app.add_route(PathBuf::from(path.to_string()), offline);
+        }
+    }
+
     /// Prepares a video course (R17) from a GoPro video with GPS or an Incyclist route video's
     /// `.xml` file; emits `route_loaded`, `world_ready` and `course_added` like `load_route`.
     #[func]

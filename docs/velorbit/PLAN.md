@@ -157,6 +157,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   picture under it is drawn without the hidden ends (R366)
 - [x] 37. Public library collections: whole Ride with GPS collections taken in and grouped by
   name in Courses, leaving out what is no bike ride (R368)
+- [x] 39. A public route is ridden from its own window, and adding a course downloads it without
+  building its 3D world, which waits for Ride (R370)
 
 ## Needs the rider or the maintainer
 

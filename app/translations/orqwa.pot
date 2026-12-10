@@ -179,6 +179,10 @@ msgstr ""
 msgid "%s is choosing the ride"
 msgstr ""
 
+#: app/scenes/courses_tab.gd
+msgid "%s is in My routes, ready to ride."
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "%s is up to date."
 msgstr ""
@@ -1003,7 +1007,7 @@ msgstr ""
 msgid "Climbed"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/courses_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/course_card.gd app/ui/ride_card.gd
+#: app/scenes/analysis_tab.gd app/scenes/course_labels.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/course_card.gd app/ui/ride_card.gd
 msgid "Climbing"
 msgstr ""
 
@@ -1031,7 +1035,7 @@ msgstr ""
 msgid "Coggan's power zones and the usual heart-rate zones"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Collection"
 msgstr ""
 
@@ -1363,7 +1367,7 @@ msgstr ""
 msgid "Countries"
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/ui/course_card.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/course_card.gd
 msgid "Country"
 msgstr ""
 
@@ -1423,7 +1427,7 @@ msgstr ""
 msgid "Dark, like the course cards"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Date added"
 msgstr ""
 
@@ -1603,6 +1607,10 @@ msgstr ""
 msgid "Downloading the course map"
 msgstr ""
 
+#: core/orqwa-app/src/import.rs
+msgid "Downloading the terrain"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Downloading · %d %%"
 msgstr ""
@@ -1743,7 +1751,7 @@ msgstr ""
 msgid "Estimated calories. Uses power first, then heart rate with your age and sex. Without either, you can choose an assumed effort in Rider settings."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Estimated time"
 msgstr ""
 
@@ -1939,7 +1947,7 @@ msgstr ""
 msgid "Fitness, fatigue and form"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Flat"
 msgstr ""
 
@@ -2231,7 +2239,7 @@ msgstr ""
 msgid "Highest power"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Hilly"
 msgstr ""
 
@@ -2295,7 +2303,7 @@ msgstr ""
 msgid "In between, the video follows your distance evenly."
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/scenes/world_detail.gd app/ui/course_card.gd
+#: app/scenes/course_labels.gd app/scenes/world_detail.gd app/ui/course_card.gd
 msgid "In progress"
 msgstr ""
 
@@ -2495,7 +2503,7 @@ msgstr ""
 msgid "Last 90 days"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Last ridden"
 msgstr ""
 
@@ -2535,7 +2543,7 @@ msgstr ""
 msgid "Left side button"
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/ui/course_card.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/course_card.gd
 msgid "Length"
 msgstr ""
 
@@ -2735,7 +2743,7 @@ msgstr ""
 msgid "Morning"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Mountainous"
 msgstr ""
 
@@ -2775,7 +2783,7 @@ msgstr ""
 msgid "My routes"
 msgstr ""
 
-#: app/scenes/course_edit_dialog.gd app/scenes/courses_tab.gd app/scenes/profile_dialog.gd app/ui/workout_editor.gd
+#: app/scenes/course_edit_dialog.gd app/scenes/course_labels.gd app/scenes/profile_dialog.gd app/ui/workout_editor.gd
 msgid "Name"
 msgstr ""
 
@@ -2851,7 +2859,7 @@ msgstr ""
 msgid "No continuation point is available. Open the course again."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "No country"
 msgstr ""
 
@@ -2927,7 +2935,7 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/scenes/devices_tab.gd
+#: app/scenes/course_labels.gd app/scenes/devices_tab.gd
 msgid "None"
 msgstr ""
 
@@ -2975,7 +2983,7 @@ msgstr ""
 msgid "Not found: %s. Wake the devices, then scan again."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Not in a collection"
 msgstr ""
 
@@ -2987,7 +2995,7 @@ msgstr ""
 msgid "Not ready"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Not ridden yet"
 msgstr ""
 
@@ -3093,10 +3101,6 @@ msgstr ""
 
 #: app/scenes/route_browser.gd
 msgid "Open a route on %s, copy its link from your browser's address bar and paste it here. No account needed for routes shared publicly; connect %s under Profile, Connected apps to see your own routes."
-msgstr ""
-
-#: app/scenes/library_route_dialog.gd
-msgid "Open in My routes"
 msgstr ""
 
 #: app/scenes/library_route_dialog.gd
@@ -3579,7 +3583,7 @@ msgstr ""
 msgid "Ride this course along a video of it"
 msgstr ""
 
-#: app/scenes/route_browser.gd
+#: app/scenes/library_route_dialog.gd app/scenes/route_browser.gd
 msgid "Ride this route"
 msgstr ""
 
@@ -3667,7 +3671,7 @@ msgstr ""
 msgid "Right side button"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd
 msgid "Rolling"
 msgstr ""
 
@@ -4163,7 +4167,7 @@ msgstr ""
 msgid "Tempo"
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd
 msgid "Terrain"
 msgstr ""
 
@@ -4467,6 +4471,10 @@ msgstr ""
 msgid "To go"
 msgstr ""
 
+#: app/scenes/library_route_dialog.gd
+msgid "To ride it, Velorbit downloads it from Ride with GPS into My routes."
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "Total"
 msgstr ""
@@ -4539,7 +4547,7 @@ msgstr ""
 msgid "Twice 8 minutes all out, 10 easy between. FTP: 90 % of their average."
 msgstr ""
 
-#: app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd
 msgid "Type"
 msgstr ""
 
@@ -4703,10 +4711,6 @@ msgstr ""
 msgid "Velorbit could not tell whether friends at other homes could reach you as organizer."
 msgstr ""
 
-#: app/scenes/library_route_dialog.gd
-msgid "Velorbit downloads it from Ride with GPS and adds it to My routes."
-msgstr ""
-
 #: app/scenes/account_dialog.gd
 msgid "Velorbit is connected. You can close this page."
 msgstr ""
@@ -4771,7 +4775,7 @@ msgstr ""
 msgid "Very light"
 msgstr ""
 
-#: app/scenes/course_edit_dialog.gd app/scenes/courses_tab.gd app/ui/course_card.gd
+#: app/scenes/course_edit_dialog.gd app/scenes/course_labels.gd app/ui/course_card.gd
 msgid "Video"
 msgstr ""
 
@@ -5023,7 +5027,7 @@ msgstr ""
 msgid "Workouts"
 msgstr ""
 
-#: app/scenes/courses_tab.gd app/scenes/world_detail.gd app/ui/course_card.gd
+#: app/scenes/course_labels.gd app/scenes/world_detail.gd app/ui/course_card.gd
 msgid "World"
 msgstr ""
 

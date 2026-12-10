@@ -63,8 +63,12 @@ func _run() -> void:
 	_check(search.placeholder_text.contains("place"), "searched by place too")
 
 	var dialog: LibraryRouteDialog = finder.get("_dialog")
-	var wanted: Array[Dictionary] = []
-	dialog.add_wanted.connect(func(card: Dictionary) -> void: wanted.append(card))
+	# Asked for, not downloaded here.
+	dialog.ride_wanted.disconnect(finder._take.bind(true))
+	dialog.add_wanted.disconnect(finder._take.bind(false))
+	var wanted: Array[String] = []
+	dialog.ride_wanted.connect(func(_card: Dictionary) -> void: wanted.append("ride"))
+	dialog.add_wanted.connect(func(_card: Dictionary) -> void: wanted.append("add"))
 	var route: Dictionary = _card("")
 	finder.open(route)
 	var byline: Label = dialog.get("_byline")
@@ -76,16 +80,20 @@ func _run() -> void:
 		),
 		"who made it and where it starts: %s" % byline.text
 	)
-	_check(dialog.get_ok_button().text == "Add to My routes", "a new route is added")
+	var add: Button = dialog.get("_add")
+	_check(dialog.get_ok_button().text == "Ride this route", "a new route can be ridden (R370)")
+	_check(add.visible and add.text == "Add to My routes", "or added for later")
 	dialog.get_ok_button().pressed.emit()
-	var asked: String = wanted[0]["name"] if wanted.size() == 1 else ""
-	_check(asked == "Rocacorba", "adding is asked for")
-	dialog.hide()
+	finder.open(route)
+	add.pressed.emit()
+	_check(wanted == ["ride", "add"], "what was asked for: %s" % [wanted])
+	_check(not dialog.visible, "adding goes back to the library")
 
 	var opened: Array[String] = []
 	dialog.own_wanted.connect(func(path: String) -> void: opened.append(path))
 	finder.open(_card("/courses/rocacorba.oqc"))
-	_check(dialog.get_ok_button().text == "Open in My routes", "a kept route opens")
+	_check(dialog.get_ok_button().text == "Ride this route", "a kept route is ridden the same way")
+	_check(not add.visible, "and is not added again")
 	dialog.get_ok_button().pressed.emit()
 	_check(opened == ["/courses/rocacorba.oqc"], "the rider's own course opens: %s" % [opened])
 	dialog.hide()

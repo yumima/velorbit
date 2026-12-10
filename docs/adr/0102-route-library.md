@@ -109,6 +109,14 @@ GPS gives those `activity_types`; a run can be faster than 8 km/h, but its devic
 speed limit stays at 8 km/h: the climbs to Alpe d'Huez and Mont Ventoux in "France 2024" and
 "France 2023" were ridden at 8.6 and 8.7 km/h.
 
+## Amendment 2026-12-09: adding a route does not build its world
+
+Adding a route built its 3D world, only because the terrain the course file carries was
+downloaded along the way. `App::add_route` now visits the corridor's terrain instead
+(`orqwa_world::visit_terrain`) and leaves the world to Ride (R370). On the Oberalp fixture, adding
+took 14 s instead of about 45 s, 2 s with its data cached; the file still builds the whole world
+offline.
+
 ## Amendment 2026-12-09: no videos in the library
 
 A video course's video stays on the rider's computer, as before (R17, R35): the course file
