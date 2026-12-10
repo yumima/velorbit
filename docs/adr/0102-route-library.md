@@ -114,7 +114,7 @@ speed limit stays at 8 km/h: the climbs to Alpe d'Huez and Mont Ventoux in "Fran
 Adding a route built its 3D world, only because the terrain the course file carries was
 downloaded along the way. `App::add_route` now visits the corridor's terrain instead
 (`orqwa_world::visit_terrain`) and leaves the world to Ride (R370). On the Oberalp fixture, adding
-took 14 s instead of about 45 s, 2 s with its data cached; the file still builds the whole world
+took 17 s instead of about 45 s, 4 s with its data cached; the file still builds the whole world
 offline.
 
 ## Amendment 2026-12-09: no videos in the library
