@@ -31,6 +31,9 @@ const ISSUES: &str = "https://github.com/yumima/velorbit/issues/new";
 /// A recorded ride slower than this while moving, in km/h, was on foot (R346): a walk or a
 /// hike, never a road ride, however steep.
 pub const WALKING_KMH: f64 = 8.0;
+/// A collection's rides shorter than this, in metres, stay out of the library (R368): the way to
+/// the café or the start of a ride, recorded along with a trip.
+pub const SHORTEST_M: f64 = 10_000.0;
 
 /// What recording devices name an activity other than a ride: `Menton Running`.
 const OTHER_SPORTS: [&str; 4] = ["running", "walking", "hiking", "swimming"];
@@ -52,6 +55,13 @@ pub fn is_no_ride(facts: &orqwa_upload::rwgps::PageFacts) -> bool {
             .iter()
             .any(|activity| activity.starts_with("cycling"));
     slow || named || planned
+}
+
+/// Whether a ride of `length_m` metres is too short to come into the library with its
+/// collection (R368).
+#[must_use]
+pub fn is_too_short(length_m: f64) -> bool {
+    length_m < SHORTEST_M
 }
 
 /// What the app knows of the library.
@@ -662,6 +672,13 @@ mod tests {
         assert!(!is_no_ride(&planned(&["cycling:road", "walking:hiking"])));
         // Not told: the maintainer sees it in review.
         assert!(!is_no_ride(&planned(&[])));
+    }
+
+    #[test]
+    fn rides_of_a_collection_under_ten_kilometres_stay_out() {
+        assert!(is_too_short(9_080.0));
+        assert!(!is_too_short(10_000.0));
+        assert!(!is_too_short(14_962.0));
     }
 
     #[test]

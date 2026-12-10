@@ -62,6 +62,7 @@ struct Changes {
     updated: Vec<String>,
     removed: Vec<String>,
     skipped: Vec<String>,
+    short: Vec<String>,
     moved: Vec<String>,
     kept: Vec<String>,
 }
@@ -76,6 +77,7 @@ impl Changes {
             ),
             ("Removed (gone or private)", &self.removed),
             ("Left out (no bike rides)", &self.skipped),
+            ("Left out (shorter than 10 km)", &self.short),
             ("In these collections now", &self.moved),
             (
                 "Kept as they were (Ride with GPS could not be reached)",
@@ -94,6 +96,7 @@ impl Changes {
             &self.updated,
             &self.removed,
             &self.skipped,
+            &self.short,
             &self.moved,
         ];
         if changed.iter().all(|names| names.is_empty()) {
@@ -155,8 +158,8 @@ pub async fn run(args: &LibraryArgs) -> Result<()> {
     Ok(())
 }
 
-/// The rides new to the sources' collections, prepared and listed; what is no bike ride is left
-/// out and remembered as such. Every route listed is told which of the collections it is in now,
+/// The rides new to the sources' collections, prepared and listed; what is no bike ride or a very
+/// short one is left out and remembered as such. Every route listed is told which of the collections it is in now,
 /// so that one renamed or changed there is so in the library (R368).
 async fn take_in(
     site: &RideWithGps,
@@ -196,6 +199,11 @@ async fn take_in(
                 continue;
             }
             let route = prepare(&link, &page, &collection.creator, None, offline).await?;
+            if route_library::is_too_short(route.length_m) {
+                changes.short.push(describe(&route));
+                catalogue.skipped.push(id);
+                continue;
+            }
             changes.added.push(describe(&route));
             catalogue.routes.push(route);
         }
