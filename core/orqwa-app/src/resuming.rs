@@ -281,6 +281,7 @@ mod tests {
     fn a_build_stopped_with_keeping_off_is_taken_up_by_the_courses_next_build() {
         let dir = temp_dir("taken-up-off");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         open(&mut app, &left);
@@ -337,6 +338,7 @@ mod tests {
     fn a_build_taking_up_a_store_stopped_before_it_gets_going_still_leaves_it() {
         let dir = temp_dir("taken-up-twice");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         open(&mut app, &left);
         app.build_world(false, Meters(0.0));
@@ -368,6 +370,7 @@ mod tests {
     fn a_build_refused_for_memory_leaves_the_stopped_store_for_the_next() {
         let dir = temp_dir("taken-up-refused");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         open(&mut app, &left);
         app.build_world(false, Meters(0.0));
@@ -392,6 +395,7 @@ mod tests {
     fn a_build_that_downloads_leaves_nothing_to_take_up() {
         let dir = temp_dir("taken-up-online");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         open(&mut app, &left);
         // As a video course's world is built.
@@ -407,6 +411,7 @@ mod tests {
     fn cancelling_a_build_keeps_what_it_wrote_for_the_next_try() {
         let dir = temp_dir("taken-up-cancel");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         open(&mut app, &left);
         app.build_world(false, Meters(0.0));
@@ -421,6 +426,7 @@ mod tests {
     fn what_a_stopped_build_left_gives_way_to_another_course_short_of_room() {
         let dir = temp_dir("taken-up-room");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         open(&mut app, &left);
@@ -455,6 +461,7 @@ mod tests {
     fn what_a_stopped_build_left_gives_way_to_its_own_course_short_of_room() {
         let dir = temp_dir("taken-up-room-same");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         open(&mut app, &left);
         app.build_world(false, Meters(0.0));
@@ -490,6 +497,7 @@ mod tests {
     fn deleting_the_course_lets_go_of_what_its_stopped_build_wrote() {
         let dir = temp_dir("taken-up-deleted");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 1000, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         open(&mut app, &left);

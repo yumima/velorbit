@@ -1322,11 +1322,9 @@ impl App {
     /// Adds the route file at `path` to the library (R370): downloads everything its course
     /// needs to be ridden offline and reports [`AppEvent::RouteLoaded`], then
     /// [`AppEvent::CourseAdded`]. Its 3D world is built only when asked for with
-    /// [`App::build_world`], except while worlds are kept ready to ride (R101): then it is
-    /// built and kept at once, as [`App::load_route`] does.
+    /// [`App::build_world`], and kept then where worlds are (R372).
     pub fn add_route(&mut self, path: PathBuf, offline: bool) {
-        let later = !self.keeps_worlds();
-        self.import_route_file(path, offline, later);
+        self.import_route_file(path, offline, true);
     }
 
     /// Imports the route file at `path`, its world built now or, with `later`, on request.
