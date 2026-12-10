@@ -14,33 +14,6 @@ signal course_opened(course: Dictionary)
 ## Open a world summary, with its routes and the shared cover.
 signal world_opened(card: Dictionary, cover: PackedByteArray)
 
-## The gallery's choices by the names the core knows them by; items and labels are
-## translated as they are shown.
-# i18n-begin
-const SORT_LABELS: Dictionary[String, String] = {
-	"name": "Name",
-	"length": "Length",
-	"climbing": "Climbing",
-	"time": "Estimated time",
-	"added": "Date added",
-	"ridden": "Last ridden",
-}
-const GROUP_LABELS: Dictionary[String, String] = {
-	"none": "None",
-	"type": "Type",
-	"terrain": "Terrain",
-	"length": "Length",
-	"country": "Country",
-}
-const KIND_LABELS: Dictionary[String, String] = {"3d": "3D", "video": "Video", "world": "World"}
-const TERRAIN_LABELS: Dictionary[String, String] = {
-	"flat": "Flat",
-	"rolling": "Rolling",
-	"hilly": "Hilly",
-	"mountainous": "Mountainous",
-}
-# i18n-end
-const METERS_PER_MILE: float = 1609.344
 ## Room between the cards, across and down.
 const CARD_GAP: int = 20
 ## How wide the filter panel's rows of chips are before they wrap: seven countries fit.
@@ -110,6 +83,8 @@ var _name_edit: LineEdit = LineEdit.new()
 var _replace_dialog: ConfirmationDialog = ConfirmationDialog.new()
 ## The file waiting for its course name.
 var _pending: String = ""
+## Whether the course being added opens once it is there: not if the rider added it for later.
+var _open_added: bool = true
 ## What the running import is: "" none, "copy" an Android file being copied in, "gpx" a route
 ## or "video" a video course being prepared, "oqc" a course file, "probe" a video being looked
 ## at.
@@ -139,6 +114,8 @@ func bind(orqwa: OrqwaApp) -> void:
 	_orqwa.failed.connect(_on_failed)
 	_library.bind(_orqwa)
 	_library.route_ready.connect(_take_route)
+	# A second import would end the one under way.
+	_library.can_take = func() -> bool: return not _is_busy()
 	_library.course_wanted.connect(course_opened.emit)
 	_library.told.connect(_tell)
 	_library.changed.connect(refresh)
@@ -422,7 +399,7 @@ func _show_active() -> void:
 			child.queue_free()
 	for kind: String in _chosen:
 		for choice: String in _chosen[kind]:
-			var chip: Button = UiTheme.toggle_chip(_choice_label(kind, choice))
+			var chip: Button = UiTheme.toggle_chip(_labels().choice_label(kind, choice))
 			if kind == "countries":
 				chip.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			chip.set_pressed_no_signal(true)
@@ -477,11 +454,11 @@ func _build_no_match() -> void:
 func _build_menus() -> void:
 	for sort: Dictionary in _choices["sorts"]:
 		var sort_name: String = sort["name"]
-		var sort_label: String = SORT_LABELS.get(sort_name, sort_name)
+		var sort_label: String = CourseLabels.SORTS.get(sort_name, sort_name)
 		_sort.add_item(sort_label)
 		_sort.set_item_metadata(_sort.item_count - 1, sort_name)
 	for group_name: String in _choices["groups"]:
-		var group_label: String = GROUP_LABELS.get(group_name, group_name)
+		var group_label: String = CourseLabels.GROUPS.get(group_name, group_name)
 		_group.add_item(group_label)
 		_group.set_item_metadata(_group.item_count - 1, group_name)
 
@@ -517,6 +494,15 @@ func _build_chips() -> void:
 		_add_chips(tr("Country"), "countries", countries)
 
 
+## What the choices are called, for this rider's units and courses.
+func _labels() -> CourseLabels:
+	var labels: CourseLabels = CourseLabels.new()
+	labels.bands = _choices["lengths"]
+	labels.countries = _countries
+	labels.imperial = _orqwa.profile().get("units", "metric") == "imperial"
+	return labels
+
+
 static func _kept(chosen: PackedStringArray, offered: PackedStringArray) -> PackedStringArray:
 	var kept: PackedStringArray = PackedStringArray()
 	for choice: String in chosen:
@@ -536,7 +522,7 @@ func _add_chips(caption: String, kind: String, names: PackedStringArray) -> void
 	flow.add_theme_constant_override("h_separation", 8)
 	flow.add_theme_constant_override("v_separation", 8)
 	for chip_name: String in names:
-		var chip: Button = UiTheme.toggle_chip(_choice_label(kind, chip_name))
+		var chip: Button = UiTheme.toggle_chip(_labels().choice_label(kind, chip_name))
 		if kind == "countries":
 			# Named by the core in the rider's language already.
 			chip.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -549,56 +535,6 @@ func _add_chips(caption: String, kind: String, names: PackedStringArray) -> void
 		label.custom_minimum_size.y = (flow.get_child(0) as Control).get_combined_minimum_size().y
 
 
-## The label of chip or group `choice` of `kind` (`kinds`, `terrains`, `lengths` or
-## `countries`, or `progress`), untranslated where it is a word: the control translates itself.
-func _choice_label(kind: String, choice: String) -> String:
-	var label: String = choice
-	match kind:
-		"progress":
-			label = tr("Not ridden yet") if choice == "unridden" else tr("In progress")
-		"kinds":
-			label = KIND_LABELS.get(choice, choice)
-		"terrains":
-			label = TERRAIN_LABELS.get(choice, choice)
-		"countries":
-			label = _country_label(choice)
-		_:
-			label = _length_label(choice)
-	return label
-
-
-## A country's name as the core gave it, or "No country" for the courses whose countries are
-## not known.
-func _country_label(code: String) -> String:
-	if code == "none":
-		return tr("No country")
-	for country: Dictionary in _countries:
-		if country["code"] == code:
-			var country_name: String = country["name"]
-			return country_name
-	return code
-
-
-## A length band in the rider's units, e.g. "< 25 km", "25–50 km" or "≥ 100 km".
-func _length_label(band_name: String) -> String:
-	var imperial: bool = _orqwa.profile().get("units", "metric") == "imperial"
-	var unit: String = "mi" if imperial else "km"
-	var per_unit: float = METERS_PER_MILE if imperial else 1000.0
-	for band: Dictionary in _choices["lengths"]:
-		if band["name"] != band_name:
-			continue
-		var from_m: float = band["from_m"]
-		var to_m: float = band["to_m"]
-		var from: int = roundi(from_m / per_unit)
-		var to: int = roundi(to_m / per_unit)
-		if from == 0:
-			return "< %d %s" % [to, unit]
-		if to == 0:
-			return "≥ %d %s" % [from, unit]
-		return "%d–%d %s" % [from, to, unit]
-	return band_name
-
-
 ## A group's header and its cards.
 func _add_group(group: Dictionary) -> void:
 	var group_name: String = group["group"]
@@ -607,10 +543,10 @@ func _add_group(group: Dictionary) -> void:
 		var header: HBoxContainer = HBoxContainer.new()
 		header.add_theme_constant_override("separation", 10)
 		var title: Label = Label.new()
-		title.text = _choice_label(_group_kind(), group_name)
+		title.text = _labels().group_label(_selected(_group), group_name)
 		var label: String = group.get("label", "")
 		if not label.is_empty():
-			# A country, named by the core.
+			# A country or collection, named by the core.
 			title.text = label
 			title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		title.add_theme_font_size_override("font_size", 18)
@@ -685,19 +621,6 @@ func _fit_cards() -> void:
 				(card as Control).custom_minimum_size.x = width
 
 
-## The kind of chip the groups are of.
-func _group_kind() -> String:
-	match _selected(_group):
-		"type":
-			return "kinds"
-		"terrain":
-			return "terrains"
-		"country":
-			return "countries"
-		_:
-			return "lengths"
-
-
 func _on_chip_toggled(on: bool, kind: String, chip_name: String) -> void:
 	var names: PackedStringArray = _chosen[kind]
 	if on and not chip_name in names:
@@ -763,9 +686,10 @@ func _on_files_dropped(files: PackedStringArray) -> void:
 
 
 ## Prepares the route file `path` as a course named `route_name`, as the name dialog would
-## suggest; only a name in use asks.
-func _take_route(path: String, route_name: String) -> void:
+## suggest; only a name in use asks. `open` shows the course once it is there.
+func _take_route(path: String, route_name: String, open: bool = true) -> void:
 	_pending = path
+	_open_added = open
 	_name_edit.text = route_name
 	_on_name_confirmed()
 
@@ -825,6 +749,7 @@ func _on_copied(path: String, copy: PickedCopy, picked: String) -> void:
 ## Opens a picked file the core can read: a world or course file is imported, anything else
 ## named first.
 func _open_picked(path: String) -> void:
+	_open_added = true
 	var extension: String = path.get_extension().to_lower()
 	if extension == "oqx":
 		# A world's routes keep their author's names (R282): nothing to name. Checking a large
@@ -885,7 +810,7 @@ func _import(replace: bool) -> void:
 		_ when extension in OrqwaApp.route_extensions():
 			_start_loading("gpx", tr("Loading %s …") % path.get_file())
 			_imported_file = path
-			_orqwa.load_route(path, false)
+			_orqwa.add_route(path, false)
 		_:
 			_start_loading("video", tr("Loading %s …") % path.get_file())
 			_imported_file = path  # the course gets its own copy of the video (#165)
@@ -929,7 +854,9 @@ func _stop_loading() -> void:
 
 ## A prepared route (or an imported course file) is in the library: show it and open it.
 func _on_course_added(path: String) -> void:
+	# Before the wait below: another import may begin meanwhile.
 	var importing: String = _importing
+	var open: bool = _open_added
 	_stop_loading()
 	# The course's map picture for its card (#192), from the map loaded with it (#203).
 	if _orqwa.course_preview_outdated(path):
@@ -952,8 +879,10 @@ func _on_course_added(path: String) -> void:
 			_open_card(card)
 		return
 	for course: Dictionary in _orqwa.courses():
-		if course["path"] == path:
+		if course["path"] == path and open:
 			course_opened.emit(course)
+		elif course["path"] == path:
+			_tell(tr("%s is in My routes, ready to ride.") % course["name"], true)
 
 
 func _on_failed(message: String) -> void:

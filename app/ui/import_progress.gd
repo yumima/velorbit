@@ -13,6 +13,8 @@ const STEP_WEIGHTS: Dictionary[String, Vector2] = {
 	"Correcting elevations": Vector2(0.6, 0.75),
 	"Downloading the course map": Vector2(0.75, 0.78),
 	"Finding the countries": Vector2(0.78, 0.8),
+	# One or the other: the world is built here only while courses are kept ready to ride.
+	"Downloading the terrain": Vector2(0.8, 1.0),
 	"Building 3D world": Vector2(0.8, 1.0),
 }
 

@@ -1,12 +1,14 @@
 class_name LibraryRouteDialog
 extends ConfirmationDialog
 ## A route of the public library (R346) up close: its line, elevation profile and figures, who
-## made it and where it starts. Its main button adds the route to the rider's own courses,
-## downloading it from Ride with GPS and preparing it like a pasted link, or opens the course
-## they made of it before. The route's page and a way to report a problem with it are a click
-## away.
+## made it and where it starts. Its main button rides the route (R370): that downloads it from
+## Ride with GPS into the rider's own courses, like a pasted link, and opens it there, or opens
+## the course they made of it before. Another adds it without leaving the library. The route's
+## page and a way to report a problem with it are a click away.
 
-## The rider wants `card` (a `OrqwaApp.route_library()` card) in their own courses.
+## The rider wants to ride `card` (a `OrqwaApp.route_library()` card), not among their courses.
+signal ride_wanted(card: Dictionary)
+## The rider wants `card` in their own courses, for later.
 signal add_wanted(card: Dictionary)
 ## The rider wants their own course of `card`, at `path`.
 signal own_wanted(path: String)
@@ -26,10 +28,13 @@ var _profile: ElevationProfile = ElevationProfile.new()
 var _byline: Label = Label.new()
 var _figures: VBoxContainer = VBoxContainer.new()
 var _ridden: Label = Label.new()
+var _add: Button
 
 
 func _init() -> void:
 	min_size = Vector2i(640, 0)
+	ok_button_text = tr("Ride this route")
+	_add = add_button(tr("Add to My routes"), false, "add")
 	add_button(tr("Open on Ride with GPS"), false, "page")
 	add_button(tr("Report a problem"), false, "report")
 	confirmed.connect(_on_confirmed)
@@ -97,8 +102,8 @@ func open(card: Dictionary) -> void:
 	elif not own.is_empty():
 		_ridden.text = tr("It is in My routes.")
 	else:
-		_ridden.text = tr("Velorbit downloads it from Ride with GPS and adds it to My routes.")
-	ok_button_text = tr("Open in My routes") if not own.is_empty() else tr("Add to My routes")
+		_ridden.text = tr("To ride it, Velorbit downloads it from Ride with GPS into My routes.")
+	_add.visible = own.is_empty()
 	popup_centered()
 	get_ok_button().grab_focus()
 
@@ -107,7 +112,7 @@ func _on_confirmed() -> void:
 	var about: Dictionary = _card.get("library", {})
 	var own: String = about.get("own", "")
 	if own.is_empty():
-		add_wanted.emit(_card)
+		ride_wanted.emit(_card)
 	else:
 		own_wanted.emit(own)
 
@@ -118,6 +123,9 @@ func _on_action(action: StringName) -> void:
 	var id: String = about.get("id", "")
 	var route_name: String = _card["name"]
 	match action:
+		&"add":
+			hide()
+			add_wanted.emit(_card)
 		&"page":
 			OS.shell_open(link)
 		&"report":

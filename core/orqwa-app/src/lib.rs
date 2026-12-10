@@ -44,6 +44,7 @@ mod world_chunks;
 pub mod world_map;
 
 pub use detail::{DetailRegion, DetailStep, RegionOffer};
+use import::download_terrain;
 pub use import::{Imported, LoadStage, Progress, countries, course_map, import_gpx, import_route};
 pub use kept::{FreeStorage, KeptWorld};
 pub use world_chunks::{WinterMask, WorldChunks};
@@ -1315,7 +1316,25 @@ impl App {
 
     /// Imports a GPX route with terrain-corrected elevations; reports [`AppEvent::RouteLoaded`].
     pub fn load_route(&mut self, path: PathBuf, offline: bool) {
+        self.import_route_file(path, offline, false);
+    }
+
+    /// Adds the route file at `path` to the library (R370): downloads everything its course
+    /// needs to be ridden offline and reports [`AppEvent::RouteLoaded`], then
+    /// [`AppEvent::CourseAdded`]. Its 3D world is built only when asked for with
+    /// [`App::build_world`], except while worlds are kept ready to ride (R101): then it is
+    /// built and kept at once, as [`App::load_route`] does.
+    pub fn add_route(&mut self, path: PathBuf, offline: bool) {
+        let later = !self.keeps_worlds();
+        self.import_route_file(path, offline, later);
+    }
+
+    /// Imports the route file at `path`, its world built now or, with `later`, on request.
+    fn import_route_file(&mut self, path: PathBuf, offline: bool, later: bool) {
         let used = self.start_loading(offline);
+        if later {
+            self.world_plan = WorldPlan::OnRequest(None);
+        }
         self.loaded_from = self.fetched.get(&path).cloned();
         let load = self.load;
         let tx = self.jobs_tx.clone();
@@ -1334,6 +1353,15 @@ impl App {
                     imported.countries =
                         countries(&route_points(&imported.route), &cache, offline, &mut report)
                             .await;
+                    if later {
+                        download_terrain(
+                            (&imported.route, &imported.map),
+                            (&cache, offline),
+                            &used,
+                            &mut report,
+                        )
+                        .await;
+                    }
                     Ok(Box::new(imported))
                 }
                 Err(message) => Err(message),
@@ -1869,14 +1897,18 @@ impl App {
     /// library; reports [`AppEvent::CourseAdded`].
     ///
     /// # Errors
-    /// [`AppError::CourseNotReady`] until the route's world has been built.
+    /// [`AppError::CourseNotReady`] until the data of the route's world is here.
     pub fn save_course(&mut self) -> Result<(), AppError> {
-        // A GPX course is complete with the data of its world; a video course rides along
-        // its video and builds the world on demand.
+        // A GPX course is complete with the data of its world, downloaded as that is built or
+        // ahead of it (R370); a video course rides along its video and builds the world on
+        // demand.
         let (Some(route), Some((name, gpx))) = (&self.route, &self.loaded) else {
             return Err(AppError::CourseNotReady);
         };
-        if (self.world.is_none() && self.video.is_none()) || self.authored.is_some() {
+        let complete = self.world.is_some()
+            || self.video.is_some()
+            || matches!(self.world_plan, WorldPlan::OnRequest(Some(_)));
+        if !complete || self.authored.is_some() {
             // A world's route is in the library already, as its world (R282).
             return Err(AppError::CourseNotReady);
         }
@@ -2252,12 +2284,14 @@ impl App {
                     .as_ref()
                     .and_then(|key| ridden.get(key).copied());
                 let in_progress = self.course_continuation(&entry).is_some();
+                let collections = self.library_collections(entry.manifest.source.as_deref());
                 library::LibraryCourse {
                     entry,
                     estimated,
                     last_ridden,
                     in_progress,
-                    keywords: String::new(),
+                    keywords: collections.join(" "),
+                    collections,
                 }
             })
             .collect();
@@ -5139,6 +5173,12 @@ impl App {
                     self.route_loaded(*imported, events);
                     if let WorldPlan::OnRequest(waiting) = &mut self.world_plan {
                         *waiting = Some(Box::new(map));
+                        // Complete without its world, whose data came with it (R370).
+                        if !self.from_course
+                            && let Err(error) = self.save_course()
+                        {
+                            warn!(%error, "cannot add the course to the library");
+                        }
                     } else if let Some(route) = self.route.clone() {
                         self.generate_world(route, map);
                     }
@@ -5184,16 +5224,27 @@ impl App {
                 JobResult::Built(_, rest) => self.world_built(*rest),
                 JobResult::CourseAdded(Ok(path)) => events.push(AppEvent::CourseAdded(path)),
                 JobResult::CourseSaved(Ok(path)) => {
-                    self.saving = None;
+                    let manifest = course::read_manifest(&path).ok();
+                    let key = manifest.as_ref().and_then(|m| m.route_key.clone());
+                    if self.saving == key {
+                        self.saving = None;
+                    }
+                    // Another route is loaded or loading by now: the course is in the library,
+                    // and that other one is yet to join it.
+                    if key.is_some() && key != self.route.as_ref().map(Route::key) {
+                        events.push(AppEvent::CoursesChanged);
+                        continue;
+                    }
                     // A video course plays the course's own copy of its video from now on: the
                     // file it was imported from may go (#165), as a picked file's copy does.
-                    if let (Some(video), Ok(manifest)) =
-                        (&mut self.video, course::read_manifest(&path))
+                    if let (Some(video), Some(manifest)) = (&mut self.video, manifest)
                         && let Some(kept) = manifest.video
                     {
                         video.video = PathBuf::from(kept.path);
                     }
                     self.course = Some(path.clone());
+                    // Its world, built later, does not add it again.
+                    self.from_course = true;
                     events.push(AppEvent::CourseAdded(path));
                 }
                 JobResult::CourseSaved(Err(message)) => {
@@ -7096,6 +7147,68 @@ mod tests {
         run_until(&mut other, |e| matches!(e, AppEvent::WorldReady { .. }));
         assert!(other.world().is_some());
         assert!(other.build_world(false, crate::WHOLE_WORLD));
+    }
+
+    #[test]
+    fn adding_a_route_builds_its_world_only_to_ride_it() {
+        // R370: the course is in the library without its world, which riding it builds once.
+        let dir = temp_dir("add");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.add_route(write_route(&dir), true);
+        let events = run_until(&mut app, |e| matches!(e, AppEvent::CourseAdded(_)));
+        let Some(AppEvent::CourseAdded(course)) = events.last() else {
+            unreachable!()
+        };
+        let built = |e: &AppEvent| {
+            matches!(
+                e,
+                AppEvent::WorldReady { .. }
+                    | AppEvent::LoadProgress {
+                        stage: crate::LoadStage::World,
+                        ..
+                    }
+            )
+        };
+        assert!(!events.iter().any(built), "{events:?}");
+        assert_eq!(app.loaded_course(), Some(course.as_path()));
+        assert_eq!(app.courses().len(), 1);
+
+        assert!(!app.build_world(false, crate::WHOLE_WORLD));
+        run_until(&mut app, |e| matches!(e, AppEvent::WorldReady { .. }));
+        let mut later = Vec::new();
+        for _ in 0..30 {
+            std::thread::sleep(Duration::from_millis(16));
+            later.extend(app.update(Duration::from_millis(16)));
+        }
+        assert!(
+            !later.iter().any(|e| matches!(e, AppEvent::CourseAdded(_))),
+            "added twice: {later:?}"
+        );
+        assert_eq!(app.courses().len(), 1);
+    }
+
+    #[test]
+    fn a_course_saved_late_does_not_pass_for_the_route_loading_since() {
+        // R370: adding B right after A, whose file is still being written.
+        let dir = temp_dir("add-late");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.add_route(write_route(&dir), true);
+        let events = run_until(&mut app, |e| matches!(e, AppEvent::CourseAdded(_)));
+        let Some(AppEvent::CourseAdded(course)) = events.last() else {
+            unreachable!()
+        };
+        app.add_route(write_route(&dir), true);
+        app.jobs_tx
+            .send(crate::JobResult::CourseSaved(Ok(course.clone())))
+            .unwrap();
+        let events = app.update(Duration::from_millis(16));
+        assert!(
+            !events.iter().any(|e| matches!(e, AppEvent::CourseAdded(_))),
+            "{events:?}"
+        );
+        // The route added reports itself, as the course it is already.
+        run_until(&mut app, |e| matches!(e, AppEvent::CourseAdded(_)));
+        assert_eq!(app.courses().len(), 1);
     }
 
     #[test]

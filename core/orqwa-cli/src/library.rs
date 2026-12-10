@@ -4,6 +4,7 @@
 //! what the rider will ride. The repository's workflow runs this; it prints what changed, for
 //! the pull request the maintainer reviews.
 
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -61,6 +62,8 @@ struct Changes {
     updated: Vec<String>,
     removed: Vec<String>,
     skipped: Vec<String>,
+    short: Vec<String>,
+    moved: Vec<String>,
     kept: Vec<String>,
 }
 
@@ -73,7 +76,9 @@ impl Changes {
                 &self.updated,
             ),
             ("Removed (gone or private)", &self.removed),
-            ("Left out (on foot)", &self.skipped),
+            ("Left out (no bike rides)", &self.skipped),
+            ("Left out (shorter than 10 km)", &self.short),
+            ("In these collections now", &self.moved),
             (
                 "Kept as they were (Ride with GPS could not be reached)",
                 &self.kept,
@@ -86,7 +91,15 @@ impl Changes {
                 }
             }
         }
-        if self.added.len() + self.updated.len() + self.removed.len() + self.skipped.len() == 0 {
+        let changed = [
+            &self.added,
+            &self.updated,
+            &self.removed,
+            &self.skipped,
+            &self.short,
+            &self.moved,
+        ];
+        if changed.iter().all(|names| names.is_empty()) {
             println!("No change.");
         }
     }
@@ -106,8 +119,8 @@ pub async fn run(args: &LibraryArgs) -> Result<()> {
                     continue;
                 }
                 let page = site.public_page(&link).await?;
-                if on_foot(&page) {
-                    bail!("{id} was recorded on foot: the library lists rides");
+                if route_library::is_no_ride(&rwgps::page_facts(&page)) {
+                    bail!("{id} is no bike ride: the library lists rides");
                 }
                 // Asked for again, after a removal: the maintainer sees it in review.
                 catalogue.skipped.retain(|skipped| *skipped != id);
@@ -145,14 +158,17 @@ pub async fn run(args: &LibraryArgs) -> Result<()> {
     Ok(())
 }
 
-/// The rides new to the sources' collections, prepared and listed; those on foot are left out
-/// and remembered as such.
+/// The rides new to the sources' collections, prepared and listed; what is no bike ride or a very
+/// short one is left out and remembered as such. Every route listed is told which of the collections it is in now,
+/// so that one renamed or changed there is so in the library (R368).
 async fn take_in(
     site: &RideWithGps,
     catalogue: &mut Catalogue,
     offline: bool,
     changes: &mut Changes,
 ) -> Result<()> {
+    let mut within: HashMap<String, Vec<String>> = HashMap::new();
+    let mut added = HashSet::new();
     for source in catalogue.sources.clone() {
         let link = rwgps::parse_collection_link(&source.link)
             .with_context(|| format!("{} is no link to a collection", source.link))?;
@@ -160,6 +176,10 @@ async fn take_in(
         tokio::time::sleep(PAUSE).await;
         for link in collection.links {
             let id = id_of(&link);
+            let names = within.entry(id.clone()).or_default();
+            if !collection.name.is_empty() && !names.contains(&collection.name) {
+                names.push(collection.name.clone());
+            }
             let known = catalogue.routes.iter().any(|route| route.id == id)
                 || catalogue.skipped.contains(&id);
             if known {
@@ -173,16 +193,45 @@ async fn take_in(
                 }
             };
             tokio::time::sleep(PAUSE).await;
-            if on_foot(&page) {
-                let facts = rwgps::page_facts(&page);
+            let facts = rwgps::page_facts(&page);
+            if route_library::is_no_ride(&facts) {
                 changes.skipped.push(format!("{} ({id})", facts.name));
                 catalogue.skipped.push(id);
                 continue;
             }
-            let route = prepare(&link, &page, &collection.creator, None, offline).await?;
+            let route = match prepare(&link, &page, &collection.creator, None, offline).await {
+                Ok(route) => route,
+                // One ride without a usable track keeps none of the others out.
+                Err(error) => {
+                    eprintln!("{id}: {error:#}");
+                    continue;
+                }
+            };
+            if route_library::is_too_short(route.length_m) {
+                changes.short.push(describe(&route));
+                catalogue.skipped.push(id);
+                continue;
+            }
             changes.added.push(describe(&route));
+            added.insert(route.id.clone());
             catalogue.routes.push(route);
         }
+    }
+    for route in &mut catalogue.routes {
+        let collections = within.remove(&route.id).unwrap_or_default();
+        if route.collections != collections && !added.contains(&route.id) {
+            changes.moved.push(format!(
+                "{} ({}): {}",
+                route.name,
+                route.id,
+                if collections.is_empty() {
+                    "in none".to_owned()
+                } else {
+                    collections.join(", ")
+                }
+            ));
+        }
+        route.collections = collections;
     }
     Ok(())
 }
@@ -284,6 +333,7 @@ async fn prepare(
         shape: facts.shape,
         revision: facts.revision,
         added: listed.map_or(today, |route| route.added.clone()),
+        collections: listed.map_or_else(Vec::new, |route| route.collections.clone()),
     };
     Ok(route_library::catalogue_entry(
         &imported.route,
@@ -341,12 +391,4 @@ fn write(path: &Path, catalogue: &Catalogue) -> Result<()> {
     }
     std::fs::write(path, stored::to_json(catalogue)?)
         .with_context(|| format!("cannot write {}", path.display()))
-}
-
-/// Whether the ride of `page` was a walk or a hike: Ride with GPS gives no activity type, but
-/// nobody walks at `WALKING_KMH`, and nobody rides that slowly for long.
-fn on_foot(page: &serde_json::Value) -> bool {
-    rwgps::page_facts(page)
-        .moving_kmh
-        .is_some_and(|kmh| kmh < route_library::WALKING_KMH)
 }

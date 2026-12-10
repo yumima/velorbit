@@ -485,6 +485,9 @@ pub struct PageFacts {
     /// For a recorded ride, its average speed while moving in km/h, which tells a ride from a
     /// walk; `None` for a planned route or without times.
     pub moving_kmh: Option<f64>,
+    /// For a planned route, what it is for, e.g. `cycling:road` or `walking:hiking`; empty if
+    /// not told, as for every recorded ride.
+    pub activities: Vec<String>,
 }
 
 /// What `page`, as [`RideWithGps::public_page`] gives it, tells beyond its track.
@@ -504,6 +507,13 @@ pub fn page_facts(page: &Value) -> PageFacts {
         shape: field("track_type"),
         revision,
         moving_kmh: moving_kmh(page),
+        activities: page
+            .get("activity_types")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|activity| activity.as_str().map(str::to_owned))
+            .collect(),
     }
 }
 
@@ -1289,6 +1299,7 @@ mod tests {
         let walk = serde_json::json!({"track_points": [
             {"y": 42.0, "x": 2.8, "t": 0}, {"y": 42.0001, "x": 2.8, "t": 10}]});
         let route = serde_json::json!({"name": "Sa Calobra", "updated_at": "2025-09-01T10:00:00Z",
+            "activity_types": ["cycling:generic", "cycling:road"],
             "track_points": [{"y": 39.8, "x": 2.8}]});
 
         let facts = page_facts(&ride);
@@ -1302,6 +1313,11 @@ mod tests {
         assert!((kmh - 20.04).abs() < 0.1, "{kmh}");
         assert!(page_facts(&walk).moving_kmh.unwrap() < 5.0);
         assert_eq!(page_facts(&route).moving_kmh, None);
+        assert_eq!(
+            page_facts(&route).activities,
+            ["cycling:generic", "cycling:road"]
+        );
+        assert_eq!(facts.activities, Vec::<String>::new());
         assert_eq!(page_facts(&route).revision, "2025-09-01T10:00:00Z");
     }
 
