@@ -31,6 +31,38 @@ const ISSUES: &str = "https://github.com/yumima/velorbit/issues/new";
 /// A recorded ride slower than this while moving, in km/h, was on foot (R346): a walk or a
 /// hike, never a road ride, however steep.
 pub const WALKING_KMH: f64 = 8.0;
+/// A collection's rides shorter than this, in metres, stay out of the library (R368): the way to
+/// the café or the start of a ride, recorded along with a trip.
+pub const SHORTEST_M: f64 = 10_000.0;
+
+/// What recording devices name an activity other than a ride: `Menton Running`.
+const OTHER_SPORTS: [&str; 4] = ["running", "walking", "hiking", "swimming"];
+
+/// Whether the route or recorded ride `facts` tell of is no bike ride (R346, R368), which the
+/// library leaves out: recorded slower than anyone rides for long, named after another sport
+/// by the device that recorded it, or planned for other sports only.
+#[must_use]
+pub fn is_no_ride(facts: &orqwa_upload::rwgps::PageFacts) -> bool {
+    let slow = facts.moving_kmh.is_some_and(|kmh| kmh < WALKING_KMH);
+    let name = facts.name.trim().to_lowercase();
+    let named = facts.moving_kmh.is_some()
+        && OTHER_SPORTS
+            .iter()
+            .any(|sport| name.split_whitespace().next_back() == Some(sport));
+    let planned = !facts.activities.is_empty()
+        && !facts
+            .activities
+            .iter()
+            .any(|activity| activity.starts_with("cycling"));
+    slow || named || planned
+}
+
+/// Whether a ride of `length_m` metres is too short to come into the library with its
+/// collection (R368).
+#[must_use]
+pub fn is_too_short(length_m: f64) -> bool {
+    length_m < SHORTEST_M
+}
 
 /// What the app knows of the library.
 pub(crate) struct LibraryState {
@@ -213,12 +245,30 @@ impl App {
                     last_ridden,
                     in_progress: own.is_some_and(|c| self.course_continuation(c).is_some()),
                     keywords: [&route.place, &route.region, &route.creator]
+                        .into_iter()
+                        .chain(&route.collections)
                         .map(String::as_str)
+                        .collect::<Vec<_>>()
                         .join(" "),
+                    collections: route.collections.clone(),
                 }
             })
             .collect();
         library::gallery(routes, query, self.profile.profile.units)
+    }
+
+    /// The library's collections the rider's course made from `source` is in (R368); none for
+    /// any other course.
+    pub(crate) fn library_collections(&mut self, source: Option<&str>) -> Vec<String> {
+        let Some((id, catalogue)) = source.zip(self.catalogue()) else {
+            return Vec::new();
+        };
+        catalogue
+            .routes
+            .iter()
+            .find(|route| route.id == id)
+            .map(|route| route.collections.clone())
+            .unwrap_or_default()
     }
 
     /// The library's route `id`, as its catalogue lists it.
@@ -344,6 +394,8 @@ pub struct About {
     pub revision: String,
     /// When it joined the library, `YYYY-MM-DD`.
     pub added: String,
+    /// The collections it is in where it lives.
+    pub collections: Vec<String>,
 }
 
 /// The catalogue entry of `route`, prepared as Velorbit prepares a route to ride it, with
@@ -374,6 +426,7 @@ pub fn catalogue_entry(route: &Route, countries: Vec<CourseCountry>, about: Abou
         added: about.added,
         revision: about.revision,
         prepared_with: orqwa_storage::route_library::PREPARATION,
+        collections: about.collections,
     }
 }
 
@@ -419,6 +472,7 @@ mod tests {
             added: "2026-12-07".to_owned(),
             revision: "1".to_owned(),
             prepared_with: 1,
+            collections: Vec::new(),
         }
     }
 
@@ -595,6 +649,74 @@ mod tests {
             ["Sa Calobra"],
             "a broken catalogue never replaces a good one"
         );
+        app.shutdown();
+    }
+
+    #[test]
+    fn runs_hikes_and_swims_are_no_rides_but_a_slow_climb_is() {
+        use orqwa_upload::rwgps::PageFacts;
+        let recorded = |name: &str, kmh: f64| PageFacts {
+            name: name.to_owned(),
+            moving_kmh: Some(kmh),
+            ..PageFacts::default()
+        };
+        let planned = |activities: &[&str]| PageFacts {
+            name: "Tiger Leaping Gorge".to_owned(),
+            activities: activities.iter().map(|&a| a.to_owned()).collect(),
+            ..PageFacts::default()
+        };
+        assert!(is_no_ride(&recorded("09/28/25", 4.2)));
+        assert!(is_no_ride(&recorded("Menton Running", 11.5)));
+        assert!(is_no_ride(&recorded("Menton Open Water Swimming", 3.4)));
+        assert!(!is_no_ride(&recorded(
+            "Le Bourg-d'Oisans Road Cycling",
+            8.6
+        )));
+        assert!(!is_no_ride(&recorded("Running late to Nice", 22.0)));
+        assert!(is_no_ride(&planned(&["walking:hiking"])));
+        assert!(!is_no_ride(&planned(&["cycling:road", "walking:hiking"])));
+        // Not told: the maintainer sees it in review.
+        assert!(!is_no_ride(&planned(&[])));
+    }
+
+    #[test]
+    fn rides_of_a_collection_under_ten_kilometres_stay_out() {
+        assert!(is_too_short(9_080.0));
+        assert!(!is_too_short(10_000.0));
+        assert!(!is_too_short(14_962.0));
+    }
+
+    #[test]
+    fn collections_group_the_library_and_the_rider_s_courses_made_from_it() {
+        let dir = temp_dir("library-collections");
+        let mut ventoux = route("rwgps:trip-1", "Ventoux", 88.0, 1904.0);
+        ventoux.collections = vec!["France 2024".to_owned()];
+        let text = catalogue(vec![
+            ventoux,
+            route("rwgps:trip-2", "Sa Calobra", 74.0, 2029.0),
+        ]);
+        stored::keep(&dir.join("data"), text.as_bytes()).unwrap();
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+
+        let grouped = app.route_library(&library::CourseQuery {
+            view: library::View {
+                group: library::GroupKey::Collection,
+                ..library::View::default()
+            },
+            ..library::CourseQuery::default()
+        });
+        let labels: Vec<&str> = grouped.groups.iter().map(|g| g.label.as_str()).collect();
+        assert_eq!(labels, ["France 2024", ""]);
+        let searched = app.route_library(&library::CourseQuery {
+            search: "france 2024".to_owned(),
+            ..library::CourseQuery::default()
+        });
+        assert_eq!(names(&searched), ["Ventoux"]);
+        assert_eq!(
+            app.library_collections(Some("rwgps:trip-1")),
+            ["France 2024"]
+        );
+        assert_eq!(app.library_collections(None), Vec::<String>::new());
         app.shutdown();
     }
 

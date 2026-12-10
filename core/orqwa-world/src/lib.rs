@@ -1109,6 +1109,43 @@ pub(crate) fn chunks_near_route(road: &RoadIndex) -> BTreeSet<(i32, i32)> {
     cells_near_route(road).into_keys().collect()
 }
 
+/// Asks `model` for heights all over the land [`generate`] builds from `map` along `route`, so
+/// that a model that downloads its tiles has them all: the world can then be built later,
+/// offline (R370). `progress` receives (done, total) grid cells. Heights it lacks are left to
+/// the build, which makes do without them too; returns how many places along the route lack one.
+pub async fn visit_terrain<M: ElevationModel>(
+    route: &Route,
+    model: &mut M,
+    map: &MapData,
+    progress: &mut (dyn FnMut(usize, usize) + Send),
+) -> usize {
+    let projection = LocalProjection::for_route(route);
+    let road = RoadIndex::new(route, &projection);
+    let mut missing = 0;
+    let mut cells: Vec<_> = cells_near_route(&road).into_iter().collect();
+    // Along the route, so that neighbours share the tiles the model holds.
+    cells.sort_unstable_by_key(|&(_, reached)| reached);
+    let total = cells.len();
+    for (done, ((east, north), _)) in cells.into_iter().enumerate() {
+        progress(done, total);
+        // A little beyond each cell, as its ground has a border, and nowhere further apart
+        // than the model's tiles are wide.
+        for e in [-0.1, 0.3, 0.7, 1.1] {
+            for n in [-0.1, 0.3, 0.7, 1.1] {
+                let (lat, lon) = projection.unproject(
+                    (f64::from(east) + e) * CHUNK_SIZE,
+                    (f64::from(north) + n) * CHUNK_SIZE,
+                );
+                missing += usize::from(model.elevation(lat, lon).await.is_err());
+            }
+        }
+    }
+    // Railways, waters and streets are laid out along their whole length, also beyond the cells.
+    let _ = Ways::new(map, &projection, &road, model).await;
+    progress(total, total);
+    missing
+}
+
 /// Chunk grid cells (east, north) within the corridor of any part of the route, each with
 /// how far along the route it is first reached (in road samples).
 fn cells_near_route(road: &RoadIndex) -> BTreeMap<(i32, i32), usize> {

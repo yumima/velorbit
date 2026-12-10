@@ -17,6 +17,8 @@ const MILE: f64 = 1_609.344;
 /// The country chip and group of the courses whose countries are not known: ISO codes are
 /// two capital letters, so it cannot name a country.
 pub const NO_COUNTRY: &str = "none";
+/// The name of the group of courses in none of the public library's collections (R368).
+pub const NO_COLLECTION: &str = "none";
 
 /// Gives an enum `ALL`, `name` and `from_name`: the names the front end and the settings file
 /// know its values by.
@@ -193,6 +195,8 @@ pub enum GroupKey {
     Length,
     /// The countries passed (#230); a course passing several is in each of their groups.
     Country,
+    /// The public library's collections (R368); a route in several is in each of their groups.
+    Collection,
 }
 
 named!(GroupKey {
@@ -201,6 +205,7 @@ named!(GroupKey {
     Terrain => "terrain",
     Length => "length",
     Country => "country",
+    Collection => "collection",
 });
 
 /// How the gallery is ordered and grouped, remembered between starts.
@@ -255,6 +260,8 @@ pub struct LibraryCourse {
     /// More words the search finds it by beyond its name and countries, such as a library
     /// route's town, region and creator (R346); empty for most.
     pub keywords: String,
+    /// The public library's collections it is in (R368); empty for most.
+    pub collections: Vec<String>,
 }
 
 impl LibraryCourse {
@@ -326,11 +333,14 @@ pub enum Group {
     /// The courses passing one country, by code; `None` for those whose countries are not
     /// known.
     Country(Option<String>),
+    /// The courses of one of the public library's collections, by name; `None` for those in
+    /// none.
+    Collection(Option<String>),
 }
 
 impl Group {
-    /// The name of the kind, terrain or band it holds, the country's code or [`NO_COUNTRY`];
-    /// empty for [`Group::All`].
+    /// The name of the kind, terrain or band it holds, the country's code or [`NO_COUNTRY`],
+    /// the collection's name or [`NO_COLLECTION`]; empty for [`Group::All`].
     #[must_use]
     pub fn name(&self) -> &str {
         match self {
@@ -339,6 +349,7 @@ impl Group {
             Self::Terrain(terrain) => terrain.name(),
             Self::Length(band) => band.name(),
             Self::Country(code) => code.as_deref().unwrap_or(NO_COUNTRY),
+            Self::Collection(name) => name.as_deref().unwrap_or(NO_COLLECTION),
         }
     }
 }
@@ -348,9 +359,10 @@ impl Group {
 pub struct CourseGroup {
     /// Which group.
     pub group: Group,
-    /// The country's name in the query's language, for a country's group; else empty.
+    /// The country's name in the query's language, for a country's group, or the collection's
+    /// name; else empty.
     pub label: String,
-    /// Its cards, sorted as asked. A card can appear in several country groups.
+    /// Its cards, sorted as asked. A card can appear in several country or collection groups.
     pub cards: Vec<Arc<LibraryCard>>,
 }
 
@@ -424,7 +436,7 @@ pub struct Gallery {
     /// How many cards the library holds, shown or not.
     pub total: usize,
     /// The groups with courses shown, in their own order (3D, video, world; flat to
-    /// mountainous, short to long, countries by name and those not known last).
+    /// mountainous, short to long, countries and collections by name and those without last).
     pub groups: Vec<CourseGroup>,
     /// The countries the library's courses pass, shown or not, by name, then
     /// [`NO_COUNTRY`] if some courses' countries are not known.
@@ -465,9 +477,17 @@ pub fn gallery(courses: Vec<LibraryCourse>, query: &CourseQuery, units: UnitSyst
                 .iter()
                 .map(|country| Group::Country(Some(country.code.clone())))
                 .collect(),
+            GroupKey::Collection => course
+                .collections
+                .iter()
+                .map(|name| Group::Collection(Some(name.clone())))
+                .collect(),
         };
         if card_groups.is_empty() {
-            card_groups.push(Group::Country(None));
+            card_groups.push(match query.view.group {
+                GroupKey::Collection => Group::Collection(None),
+                _ => Group::Country(None),
+            });
         }
         let card = Arc::new(card);
         for group in card_groups {
@@ -484,6 +504,7 @@ pub fn gallery(courses: Vec<LibraryCourse>, query: &CourseQuery, units: UnitSyst
                     .find(|c| &c.code == code)
                     .map(|c| c.name.clone())
                     .unwrap_or_default(),
+                Group::Collection(Some(name)) => name.clone(),
                 _ => String::new(),
             };
             CourseGroup {
@@ -493,9 +514,10 @@ pub fn gallery(courses: Vec<LibraryCourse>, query: &CourseQuery, units: UnitSyst
             }
         })
         .collect();
-    // Countries by their names in the rider's language, those not known last.
-    if query.view.group == GroupKey::Country {
-        groups.sort_by_cached_key(|g| (g.group == Group::Country(None), g.label.to_lowercase()));
+    // Countries by their names in the rider's language and collections by theirs, the courses
+    // without one last.
+    if matches!(query.view.group, GroupKey::Country | GroupKey::Collection) {
+        groups.sort_by_cached_key(|g| (g.label.is_empty(), g.label.to_lowercase()));
     }
     Gallery {
         total,
@@ -647,6 +669,7 @@ mod tests {
             last_ridden: None,
             in_progress: false,
             keywords: String::new(),
+            collections: Vec::new(),
         }
     }
 
@@ -1169,6 +1192,41 @@ mod tests {
         let english = gallery(countries_library(), &english, UnitSystem::Metric);
         let labels: Vec<&str> = english.groups.iter().map(|g| g.label.as_str()).collect();
         assert_eq!(labels, ["France", "Germany", "Switzerland", ""]);
+    }
+
+    #[test]
+    fn a_route_is_grouped_under_every_collection_it_is_in_those_in_none_last() {
+        let within = |name: &str, collections: &[&str]| LibraryCourse {
+            collections: collections.iter().map(|&c| c.to_owned()).collect(),
+            ..course(name, 40.0, 500.0)
+        };
+        let routes = vec![
+            within("Suggested", &[]),
+            within("Ventoux", &["France 2023", "Best climbs"]),
+            within("Menton", &["France 2023"]),
+        ];
+        let query = CourseQuery {
+            view: View {
+                group: GroupKey::Collection,
+                ..View::default()
+            },
+            ..CourseQuery::default()
+        };
+
+        let grouped = gallery(routes, &query, UnitSystem::Metric);
+
+        let labels: Vec<&str> = grouped.groups.iter().map(|g| g.label.as_str()).collect();
+        assert_eq!(labels, ["Best climbs", "France 2023", ""]);
+        assert_eq!(grouped.groups[2].group.name(), NO_COLLECTION);
+        assert_eq!(
+            names(&grouped),
+            [
+                vec!["Ventoux"],
+                vec!["Menton", "Ventoux"],
+                vec!["Suggested"]
+            ]
+        );
+        assert_eq!(grouped.total, 3);
     }
 
     #[test]

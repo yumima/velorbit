@@ -922,6 +922,51 @@ async fn dense_blocks_get_paving_but_parks_and_suburban_gardens_stay_green() {
     );
 }
 
+/// R370: the terrain downloaded ahead is all a world built later, offline, asks for.
+#[tokio::test]
+async fn visiting_the_terrain_reaches_every_tile_the_world_needs() {
+    /// Which tiles were asked for, narrower than any source's finest.
+    #[derive(Default)]
+    struct Tiles(std::collections::BTreeSet<(i64, i64)>);
+    impl ElevationModel for Tiles {
+        fn elevation(
+            &mut self,
+            lat: f64,
+            lon: f64,
+        ) -> impl std::future::Future<Output = Result<f64, String>> + Send {
+            let tile = 500.0 / METERS_PER_DEGREE;
+            #[allow(clippy::cast_possible_truncation)] // a few thousand tiles round the globe
+            let at = ((lat / tile).floor() as i64, (lon / tile).floor() as i64);
+            self.0.insert(at);
+            std::future::ready(Ok(500.0))
+        }
+    }
+    let route = route_north(&[]).await;
+    let mut map = city();
+    // A railway, a lake and a bridge that begin by the route and end far from it.
+    map.railways
+        .push(railway(&[(60.0, 100.0), (6_000.0, 300.0)], None));
+    map.areas.push(Area {
+        cover: LandCover::Water,
+        outer: vec![
+            [(80.0, 400.0), (80.0, 600.0), (-5_000.0, 900.0)]
+                .iter()
+                .map(|&(e, n)| at(e, n))
+                .collect(),
+        ],
+        inner: vec![],
+    });
+    let (mut built, mut visited) = (Tiles::default(), Tiles::default());
+    generate(&route, &mut built, &map, &mut |_, _| {}).await;
+    let missing = visit_terrain(&route, &mut visited, &map, &mut |_, _| {}).await;
+    assert_eq!(missing, 0);
+    let mut near = Tiles::default();
+    visit_terrain(&route, &mut near, &city(), &mut |_, _| {}).await;
+    assert!(built.0.len() > near.0.len() + 5, "they reach further");
+    let missing: Vec<_> = built.0.difference(&visited.0).collect();
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
 #[tokio::test]
 async fn dense_city_banks_do_not_become_paved_squares() {
     struct Hillside;

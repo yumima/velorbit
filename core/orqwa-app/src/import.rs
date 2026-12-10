@@ -25,6 +25,8 @@ pub enum LoadStage {
     CourseMap,
     /// Finding the countries the route passes (#230).
     Countries,
+    /// Downloading the land's heights, to build the world from later (R370).
+    Terrain,
     /// Reading the course's world kept from an earlier ride (R101).
     KeptWorld,
     /// Building the 3D world.
@@ -42,6 +44,7 @@ impl LoadStage {
             Self::Elevation => "Correcting elevations",
             Self::CourseMap => "Downloading the course map",
             Self::Countries => "Finding the countries",
+            Self::Terrain => "Downloading the terrain",
             Self::KeptWorld => "Reading the saved world",
             Self::World => "Building 3D world",
         }
@@ -54,7 +57,7 @@ impl LoadStage {
         match self {
             Self::Route | Self::KeptWorld => "files",
             Self::Map | Self::CourseMap => "tiles",
-            Self::Countries => "steps",
+            Self::Countries | Self::Terrain => "steps",
             Self::Elevation => "points",
             Self::World => "chunks",
         }
@@ -270,6 +273,36 @@ pub fn course_map_of(route: &Route, map: &MapData) -> Option<Box<CourseMap>> {
         .collect();
     let frame = Frame::around(&track)?;
     Some(Box::new(course_map::build(map, &projection, &track, frame)))
+}
+
+/// Downloads the terrain the 3D world of `route` on `map` is built from into `cache_dir`, recording it
+/// in `used`, so that the course holds it and its world can be built later, offline (R370).
+/// `offline` records what is cached already.
+pub async fn download_terrain(
+    (route, map): (&Route, &MapData),
+    (cache_dir, offline): (&Path, bool),
+    used: &UsedFiles,
+    progress: Progress<'_>,
+) {
+    let terrain = |sources| {
+        let terrain = Terrain::new(sources, cache_dir.join("terrain")).recording(used.clone());
+        if offline { terrain.offline() } else { terrain }
+    };
+    let missing = orqwa_world::visit_terrain(
+        route,
+        &mut terrain(TileSource::defaults()),
+        map,
+        &mut |done, total| progress(LoadStage::Terrain, done, total),
+    )
+    .await;
+    if missing > 0 {
+        warn!(
+            missing,
+            "the course lacks some terrain: its land follows the road there"
+        );
+    }
+    // The land beyond the corridor takes a few coarse tiles: reading them is making it.
+    let _ = orqwa_world::horizon(route, &mut terrain(TileSource::distant())).await;
 }
 
 /// The countries the route through `points` (latitude, longitude) passes (#230), from map
