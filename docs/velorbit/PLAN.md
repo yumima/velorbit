@@ -151,6 +151,10 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   the route's biggest climb (else halfway, else where the ride ends), and a summary card with
   the map, figures and profile; in the summary with Save pictures, and beside the FIT file for
   Strava's upload page (R366)
+- [ ] 36. For 0.9.5: the ride's card keeps where the rider lives private, as Strava's privacy
+  zones do for the activity but not for its pictures: the route on the card leaves out its
+  first and last few hundred metres, without start and finish markers there, and the map
+  picture under it is drawn without the hidden ends (R366)
 
 ## Needs the rider or the maintainer
 
