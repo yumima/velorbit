@@ -127,7 +127,8 @@ while :; do
     failed="$(failed_jobs)"
     [ -n "$failed" ] || break
     echo "$failed" | cut -f1,2 | sed 's/^/  failed: /'
-    attempt="$(gh run view "$run" --json attempt --jq .attempt)"
+    # Not `gh run view --json attempt`: not every gh has that field.
+    attempt="$(gh api "repos/$repo/actions/runs/$run" --jq .run_attempt)"
     if echo "$failed" | cut -f2 | grep -qx build || [ "$attempt" -ge "$attempts" ]; then
         echo "The release stopped on a failed build or check; see the run above. Fix it on" >&2
         echo "main, then run this again." >&2
