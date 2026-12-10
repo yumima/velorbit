@@ -9,10 +9,14 @@ use orqwa_domain::units::Meters;
 use orqwa_routes::{Climb, LocalProjection, Route};
 use orqwa_storage::rides;
 
-/// How far round the route's start and finish the card hides it, in a straight line: as far as
-/// Strava's privacy zones commonly reach. Along the road would not do, as a winding street can
-/// end near where it began.
+/// How far round the route's start and finish the card hides it at the least, in a straight line:
+/// as far as Strava's privacy zones commonly reach. Along the road would not do, as a winding
+/// street can end near where it began.
 const HIDDEN: Meters = Meters(500.0);
+/// How far the middle of what is hidden lies from the start or finish itself, from and to. With the
+/// home in the middle, the line's two loose ends on a round trip would lie as far from it, and so
+/// give it away.
+const ASIDE: (f64, f64) = (150.0, 350.0);
 
 /// The stretch of `route` the summary card shows, from and to along it: without its ends near
 /// where it starts and finishes, often the rider's home, which Strava's privacy zones hide on
@@ -22,15 +26,34 @@ pub fn shown(route: &Route) -> Option<(Meters, Meters)> {
     let projection = LocalProjection::for_route(route);
     let points = route.points();
     let place = |p: &orqwa_routes::RoutePoint| projection.project(p.lat, p.lon);
-    let ends = [place(points.first()?), place(points.last()?)];
+    let aside = aside(&route.key());
+    let hidden = HIDDEN.0 + ASIDE.1;
+    let ends = [points.first()?, points.last()?].map(|end| {
+        let (e, n) = place(end);
+        (e + aside.0, n + aside.1)
+    });
     let clear = |p: &&orqwa_routes::RoutePoint| {
         let (e, n) = place(p);
         ends.iter()
-            .all(|end| (e - end.0).hypot(n - end.1) >= HIDDEN.0)
+            .all(|end| (e - end.0).hypot(n - end.1) >= hidden)
     };
     let from = points.iter().find(clear)?.distance;
     let to = points.iter().rev().find(clear)?.distance;
     (from.0 < to.0).then_some((from, to))
+}
+
+/// How far east and north the hidden circles of the route `key` lie off its start and finish: the
+/// same every time, or several cards of a route would tell, and from a key made of the whole
+/// route, which its card does not show.
+fn aside(key: &str) -> (f64, f64) {
+    // FNV-1a, whose outcome stays the same across Rust versions, unlike the standard hasher's.
+    let hash = key.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    let share = |bits: u64| f64::from(u16::try_from(bits & 0xffff).unwrap_or_default()) / 65_536.0;
+    let angle = share(hash >> 16) * std::f64::consts::TAU;
+    let distance = ASIDE.0 + (ASIDE.1 - ASIDE.0) * share(hash >> 40);
+    (distance * angle.cos(), distance * angle.sin())
 }
 
 /// Where along a route of `length` with `climbs` the ride's shot is taken: the top of its
@@ -128,9 +151,9 @@ mod tests {
     async fn the_card_hides_the_route_near_its_start_and_finish() {
         let there = route_through(&[(0.0, 0.0), (5_000.0, 0.0)]).await;
         let (from, to) = shown(&there).unwrap();
-        assert!((500.0..=560.0).contains(&from.0), "{from:?}");
+        assert!((500.0..=1_250.0).contains(&from.0), "{from:?}");
         let hidden = there.length().0 - to.0;
-        assert!((500.0..=560.0).contains(&hidden), "{hidden}");
+        assert!((500.0..=1_250.0).contains(&hidden), "{hidden}");
         assert!(nearest_end(&there) >= 499.0);
     }
 
@@ -164,6 +187,31 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn how_far_the_loose_ends_lie_from_the_home_tells_nothing() {
+        // Round trips from one door, out north or south and home from the east.
+        let mut all = Vec::new();
+        for side in [-4_000.0, -3_500.0, -3_000.0, 3_000.0, 3_500.0, 4_000.0] {
+            let round = route_through(&[
+                (0.0, 0.0),
+                (0.0, side),
+                (4_000.0, side),
+                (4_000.0, 0.0),
+                (0.0, 0.0),
+            ])
+            .await;
+            let (from, to) = shown(&round).unwrap();
+            assert_eq!(shown(&round), Some((from, to)), "the same on every card");
+            let away = [from.0, round.length().0 - to.0];
+            assert!(away.iter().all(|d| *d >= 499.0), "{away:?}");
+            all.extend(away);
+        }
+        let (least, most) = all
+            .iter()
+            .fold((f64::INFINITY, 0.0_f64), |(l, m), &d| (l.min(d), m.max(d)));
+        assert!(most - least > 250.0, "{all:?}");
+    }
+
+    #[tokio::test]
     async fn a_route_that_stays_near_its_start_is_not_shown_at_all() {
         let block = route_through(&[(0.0, 0.0), (300.0, 0.0), (300.0, 300.0), (0.0, 10.0)]).await;
         assert_eq!(shown(&block), None);
@@ -175,14 +223,17 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let fit = dir.join("orqwa-20261209-211900.fit");
         assert_eq!(of(&fit), Vec::<PathBuf>::new());
+        // Velorbit 0.9.4's card has the whole route on it.
+        rides::save_picture(&rides::whole_route_card_path(&fit), b"old").unwrap();
+        assert_eq!(of(&fit), Vec::<PathBuf>::new());
         rides::save_picture(&rides::card_path(&fit), b"png").unwrap();
-        assert_eq!(of(&fit), [dir.join("orqwa-20261209-211900.card.png")]);
+        assert_eq!(of(&fit), [dir.join("orqwa-20261209-211900.summary.png")]);
         rides::save_picture(&rides::scene_path(&fit), b"jpg").unwrap();
         assert_eq!(
             of(&fit),
             [
                 dir.join("orqwa-20261209-211900.scene.jpg"),
-                dir.join("orqwa-20261209-211900.card.png")
+                dir.join("orqwa-20261209-211900.summary.png")
             ]
         );
         assert_eq!(

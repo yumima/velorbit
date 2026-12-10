@@ -152,7 +152,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   the map, figures and profile; in the summary with Save pictures, and beside the FIT file for
   Strava's upload page (R366)
 - [x] 36. For 0.9.5: the ride's card keeps where the rider lives private, as Strava's privacy
-  zones do for the activity but not for its pictures: it leaves out the route within 500 m of
+  zones do for the activity but not for its pictures: it leaves out the route within at least 500 m of
   its start and finish, with no markers there, on a map drawn and framed without them (R367)
 
 ## Needs the rider or the maintainer

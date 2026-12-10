@@ -427,9 +427,17 @@ pub fn scene_path(fit: &Path) -> PathBuf {
     fit.with_extension("scene.jpg")
 }
 
-/// The ride's summary card (R366): same name, `.card.png`.
+/// The ride's summary card (R366), which keeps the route's ends to itself (R367): same name,
+/// `.summary.png`.
 #[must_use]
 pub fn card_path(fit: &Path) -> PathBuf {
+    fit.with_extension("summary.png")
+}
+
+/// The card Velorbit 0.9.4 kept, `.card.png`, with the whole route and its ends on it: never shown
+/// or saved for the rider again, only deleted with its ride or once there is a new one.
+#[must_use]
+pub fn whole_route_card_path(fit: &Path) -> PathBuf {
     fit.with_extension("card.png")
 }
 

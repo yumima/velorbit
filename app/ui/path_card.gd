@@ -234,7 +234,11 @@ func _draw() -> void:
 func _draw_lines() -> void:
 	# The map picture carries the track already, placed to its own fit.
 	if _track.size() >= 2 and not _map.visible:
-		_draw_grid(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
+		# The grid's lines cross at the course's start.
+		if _show_ends:
+			_draw_grid(
+				Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0))
+			)
 		_draw_track(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
 	elif _segments.is_empty() and _track.size() >= 2 and not _colors.is_empty():
 		_color_map_track()

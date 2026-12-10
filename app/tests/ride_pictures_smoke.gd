@@ -77,12 +77,15 @@ func _check_course_hides_its_ends() -> void:
 	var route: PackedVector2Array = _orqwa.track(2000)
 	var course: Dictionary = _orqwa.card_course()
 	var shown: PackedVector2Array = course["track"]
-	_check(shown.size() >= 2, "the sample course shows on its card")
+	if shown.size() < 2:
+		_fail("the sample course shows on its card")
+		return
 	for i: int in [0, shown.size() - 1]:
 		for end: Vector2 in [route[0], route[route.size() - 1]]:
 			_check(shown[i].distance_to(end) > 490.0, "the card hides the route's ends")
 	var map: Dictionary = course["map"]
 	if map.is_empty():
+		_fail("the sample course has a map on its card")
 		return
 	var frame: Rect2 = map["frame"]
 	var box: Rect2 = Rect2(shown[0], Vector2.ZERO)
