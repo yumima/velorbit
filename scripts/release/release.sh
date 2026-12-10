@@ -26,7 +26,8 @@ repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 # What every release carries (scripts/release/publish.sh), and the checksums; with the Android app
 # once the repository variable ANDROID_RELEASE turns it on (docs/velorbit/android-release.md).
 packages=9
-if [ "$(gh variable get ANDROID_RELEASE --repo "$repo" 2>/dev/null)" = true ]; then
+# Not `gh variable get`: not every gh has it.
+if [ "$(gh api "repos/$repo/actions/variables/ANDROID_RELEASE" --jq .value 2>/dev/null)" = true ]; then
     packages=10
 fi
 # Runs of the same release that may follow one another after GitHub's own failures.
