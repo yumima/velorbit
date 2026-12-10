@@ -1,5 +1,7 @@
 // Shared concrete for bridge decks, piers and exposed backs of road surfaces. Projection
 // uses metres on the dominant face, including vertical faces, so aggregate never stretches.
+#include "res://shaders/colour.gdshaderinc"
+
 uniform sampler2D bridge_concrete_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bridge_concrete_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bridge_concrete_rough : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -30,7 +32,7 @@ void bridge_concrete(vec3 p, vec3 n, out vec3 albedo, out vec3 normal, out float
 	vec2 uv = ground_tiles(bridge_uv(p, n), 2.16);
 	float stains = ground_noise(vec2((p.x + p.z) * 1.6, p.y * 0.14));
 	float weather = mix(0.83, 1.04, stains);
-	albedo = texture(bridge_concrete_albedo, uv).rgb * mix(vec3(1.0), concrete_color, 0.1) * weather;
+	albedo = linear(texture(bridge_concrete_albedo, uv).rgb) * mix(vec3(1.0), linear(concrete_color), 0.1) * weather;
 	normal = bridge_bend(n, ground_unpack(texture(bridge_concrete_normal, uv)));
 	roughness = texture(bridge_concrete_rough, uv).r;
 }

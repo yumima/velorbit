@@ -1,4 +1,6 @@
 // Broadleaves change colour; evergreen lowlands and needles keep their own palette.
+#include "res://shaders/colour.gdshaderinc"
+
 uniform vec4 autumn_colors[4] : source_color;
 uniform float autumn_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float autumn_from = -10000.0;
@@ -30,5 +32,5 @@ float autumn_collection(vec2 place) {
 
 vec3 autumn_colour(vec2 place) {
 	float choice = autumn_hash(floor(place / 5.0));
-	return autumn_colors[int(choice * 3.999)].rgb;
+	return linear(autumn_colors[int(choice * 3.999)].rgb);
 }

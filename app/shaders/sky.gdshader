@@ -8,8 +8,15 @@
 // full resolution): the smooth atmosphere at a quarter of the resolution, the clouds over it at
 // half, and only the sun's disc and the haze at full. The engine would fog each pass again, so
 // the haze is the shader's own, applied once.
+//
+// The Compatibility renderer, which Intel Macs start with (R369), has only the last of these
+// passes: it draws all three parts there, more coarsely, as it does so for every pixel of sky.
+// It also gives and takes a sky's colours in sRGB, where the others are linear: `linear` and
+// `drawn` convert them, or the sky and the shade it lights come out far too dark.
 shader_type sky;
 render_mode use_half_res_pass, use_quarter_res_pass, disable_fog;
+
+#include "res://shaders/colour.gdshaderinc"
 
 // Clouds' sunlit and shaded colours, and the overcast sky's (palette `sky.*`).
 uniform vec3 cloud_color : source_color = vec3(0.957, 0.961, 0.969);
@@ -32,6 +39,16 @@ uniform vec3 haze_color : source_color = vec3(0.8, 0.85, 0.9);
 uniform float haze_aerial = 0.6;
 uniform float haze_sun_scatter = 0.0;
 uniform float haze_sky = 0.25;
+
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+const int AIR_STEPS = 6;
+const int SUN_STEPS = 2;
+const int CLOUD_OCTAVES = 4;
+#else
+const int AIR_STEPS = 12;
+const int SUN_STEPS = 4;
+const int CLOUD_OCTAVES = 6;
+#endif
 
 const float PLANET = 6360e3;
 const float ATMOSPHERE = 6420e3;
@@ -90,9 +107,9 @@ float to_sphere(vec3 origin, vec3 dir, float radius) {
 // Optical depth (Rayleigh, Mie) from `origin` towards the sun.
 vec2 towards_sun(vec3 origin, vec3 sun) {
 	float length_to_top = to_sphere(origin, sun, ATMOSPHERE);
-	float step_length = length_to_top / 4.0;
+	float step_length = length_to_top / float(SUN_STEPS);
 	vec2 depth = vec2(0.0);
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < SUN_STEPS; i++) {
 		vec3 point = origin + sun * (float(i) + 0.5) * step_length;
 		float height = length(point) - PLANET;
 		if (height < 0.0) {
@@ -107,11 +124,11 @@ vec2 towards_sun(vec3 origin, vec3 sun) {
 vec3 atmosphere(vec3 dir, vec3 sun) {
 	vec3 origin = vec3(0.0, PLANET + 500.0, 0.0);
 	float length_to_top = to_sphere(origin, dir, ATMOSPHERE);
-	float step_length = length_to_top / 12.0;
+	float step_length = length_to_top / float(AIR_STEPS);
 	vec2 depth = vec2(0.0);
 	vec3 rayleigh = vec3(0.0);
 	vec3 mie = vec3(0.0);
-	for (int i = 0; i < 12; i++) {
+	for (int i = 0; i < AIR_STEPS; i++) {
 		vec3 point = origin + dir * (float(i) + 0.5) * step_length;
 		float height = length(point) - PLANET;
 		vec2 here = vec2(exp(-height / RAYLEIGH_HEIGHT), exp(-height / MIE_HEIGHT)) * step_length;
@@ -140,10 +157,10 @@ vec3 backdrop(vec3 dir, vec3 sun) {
 	// Below the horizon the atmosphere is seen just above it, then the ground's colour.
 	vec3 look = normalize(vec3(dir.x, max(dir.y, 0.0) + 0.002, dir.z));
 	vec3 air = atmosphere(look, sun) * sky_energy;
-	vec3 overcast = mix(overcast_horizon, overcast_top, pow(max(dir.y, 0.0), 0.5)) * sky_energy;
+	vec3 overcast = mix(linear(overcast_horizon), linear(overcast_top), pow(max(dir.y, 0.0), 0.5)) * sky_energy;
 	vec3 colour = mix(air, overcast, cloud_darkness);
 	if (dir.y < 0.0) {
-		colour = mix(colour, ground_color * sky_energy * 0.5, clamp(-dir.y * 6.0, 0.0, 1.0));
+		colour = mix(colour, linear(ground_color) * sky_energy * 0.5, clamp(-dir.y * 6.0, 0.0, 1.0));
 	}
 	return colour;
 }
@@ -170,14 +187,14 @@ vec3 with_clouds(vec3 dir, vec3 sun, vec3 colour) {
 	}
 	vec3 sun_colour = sunlight(sun);
 	vec2 uv = cloud_uv(dir);
-	float density = fbm(uv, 6);
+	float density = fbm(uv, CLOUD_OCTAVES);
 	float threshold = mix(0.68, 0.22, cloud_cover);
 	float clouds = smoothstep(threshold, threshold + 0.25, density);
 	// Light through the cloud: thinner towards the sun means brighter.
-	float towards = fbm(uv + sun.xz * 0.06, 6);
+	float towards = fbm(uv + sun.xz * 0.06, CLOUD_OCTAVES);
 	float lit = clamp(0.75 - (towards - density) * 2.5 - (density - threshold) * 0.8, 0.0, 1.0);
-	vec3 shade = mix(cloud_shade_color, cloud_shade_color * 0.55, cloud_darkness);
-	vec3 bright = cloud_color * mix(sun_colour, vec3(0.8), cloud_darkness);
+	vec3 shade = linear(cloud_shade_color) * mix(1.0, 0.55, cloud_darkness);
+	vec3 bright = linear(cloud_color) * mix(sun_colour, vec3(0.8), cloud_darkness);
 	vec3 cloud = mix(shade, bright, lit) * sky_energy;
 	// A silver lining near the sun.
 	float near_sun = pow(max(dot(dir, sun), 0.0), 8.0);
@@ -193,22 +210,26 @@ void sky() {
 	} else if (AT_HALF_RES_PASS) {
 		COLOR = with_clouds(dir, sun, QUARTER_RES_COLOR.rgb);
 	} else {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		vec3 colour = with_clouds(dir, sun, backdrop(dir, sun));
+#else
 		vec3 colour = HALF_RES_COLOR.rgb;
+#endif
 		// The sun's disc and the haze; not in the cubemap that lights the world, where the sun
 		// light does the one and the engine leaves out the other.
 		if (!AT_CUBEMAP_PASS) {
 			float mu = dot(dir, sun);
 			if (mu > cos(sun_size)) {
-				float clouds = dir.y > 0.0 ? cloud_amount(dir, fbm(cloud_uv(dir), 6)) : 0.0;
+				float clouds = dir.y > 0.0 ? cloud_amount(dir, fbm(cloud_uv(dir), CLOUD_OCTAVES)) : 0.0;
 				float disc = smoothstep(cos(sun_size), cos(sun_size * 0.8), mu);
 				colour += sunlight(sun) * disc * 40.0 * (1.0 - clouds) * (1.0 - cloud_darkness);
 			}
-			vec3 haze = mix(haze_color, colour, haze_aerial);
+			vec3 haze = mix(linear(haze_color), colour, haze_aerial);
 			if (haze_sun_scatter > 0.001) {
-				haze += LIGHT0_COLOR * LIGHT0_ENERGY * pow(max(mu, 0.0), 8.0) * PI * haze_sun_scatter;
+				haze += linear(LIGHT0_COLOR) * LIGHT0_ENERGY * pow(max(mu, 0.0), 8.0) * PI * haze_sun_scatter;
 			}
 			colour = mix(colour, haze, haze_sky);
 		}
-		COLOR = colour;
+		COLOR = drawn(colour);
 	}
 }

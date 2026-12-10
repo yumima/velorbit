@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // The wind clock: the world advances it, and holds it while the ride is paused.
 global uniform float wind_time;
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
 uniform bool winter_broadleaf = false;
 #include "res://shaders/spring.gdshaderinc"
@@ -23,10 +24,6 @@ varying vec3 winter_normal;
 varying float winter_dormancy;
 varying float flowering;
 
-vec3 to_linear(vec3 srgb) {
-	return mix(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, srgb));
-}
-
 void vertex() {
 	// As vegetation.gdshader, so cards stay on their branches.
 	vec2 place = MODEL_MATRIX[3].xz;
@@ -46,7 +43,7 @@ void vertex() {
 	winter_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	winter_dormancy = winter_broadleaf ? winter_strength
 		* smoothstep(winter_deciduous_from, winter_deciduous_from + 80.0, winter_position.y) : 0.0;
-	tint = mix(tint, winter_leaf_color.rgb, winter_dormancy);
+	tint = mix(tint, linear(winter_leaf_color.rgb), winter_dormancy);
 }
 
 void fragment() {
@@ -54,9 +51,9 @@ void fragment() {
 	if (flowering > 0.0) {
 		texel = mix(texel, texture(spring_blossom_texture, UV), flowering);
 	}
-	ALBEDO = texel.rgb * tint;
+	ALBEDO = linear(texel.rgb) * tint;
 	float snow = winter_cover(winter_position, winter_normal);
-	ALBEDO = mix(ALBEDO, winter_snow_color.rgb, snow * 0.9);
+	ALBEDO = mix(ALBEDO, linear(winter_snow_color.rgb), snow * 0.9);
 	ALPHA = texel.a;
 	ALPHA_SCISSOR_THRESHOLD = mix(0.5, 0.93, winter_dormancy);
 	// Godot turns a back face's normal round; a card's normal points out of the crown on both
@@ -67,4 +64,5 @@ void fragment() {
 	BACKLIGHT = ALBEDO * mix(0.6, 0.15, snow);
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.3;
+	ALBEDO = drawn(ALBEDO);
 }

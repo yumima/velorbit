@@ -466,8 +466,12 @@ static func _terrain(state: GLTFState, layers: Dictionary, base: Material) -> Sh
 		roughness.append(rough)
 		means.append(_mean(albedo))
 	terrain.set_shader_parameter("layer_count", count)
-	terrain.set_shader_parameter("layer_albedo", albedos)
-	terrain.set_shader_parameter("layer_normal", normals)
+	if SurfaceTextures.packed():
+		terrain.set_shader_parameter("layer_albedos", SurfaceTextures.array(albedos.slice(0, count)))
+		terrain.set_shader_parameter("layer_normals", SurfaceTextures.array(normals.slice(0, count)))
+	else:
+		terrain.set_shader_parameter("layer_albedo", albedos)
+		terrain.set_shader_parameter("layer_normal", normals)
 	terrain.set_shader_parameter("layer_has_normal", has_normal)
 	terrain.set_shader_parameter("layer_size", sizes)
 	terrain.set_shader_parameter("layer_roughness", roughness)

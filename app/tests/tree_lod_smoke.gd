@@ -71,6 +71,12 @@ func _renderer_effects() -> void:
 		"the Compatibility fallback has no SSR"
 	)
 	_check(not RideWorld.renderer_draws("ssr", "mobile"), "the Mobile renderer has no SSR")
+	_check(RideWorld.renderer_draws("fxaa", "mobile"), "the Mobile renderer has FXAA")
+	_check(
+		not RideWorld.renderer_draws("fxaa", "gl_compatibility"),
+		"the Compatibility renderer has no FXAA"
+	)
+	_check(not RideWorld.renderer_draws("fsr", "gl_compatibility"), "nor FSR")
 
 
 func _model(name: String) -> void:
