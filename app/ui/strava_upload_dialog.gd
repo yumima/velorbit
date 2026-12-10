@@ -38,8 +38,7 @@ func _init() -> void:
 	_paste_steps.custom_minimum_size = Vector2(520, 0)
 	rows.add_child(_paste_steps)
 	_pictures = _wrapped(
-		tr("The ride's pictures are beside it: add them on Strava with Add photos."),
-		UiTheme.MUTED
+		tr("The ride's pictures are beside it: add them on Strava with Add photos."), UiTheme.MUTED
 	)
 	_pictures.hide()
 	rows.add_child(_pictures)

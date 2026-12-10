@@ -21,7 +21,9 @@ func _init() -> void:
 	_thumbnails.add_theme_constant_override("separation", 8)
 	add_child(_thumbnails)
 	_save.text = tr("Save pictures")
-	_save.tooltip_text = tr("Saves the ride's pictures to your Downloads folder, to add to its post")
+	_save.tooltip_text = tr(
+		"Saves the ride's pictures to your Downloads folder, to add to its post"
+	)
 	_save.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_save.pressed.connect(_on_save)
 	add_child(_save)
