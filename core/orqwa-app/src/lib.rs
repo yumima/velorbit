@@ -4779,6 +4779,7 @@ impl App {
         let _ = std::fs::remove_file(rides::segments_path(fit));
         let _ = std::fs::remove_file(rides::scene_path(fit));
         let _ = std::fs::remove_file(rides::card_path(fit));
+        let _ = std::fs::remove_file(rides::whole_route_card_path(fit));
         self.restore_discarded_continuation(fit)?;
         Ok(())
     }
@@ -4818,7 +4819,9 @@ impl App {
     pub fn save_ride_card(&self, fit: &Path, png: &[u8]) -> Result<(), AppError> {
         let path = rides::card_path(fit);
         rides::save_picture(&path, png)
-            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveFile, e).arg(path.display())))
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveFile, e).arg(path.display())))?;
+        let _ = std::fs::remove_file(rides::whole_route_card_path(fit));
+        Ok(())
     }
 
     /// Copies the ride `fit`'s pictures (R366) into `folder`, named after `title` as its FIT
