@@ -27,6 +27,8 @@ var switch: HBoxContainer = HBoxContainer.new()
 var actions: HBoxContainer = HBoxContainer.new()
 ## Whether the Courses tab shows the library, to tell the rider what concerns it.
 var showing: bool = false
+## Whether the Courses tab can prepare a route now.
+var can_take: Callable = func() -> bool: return true
 var _orqwa: OrqwaApp
 var _mine: Button = UiTheme.toggle_chip(tr("My routes"))
 var _public: Button = UiTheme.toggle_chip(tr("Public library"))
@@ -149,7 +151,7 @@ func _on_failed(message: String) -> void:
 ## Downloads the route of `card` to add it to My routes, as a pasted link would be, and with
 ## `ride` to open it there; a course made of it before opens at once.
 func _take(card: Dictionary, ride: bool) -> void:
-	if _request != 0:
+	if _request != 0 or not can_take.call():
 		told.emit(tr("Wait for the route being downloaded, then try again."), false)
 		return
 	var about: Dictionary = card.get("library", {})

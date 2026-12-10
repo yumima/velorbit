@@ -275,11 +275,11 @@ pub fn course_map_of(route: &Route, map: &MapData) -> Option<Box<CourseMap>> {
     Some(Box::new(course_map::build(map, &projection, &track, frame)))
 }
 
-/// Downloads the terrain the 3D world of `route` is built from into `cache_dir`, recording it
+/// Downloads the terrain the 3D world of `route` on `map` is built from into `cache_dir`, recording it
 /// in `used`, so that the course holds it and its world can be built later, offline (R370).
 /// `offline` records what is cached already.
 pub async fn download_terrain(
-    route: &Route,
+    (route, map): (&Route, &MapData),
     (cache_dir, offline): (&Path, bool),
     used: &UsedFiles,
     progress: Progress<'_>,
@@ -288,12 +288,19 @@ pub async fn download_terrain(
         let terrain = Terrain::new(sources, cache_dir.join("terrain")).recording(used.clone());
         if offline { terrain.offline() } else { terrain }
     };
-    orqwa_world::visit_terrain(
+    let missing = orqwa_world::visit_terrain(
         route,
         &mut terrain(TileSource::defaults()),
+        map,
         &mut |done, total| progress(LoadStage::Terrain, done, total),
     )
     .await;
+    if missing > 0 {
+        warn!(
+            missing,
+            "the course lacks some terrain: its land follows the road there"
+        );
+    }
     // The land beyond the corridor takes a few coarse tiles: reading them is making it.
     let _ = orqwa_world::horizon(route, &mut terrain(TileSource::distant())).await;
 }

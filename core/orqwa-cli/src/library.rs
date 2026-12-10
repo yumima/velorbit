@@ -4,7 +4,7 @@
 //! what the rider will ride. The repository's workflow runs this; it prints what changed, for
 //! the pull request the maintainer reviews.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -168,6 +168,7 @@ async fn take_in(
     changes: &mut Changes,
 ) -> Result<()> {
     let mut within: HashMap<String, Vec<String>> = HashMap::new();
+    let mut added = HashSet::new();
     for source in catalogue.sources.clone() {
         let link = rwgps::parse_collection_link(&source.link)
             .with_context(|| format!("{} is no link to a collection", source.link))?;
@@ -198,19 +199,27 @@ async fn take_in(
                 catalogue.skipped.push(id);
                 continue;
             }
-            let route = prepare(&link, &page, &collection.creator, None, offline).await?;
+            let route = match prepare(&link, &page, &collection.creator, None, offline).await {
+                Ok(route) => route,
+                // One ride without a usable track keeps none of the others out.
+                Err(error) => {
+                    eprintln!("{id}: {error:#}");
+                    continue;
+                }
+            };
             if route_library::is_too_short(route.length_m) {
                 changes.short.push(describe(&route));
                 catalogue.skipped.push(id);
                 continue;
             }
             changes.added.push(describe(&route));
+            added.insert(route.id.clone());
             catalogue.routes.push(route);
         }
     }
     for route in &mut catalogue.routes {
         let collections = within.remove(&route.id).unwrap_or_default();
-        if route.collections != collections {
+        if route.collections != collections && !added.contains(&route.id) {
             changes.moved.push(format!(
                 "{} ({}): {}",
                 route.name,
@@ -221,8 +230,8 @@ async fn take_in(
                     collections.join(", ")
                 }
             ));
-            route.collections = collections;
         }
+        route.collections = collections;
     }
     Ok(())
 }

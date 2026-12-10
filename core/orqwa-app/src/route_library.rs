@@ -260,9 +260,14 @@ impl App {
     /// The library's collections the rider's course made from `source` is in (R368); none for
     /// any other course.
     pub(crate) fn library_collections(&mut self, source: Option<&str>) -> Vec<String> {
-        source
-            .and_then(|id| self.library_route(id))
-            .map(|route| route.collections)
+        let Some((id, catalogue)) = source.zip(self.catalogue()) else {
+            return Vec::new();
+        };
+        catalogue
+            .routes
+            .iter()
+            .find(|route| route.id == id)
+            .map(|route| route.collections.clone())
             .unwrap_or_default()
     }
 

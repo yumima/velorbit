@@ -1354,8 +1354,13 @@ impl App {
                         countries(&route_points(&imported.route), &cache, offline, &mut report)
                             .await;
                     if later {
-                        download_terrain(&imported.route, (&cache, offline), &used, &mut report)
-                            .await;
+                        download_terrain(
+                            (&imported.route, &imported.map),
+                            (&cache, offline),
+                            &used,
+                            &mut report,
+                        )
+                        .await;
                     }
                     Ok(Box::new(imported))
                 }
@@ -2285,7 +2290,7 @@ impl App {
                     estimated,
                     last_ridden,
                     in_progress,
-                    keywords: String::new(),
+                    keywords: collections.join(" "),
                     collections,
                 }
             })
@@ -5216,11 +5221,20 @@ impl App {
                 JobResult::Built(_, rest) => self.world_built(*rest),
                 JobResult::CourseAdded(Ok(path)) => events.push(AppEvent::CourseAdded(path)),
                 JobResult::CourseSaved(Ok(path)) => {
-                    self.saving = None;
+                    let manifest = course::read_manifest(&path).ok();
+                    let key = manifest.as_ref().and_then(|m| m.route_key.clone());
+                    if self.saving == key {
+                        self.saving = None;
+                    }
+                    // Another route is loaded or loading by now: the course is in the library,
+                    // and that other one is yet to join it.
+                    if key.is_some() && key != self.route.as_ref().map(Route::key) {
+                        events.push(AppEvent::CoursesChanged);
+                        continue;
+                    }
                     // A video course plays the course's own copy of its video from now on: the
                     // file it was imported from may go (#165), as a picked file's copy does.
-                    if let (Some(video), Ok(manifest)) =
-                        (&mut self.video, course::read_manifest(&path))
+                    if let (Some(video), Some(manifest)) = (&mut self.video, manifest)
                         && let Some(kept) = manifest.video
                     {
                         video.video = PathBuf::from(kept.path);
@@ -7167,6 +7181,30 @@ mod tests {
             !later.iter().any(|e| matches!(e, AppEvent::CourseAdded(_))),
             "added twice: {later:?}"
         );
+        assert_eq!(app.courses().len(), 1);
+    }
+
+    #[test]
+    fn a_course_saved_late_does_not_pass_for_the_route_loading_since() {
+        // R370: adding B right after A, whose file is still being written.
+        let dir = temp_dir("add-late");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.add_route(write_route(&dir), true);
+        let events = run_until(&mut app, |e| matches!(e, AppEvent::CourseAdded(_)));
+        let Some(AppEvent::CourseAdded(course)) = events.last() else {
+            unreachable!()
+        };
+        app.add_route(write_route(&dir), true);
+        app.jobs_tx
+            .send(crate::JobResult::CourseSaved(Ok(course.clone())))
+            .unwrap();
+        let events = app.update(Duration::from_millis(16));
+        assert!(
+            !events.iter().any(|e| matches!(e, AppEvent::CourseAdded(_))),
+            "{events:?}"
+        );
+        // The route added reports itself, as the course it is already.
+        run_until(&mut app, |e| matches!(e, AppEvent::CourseAdded(_)));
         assert_eq!(app.courses().len(), 1);
     }
 

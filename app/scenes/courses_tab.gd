@@ -114,6 +114,8 @@ func bind(orqwa: OrqwaApp) -> void:
 	_orqwa.failed.connect(_on_failed)
 	_library.bind(_orqwa)
 	_library.route_ready.connect(_take_route)
+	# A second import would end the one under way.
+	_library.can_take = func() -> bool: return not _is_busy()
 	_library.course_wanted.connect(course_opened.emit)
 	_library.told.connect(_tell)
 	_library.changed.connect(refresh)
@@ -852,7 +854,9 @@ func _stop_loading() -> void:
 
 ## A prepared route (or an imported course file) is in the library: show it and open it.
 func _on_course_added(path: String) -> void:
+	# Before the wait below: another import may begin meanwhile.
 	var importing: String = _importing
+	var open: bool = _open_added
 	_stop_loading()
 	# The course's map picture for its card (#192), from the map loaded with it (#203).
 	if _orqwa.course_preview_outdated(path):
@@ -875,7 +879,7 @@ func _on_course_added(path: String) -> void:
 			_open_card(card)
 		return
 	for course: Dictionary in _orqwa.courses():
-		if course["path"] == path and _open_added:
+		if course["path"] == path and open:
 			course_opened.emit(course)
 		elif course["path"] == path:
 			_tell(tr("%s is in My routes, ready to ride.") % course["name"], true)
