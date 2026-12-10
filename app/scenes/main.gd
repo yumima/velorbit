@@ -334,6 +334,16 @@ func _quit_from_window() -> void:
 	_quit_when_ready()
 
 
+## Waits until no background work is left in Godot's queue: quitting with some there, such as the
+## pipelines it compiles after drawing something new, never ends (godotengine/godot#126038). The
+## queue runs in order, so once a task added last has run, none is left waiting. Here, after the
+## last frame, as drawing another could queue more.
+func _exit_tree() -> void:
+	WorkerThreadPool.wait_for_task_completion(
+		WorkerThreadPool.add_task(func() -> void: pass, false, "Last before quitting")
+	)
+
+
 func _quit_when_ready() -> void:
 	if _quitting:
 		return
