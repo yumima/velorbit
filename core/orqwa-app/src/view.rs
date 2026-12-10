@@ -103,6 +103,30 @@ pub fn track_between(
     stretch
 }
 
+/// `(distance, elevation)` in metres from `start` to `end` along the route, as finely as
+/// `max_points` would draw the whole route: [`track_between`]'s elevations.
+#[must_use]
+pub fn elevation_between(
+    route: &Route,
+    start: Meters,
+    end: Meters,
+    max_points: usize,
+) -> Vec<(f64, f64)> {
+    let at = |distance: Meters| (distance.0, route.position(distance).elevation.0);
+    let points = route.points();
+    let step = points.len().div_ceil(max_points.max(2)).max(1);
+    let mut stretch = vec![at(start)];
+    stretch.extend(
+        points
+            .iter()
+            .step_by(step)
+            .filter(|p| p.distance.0 > start.0 && p.distance.0 < end.0)
+            .map(|p| (p.distance.0, p.elevation.0)),
+    );
+    stretch.push(at(end));
+    stretch
+}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::Write as _;
@@ -122,6 +146,22 @@ mod tests {
         }
         xml.push_str("</trkseg></trk></gpx>");
         Route::from_gpx(&xml, None).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_stretchs_elevations_begin_and_end_where_it_does() {
+        let route = route_east().await;
+        let stretch = elevation_between(&route, Meters(550.0), Meters(1_450.0), 100);
+        let (first, last) = (stretch[0], stretch[stretch.len() - 1]);
+        assert!((first.0 - 550.0).abs() < 1e-6 && (last.0 - 1_450.0).abs() < 1e-6);
+        assert!(
+            stretch
+                .windows(2)
+                .all(|w| w[0].0 < w[1].0 && w[0].1 < w[1].1)
+        );
+        // As many points as the stretch's track, which is coloured by them.
+        let track = track_between(&route, Meters(550.0), Meters(1_450.0), 100);
+        assert_eq!(stretch.len(), track.len());
     }
 
     #[test]

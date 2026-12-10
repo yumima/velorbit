@@ -57,6 +57,9 @@ var _frame: Rect2 = Rect2()
 ## Places the track's ends over those the map picture was drawn with, empty to keep the
 ## picture's: see [method mark_ends].
 var _ends_frame: Rect2 = Rect2()
+## Whether the track's ends are marked as the course's start and finish; not where the track is
+## only part of it.
+var _show_ends: bool = true
 ## The segment shown above the others, `""` for none.
 var _highlight: String = ""
 var _hovered: String = ""
@@ -180,6 +183,13 @@ func mark_ends(frame: Rect2) -> void:
 	_lines.queue_redraw()
 
 
+## Leaves the track's ends unmarked, for a track that is only part of its course. A map picture
+## is to be drawn without them too ([method MapPreview.capture]).
+func hide_ends() -> void:
+	_show_ends = false
+	_lines.queue_redraw()
+
+
 ## Marks a saved position (`OrqwaApp.course_position()`); empty clears it.
 func set_marker(marker: Dictionary) -> void:
 	_marker = marker
@@ -224,7 +234,11 @@ func _draw() -> void:
 func _draw_lines() -> void:
 	# The map picture carries the track already, placed to its own fit.
 	if _track.size() >= 2 and not _map.visible:
-		_draw_grid(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
+		# The grid's lines cross at the course's start.
+		if _show_ends:
+			_draw_grid(
+				Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0))
+			)
 		_draw_track(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
 	elif _segments.is_empty() and _track.size() >= 2 and not _colors.is_empty():
 		_color_map_track()
@@ -386,6 +400,8 @@ func _draw_track(area: Rect2) -> void:
 	# An opaque line with nothing round it: a light outline on the dark card reads as a blur.
 	# The outline is the card's own dark, only keeping crossing stretches apart.
 	_stroke(points, colors, 2.0, BACKGROUND.darkened(0.4), 3.5)
+	if not _show_ends:
+		return
 	if UiTheme.LIGHT:
 		_lines.draw_circle(points[points.size() - 1], 6.5, UiTheme.TEXT)
 	_lines.draw_circle(points[points.size() - 1], 5.0, FINISH)

@@ -151,16 +151,22 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   the route's biggest climb (else halfway, else where the ride ends), and a summary card with
   the map, figures and profile; in the summary with Save pictures, and beside the FIT file for
   Strava's upload page (R366)
-- [ ] 36. For 0.9.5: the ride's card keeps where the rider lives private, as Strava's privacy
-  zones do for the activity but not for its pictures: the route on the card leaves out its
-  first and last few hundred metres, without start and finish markers there, and the map
-  picture under it is drawn without the hidden ends (R366)
+- [x] 36. For 0.9.5: the ride's card keeps where the rider lives private, as Strava's privacy
+  zones do for the activity but not for its pictures: it leaves out the route
+  for at least 500 m round its start and finish, with no markers there, on a map drawn and
+  framed without them (R367)
+- [x] 37. Public library collections: whole Ride with GPS collections taken in and grouped by
+  name in Courses, leaving out what is no bike ride (R368)
 - [x] 38. For 0.9.5: Intel Macs draw the 3D world instead of a black window: they start on
   OpenGL unless they have an AMD card, and the sky and colours look right there (R369, ADR
   0104). The fix in the shaders' textures is checked by count, not yet on a real Intel Mac
+- [x] 39. A public route is ridden from its own window, and adding a course downloads it without
+  building its 3D world, which waits for Ride (R370)
 
 ## Needs the rider or the maintainer
 
+- Velorbit 0.9.5 on an Intel Mac without an AMD card: whether the window, the sky, the ground and
+  the roads draw, and how smoothly (R369).
 - A ride on each trainer and the Zwift Ride frame: what the code can't check by itself.
 - The Zwift Ride that failed to connect: its firmware version (Zwift Companion) and
   `velorbit.log` from that attempt, for task 31.
