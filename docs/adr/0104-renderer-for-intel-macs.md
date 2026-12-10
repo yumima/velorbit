@@ -28,11 +28,18 @@ crashes for one reporter and has broken shadows on these Macs
   in sRGB and takes sRGB back, also from skies. `colour.gdshaderinc` converts at each shader's
   edges and does nothing on the other renderers. The sky's reduced-resolution passes do not
   exist in Compatibility, so it draws the whole sky in one pass, with fewer steps.
+- **At most 11 textures a shader.** Apple's OpenGL allows 16, of which Godot takes up to five.
+  The ground read 17, roads 17 and the terrain of world files 19, so on Compatibility their
+  surfaces are layers of texture arrays (`surface_maps.gdshaderinc`, `SurfaceTextures`). The other
+  renderers keep one texture a map. Computers with other OpenGL drivers allow 32 and would not
+  show the difference, so `compatibility_render_smoke.gd` counts.
 
 ## Consequences
 
 - A new shader reads `source_color` values through `linear()` and gives its colour through
   `drawn()`, or it comes out too dark on Intel Macs.
+- The extension now loads at Godot's core level, so the editor has to be restarted to take a
+  rebuilt one.
 - `VELORBIT_INTEL_MAC_CARDS` makes a debug build pretend to be an Intel Mac with the cards it
   names, to see or test that renderer on another computer.
 - Look at this again with Godot 4.8 or later on a real Intel Mac. Apple's macOS 26 is the last
