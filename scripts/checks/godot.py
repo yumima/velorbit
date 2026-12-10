@@ -14,7 +14,7 @@ ERROR = re.compile(r"SCRIPT ERROR|SHADER ERROR|^ERROR:", re.MULTILINE)
 HEADLESS = """
 ride ui group_ui seasons touch summary workouts devices desktop_install window dialog settings benchmark camera
 tree_lod building_detail hud course course_loading rider profile analysis upload error moment
-ride_clock picked_file world_file authored_detail authored_texture library ride_bar
+ride_clock picked_file world_file authored_detail authored_texture library ride_bar renderer
 """.split()
 
 
@@ -61,6 +61,7 @@ def main():
         ("nameplate_render", 90, ["--rendering-driver", "vulkan", "--resolution", "800x450"]),
         ("path_card_render", 90, ["--rendering-driver", "vulkan", "--resolution", "320x240"]),
         ("ride_pictures", 300, ["--rendering-driver", "vulkan", "--resolution", "1280x720"]),
+        ("compatibility_render", 120, ["--rendering-method", "gl_compatibility", "--resolution", "320x240"]),
         ("idle_pointer", 90, []),
     ):
         run_check(

@@ -1,3 +1,5 @@
+#include "res://shaders/colour.gdshaderinc"
+
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform sampler2D base_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool has_base_texture = false;
@@ -7,8 +9,23 @@ uniform float base_specular : hint_range(0.0, 1.0) = 0.5;
 uniform sampler2D weights_0 : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform sampler2D weights_1 : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform int layer_count = 0;
+// Two arrays on the Compatibility renderer: Apple's OpenGL has 16 textures a shader, and its GLSL
+// picks one of several textures by a constant only (R369).
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#define LAYER_MAP int
+#define layer_albedo_at(map, uv) texture(layer_albedos, vec3(uv, float(map)))
+#define layer_normal_at(map, uv) texture(layer_normals, vec3(uv, float(map)))
+#define layer_map(index) index
+uniform sampler2DArray layer_albedos : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray layer_normals : filter_linear_mipmap_anisotropic, repeat_enable;
+#else
+#define LAYER_MAP sampler2D
+#define layer_albedo_at(map, uv) texture(map, uv)
+#define layer_normal_at(index, uv) texture(layer_normal[index], uv)
+#define layer_map(index) layer_albedo[index]
 uniform sampler2D layer_albedo[8] : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D layer_normal[8] : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform float layer_has_normal[8];
 uniform float layer_size[8];
 uniform float layer_roughness[8];
@@ -27,13 +44,13 @@ vec3 projections(vec3 n) {
 	return w / (w.x + w.y + w.z);
 }
 
-vec4 layer_sample(sampler2D map, vec3 at, vec3 w) {
-	vec4 colour = texture(map, at.xz) * w.y;
+vec3 layer_sample(LAYER_MAP map, vec3 at, vec3 w) {
+	vec3 colour = linear(layer_albedo_at(map, at.xz).rgb) * w.y;
 	if (w.x > 0.01) {
-		colour += texture(map, at.zy) * w.x;
+		colour += linear(layer_albedo_at(map, at.zy).rgb) * w.x;
 	}
 	if (w.z > 0.01) {
-		colour += texture(map, at.xy) * w.z;
+		colour += linear(layer_albedo_at(map, at.xy).rgb) * w.z;
 	}
 	return colour;
 }
@@ -44,9 +61,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 base = base_color;
+	vec4 base = vec4(linear(base_color.rgb), base_color.a);
 	if (has_base_texture) {
-		base *= texture(base_texture, UV);
+		vec4 texel = texture(base_texture, UV);
+		base *= vec4(linear(texel.rgb), texel.a);
 	}
 	ALBEDO = base.rgb;
 	ROUGHNESS = base_roughness;
@@ -69,11 +87,11 @@ void fragment() {
 				continue;
 			}
 			vec3 at = world_position / layer_size[i];
-			detail += weights[i] * layer_sample(layer_albedo[i], at, w).rgb / layer_mean[i];
+			detail += weights[i] * layer_sample(layer_map(i), at, w) / layer_mean[i];
 			// Bumps from above only: on cliffs the photo and the side projections carry the
 			// detail.
 			vec3 bump = layer_has_normal[i] > 0.5
-				? mix(vec3(0.0, 0.0, 1.0), texture(layer_normal[i], at.xz).rgb * 2.0 - 1.0, w.y)
+				? mix(vec3(0.0, 0.0, 1.0), layer_normal_at(i, at.xz).rgb * 2.0 - 1.0, w.y)
 				: vec3(0.0, 0.0, 1.0);
 			bumps += weights[i] * bump;
 			rough += weights[i] * layer_roughness[i];
@@ -92,4 +110,5 @@ void fragment() {
 			NORMAL = normalize((VIEW_MATRIX * vec4(mix(n, bent, amount), 0.0)).xyz);
 		}
 	}
+	ALBEDO = drawn(ALBEDO);
 }

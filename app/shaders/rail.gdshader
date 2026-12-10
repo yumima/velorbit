@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/colour.gdshaderinc"
 render_mode cull_disabled;
 // Railways (#75, R89, ADR 0020): a bed of ballast (the gravel texture) with wooden sleepers
 // across it and two steel rails along it, their heads polished by wheels. UV.x runs 0–1 across the bed, UV.y is the
@@ -46,16 +47,17 @@ void fragment() {
 	// The averages: sleepers cover about a third of the middle, rails a little.
 	float sleeper_mix = mix(0.3 * band(abs(across), -1.0, SLEEPER_LENGTH * 0.5), sleeper, sleepers_kept);
 	float rail_mix = mix(0.06, rails, rails_kept);
-	vec3 ballast = texture(gravel_texture, vec2(across, mod(along, 384.0)) / 1.5).rgb;
-	ALBEDO = mix(mix(ballast * ballast_color * 2.2, sleeper_color, sleeper_mix), rail_color, rail_mix);
+	vec3 ballast = linear(texture(gravel_texture, vec2(across, mod(along, 384.0)) / 1.5).rgb);
+	ALBEDO = mix(mix(ballast * linear(ballast_color) * 2.2, linear(sleeper_color), sleeper_mix), linear(rail_color), rail_mix);
 	ROUGHNESS = mix(0.92, 0.3, rail_mix);
 	METALLIC = 0.8 * rail_mix;
 	SPECULAR = 0.4;
 	if (!FRONT_FACING) {
 		// The exposed bed has aggregate below, without painted-on rail heads or sleepers.
-		ALBEDO = ballast * ballast_color * 1.5;
+		ALBEDO = ballast * linear(ballast_color) * 1.5;
 		ROUGHNESS = 0.95;
 		METALLIC = 0.0;
 		NORMAL = normalize((VIEW_MATRIX * vec4(-world_normal, 0.0)).xyz);
 	}
+	ALBEDO = drawn(ALBEDO);
 }

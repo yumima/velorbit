@@ -6,6 +6,7 @@ static var _material: ShaderMaterial
 
 
 static func configure_terrain(terrain: ShaderMaterial) -> void:
+	SurfaceTextures.configure(terrain)
 	for surface: String in ["paving", "asphalt"]:
 		for channel: String in ["albedo", "normal"]:
 			terrain.set_shader_parameter(

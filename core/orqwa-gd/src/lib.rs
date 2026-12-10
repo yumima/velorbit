@@ -57,11 +57,23 @@ mod graphics;
 mod group;
 mod log;
 mod microphone_permission;
+mod renderer;
 
 struct OrqwaExtension;
 
 #[gdextension]
-unsafe impl ExtensionLibrary for OrqwaExtension {}
+unsafe impl ExtensionLibrary for OrqwaExtension {
+    /// Before the renderer, which [`renderer::choose`] has a say in.
+    fn min_level() -> InitLevel {
+        InitLevel::Core
+    }
+
+    fn on_stage_init(stage: InitStage) {
+        if stage == InitStage::Core {
+            renderer::choose();
+        }
+    }
+}
 
 /// Static information about the ORQWA core.
 #[derive(GodotClass)]

@@ -8,14 +8,16 @@ render_mode cull_disabled;
 // meet without a seam. Wet in rain: darker, glossier, with puddles. UV.x runs 0–1 across the
 // road (beyond, the skirts), UV.y is the distance along the route in metres.
 
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
+#include "res://shaders/surface_maps.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
 #include "res://shaders/autumn_litter.gdshaderinc"
 #include "res://shaders/bridge_surface.gdshaderinc"
 
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D asphalt_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D asphalt_rough : hint_roughness_r, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -26,6 +28,8 @@ uniform sampler2D concrete_albedo : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2D concrete_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D paving_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D paving_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
+uniform sampler2D asphalt_rough : hint_roughness_r, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 marking_color : source_color = vec3(0.85, 0.85, 0.82);
 uniform bool shoulders = true;
 uniform float line_width = 0.12;
@@ -67,28 +71,28 @@ void fragment() {
 	vec2 metres = vec2(across, mod(along, 256.0 * asphalt_tile * gravel_tile));
 
 	vec2 asphalt_uv = ground_tiles(world_xz, asphalt_tile);
-	vec3 asphalt = texture(asphalt_albedo, asphalt_uv).rgb;
-	vec3 asphalt_detail = ground_unpack(texture(asphalt_normal, asphalt_uv));
+	vec3 asphalt = linear(albedo_at(asphalt_albedo, asphalt_uv).rgb);
+	vec3 asphalt_detail = ground_unpack(normal_at(asphalt_normal, asphalt_uv));
 	float asphalt_roughness = texture(asphalt_rough, asphalt_uv).r;
 	vec2 gravel_uv = ground_tiles(world_xz, gravel_tile);
-	vec3 gravel = texture(gravel_albedo, gravel_uv).rgb;
-	vec3 gravel_detail = ground_unpack(texture(gravel_normal, gravel_uv));
+	vec3 gravel = linear(albedo_at(gravel_albedo, gravel_uv).rgb);
+	vec3 gravel_detail = ground_unpack(normal_at(gravel_normal, gravel_uv));
 	if (material > 0.5 && material < 1.5) {
 		asphalt = gravel;
 		asphalt_detail = gravel_detail;
 		asphalt_roughness = 0.95;
 	} else if (material > 1.5 && material < 2.5) {
-		asphalt = texture(dirt_albedo, ground_tiles(world_xz, 2.0)).rgb;
-		asphalt_detail = ground_unpack(texture(dirt_normal, ground_tiles(world_xz, 2.0)));
+		asphalt = linear(albedo_at(dirt_albedo, ground_tiles(world_xz, 2.0)).rgb);
+		asphalt_detail = ground_unpack(normal_at(dirt_normal, ground_tiles(world_xz, 2.0)));
 		asphalt_roughness = 0.96;
 	} else if (material > 2.5 && material < 3.5) {
-		asphalt = texture(concrete_albedo, ground_tiles(world_xz, 2.0)).rgb;
-		asphalt_detail = ground_unpack(texture(concrete_normal, ground_tiles(world_xz, 2.0)));
+		asphalt = linear(albedo_at(concrete_albedo, ground_tiles(world_xz, 2.0)).rgb);
+		asphalt_detail = ground_unpack(normal_at(concrete_normal, ground_tiles(world_xz, 2.0)));
 		asphalt_roughness = 0.88;
 	} else if (material > 3.5 && material < 5.5) {
 		float scale = material > 4.5 ? 1.4 : 2.0;
-		asphalt = texture(paving_albedo, ground_tiles(world_xz, scale)).rgb;
-		asphalt_detail = ground_unpack(texture(paving_normal, ground_tiles(world_xz, scale)));
+		asphalt = linear(albedo_at(paving_albedo, ground_tiles(world_xz, scale)).rgb);
+		asphalt_detail = ground_unpack(normal_at(paving_normal, ground_tiles(world_xz, scale)));
 		asphalt_roughness = 0.92;
 	}
 	// Wheel tracks: darker and polished, a metre and a half in from either edge.
@@ -118,7 +122,7 @@ void fragment() {
 	float wear = smoothstep(0.25, 0.55, dot(asphalt, vec3(0.6)) + ground_noise(vec2(across * 3.0, along * 0.6)) * 0.5);
 	float marking = clamp(edges + centre_line, 0.0, 1.0) * mix(0.55, 1.0, wear);
 	marking *= paint > 0.5 ? 1.0 : 0.0;
-	vec3 albedo = mix(asphalt, marking_color, marking);
+	vec3 albedo = mix(asphalt, linear(marking_color), marking);
 	float roughness = mix(asphalt_roughness, 0.6, marking);
 
 	// Gravel on the skirts; the asphalt's edge frays into it.
@@ -138,9 +142,9 @@ void fragment() {
 	float middle = flags > 3.5 ? 1.0 - smoothstep(0.1, 0.16, abs(UV.x - 0.5) + fray * 0.5) : 0.0;
 	if (material > 5.5) { middle = 1.0; }
 	verge = max(verge, middle);
-	vec3 grass_bent = ground_bend(world_normal, ground_unpack(texture(grass_normal, grass_uv)),
+	vec3 grass_bent = ground_bend(world_normal, ground_unpack(normal_at(grass_normal, grass_uv)),
 		vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), 0.8);
-	albedo = mix(albedo, texture(grass_albedo, grass_uv).rgb * vec3(0.34, 0.44, 0.27), verge);
+	albedo = mix(albedo, linear(albedo_at(grass_albedo, grass_uv).rgb) * vec3(0.34, 0.44, 0.27), verge);
 	normal = normalize(mix(normal, grass_bent, verge));
 	// Settled street snow, worn into paired wheel grooves in each traffic lane.
 	float lane_width = road_width / lanes;
@@ -156,7 +160,7 @@ void fragment() {
 	street_snow *= 1.0 - groove * 0.95;
 	float snow = winter_cover(world_position, world_normal) * mix(street_snow, 1.0, verge);
 	snow *= winter_exposure_mask ? UV2.x : 1.0;
-	albedo = mix(albedo, winter_snow_color.rgb, snow);
+	albedo = mix(albedo, linear(winter_snow_color.rgb), snow);
 	normal = normalize(mix(normal, world_normal, snow * 0.7));
 	roughness = mix(roughness, 0.8, snow);
 	roughness = mix(roughness, 0.92, verge);
@@ -167,7 +171,7 @@ void fragment() {
 	albedo *= 1.0 - 0.4 * wet;
 	roughness = mix(roughness, mix(0.65, 0.25, sealed), wet);
 	float water = puddle(world_xz, world_normal, clamp(abs(UV.x - 0.5) * 2.0, 0.0, 1.0)) * (1.0 - shoulder) * (1.0 - verge);
-	ALBEDO = mix(albedo, puddle_color * 0.6, water * 0.6);
+	ALBEDO = mix(albedo, linear(puddle_color) * 0.6, water * 0.6);
 	ROUGHNESS = mix(roughness, 0.08, water);
 	if (FRONT_FACING && world_normal.y > 0.1 && COLOR.a > 0.01) {
 		autumn_litter(world_position, clamp(abs(UV.x - 0.5) * 2.0, 0.0, 1.0), marking, wetness, ALBEDO, ROUGHNESS);
@@ -180,9 +184,10 @@ void fragment() {
 		// Markings and puddles belong to the wearing surface, not its exposed underside.
 		vec3 facing = FRONT_FACING ? world_normal : -world_normal;
 		bridge_concrete(world_position, facing, albedo, normal, roughness);
-		ALBEDO = mix(albedo, steel_color, steel) * (1.0 - wetness * 0.22);
+		ALBEDO = mix(albedo, linear(steel_color), steel) * (1.0 - wetness * 0.22);
 		ROUGHNESS = mix(roughness, 0.45, steel);
 		METALLIC = 0.65 * steel;
 		NORMAL = normalize((VIEW_MATRIX * vec4(mix(normal, facing, steel), 0.0)).xyz);
 	}
+	ALBEDO = drawn(ALBEDO);
 }

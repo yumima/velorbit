@@ -1,4 +1,6 @@
 // Blossom varies per tree, leaving the other crowns in fresh green.
+#include "res://shaders/colour.gdshaderinc"
+
 uniform vec4 spring_colors[4] : source_color;
 uniform float spring_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float spring_from = -10000.0;
@@ -12,5 +14,5 @@ float spring_amount(vec2 place, float height) {
 
 vec3 spring_colour(vec2 place) {
 	float choice = fract(sin(dot(place, vec2(37.179, 21.939))) * 43758.5453);
-	return spring_colors[int(choice * 3.999)].rgb;
+	return linear(spring_colors[int(choice * 3.999)].rgb);
 }

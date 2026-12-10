@@ -14,19 +14,24 @@ fn main() {
         println!("cargo:rustc-cdylib-link-arg=-Wl,-Bsymbolic");
     }
     if os == "macos" {
-        microphone(&arch);
+        native("microphone_permission", "AVFoundation", &arch);
+        if arch == "x86_64" {
+            native("graphics_cards", "Metal", &arch);
+        }
     }
     commit();
     branch();
     println!("cargo:rerun-if-changed=build.rs");
 }
 
-/// Clang supplies Apple's block ABI; no third-party Objective-C runtime wrapper is needed.
-fn microphone(arch: &str) {
+/// Builds `src/<name>.m`, which uses Apple's `framework`, and links it. Clang supplies Apple's
+/// block ABI; no third-party Objective-C runtime wrapper is needed.
+fn native(name: &str, framework: &str, arch: &str) {
     let out =
         std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output directory"));
-    let object = out.join("microphone.o");
-    let archive = out.join("liborqwa_microphone.a");
+    let source = format!("src/{name}.m");
+    let object = out.join(format!("{name}.o"));
+    let archive = out.join(format!("liborqwa_{name}.a"));
     let apple_arch = if arch == "aarch64" { "arm64" } else { arch };
     let status = Command::new("xcrun")
         .args(["--sdk", "macosx", "clang", "-arch", apple_arch])
@@ -39,30 +44,24 @@ fn microphone(arch: &str) {
             "-Werror",
             "-c",
         ])
-        .arg("src/microphone_permission.m")
+        .arg(&source)
         .arg("-o")
         .arg(&object)
         .status()
-        .expect("Apple Clang for microphone authorization");
-    assert!(
-        status.success(),
-        "compiling microphone authorization failed"
-    );
+        .expect("Apple Clang");
+    assert!(status.success(), "compiling {source} failed");
     let status = Command::new("xcrun")
         .args(["ar", "crs"])
         .arg(archive)
         .arg(object)
         .status()
         .expect("Apple archive tool");
-    assert!(
-        status.success(),
-        "archiving microphone authorization failed"
-    );
+    assert!(status.success(), "archiving {source} failed");
     println!("cargo:rustc-link-search=native={}", out.display());
-    println!("cargo:rustc-link-lib=static=orqwa_microphone");
-    println!("cargo:rustc-link-lib=framework=AVFoundation");
+    println!("cargo:rustc-link-lib=static=orqwa_{name}");
+    println!("cargo:rustc-link-lib=framework={framework}");
     println!("cargo:rustc-link-lib=framework=Foundation");
-    println!("cargo:rerun-if-changed=src/microphone_permission.m");
+    println!("cargo:rerun-if-changed={source}");
 }
 
 /// The commit the About tab shows (R83, R130, ADR 0018), as `ORQWA_COMMIT`, cut to seven

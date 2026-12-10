@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/colour.gdshaderinc"
 render_mode specular_disabled;
 
 uniform sampler2D base_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -27,7 +28,8 @@ void fragment() {
 			discard;
 		}
 	}
-	vec4 texel = texture(base_texture, UV) * base_colour;
+	vec4 texel = texture(base_texture, UV);
+	texel = vec4(linear(texel.rgb) * linear(base_colour.rgb), texel.a * base_colour.a);
 	vec3 tint = COLOR.rgb;
 	if (tint_is_srgb) {
 		tint = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(0.04045, tint));
@@ -36,4 +38,5 @@ void fragment() {
 	ALPHA = texel.a * COLOR.a;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	ROUGHNESS = roughness;
+	ALBEDO = drawn(ALBEDO);
 }

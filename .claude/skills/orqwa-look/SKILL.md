@@ -150,8 +150,12 @@ edge. Keep entrances and the inner walking strip clear; review their ground cont
 - **Ground and roads (Rust-built meshes):** smooth vertex normals, UVs in world metres, land
   cover blended in the shader from texture layers (grass, dirt, rock, sand, snow) by weights in
   vertex data; steep slopes to rock, triplanar where UVs stretch.
-- **Shaders:** Godot spatial shaders sampling the baked maps; `NORMAL_MAP` for normal maps;
+- **Shaders:** read `source_color` values through `linear()` and give ALBEDO through `drawn()`
+  (`colour.gdshaderinc`, ADR 0104), or they come out too dark on Intel Macs; check with
+  `VELORBIT_INTEL_MAC_CARDS=Intel`. Godot spatial shaders sampling the baked maps; `NORMAL_MAP` for normal maps;
   instance colour multiplies a neutral albedo; distance fades fine detail to avoid shimmer.
+- **At most 11 textures a shader on OpenGL** (ADR 0104): add a ground or road surface as a layer in
+  `surface_maps.gdshaderinc` and `SurfaceTextures.LAYERS`, not only as a texture of its own.
 - **Light and sky:** one `DirectionalLight3D` (`light.sun`), soft shadows, SSAO from Medium up,
   a physical sky, fog by time of day and weather.
 - **Kept worlds** (R101): a change to what `core/orqwa-world` builds raises

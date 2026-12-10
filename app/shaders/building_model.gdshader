@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
 #include "res://shaders/building_interior.gdshaderinc"
 // Materials of the Blender-made building models (R89, ADR 0020, art/buildings): textures baked
@@ -63,10 +64,6 @@ float hash(vec2 p) {
 	return float(v.x >> 8u) / 16777216.0;
 }
 
-vec3 to_linear(vec3 srgb) {
-	return mix(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, srgb));
-}
-
 void vertex() {
 	roof_tint = INSTANCE_CUSTOM.rgb;
 	variant = INSTANCE_CUSTOM.a;
@@ -80,7 +77,7 @@ void fragment() {
 	if (pattern == FLOWERS && autumn_flowers_hidden) {
 		discard;
 	}
-	vec3 tint = color;
+	vec3 tint = linear(color);
 	float roughness = 0.9;
 	float specular = 0.4;
 	float metallic = 0.0;
@@ -89,10 +86,10 @@ void fragment() {
 		tint = to_linear(COLOR.rgb);
 	} else if (pattern == TILES || pattern == ACCENT) {
 		// The building's roof colour; models without one keep the material's.
-		tint = roof_tint.r + roof_tint.g + roof_tint.b > 0.0 ? to_linear(roof_tint) : color;
+		tint = roof_tint.r + roof_tint.g + roof_tint.b > 0.0 ? to_linear(roof_tint) : linear(color);
 	} else if (pattern == GLASS || pattern == LEADED) {
 		// Dark panes mirroring the sky, each a little different, as rooms behind them are.
-		tint = color * (0.45 + 0.2 * hash(floor(world_position.xz * 0.8) + floor(world_position.y)));
+		tint = linear(color) * (0.45 + 0.2 * hash(floor(world_position.xz * 0.8) + floor(world_position.y)));
 		roughness = 0.04;
 		specular = 0.5;
 	} else if (pattern == GLASS_DETAIL) {
@@ -104,13 +101,13 @@ void fragment() {
 		if (variant < 0.25) {
 			discard;
 		}
-		tint = shutter_colors[int(variant * 97.0) % 4].rgb;
+		tint = linear(shutter_colors[int(variant * 97.0) % 4].rgb);
 	} else if (pattern == FLOWERS) {
 		// Geraniums: one colour per box.
 		if (variant > 0.65) {
 			discard;
 		}
-		tint = flower_colors[int(hash(floor(world_position.xz * 0.5)) * 2.999)].rgb;
+		tint = linear(flower_colors[int(hash(floor(world_position.xz * 0.5)) * 2.999)].rgb);
 		roughness = 0.6;
 	} else if (pattern == LEAVES) {
 		if (variant > 0.65) {
@@ -123,7 +120,7 @@ void fragment() {
 	} else if (pattern == SHEET) {
 		// Standing seams every half metre along the roof.
 		float seam = 1.0 - smoothstep(0.0, 0.03, abs(fract(UV.x * 2.0) - 0.5) - 0.47);
-		tint = (roof_tint.r + roof_tint.g + roof_tint.b > 0.0 ? to_linear(roof_tint) : color)
+		tint = (roof_tint.r + roof_tint.g + roof_tint.b > 0.0 ? to_linear(roof_tint) : linear(color))
 			* (1.0 - 0.25 * seam);
 		metallic = 0.5;
 		roughness = 0.5;
@@ -141,7 +138,7 @@ void fragment() {
 			float along = clamp(dot(centred, direction), 0.0, reach);
 			hands = max(hands, step(length(centred - direction * along), 0.07));
 		}
-		tint = mix(color, gold, max(ring, hands));
+		tint = mix(linear(color), linear(gold), max(ring, hands));
 	}
 
 	vec3 albedo = tint;
@@ -150,7 +147,7 @@ void fragment() {
 	}
 	if (textured) {
 		vec2 uv = UV / tile;
-		vec3 texel = texture(albedo_texture, uv).rgb;
+		vec3 texel = linear(texture(albedo_texture, uv).rgb);
 		// Plaster, tiles and boards carry light, neutral textures that the tint colours; masonry
 		// and gravel keep more of their own.
 		albedo = (pattern == STONE || pattern == FLAT_ROOF)
@@ -169,11 +166,12 @@ void fragment() {
 	}
 
 	float snow = winter_cover(world_position, winter_normal);
-	albedo = mix(albedo, winter_snow_color.rgb, snow);
+	albedo = mix(albedo, linear(winter_snow_color.rgb), snow);
 	roughness = mix(roughness, 0.8, snow);
 	metallic *= 1.0 - snow;
 	ALBEDO = albedo;
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	METALLIC = metallic;
+	ALBEDO = drawn(ALBEDO);
 }

@@ -1,3 +1,4 @@
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/autumn.gdshaderinc"
 
 uniform sampler2D autumn_forest_mask : filter_linear, repeat_disable;
@@ -36,7 +37,7 @@ void autumn_litter(vec3 position, float edge, float marking, float wet, inout ve
 	// Subpixel leaves become their mean coverage, keeping distant roads free of shimmer.
 	leaf = mix(leaf * step(seed, density), density * 0.05, smoothstep(0.012, 0.055, soft));
 	leaf *= amount * (1.0 - marking * 0.75);
-	vec3 colour = autumn_colors[int(ground_hash(cell + 37.0) * 3.999)].rgb;
+	vec3 colour = linear(autumn_colors[int(ground_hash(cell + 37.0) * 3.999)].rgb);
 	float rib = 1.0 - smoothstep(0.0, 0.0018, abs(point.y));
 	colour *= mix(0.75, 1.12, seed) * (1.0 - rib * 0.24) * (1.0 - wet * 0.25);
 	albedo = mix(albedo, colour, leaf);

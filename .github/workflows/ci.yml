@@ -203,8 +203,8 @@ jobs:
         run: |
           rustc --edition=2024 --test -D warnings core/orqwa-app/src/media/commands.rs -o "$RUNNER_TEMP/music-tests"
           "$RUNNER_TEMP/music-tests"
-      - name: Check native microphone authorization bridge
-        run: xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -fsyntax-only core/orqwa-gd/src/microphone_permission.m
+      - name: Check native microphone authorization and graphics card bridges
+        run: xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -fsyntax-only core/orqwa-gd/src/*.m
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: core

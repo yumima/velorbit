@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
 #include "res://shaders/building_interior.gdshaderinc"
 
@@ -8,10 +9,6 @@ varying vec3 world_normal;
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-}
-
-vec3 to_linear(vec3 srgb) {
-	return mix(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, srgb));
 }
 
 void fragment() {
@@ -31,8 +28,9 @@ void fragment() {
 		roughness = 0.45;
 	}
 	float snow = winter_cover(world_position, world_normal);
-	ALBEDO = mix(albedo, winter_snow_color.rgb, snow);
+	ALBEDO = mix(albedo, linear(winter_snow_color.rgb), snow);
 	ROUGHNESS = mix(roughness, 0.8, snow);
 	METALLIC = metallic * (1.0 - snow);
 	SPECULAR = 0.5;
+	ALBEDO = drawn(ALBEDO);
 }

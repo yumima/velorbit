@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 
 uniform vec4 snow_color : source_color;
@@ -13,7 +14,8 @@ void vertex() {
 void fragment() {
 	float grain = ground_noise(world_position.xz * 30.0);
 	float drift = ground_noise(world_position.xz * 1.7);
-	ALBEDO = snow_color.rgb * mix(0.87, 1.0, drift) * mix(0.96, 1.0, grain);
+	ALBEDO = linear(snow_color.rgb) * mix(0.87, 1.0, drift) * mix(0.96, 1.0, grain);
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.25;
+	ALBEDO = drawn(ALBEDO);
 }

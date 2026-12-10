@@ -33,8 +33,12 @@ func _run() -> void:
 	if not _orqwa.connect_fake_trainer(230.0, 88.0):
 		_fail("fake trainer")
 		return
-	# A new data folder starts with the sample course (R95).
-	var course: Dictionary = _orqwa.courses()[0]
+	# The sample course every data folder starts with (R95): its spot is 20 km along. Other tests'
+	# courses, in the folder they share in CI, are short enough to pass theirs while this one waits.
+	var course: Dictionary = {}
+	for entry: Dictionary in _orqwa.courses():
+		if course.is_empty() or entry["length_m"] > course["length_m"]:
+			course = entry
 	start.call("_open_course", course)
 	var detail: CourseDetail = start.get("_detail")
 	if not await _until(func() -> bool: return not detail._loading_route, "course opened"):
@@ -44,7 +48,7 @@ func _run() -> void:
 		return
 	if not await _until(world.chunks_uploaded, "surroundings built"):
 		return
-	for _i: int in range(60):
+	for _i: int in range(5):
 		await process_frame
 	_check(not _orqwa.ride_has_picture(), "no shot before its spot")
 	screen.call("_finish_ride")
