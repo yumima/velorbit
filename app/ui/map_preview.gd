@@ -25,6 +25,8 @@ var _map: Dictionary = {}
 var _track: PackedVector2Array = PackedVector2Array()
 ## The start and finish markers, in picture pixels.
 var _markers: Array[Vector2] = []
+## Whether the track's ends are the course's, to mark as its start and finish.
+var _mark_ends: bool = true
 
 
 func _init() -> void:
@@ -36,11 +38,15 @@ func _init() -> void:
 
 
 ## Draws `map` (as `OrqwaApp.course_map()` gives it) under `track` and returns the picture
-## as PNG; empty when there is nothing to draw, or no renderer to draw with.
-static func capture(tree: SceneTree, map: Dictionary, track: PackedVector2Array) -> PackedByteArray:
+## as PNG; empty when there is nothing to draw, or no renderer to draw with. Without
+## `mark_ends` the track's ends carry no markers: it is only part of the course.
+static func capture(
+	tree: SceneTree, map: Dictionary, track: PackedVector2Array, mark_ends: bool = true
+) -> PackedByteArray:
 	if map.is_empty() or track.size() < 2:
 		return PackedByteArray()
 	var preview: MapPreview = MapPreview.new()
+	preview._mark_ends = mark_ends
 	preview._take(map, track)
 	tree.root.add_child(preview)
 	await RenderingServer.frame_post_draw
@@ -98,8 +104,9 @@ func _draw_map() -> void:
 	_canvas.draw_polyline(points, Color(PathCard.BLUE, 0.25), 7.0 * unit, true)
 	_canvas.draw_polyline(points, PathCard.BLUE, 2.5 * unit, true)
 	_draw_labels(labels, unit)
-	_canvas.draw_circle(points[points.size() - 1], MARKER_RADIUS * unit, PathCard.FINISH)
-	_canvas.draw_circle(points[0], MARKER_RADIUS * unit, PathCard.START)
+	if _mark_ends:
+		_canvas.draw_circle(points[points.size() - 1], MARKER_RADIUS * unit, PathCard.FINISH)
+		_canvas.draw_circle(points[0], MARKER_RADIUS * unit, PathCard.START)
 
 
 ## Where the names go, most important first: each beside its place, whole within the picture
@@ -108,7 +115,9 @@ func _draw_map() -> void:
 func _place_labels(view: Transform2D, route: PackedVector2Array, unit: float) -> Array[Dictionary]:
 	var font: Font = _canvas.get_theme_default_font()
 	var bounds: Rect2 = Rect2(Vector2.ZERO, Vector2(size)).grow(-4.0 * unit)
-	_markers = [route[0], route[route.size() - 1]]
+	_markers.clear()
+	if _mark_ends:
+		_markers = [route[0], route[route.size() - 1]]
 	var taken: Array[Rect2] = []
 	var placed: Array[Dictionary] = []
 	for label: Dictionary in _map["labels"]:

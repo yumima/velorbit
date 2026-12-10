@@ -2278,44 +2278,44 @@ impl OrqwaApp {
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     fn course_map(&self, path: GString) -> VarDictionary {
-        use orqwa_world::course_map::{PICTURE, PlaceKind};
         let path = PathBuf::from(path.to_string());
-        let Some(map) = self.app.as_ref().and_then(|app| app.course_map(&path)) else {
+        self.app
+            .as_ref()
+            .and_then(|app| app.course_map(&path))
+            .map_or_else(VarDictionary::new, |map| course_map_dict(map, map.frame))
+    }
+
+    /// What a ride's summary card (R366) shows of the loaded course, without its ends near the
+    /// start and finish, often the rider's home: `{track, profile, map}`, as `track()`,
+    /// `elevation_profile()` and `course_map()` give them, the map framed round this stretch, as
+    /// a frame round the whole route would give its ends away. `map` is empty without map data;
+    /// all of it is for a route that never leaves its ends.
+    #[func]
+    fn card_course(&self) -> VarDictionary {
+        let Some(app) = self.app.as_ref() else {
             return VarDictionary::new();
         };
-        // The cards' pictures are dark whatever the rider's minimap.
-        let style = MapStyle::Dark;
-        let mut labels = VarArray::new();
-        for label in &map.labels {
-            let kind = match label.kind {
-                PlaceKind::City => "city",
-                PlaceKind::Town => "town",
-                PlaceKind::Village => "village",
-            };
-            labels.push(
-                &vdict! {
-                    "name" => label.name.as_str(),
-                    "latin" => label.latin.as_str(),
-                    "kind" => kind,
-                    "position" => Vector2::new(label.position[0], label.position[1]),
-                }
-                .to_variant(),
-            );
-        }
-        let frame = map_frame_rect(map.frame);
-        let size = Vector2i::new(
-            i32::try_from(PICTURE[0]).unwrap_or(i32::MAX),
-            i32::try_from(PICTURE[1]).unwrap_or(i32::MAX),
-        );
-        let (vertices, colors) = flat_map_arrays(&map.areas, style);
+        let Some((route, (from, to))) = app
+            .route()
+            .and_then(|route| Some((route, orqwa_app::pictures::shown(route)?)))
+        else {
+            return VarDictionary::new();
+        };
+        let track = view::track_between(route, from, to, 2000);
+        let map = app
+            .minimap()
+            .and_then(|(map, _)| map)
+            .zip(orqwa_world::course_map::Frame::around(&track))
+            .map_or_else(VarDictionary::new, |(map, frame)| {
+                course_map_dict(map, frame)
+            });
+        let vectors = |points: Vec<(f64, f64)>| -> PackedVector2Array {
+            points.into_iter().map(|(a, b)| vector2(a, b)).collect()
+        };
         vdict! {
-            "size" => size,
-            "frame" => frame,
-            "background" => map_color(MapFeature::Land, style),
-            "vertices" => &vertices,
-            "colors" => &colors,
-            "lines" => &map_lines(&map.lines, style),
-            "labels" => &labels,
+            "track" => &vectors(track),
+            "profile" => &vectors(view::elevation_between(route, from, to, 600)),
+            "map" => &map,
         }
     }
 
@@ -5552,6 +5552,48 @@ fn country_name_or_godots(code: &str) -> String {
         code.to_owned()
     } else {
         name.to_string()
+    }
+}
+
+/// `map` for drawing within `frame`, as `OrqwaApp.course_map()` describes it.
+fn course_map_dict(
+    map: &orqwa_world::course_map::CourseMap,
+    frame: orqwa_world::course_map::Frame,
+) -> VarDictionary {
+    use orqwa_world::course_map::{PICTURE, PlaceKind};
+    // The cards' pictures are dark whatever the rider's minimap.
+    let style = MapStyle::Dark;
+    let mut labels = VarArray::new();
+    for label in &map.labels {
+        let kind = match label.kind {
+            PlaceKind::City => "city",
+            PlaceKind::Town => "town",
+            PlaceKind::Village => "village",
+        };
+        labels.push(
+            &vdict! {
+                "name" => label.name.as_str(),
+                "latin" => label.latin.as_str(),
+                "kind" => kind,
+                "position" => Vector2::new(label.position[0], label.position[1]),
+            }
+            .to_variant(),
+        );
+    }
+    let frame = map_frame_rect(frame);
+    let size = Vector2i::new(
+        i32::try_from(PICTURE[0]).unwrap_or(i32::MAX),
+        i32::try_from(PICTURE[1]).unwrap_or(i32::MAX),
+    );
+    let (vertices, colors) = flat_map_arrays(&map.areas, style);
+    vdict! {
+        "size" => size,
+        "frame" => frame,
+        "background" => map_color(MapFeature::Land, style),
+        "vertices" => &vertices,
+        "colors" => &colors,
+        "lines" => &map_lines(&map.lines, style),
+        "labels" => &labels,
     }
 }
 

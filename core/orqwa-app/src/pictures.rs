@@ -6,8 +6,32 @@
 use std::path::{Path, PathBuf};
 
 use orqwa_domain::units::Meters;
-use orqwa_routes::Climb;
+use orqwa_routes::{Climb, LocalProjection, Route};
 use orqwa_storage::rides;
+
+/// How far round the route's start and finish the card hides it, in a straight line: as far as
+/// Strava's privacy zones commonly reach. Along the road would not do, as a winding street can
+/// end near where it began.
+const HIDDEN: Meters = Meters(500.0);
+
+/// The stretch of `route` the summary card shows, from and to along it: without its ends near
+/// where it starts and finishes, often the rider's home, which Strava's privacy zones hide on
+/// the activity's map but not in its pictures. `None` for a route that never leaves them.
+#[must_use]
+pub fn shown(route: &Route) -> Option<(Meters, Meters)> {
+    let projection = LocalProjection::for_route(route);
+    let points = route.points();
+    let place = |p: &orqwa_routes::RoutePoint| projection.project(p.lat, p.lon);
+    let ends = [place(points.first()?), place(points.last()?)];
+    let clear = |p: &&orqwa_routes::RoutePoint| {
+        let (e, n) = place(p);
+        ends.iter()
+            .all(|end| (e - end.0).hypot(n - end.1) >= HIDDEN.0)
+    };
+    let from = points.iter().find(clear)?.distance;
+    let to = points.iter().rev().find(clear)?.distance;
+    (from.0 < to.0).then_some((from, to))
+}
 
 /// Where along a route of `length` with `climbs` the ride's shot is taken: the top of its
 /// biggest climb, the view a rider stops for, or halfway along a route without one.
@@ -61,6 +85,88 @@ mod tests {
         ];
         assert_eq!(spot(Meters(20_000.0), &climbs), Meters(9_000.0));
         assert_eq!(spot(Meters(20_000.0), &[]), Meters(10_000.0));
+    }
+
+    /// A route through `places`, metres east and north of 46° N 7° E, with a point every 50 m.
+    async fn route_through(places: &[(f64, f64)]) -> Route {
+        use std::fmt::Write as _;
+        let mut xml = String::from("<gpx><trk><trkseg>");
+        for leg in places.windows(2) {
+            let ((e0, n0), (e1, n1)) = (leg[0], leg[1]);
+            let mut along = 0.0;
+            while along < 1.0 {
+                let (e, n) = (e0 + (e1 - e0) * along, n0 + (n1 - n0) * along);
+                let lat = 46.0 + n / 111_195.0;
+                let lon = 7.0 + e / (111_195.0 * 46f64.to_radians().cos());
+                let _ = write!(
+                    xml,
+                    r#"<trkpt lat="{lat}" lon="{lon}"><ele>500</ele></trkpt>"#
+                );
+                along += 50.0 / (e1 - e0).hypot(n1 - n0);
+            }
+        }
+        xml.push_str("</trkseg></trk></gpx>");
+        Route::from_gpx(&xml, None).await.unwrap()
+    }
+
+    /// The nearest the shown stretch's ends come to the route's start and finish.
+    fn nearest_end(route: &Route) -> f64 {
+        let (from, to) = shown(route).unwrap();
+        let projection = LocalProjection::for_route(route);
+        let at = |d: Meters| {
+            let p = route.position(d);
+            projection.project(p.lat, p.lon)
+        };
+        let ends = [at(Meters(0.0)), at(route.length())];
+        [at(from), at(to)]
+            .iter()
+            .flat_map(|p| ends.iter().map(move |e| (p.0 - e.0).hypot(p.1 - e.1)))
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    #[tokio::test]
+    async fn the_card_hides_the_route_near_its_start_and_finish() {
+        let there = route_through(&[(0.0, 0.0), (5_000.0, 0.0)]).await;
+        let (from, to) = shown(&there).unwrap();
+        assert!((500.0..=560.0).contains(&from.0), "{from:?}");
+        let hidden = there.length().0 - to.0;
+        assert!((500.0..=560.0).contains(&hidden), "{hidden}");
+        assert!(nearest_end(&there) >= 499.0);
+    }
+
+    #[tokio::test]
+    async fn a_start_that_winds_round_the_house_is_hidden_until_it_is_well_away() {
+        // 800 m of road that ends 200 m from the door, then away.
+        let winding = route_through(&[
+            (0.0, 0.0),
+            (300.0, 0.0),
+            (300.0, 200.0),
+            (0.0, 200.0),
+            (0.0, 6_000.0),
+        ])
+        .await;
+        assert!(shown(&winding).unwrap().0.0 > 1_000.0);
+        assert!(nearest_end(&winding) >= 499.0);
+    }
+
+    #[tokio::test]
+    async fn a_finish_near_the_start_hides_both_from_either_end() {
+        // Home again by another road, stopping 400 m short of the door.
+        let round = route_through(&[
+            (0.0, 0.0),
+            (3_000.0, 0.0),
+            (3_000.0, 3_000.0),
+            (0.0, 3_000.0),
+            (0.0, 400.0),
+        ])
+        .await;
+        assert!(nearest_end(&round) >= 499.0);
+    }
+
+    #[tokio::test]
+    async fn a_route_that_stays_near_its_start_is_not_shown_at_all() {
+        let block = route_through(&[(0.0, 0.0), (300.0, 0.0), (300.0, 300.0), (0.0, 10.0)]).await;
+        assert_eq!(shown(&block), None);
     }
 
     #[test]

@@ -1,9 +1,11 @@
 class_name RideCard
 extends Control
 ## A saved ride's summary card (R366): a picture to post with it, as platforms take no
-## pictures with an uploaded activity. The course on its map coloured by gradient, the ride's
-## name, date and key figures, the elevation profile, and Velorbit's wordmark. Always dark, so a
-## card looks the same whichever appearance the rider chose.
+## pictures with an uploaded activity. The course on its map, the ride's name, date and key
+## figures, the elevation profile, and Velorbit's wordmark. Always dark, so a card looks the same
+## whichever appearance the rider chose. The course is shown without its ends, often the rider's
+## home (R367, `OrqwaApp.card_course()`), so never on its stored map picture, which has the whole
+## route drawn in.
 
 ## The card's size: as wide as the ride's shot of the world, so the two sit well together.
 const SIZE: Vector2i = Vector2i(1600, 900)
@@ -33,42 +35,31 @@ static func keep(orqwa: OrqwaApp, tree: SceneTree, path: String) -> void:
 			ride = entry
 	if ride.is_empty():
 		return
-	var course: String = orqwa.loaded_course()
-	# A workout on its own has no course to draw.
-	var located: bool = orqwa.has_route()
 	var imperial: bool = orqwa.profile().get("units", "metric") == "imperial"
-	var png: PackedByteArray = await render(
-		tree,
-		ride,
-		orqwa.track(2000) if located else PackedVector2Array(),
-		orqwa.elevation_profile(600) if located else PackedVector2Array(),
-		orqwa.course_preview(course) if not course.is_empty() else PackedByteArray(),
-		imperial
-	)
+	var png: PackedByteArray = await render(tree, ride, orqwa.card_course(), imperial)
 	if not png.is_empty():
 		orqwa.save_ride_card(path, png)
 
 
-## Draws the card of `ride` (an `OrqwaApp.history()` entry) and returns it as PNG: the course's
-## `track` and `profile` and its map picture `map_png` (each empty without one), in miles and
-## feet when `imperial`. Empty with no renderer to draw with (headless).
+## Draws the card of `ride` (an `OrqwaApp.history()` entry) and returns it as PNG, with what
+## `course` shows of its course (`OrqwaApp.card_course()`; empty without one, as for a workout
+## on its own), in miles and feet when `imperial`. Empty with no renderer to draw with
+## (headless).
 static func render(
-	tree: SceneTree,
-	ride: Dictionary,
-	track: PackedVector2Array,
-	profile: PackedVector2Array,
-	map_png: PackedByteArray,
-	imperial: bool
+	tree: SceneTree, ride: Dictionary, course: Dictionary, imperial: bool
 ) -> PackedByteArray:
 	if DisplayServer.get_name() == "headless":
 		return PackedByteArray()
+	var track: PackedVector2Array = course.get("track", PackedVector2Array())
+	var map: Dictionary = course.get("map", {})
+	var map_png: PackedByteArray = await MapPreview.capture(tree, map, track, false)
 	var view: SubViewport = SubViewport.new()
 	view.size = SIZE
 	view.transparent_bg = false
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	view.msaa_2d = Viewport.MSAA_4X
 	var card: RideCard = RideCard.new()
-	card.build(ride, track, profile, map_png, imperial)
+	card.build(ride, course, map_png, imperial)
 	view.add_child(card)
 	tree.root.add_child(view)
 	await RenderingServer.frame_post_draw
@@ -80,16 +71,12 @@ static func render(
 	return image.save_png_to_buffer()
 
 
-## Lays the card out for `ride`, as [method render] describes.
-func build(
-	ride: Dictionary,
-	track: PackedVector2Array,
-	profile: PackedVector2Array,
-	map_png: PackedByteArray,
-	imperial: bool
-) -> void:
+## Lays the card out for `ride`, as [method render] describes, on the map picture `map_png`.
+func build(ride: Dictionary, course: Dictionary, map_png: PackedByteArray, imperial: bool) -> void:
 	theme = UiTheme.build()
 	size = Vector2(SIZE)
+	var track: PackedVector2Array = course.get("track", PackedVector2Array())
+	var profile: PackedVector2Array = course.get("profile", PackedVector2Array())
 	_profile = profile
 	var background: ColorRect = ColorRect.new()
 	background.color = BACKGROUND
@@ -108,6 +95,7 @@ func build(
 		map.set_map_texture(texture)
 		map.set_track(track)
 		map.set_profile(profile)
+		map.hide_ends()
 		add_child(map)
 		left = MARGIN + map.size.x
 	var column: VBoxContainer = VBoxContainer.new()

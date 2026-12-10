@@ -56,6 +56,7 @@ func _run() -> void:
 	for i: int in range(pictures.size()):
 		var image: Image = Image.load_from_file(pictures[i])
 		_check(image != null and image.get_size() == sizes[i], "%s at its size" % pictures[i])
+	_check_course_hides_its_ends()
 	var review: String = OS.get_environment("REVIEW_DIR")
 	if not review.is_empty():
 		DirAccess.make_dir_recursive_absolute(review)
@@ -64,6 +65,28 @@ func _run() -> void:
 	if not _failed:
 		print("RIDE PICTURES SMOKE TEST PASSED")
 		quit(0)
+
+
+## The card's course keeps clear of the route's start and finish (R367), and its map is framed
+## round what it shows.
+func _check_course_hides_its_ends() -> void:
+	var route: PackedVector2Array = _orqwa.track(2000)
+	var course: Dictionary = _orqwa.card_course()
+	var shown: PackedVector2Array = course["track"]
+	_check(shown.size() >= 2, "the sample course shows on its card")
+	for i: int in [0, shown.size() - 1]:
+		for end: Vector2 in [route[0], route[route.size() - 1]]:
+			_check(shown[i].distance_to(end) > 490.0, "the card hides the route's ends")
+	var map: Dictionary = course["map"]
+	if map.is_empty():
+		return
+	var frame: Rect2 = map["frame"]
+	var box: Rect2 = Rect2(shown[0], Vector2.ZERO)
+	for point: Vector2 in shown:
+		box = box.expand(point)
+	_check(
+		frame.get_center().distance_to(box.get_center()) < 1.0, "the map is framed round the card's"
+	)
 
 
 func _check(ok: bool, what: String) -> void:
