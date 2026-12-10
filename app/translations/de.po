@@ -3939,9 +3939,6 @@ msgstr "Keine Route passt zu dieser Suche und diesen Filtern."
 msgid "Not ridden yet"
 msgstr "Noch nicht gefahren"
 
-msgid "Ride this route"
-msgstr "Diese Route fahren"
-
 msgid "Open on Ride with GPS"
 msgstr "Auf Ride with GPS öffnen"
 
