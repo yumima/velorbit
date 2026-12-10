@@ -770,11 +770,8 @@ fn upload_failure(error: &UploadError, name: &str, uploading: bool) -> Failure {
 pub const VELORBIT_LINE: &str =
     "Velorbit, free open-source indoor cycling: https://yumima.github.io/velorbit/";
 
-/// Velorbit as an untitled ride's name says it, its "o" a bicycle as in its logo (R364).
-pub const TITLE_NAME: &str = "Vel\u{1F6B2}rbit";
-
 /// The ride `fit` to upload as `title`, the rider's own name for it. Without one it goes up as
-/// its route and Velorbit, "Furka - Vel🚲rbit" (R356, R364): the platform shows the date itself.
+/// Velorbit and its route, "Velorbit - Furka" (R371): the platform shows the date itself.
 fn activity(fit: &Path, title: &str) -> Result<Activity, AppError> {
     let bytes = std::fs::read(fit)
         .map_err(|e| AppError::Reported(Failure::new(Kind::ReadFile, e).arg(fit.display())))?;
@@ -825,11 +822,11 @@ fn description(trainer: Option<&str>, shifter: Option<&str>) -> String {
     }
 }
 
-/// The name of a ride the rider did not name: its route, or the workout, and Velorbit.
+/// The name of a ride the rider did not name: Velorbit and its route, or the workout.
 fn untitled(route: Option<&str>) -> String {
     match route.map(str::trim) {
-        Some(route) if !route.is_empty() => format!("{route} - {TITLE_NAME}"),
-        _ => format!("{TITLE_NAME} ride"),
+        Some(route) if !route.is_empty() => format!("Velorbit - {route}"),
+        _ => "Velorbit ride".to_owned(),
     }
 }
 
@@ -1352,7 +1349,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unnamed_ride_goes_up_as_its_route_and_velorbit_with_a_link_below() {
+    fn an_unnamed_ride_goes_up_as_velorbit_and_its_route_with_a_link_below() {
         let (mut app, fake, dir) = app("unnamed");
         connect(&mut app, "good");
         let fit = ride(&app, None);
@@ -1360,13 +1357,13 @@ mod tests {
         upload(&mut app, &fit, "");
 
         let sent = &fake.received()[0];
-        // No date: the platform shows when it was ridden (R356).
-        assert_eq!(sent.name, "Gurten - Vel\u{1F6B2}rbit");
+        // No date: the platform shows when it was ridden (R371).
+        assert_eq!(sent.name, "Velorbit - Gurten");
         assert_eq!(
             sent.description, VELORBIT_LINE,
             "no devices known: the link alone"
         );
-        assert_eq!(untitled(Some("  ")), "Vel\u{1F6B2}rbit ride");
+        assert_eq!(untitled(Some("  ")), "Velorbit ride");
         let _ = std::fs::remove_dir_all(dir);
     }
 

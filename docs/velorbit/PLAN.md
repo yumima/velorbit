@@ -162,6 +162,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   0104). The fix in the shaders' textures is checked by count, not yet on a real Intel Mac
 - [x] 39. A public route is ridden from its own window, and adding a course downloads it without
   building its 3D world, which waits for Ride (R370)
+- [x] 40. Untitled rides are uploaded as "Velorbit - route", as Zwift names its own (R371)
 
 ## Needs the rider or the maintainer
 
