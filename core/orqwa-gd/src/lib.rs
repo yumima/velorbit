@@ -2469,10 +2469,11 @@ impl OrqwaApp {
         })
     }
 
-    /// The worlds this computer keeps (R136), by course name: `[{path, names, size}]`, `path`
+    /// The worlds this computer keeps (R136), by course name: `[{path, names, size, ridden}]`, `path`
     /// one of the world's courses, to delete it by with `delete_kept_world`, `names` those of
     /// the courses it is the world of (one, unless a course is in the library twice) and
-    /// `size` the bytes it takes. Empty while worlds are not kept.
+    /// `size` the bytes it takes; `ridden` is when it was last ridden, in seconds since 1970, or
+    /// -1 if unknown. Empty while worlds are not kept.
     #[func]
     fn kept_worlds(&self) -> VarArray {
         let mut array = VarArray::new();
@@ -2489,6 +2490,11 @@ impl OrqwaApp {
                 "path" => first.path.display().to_string().as_str(),
                 "names" => &names,
                 "size" => i64::try_from(world.size).unwrap_or(i64::MAX),
+                "ridden" => world
+                    .ridden
+                    .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+                    .and_then(|since| i64::try_from(since.as_secs()).ok())
+                    .unwrap_or(-1),
             };
             array.push(&dict.to_variant());
         }
@@ -2502,6 +2508,42 @@ impl OrqwaApp {
     fn delete_kept_world(&mut self, path: GString) -> bool {
         let path = PathBuf::from(path.to_string());
         self.command(|app| app.delete_kept_world(&path))
+    }
+
+    /// How many gigabytes the kept worlds may take on this computer; 0 for no limit (R372).
+    #[func]
+    fn kept_worlds_gb(&self) -> i64 {
+        let gb = self.app.as_ref().and_then(App::kept_worlds_gb);
+        gb.map_or(0, i64::from)
+    }
+
+    /// Sets how many gigabytes the kept worlds may take, 0 for no limit: those ridden longest
+    /// ago go until the others fit. Whether it was saved.
+    #[func]
+    fn set_kept_worlds_gb(&mut self, gb: i64) -> bool {
+        let gb = u32::try_from(gb).ok().filter(|&gb| gb > 0);
+        self.command(|app| app.set_kept_worlds_gb(gb))
+    }
+
+    /// After how many days without a ride a kept world is deleted; 0 for never (R372).
+    #[func]
+    fn kept_worlds_days(&self) -> i64 {
+        let days = self.app.as_ref().and_then(App::kept_worlds_days);
+        days.map_or(0, i64::from)
+    }
+
+    /// Sets after how many days without a ride a kept world is deleted, 0 for never; those not
+    /// ridden for longer go at once. Whether it was saved.
+    #[func]
+    fn set_kept_worlds_days(&mut self, days: i64) -> bool {
+        let days = u32::try_from(days).ok().filter(|&days| days > 0);
+        self.command(|app| app.set_kept_worlds_days(days))
+    }
+
+    /// Deletes every kept world (R372); the courses stay. Whether they are gone.
+    #[func]
+    fn delete_kept_worlds(&mut self) -> bool {
+        self.command(|app| app.delete_kept_worlds())
     }
 
     /// Whether this computer downloads regions' map detail for its courses (ADR 0033).

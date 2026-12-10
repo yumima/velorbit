@@ -2,14 +2,28 @@ class_name CourseSettings
 extends VBoxContainer
 ## How this computer keeps its courses (R78), on the settings' Courses tab: their 3D worlds
 ## kept once built, so that riding a course again starts at once (R101), each with the room it
-## takes, to delete (R136), and the room they take together; and the regions whose map detail
-## it downloads for the courses prepared afterwards (ADR 0033), to update or delete.
+## takes, to delete (R136), the room they may take together and how long they stay unridden
+## (R372); and the regions whose map detail it downloads for the courses prepared afterwards
+## (ADR 0033), to update or delete.
 
 const KEEP_INFO_TOOLTIP: String = (
 	"Velorbit keeps each rendered world on this computer after it is built, so rides on that "
-	+ "course start right away. A saved world uses about 10 MB per kilometre. If an update "
+	+ "course start right away. A saved world uses about 10 MB per kilometre. Once they reach "
+	+ "the limit, the worlds ridden longest ago are deleted. If an update "
 	+ "changes how the world looks, regenerate it from the course page."
 )
+## The gigabytes offered as the most the kept worlds may take; 0 for no limit.
+const LIMITS_GB: Array[int] = [5, 10, 20, 50, 100, 200, 0]
+## The days without a ride offered after which a world is deleted, by what they are called.
+const UNRIDDEN_DAYS: Dictionary[int, String] = {
+	# i18n-begin
+	0: "Never",
+	30: "Not ridden for a month",
+	90: "Not ridden for 3 months",
+	180: "Not ridden for 6 months",
+	365: "Not ridden for a year",
+	# i18n-end
+}
 const DETAIL_INFO_TOOLTIP: String = (
 	"For more detailed 3D worlds, download the regions you ride in, then "
 	+ "open a course to save that map detail in its .oqc file. Share the file, "
@@ -19,6 +33,14 @@ const DETAIL_INFO_TOOLTIP: String = (
 ## Keeping the courses' worlds, on this computer.
 var _keep: CheckBox = CheckBox.new()
 var _keep_info: Button
+## How much room the kept worlds may take and how long they stay unridden, and deleting all.
+var _limits: VBoxContainer = VBoxContainer.new()
+var _limit_title: Label = Label.new()
+var _limit: OptionButton = OptionButton.new()
+var _unridden_title: Label = Label.new()
+var _unridden: OptionButton = OptionButton.new()
+var _delete_all: Button = UiTheme.chip_action("", "bin")
+var _confirm_delete_all: ConfirmationDialog = ConfirmationDialog.new()
 ## The kept worlds by course name: the room each takes and a bin to delete it, and the total.
 var _worlds: VBoxContainer = VBoxContainer.new()
 ## Downloading regions' map detail, on this computer.
@@ -48,6 +70,7 @@ func _init() -> void:
 	_keep_info = _info_button()
 	keep_row.add_child(_keep_info)
 	add_child(keep_row)
+	_add_limits()
 	_worlds.add_theme_constant_override("separation", 8)
 	add_child(_worlds)
 	add_child(HSeparator.new())
@@ -89,6 +112,33 @@ func _init() -> void:
 	_translate()
 
 
+func _add_limits() -> void:
+	_limits.add_theme_constant_override("separation", 8)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 8)
+	_limit.item_selected.connect(_on_limit_chosen)
+	_unridden.item_selected.connect(_on_unridden_chosen)
+	var rows: Dictionary[Label, OptionButton] = {_limit_title: _limit, _unridden_title: _unridden}
+	for title: Label in rows:
+		title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		grid.add_child(title)
+		var choice: OptionButton = rows[title]
+		choice.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiTheme.narrowable(choice)
+		grid.add_child(choice)
+	_limits.add_child(grid)
+	_delete_all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_delete_all.pressed.connect(func() -> void: _confirm_delete_all.popup_centered())
+	_limits.add_child(_delete_all)
+	add_child(_limits)
+	UiTheme.danger_button(_confirm_delete_all.get_ok_button())
+	_confirm_delete_all.confirmed.connect(_on_delete_all)
+	add_child(_confirm_delete_all)
+
+
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_picker.bind(orqwa)
@@ -123,7 +173,49 @@ func _on_keep_toggled(on: bool) -> void:
 	_show_worlds()
 
 
+func _on_limit_chosen(index: int) -> void:
+	if _orqwa != null:
+		_orqwa.set_kept_worlds_gb(_limit.get_item_id(index))
+	_show_worlds()
+
+
+func _on_unridden_chosen(index: int) -> void:
+	if _orqwa != null:
+		_orqwa.set_kept_worlds_days(_unridden.get_item_id(index))
+	_show_worlds()
+
+
+func _on_delete_all() -> void:
+	if _orqwa != null:
+		_orqwa.delete_kept_worlds()
+	_show_worlds()
+
+
+## Offers the limits, the one set on this computer chosen, also one set by hand in its file.
+func _show_limits() -> void:
+	var gb: int = _orqwa.kept_worlds_gb()
+	_limit.clear()
+	for offered: int in LIMITS_GB if gb in LIMITS_GB else [gb] + LIMITS_GB:
+		_limit.add_item(tr("No limit") if offered == 0 else "%d GB" % offered, offered)
+	_limit.select(_limit.get_item_index(gb))
+	var days: int = _orqwa.kept_worlds_days()
+	_unridden.clear()
+	for offered: int in UNRIDDEN_DAYS:
+		_unridden.add_item(tr(UNRIDDEN_DAYS[offered]), offered)
+	if days not in UNRIDDEN_DAYS:
+		_unridden.add_item(tr("Not ridden for %d days") % days, days)
+	_unridden.select(_unridden.get_item_index(days))
+
+
 func _translate() -> void:
+	_limit_title.text = tr("Use at most")
+	_unridden_title.text = tr("Delete worlds")
+	_delete_all.text = tr("Delete all worlds…")
+	_confirm_delete_all.title = tr("Delete all worlds?")
+	_confirm_delete_all.dialog_text = tr(
+		"Your courses and rides stay. Each world is rendered again on its course's next ride."
+	)
+	_confirm_delete_all.ok_button_text = tr("Delete")
 	_keep.text = tr("Keep rendered worlds on this computer for instant startup of a 3D ride.")
 	_keep_info.tooltip_text = _wrap_tooltip(tr(KEEP_INFO_TOOLTIP), 54)
 	_detail.text = tr("Add Geofabrik regions for more detailed 3D worlds.")
@@ -169,7 +261,11 @@ func _show_worlds() -> void:
 	# Turned off, they are being deleted.
 	var shown: bool = _orqwa != null and _keep.button_pressed
 	if shown:
-		_list(_orqwa.kept_worlds(), _orqwa.kept_worlds_size())
+		var worlds: Array = _orqwa.kept_worlds()
+		_show_limits()
+		_delete_all.disabled = worlds.is_empty()
+		_list(worlds, _orqwa.kept_worlds_size())
+	_limits.visible = shown
 	_worlds.visible = shown
 
 
@@ -186,9 +282,9 @@ func _list(worlds: Array, total: int) -> void:
 		none.add_theme_color_override("font_color", UiTheme.MUTED)
 		_worlds.add_child(none)
 		return
-	# The sizes in a column of their own, the bins in another.
+	# The days last ridden, the sizes and the bins in columns of their own.
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 8)
 	for world: Dictionary in worlds:
@@ -200,6 +296,15 @@ func _list(worlds: Array, total: int) -> void:
 		# A long name is cut short rather than pushing the bins out of a small window (R94).
 		course.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		grid.add_child(course)
+		var day: Label = Label.new()
+		day.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		var ridden: int = world.get("ridden", -1)
+		if ridden >= 0:
+			day.text = UiTheme.date(ridden).get_slice(",", 0)
+		day.tooltip_text = tr("Last ridden")
+		day.mouse_filter = Control.MOUSE_FILTER_STOP
+		day.add_theme_color_override("font_color", UiTheme.MUTED)
+		grid.add_child(day)
 		var size: Label = Label.new()
 		size.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		var bytes: int = world.get("size", 0)
@@ -219,12 +324,13 @@ func _list(worlds: Array, total: int) -> void:
 	# All of it, also a world still being written.
 	var caption: Label = UiTheme.caption(tr("Total"))
 	grid.add_child(caption)
+	grid.add_child(Control.new())
 	var sum: Label = Label.new()
 	sum.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	sum.text = UiTheme.bytes(total)
 	sum.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	grid.add_child(sum)
-	# No bin: turning the setting off deletes them all.
+	# No bin: a button above deletes them all.
 	grid.add_child(Control.new())
 	_worlds.add_child(grid)
 

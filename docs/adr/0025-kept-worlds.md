@@ -321,3 +321,17 @@ Each building cell of a chunk also holds the walls of the buildings assembled fr
 there (`BuildingCell::walls`, ADR 0041 step 7), stored after its shells. Worlds of format 3
 are not read: **Ride** builds and keeps them again. Generator 48.
 
+## Amendment — 2026-12-10: on by default, within a limit (R372)
+
+Keeping worlds is on unless turned off, except on Android. That replaces "off until turned on" and
+"there is no cap" above; a choice already in `computer.toml` stands.
+
+- **The limit** is 10 GB until the rider changes it (`kept_worlds_gb`). About 1000 km of courses
+  fit, at about 10 MB per kilometre. Worlds not ridden for `kept_worlds_days` go too, if set.
+- **When each was last ridden** is the modification time of its `.world` file, set on every ride.
+  A record beside the files could disagree with them, and access times are off on many systems.
+  The time of a world kept before this is when it was kept.
+- **Trimming** happens when the worlds are tidied (at start, after keeping one) and when a limit is
+  set. The world ridden last is never deleted for room, or a course larger than the limit would be
+  built again on every ride.
+- **Adding a course** no longer builds its world while worlds are kept (R370).

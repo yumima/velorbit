@@ -27,7 +27,7 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use orqwa_world::{TerrainChunk, World, stored};
 use zip::write::SimpleFileOptions;
@@ -83,6 +83,16 @@ fn in_use(path: &Path) -> bool {
     unfinished && (ours(path) || held() || recent())
 }
 
+/// What the kept worlds may take of this computer (R372).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Limits {
+    /// At most how many bytes they take together, the one ridden last staying also when it takes
+    /// more alone; `None` for no limit.
+    pub bytes: Option<u64>,
+    /// How long a world stays without being ridden; `None` for ever.
+    pub unridden: Option<Duration>,
+}
+
 /// The worlds this computer keeps.
 #[derive(Debug, Clone)]
 pub struct KeptWorlds {
@@ -118,6 +128,64 @@ impl KeptWorlds {
             .ok()
             .filter(std::fs::Metadata::is_file)
             .map(|m| m.len())
+    }
+
+    /// Notes that the kept world of the course with `fingerprint` is ridden now: the file's own
+    /// time says when, so that it needs no record beside it that could disagree.
+    ///
+    /// # Errors
+    /// On I/O errors.
+    pub fn ridden(&self, fingerprint: &str) -> io::Result<()> {
+        File::options()
+            .write(true)
+            .open(self.file(fingerprint))?
+            .set_modified(SystemTime::now())
+    }
+
+    /// When the kept world of the course with `fingerprint` was last ridden, or kept if it was
+    /// not since; `None` if none is kept.
+    #[must_use]
+    pub fn last_ridden(&self, fingerprint: &str) -> Option<SystemTime> {
+        std::fs::metadata(self.file(fingerprint))
+            .and_then(|m| m.modified())
+            .ok()
+    }
+
+    /// Drops the worlds not ridden for longer than `limits` allow, then those ridden longest ago
+    /// until the others fit. The world ridden last is never dropped for room: it may be the one
+    /// being ridden, and dropping it would have each ride build it again.
+    ///
+    /// # Errors
+    /// The last I/O error, once every world that could be dropped was.
+    pub fn trim(&self, limits: Limits) -> io::Result<()> {
+        let now = SystemTime::now();
+        let mut worlds = Vec::new();
+        for entry in read_dir(&self.root)? {
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == EXTENSION)
+                && let Ok(meta) = entry.metadata()
+                && meta.is_file()
+            {
+                worlds.push((meta.modified().unwrap_or(now), meta.len(), path));
+            }
+        }
+        worlds.sort();
+        let mut total: u64 = worlds.iter().map(|(_, size, _)| size).sum();
+        let count = worlds.len();
+        let mut result = Ok(());
+        for (index, (ridden, size, path)) in worlds.into_iter().enumerate() {
+            // A clock set back leaves times ahead of now: those are not old.
+            let unridden = now.duration_since(ridden).unwrap_or_default();
+            let old = limits.unridden.is_some_and(|most| unridden > most);
+            let over = limits.bytes.is_some_and(|most| total > most);
+            if old || (over && index + 1 < count) {
+                match remove(&path) {
+                    Ok(()) => total -= size,
+                    Err(error) => result = Err(error),
+                }
+            }
+        }
+        result
     }
 
     /// The version of the [generator](orqwa_world::GENERATOR) that built the kept world of the
@@ -1255,6 +1323,63 @@ mod tests {
         drop(second);
         assert_eq!(names(&kept.root), Vec::<String>::new());
         std::fs::remove_dir_all(cache).unwrap();
+    }
+
+    /// Worlds of `size` bytes each, by fingerprint and how many days ago they were ridden.
+    fn ridden_days_ago(kept: &KeptWorlds, size: u64, worlds: &[(&str, u64)]) {
+        std::fs::create_dir_all(&kept.root).unwrap();
+        for &(fingerprint, days) in worlds {
+            let file = File::create(kept.file(fingerprint)).unwrap();
+            file.set_len(size).unwrap();
+            file.set_modified(SystemTime::now() - Duration::from_secs(days * 86_400))
+                .unwrap();
+        }
+    }
+
+    #[test]
+    fn the_worlds_ridden_longest_ago_go_until_the_others_fit() {
+        let dir = temp_dir("limit");
+        let kept = KeptWorlds::new(&dir);
+        ridden_days_ago(&kept, 100, &[("may", 200), ("june", 150), ("july", 120)]);
+        let limits = |bytes| Limits {
+            bytes: Some(bytes),
+            unridden: None,
+        };
+        kept.trim(limits(300)).unwrap();
+        assert_eq!(kept.size(), 300, "they just fit");
+
+        kept.ridden("may").unwrap();
+        kept.trim(limits(299)).unwrap();
+        assert!(!kept.has("june"), "ridden longest ago");
+        assert!(kept.has("may") && kept.has("july"), "no more than needed");
+
+        kept.trim(limits(1)).unwrap();
+        assert!(!kept.has("july"));
+        assert!(kept.has("may"), "the one ridden last stays, however large");
+    }
+
+    #[test]
+    fn the_worlds_not_ridden_for_long_go_however_little_they_take() {
+        let dir = temp_dir("unridden");
+        let kept = KeptWorlds::new(&dir);
+        ridden_days_ago(&kept, 100, &[("spring", 91), ("summer", 89), ("autumn", 2)]);
+        // A world being ridden from its store is none of them, however old.
+        let store = kept.building("ridden").unwrap();
+        age(
+            &store.dir,
+            SystemTime::now() - Duration::from_hours(365 * 24),
+        );
+        kept.trim(Limits::default()).unwrap();
+        assert!(kept.has("spring"), "no limit");
+
+        kept.trim(Limits {
+            bytes: None,
+            unridden: Some(Duration::from_hours(90 * 24)),
+        })
+        .unwrap();
+        assert!(!kept.has("spring"));
+        assert!(kept.has("summer") && kept.has("autumn"));
+        assert!(store.dir.is_dir());
     }
 
     #[test]

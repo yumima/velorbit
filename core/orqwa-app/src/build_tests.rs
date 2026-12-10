@@ -88,6 +88,7 @@ fn memory_is_read_after_cancelled_workers_release_their_buffers() {
 fn whole_course_generation_uses_the_selected_view_distance_for_memory_admission() {
     let dir = temp_dir("memory-render-radius");
     let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+    app.set_keeps_worlds(false).unwrap();
     let path = course(&mut app, &dir, 40, 0.0);
     open(&mut app, &path);
     let crate::WorldPlan::OnRequest(Some(map)) = &app.world_plan else {
@@ -157,6 +158,7 @@ fn memory_falling_during_generation_stops_before_world_ready() {
     use std::sync::atomic::AtomicUsize;
     let dir = temp_dir("memory-during-build");
     let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+    app.set_keeps_worlds(false).unwrap();
     let path = course(&mut app, &dir, 40, 0.0);
     open(&mut app, &path);
     let reads = Arc::new(AtomicUsize::new(0));

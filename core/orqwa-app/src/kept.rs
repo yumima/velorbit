@@ -1,18 +1,19 @@
 //! The courses' worlds this computer keeps (R101, ADR 0025): once a library course's world is
-//! built it is kept in the cache, and **Ride** reads it instead of building it again. Off until
-//! the rider turns it on, as a world takes about 10 MB per kilometre of route. A kept world
-//! stays across updates; one an older generator built is ridden until the rider has it built
-//! again ([`App::regenerate_world`]).
+//! built it is kept in the cache, and **Ride** reads it instead of building it again. As a world
+//! takes about 10 MB per kilometre of route, those ridden longest ago go once all take more
+//! than the rider allows (R372). A kept world stays across updates; one an older generator
+//! built is ridden until the rider has it built again ([`App::regenerate_world`]).
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use orqwa_domain::units::Meters;
 use orqwa_routes::Route;
 use orqwa_storage::computer;
 use orqwa_storage::course;
-use orqwa_storage::worlds::{Building, KeptWorlds};
+use orqwa_storage::worlds::{Building, KeptWorlds, Limits};
 use orqwa_world::{GENERATOR, World};
 use tracing::{info, warn};
 
@@ -36,6 +37,8 @@ pub struct KeptWorld {
     pub courses: Vec<CourseEntry>,
     /// How many bytes it takes on disk.
     pub size: u64,
+    /// When it was last ridden, or kept if it was not since.
+    pub ridden: Option<SystemTime>,
 }
 
 /// What the cache holds of a course's world.
@@ -72,6 +75,9 @@ impl Keeper {
         match self.kept.open(&fingerprint) {
             Ok(Some((world, generator, chunks))) => {
                 info!(chunks = chunks.len(), generator, "riding the kept world");
+                if let Err(error) = self.kept.ridden(&fingerprint) {
+                    warn!(%error, "cannot note that the kept world is ridden");
+                }
                 Found::World(
                     Box::new(world),
                     generator,
@@ -126,8 +132,21 @@ impl Keeper {
         self.tidy();
     }
 
-    /// Drops the worlds of courses gone from the library and those this ORQWA cannot read, or
-    /// all of them once keeping them is turned off.
+    /// Drops the worlds not ridden for longer than the rider allows and those ridden longest ago
+    /// that the others leave no room for (R372).
+    pub(crate) fn trim(&self) {
+        let days = computer::kept_worlds_days(&self.computer);
+        let limits = Limits {
+            bytes: computer::kept_worlds_gb(&self.computer).map(|gb| u64::from(gb) * 1_000_000_000),
+            unridden: days.map(|days| Duration::from_secs(u64::from(days) * 86_400)),
+        };
+        if let Err(error) = self.kept.trim(limits) {
+            warn!(%error, "cannot delete a kept world to make room");
+        }
+    }
+
+    /// Drops the worlds of courses gone from the library, those this ORQWA cannot read and those
+    /// the limits leave no room for, or all of them once keeping them is turned off.
     pub(crate) fn tidy(&self) {
         let tidied = if computer::keep_worlds(&self.computer) {
             self.kept.keep_only(&library_fingerprints(&self.library))
@@ -137,6 +156,7 @@ impl Keeper {
         if let Err(error) = tidied {
             warn!(%error, "cannot tidy the kept worlds");
         }
+        self.trim();
     }
 }
 
@@ -153,7 +173,8 @@ pub(crate) fn library_fingerprints(library: &Path) -> HashSet<String> {
 }
 
 impl App {
-    /// Whether this computer keeps the courses' worlds once built (R101); no until turned on.
+    /// Whether this computer keeps the courses' worlds once built (R101); yes until turned off,
+    /// on Android no until turned on (R372).
     #[must_use]
     pub fn keeps_worlds(&self) -> bool {
         computer::keep_worlds(&self.computer)
@@ -202,11 +223,63 @@ impl App {
             if let Some((_, world)) = worlds.iter_mut().find(|(f, _)| *f == fingerprint) {
                 world.courses.push(entry);
             } else if let Some(size) = kept.size_of(&fingerprint) {
-                let courses = vec![entry];
-                worlds.push((fingerprint, KeptWorld { courses, size }));
+                let world = KeptWorld {
+                    courses: vec![entry],
+                    size,
+                    ridden: kept.last_ridden(&fingerprint),
+                };
+                worlds.push((fingerprint, world));
             }
         }
         worlds.into_iter().map(|(_, world)| world).collect()
+    }
+
+    /// How many gigabytes the kept worlds may take on this computer; `None` for no limit (R372).
+    #[must_use]
+    pub fn kept_worlds_gb(&self) -> Option<u32> {
+        computer::kept_worlds_gb(&self.computer)
+    }
+
+    /// Sets how many gigabytes the kept worlds may take; those ridden longest ago go at once
+    /// until the others fit (R372).
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be saved.
+    pub fn set_kept_worlds_gb(&mut self, gb: Option<u32>) -> Result<(), AppError> {
+        computer::set_kept_worlds_gb(&self.computer, gb)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))?;
+        self.keeper().trim();
+        Ok(())
+    }
+
+    /// After how many days without a ride a kept world is deleted; `None` for never (R372).
+    #[must_use]
+    pub fn kept_worlds_days(&self) -> Option<u32> {
+        computer::kept_worlds_days(&self.computer)
+    }
+
+    /// Sets after how many days without a ride a kept world is deleted; those not ridden for
+    /// longer go at once (R372).
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be saved.
+    pub fn set_kept_worlds_days(&mut self, days: Option<u32>) -> Result<(), AppError> {
+        computer::set_kept_worlds_days(&self.computer, days)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))?;
+        self.keeper().trim();
+        Ok(())
+    }
+
+    /// Deletes every kept world (R372): the courses stay, and their next rides build and keep
+    /// them again.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if one cannot be deleted.
+    pub fn delete_kept_worlds(&self) -> Result<(), AppError> {
+        self.keeper().kept.clear().map_err(|e| {
+            let dir = self.cache_dir.join(orqwa_storage::worlds::DIR);
+            AppError::Reported(Failure::new(Kind::DeleteFile, e).arg(dir.display()))
+        })
     }
 
     /// Deletes the kept world of the course at `course` (R136), and so of every course it is
@@ -411,7 +484,8 @@ fn megabytes(count: u64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::time::{Duration, Instant};
+    use std::fs::File;
+    use std::time::Instant;
 
     use super::*;
     use crate::import::LoadStage;
@@ -504,8 +578,7 @@ mod tests {
     fn a_course_ridden_again_rides_its_kept_world() {
         let dir = temp_dir("kept-ride");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        assert!(!app.keeps_worlds(), "off until turned on (R101)");
-        app.set_keeps_worlds(true).unwrap();
+        assert!(app.keeps_worlds(), "on until turned off (R372)");
         // Prepared from its GPX: the world built for it is kept for the course.
         let course = prepare(&mut app, &dir);
         let keeper = app.keeper();
@@ -535,6 +608,7 @@ mod tests {
     fn turned_on_the_world_loaded_is_kept_until_its_course_is_deleted() {
         let dir = temp_dir("kept-delete");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let course = prepare(&mut app, &dir);
         let keeper = app.keeper();
         let fingerprint = course::fingerprint(&course).unwrap();
@@ -673,6 +747,50 @@ mod tests {
         app.shutdown();
     }
 
+    #[test]
+    fn the_rider_limits_the_kept_worlds_by_age_and_deletes_them_all() {
+        let dir = temp_dir("kept-limits");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        assert_eq!(app.kept_worlds_gb(), Some(10), "R372");
+        assert_eq!(app.kept_worlds_days(), None);
+        let course = prepare(&mut app, &dir);
+        let keeper = app.keeper();
+        let fingerprint = course::fingerprint(&course).unwrap();
+        wait_for(&mut app, |_| keeper.kept.has(&fingerprint));
+        let age = |days: u64| {
+            File::options()
+                .write(true)
+                .open(keeper.kept.file(&fingerprint))
+                .unwrap()
+                .set_modified(SystemTime::now() - Duration::from_secs(days * 86_400))
+                .unwrap();
+        };
+
+        // Riding it makes it recent again, however long ago it was before.
+        age(200);
+        ride(&mut app, &course);
+        app.set_kept_worlds_days(Some(90)).unwrap();
+        assert!(keeper.kept.has(&fingerprint), "ridden just now");
+        let ridden = app.kept_worlds()[0].ridden.expect("when it was ridden");
+        assert!(ridden.elapsed().unwrap_or_default() < Duration::from_secs(60));
+
+        // Not ridden since for longer than allowed, it goes when the worlds are next tidied.
+        age(89);
+        keeper.tidy();
+        assert!(keeper.kept.has(&fingerprint), "not yet");
+        age(91);
+        keeper.tidy();
+        assert!(!keeper.kept.has(&fingerprint));
+
+        ride(&mut app, &course);
+        wait_for(&mut app, |_| keeper.kept.has(&fingerprint));
+        app.delete_kept_worlds().unwrap();
+        assert_eq!(app.kept_worlds(), Vec::new(), "all gone");
+        assert!(course.exists(), "the courses stay");
+        assert!(app.keeps_worlds(), "and their next worlds are kept");
+        app.shutdown();
+    }
+
     /// The steps of making `course`'s world reported while it is opened, in order.
     fn steps(app: &mut App, course: &Path) -> Vec<(LoadStage, usize, usize)> {
         app.open_course(course.to_owned());
@@ -787,7 +905,7 @@ mod tests {
     fn every_world_is_ridden_from_a_store_that_goes_with_its_course() {
         let dir = temp_dir("kept-ridden");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        assert!(!app.keeps_worlds());
+        app.set_keeps_worlds(false).unwrap();
         // Built for a GPX route, before it is a course of the library.
         let course = prepare(&mut app, &dir);
         assert_eq!(stores(&dir).len(), 1, "built into a store (ADR 0040)");
@@ -876,6 +994,7 @@ mod tests {
     fn a_course_without_room_for_its_world_tells_the_rider_how_much_it_needs() {
         let dir = temp_dir("kept-room");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let course = prepare(&mut app, &dir);
         let left = free_storage(&mut app, 3_400_000);
         app.open_course(course);

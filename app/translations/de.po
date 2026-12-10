@@ -223,8 +223,8 @@ msgstr "Video hinzufügen …"
 msgid "Added to your workouts."
 msgstr "Zu deinen Trainings hinzugefügt."
 
-msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. If an update changes how the world looks, regenerate it from the course page."
-msgstr "Velorbit behält jede gerenderte Welt nach dem Erstellen auf diesem Computer, damit Fahrten auf dieser Route sofort starten. Eine gespeicherte Welt belegt etwa 10 MB pro Kilometer. Ändert ein Update das Aussehen, erstelle die Welt auf ihrer Routenseite neu."
+msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. Once they reach the limit, the worlds ridden longest ago are deleted. If an update changes how the world looks, regenerate it from the course page."
+msgstr "Velorbit behält jede gerenderte Welt nach dem Erstellen auf diesem Computer, damit Fahrten auf dieser Route sofort starten. Eine gespeicherte Welt belegt etwa 10 MB pro Kilometer. Ist die Grenze erreicht, werden die am längsten nicht gefahrenen Welten gelöscht. Ändert ein Update das Aussehen, erstelle die Welt auf ihrer Routenseite neu."
 
 msgid "For more detailed 3D worlds, download the regions you ride in, then open a course to save that map detail in its .oqc file. Share the file, and the other rider can use the detail offline without downloading the region."
 msgstr "Möchtest du detailreichere 3D-Welten? Lade die Regionen herunter, in denen du fährst, und öffne dann eine Route, um die Kartendetails in ihrer .oqc-Datei zu speichern. Teile die Datei, damit andere offline mit diesen Details fahren können, ohne die Region erneut herunterzuladen."
@@ -4106,3 +4106,39 @@ msgstr "Gelände wird heruntergeladen"
 
 msgid "%s is in My routes, ready to ride."
 msgstr "%s ist in deinen Routen und bereit zum Fahren."
+
+msgid "No limit"
+msgstr "Keine Grenze"
+
+msgid "Use at most"
+msgstr "Höchstens belegen"
+
+msgid "Delete worlds"
+msgstr "Welten löschen"
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "Not ridden for a month"
+msgstr "Einen Monat nicht gefahren"
+
+msgid "Not ridden for 3 months"
+msgstr "3 Monate nicht gefahren"
+
+msgid "Not ridden for 6 months"
+msgstr "6 Monate nicht gefahren"
+
+msgid "Not ridden for a year"
+msgstr "Ein Jahr nicht gefahren"
+
+msgid "Not ridden for %d days"
+msgstr "%d Tage nicht gefahren"
+
+msgid "Delete all worlds…"
+msgstr "Alle Welten löschen…"
+
+msgid "Delete all worlds?"
+msgstr "Alle Welten löschen?"
+
+msgid "Your courses and rides stay. Each world is rendered again on its course's next ride."
+msgstr "Deine Routen und Fahrten bleiben. Jede Welt wird bei der nächsten Fahrt auf ihrer Route neu gerendert."

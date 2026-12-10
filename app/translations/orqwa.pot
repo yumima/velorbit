@@ -1455,6 +1455,14 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: app/ui/course_settings.gd
+msgid "Delete all worlds?"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Delete all worlds…"
+msgstr ""
+
 #: app/scenes/course_detail.gd
 msgid "Delete course"
 msgstr ""
@@ -1493,6 +1501,10 @@ msgstr ""
 
 #: app/scenes/world_detail.gd
 msgid "Delete world?"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Delete worlds"
 msgstr ""
 
 #: app/scenes/world_detail.gd
@@ -2503,7 +2515,7 @@ msgstr ""
 msgid "Last 90 days"
 msgstr ""
 
-#: app/scenes/course_labels.gd
+#: app/scenes/course_labels.gd app/ui/course_settings.gd
 msgid "Last ridden"
 msgstr ""
 
@@ -2799,6 +2811,10 @@ msgstr ""
 msgid "Neuromuscular"
 msgstr ""
 
+#: app/ui/course_settings.gd
+msgid "Never"
+msgstr ""
+
 #: app/scenes/remote_dialog.gd
 msgid "New address"
 msgstr ""
@@ -2881,6 +2897,10 @@ msgstr ""
 
 #: app/ui/profile_form.gd
 msgid "No estimate"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "No limit"
 msgstr ""
 
 #: app/ui/group_add_row.gd
@@ -2993,6 +3013,26 @@ msgstr ""
 
 #: app/ui/course_settings.gd app/ui/group_pill.gd
 msgid "Not ready"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Not ridden for %d days"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Not ridden for 3 months"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Not ridden for 6 months"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Not ridden for a month"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Not ridden for a year"
 msgstr ""
 
 #: app/scenes/course_labels.gd
@@ -4639,6 +4679,10 @@ msgstr ""
 msgid "Use %d W"
 msgstr ""
 
+#: app/ui/course_settings.gd
+msgid "Use at most"
+msgstr ""
+
 #: app/ui/found_devices.gd
 msgid "Use instead"
 msgstr ""
@@ -4740,7 +4784,7 @@ msgid "Velorbit is up to date."
 msgstr ""
 
 #: app/translations/extra-msgids.txt
-msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. If an update changes how the world looks, regenerate it from the course page."
+msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. Once they reach the limit, the worlds ridden longest ago are deleted. If an update changes how the world looks, regenerate it from the course page."
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -5129,6 +5173,10 @@ msgstr ""
 
 #: app/scenes/course_detail.gd
 msgid "Your best time on this route: %s"
+msgstr ""
+
+#: app/ui/course_settings.gd
+msgid "Your courses and rides stay. Each world is rendered again on its course's next ride."
 msgstr ""
 
 #: app/ui/moment_lines.gd

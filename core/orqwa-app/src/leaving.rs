@@ -377,6 +377,7 @@ pub(crate) mod tests {
     fn a_kept_courses_world_left_unfinished_is_built_on_and_kept() {
         let dir = temp_dir("left-kept");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 500, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         app.set_keeps_worlds(true).unwrap();
@@ -397,6 +398,7 @@ pub(crate) mod tests {
     fn with_keeping_off_a_world_left_unfinished_is_stopped() {
         let dir = temp_dir("left-off");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 3000, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         open(&mut app, &left);
@@ -419,6 +421,7 @@ pub(crate) mod tests {
     fn opening_the_course_again_takes_its_build_over() {
         let dir = temp_dir("left-again");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 500, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         app.set_keeps_worlds(true).unwrap();
@@ -447,6 +450,7 @@ pub(crate) mod tests {
     fn a_build_taken_over_and_left_again_is_still_kept() {
         let dir = temp_dir("left-twice");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 500, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         app.set_keeps_worlds(true).unwrap();
@@ -468,6 +472,7 @@ pub(crate) mod tests {
     pub(crate) fn leaving(name: &str) -> (PathBuf, PathBuf, PathBuf, App) {
         let dir = temp_dir(name);
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 500, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         app.set_keeps_worlds(true).unwrap();
@@ -553,6 +558,7 @@ pub(crate) mod tests {
     fn building_another_world_stops_the_one_left_in_the_background() {
         let dir = temp_dir("left-stopped");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.set_keeps_worlds(false).unwrap();
         let left = course(&mut app, &dir, 500, 0.0);
         let other = course(&mut app, &dir, 40, 2.0);
         app.set_keeps_worlds(true).unwrap();

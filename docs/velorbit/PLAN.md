@@ -163,6 +163,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 39. A public route is ridden from its own window, and adding a course downloads it without
   building its 3D world, which waits for Ride (R370)
 - [x] 40. Untitled rides are uploaded as "Velorbit - route", as Zwift names its own (R371)
+- [x] 41. Rendered worlds are kept by default on computers, 10 GB at most: the limit, deleting
+  those not ridden for long and deleting all are in the settings (R372)
 
 ## Needs the rider or the maintainer
 

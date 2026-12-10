@@ -37,8 +37,13 @@ struct ComputerFile {
     check_updates: Option<bool>,
     /// Whether a newer version found is installed without asking (R345); on unless turned off.
     auto_update: Option<bool>,
-    /// Whether the courses' built worlds are kept (R101); off unless turned on.
+    /// Whether the courses' built worlds are kept (R101); on unless turned off, but on Android
+    /// off unless turned on (R372).
     keep_worlds: Option<bool>,
+    /// How many gigabytes the kept worlds may take (R372); 0 for no limit.
+    kept_worlds_gb: Option<u32>,
+    /// After how many days without a ride a kept world is deleted (R372); 0 for never.
+    kept_worlds_days: Option<u32>,
     /// Whether regions' map detail is downloaded for courses (ADR 0033); off unless turned on.
     map_detail: Option<bool>,
     /// The address lookup (STUN) servers group rides ask (R192); ORQWA's own when empty.
@@ -292,11 +297,49 @@ pub fn set_auto_update(file: &Path, on: bool) -> Result<(), ProfileError> {
     save(file, &computer)
 }
 
-/// Whether this computer keeps the worlds of its courses once built (R101): no until turned
-/// on, as they take a lot of room.
+/// Whether this computer keeps the worlds of its courses once built (R101): yes until turned
+/// off, within [`kept_worlds_gb`]; on Android, where storage is short, no until turned on (R372).
 #[must_use]
 pub fn keep_worlds(file: &Path) -> bool {
-    read(file).keep_worlds.unwrap_or(false)
+    read(file)
+        .keep_worlds
+        .unwrap_or(!cfg!(target_os = "android"))
+}
+
+/// The gigabytes the kept worlds may take on a computer where nobody chose (R372).
+pub const KEPT_WORLDS_GB: u32 = 10;
+
+/// How many gigabytes (of 1000³ bytes) the kept worlds may take; `None` for no limit (R372).
+#[must_use]
+pub fn kept_worlds_gb(file: &Path) -> Option<u32> {
+    Some(read(file).kept_worlds_gb.unwrap_or(KEPT_WORLDS_GB)).filter(|&gb| gb > 0)
+}
+
+/// Sets how many gigabytes the kept worlds may take, or lifts the limit.
+///
+/// # Errors
+/// [`ProfileError`] if the file cannot be written.
+pub fn set_kept_worlds_gb(file: &Path, gb: Option<u32>) -> Result<(), ProfileError> {
+    let mut computer = read(file);
+    computer.kept_worlds_gb = Some(gb.unwrap_or(0));
+    save(file, &computer)
+}
+
+/// After how many days without a ride a kept world is deleted; `None`, as on a computer where
+/// nobody chose, for never (R372).
+#[must_use]
+pub fn kept_worlds_days(file: &Path) -> Option<u32> {
+    read(file).kept_worlds_days.filter(|&days| days > 0)
+}
+
+/// Sets after how many days without a ride a kept world is deleted, or that none is.
+///
+/// # Errors
+/// [`ProfileError`] if the file cannot be written.
+pub fn set_kept_worlds_days(file: &Path, days: Option<u32>) -> Result<(), ProfileError> {
+    let mut computer = read(file);
+    computer.kept_worlds_days = Some(days.unwrap_or(0));
+    save(file, &computer)
 }
 
 /// Turns keeping the courses' worlds on or off.
@@ -473,16 +516,37 @@ mod tests {
     }
 
     #[test]
-    fn worlds_are_kept_once_turned_on() {
+    fn worlds_are_kept_until_turned_off() {
         let file = temp_file("keep-worlds");
-        assert!(!keep_worlds(&file), "off for a new computer (R101)");
+        assert!(keep_worlds(&file), "on for a new computer (R372)");
 
-        set_keep_worlds(&file, true).unwrap();
+        set_keep_worlds(&file, false).unwrap();
         set_check_updates(&file, false).unwrap();
 
-        assert!(keep_worlds(&file), "kept beside other settings");
-        set_keep_worlds(&file, false).unwrap();
-        assert!(!keep_worlds(&file));
+        assert!(!keep_worlds(&file), "the rider's choice stays");
+        set_keep_worlds(&file, true).unwrap();
+        assert!(keep_worlds(&file));
+    }
+
+    #[test]
+    fn kept_worlds_take_ten_gigabytes_until_the_rider_chooses() {
+        let file = temp_file("kept-worlds-limits");
+        assert_eq!(kept_worlds_gb(&file), Some(10), "R372");
+        assert_eq!(kept_worlds_days(&file), None, "none goes for its age");
+
+        set_kept_worlds_gb(&file, Some(50)).unwrap();
+        set_kept_worlds_days(&file, Some(90)).unwrap();
+        assert_eq!(kept_worlds_gb(&file), Some(50));
+        assert_eq!(kept_worlds_days(&file), Some(90));
+
+        set_kept_worlds_gb(&file, None).unwrap();
+        set_kept_worlds_days(&file, None).unwrap();
+        assert_eq!(
+            kept_worlds_gb(&file),
+            None,
+            "no limit, not the default again"
+        );
+        assert_eq!(kept_worlds_days(&file), None);
     }
 
     #[test]
