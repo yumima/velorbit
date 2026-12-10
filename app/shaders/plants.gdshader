@@ -6,6 +6,7 @@ shader_type spatial;
 // The wind clock: the world advances it, and holds it while the ride is paused.
 global uniform float wind_time;
 render_mode cull_disabled;
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
 
 uniform float wind_strength : hint_range(0.0, 1.0) = 0.12;
@@ -39,7 +40,7 @@ void vertex() {
 	// Flower heads (alpha 0) take a colour per clump.
 	vec3 color = pow(COLOR.rgb, vec3(2.2));
 	if (COLOR.a < 0.5) {
-		color = flower_colors[int(hash(float(INSTANCE_ID)) * 3.999)].rgb;
+		color = linear(flower_colors[int(hash(float(INSTANCE_ID)) * 3.999)].rgb);
 	}
 	tint = color * (0.85 + hash(float(INSTANCE_ID) + 7.0) * 0.3);
 }
@@ -51,8 +52,9 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = tint;
-	ALBEDO = mix(ALBEDO, winter_leaf_color.rgb, dormancy * 0.45);
+	ALBEDO = mix(ALBEDO, linear(winter_leaf_color.rgb), dormancy * 0.45);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;
 	BACKLIGHT = tint * 0.35;
+	ALBEDO = drawn(ALBEDO);
 }

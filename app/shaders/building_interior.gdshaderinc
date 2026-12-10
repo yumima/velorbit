@@ -1,4 +1,6 @@
 // Opaque window interiors retain sky reflections without transparent surfaces or room meshes.
+#include "res://shaders/colour.gdshaderinc"
+
 uniform vec3 interior_dark : source_color;
 uniform vec3 interior_light : source_color;
 uniform vec3 curtain_color : source_color;
@@ -9,9 +11,9 @@ uniform vec3 curtain_color : source_color;
 vec3 building_interior(vec2 pane, float seed) {
 	pane = clamp(pane, vec2(0.0), vec2(1.0));
 	float side = min(pane.x, 1.0 - pane.x);
-	vec3 room = mix(interior_dark, interior_light, fract(seed * 7.31)) * 0.5;
+	vec3 room = mix(linear(interior_dark), linear(interior_light), fract(seed * 7.31)) * 0.5;
 	room *= mix(0.72, 1.0, smoothstep(0.0, 0.3, side)) * mix(0.85, 1.05, pane.y);
-	vec3 fabric = curtain_color * mix(0.55, 0.85, fract(seed * 3.17));
+	vec3 fabric = linear(curtain_color) * mix(0.55, 0.85, fract(seed * 3.17));
 	float fine = 1.0 - smoothstep(0.015, 0.05, fwidth(pane.x));
 	float pleat = 0.93 + fine * 0.07 * sin(pane.x * 95.0);
 	if (seed < 0.45) {
@@ -34,7 +36,7 @@ vec3 building_interior(vec2 pane, float seed) {
 // sides and the floor, and a bright band of ceiling lights.
 vec3 shop_interior(vec2 pane, float seed) {
 	pane = clamp(pane, vec2(0.0), vec2(1.0));
-	vec3 lit = mix(interior_light, vec3(1.0, 0.92, 0.78), 0.4) * mix(0.5, 0.7, seed);
+	vec3 lit = mix(linear(interior_light), vec3(1.0, 0.92, 0.78), 0.4) * mix(0.5, 0.7, seed);
 	float side = min(pane.x, 1.0 - pane.x);
 	vec3 back = lit * mix(0.4, 0.8, smoothstep(0.0, 0.3, side)) * mix(0.6, 1.0, pane.y);
 	float columns = 2.0 + floor(seed * 3.0);
@@ -42,7 +44,7 @@ vec3 shop_interior(vec2 pane, float seed) {
 	float shelf = step(0.15, within) * step(within, 0.85) * step(0.06, pane.y) * step(pane.y, 0.6);
 	float row = floor(pane.y * 8.0);
 	float goods_seed = fract(sin((floor(pane.x * columns) + row * 7.0 + seed * 31.0) * 12.9898) * 43758.5453);
-	vec3 goods = mix(interior_dark, mix(interior_light, curtain_color, goods_seed), 0.5 + 0.4 * goods_seed);
+	vec3 goods = mix(linear(interior_dark), mix(linear(interior_light), linear(curtain_color), goods_seed), 0.5 + 0.4 * goods_seed);
 	goods *= mix(0.55, 0.95, goods_seed) * (0.8 + 0.2 * step(0.15, fract(pane.y * 8.0)));
 	vec3 inside = mix(back, goods, shelf);
 	float lights = smoothstep(0.86, 0.9, pane.y) * (1.0 - smoothstep(0.95, 0.99, pane.y));
