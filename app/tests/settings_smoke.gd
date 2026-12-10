@@ -440,15 +440,16 @@ func _kept_worlds(courses: CourseSettings, worlds: VBoxContainer) -> void:
 	_check(_shows(worlds, "None yet."), "none kept yet")
 	_check(not _shows(worlds, "Total"), "no total of nothing")
 	var shared: PackedStringArray = PackedStringArray(["Lakeside", "Lakeside again"])
+	var ridden: int = 1791000000
 	var listed: Array[Dictionary] = [
-		{"path": "/courses/lakeside.oqc", "names": shared, "size": 1288490189, "ridden": 1791000000},
+		{"path": "/courses/lakeside.oqc", "names": shared, "size": 1288490189, "ridden": ridden},
 		{"path": "/courses/hills.oqc", "names": PackedStringArray(["Hills"]), "size": 104857600},
 	]
 	courses.call("_list", listed, 1288490189 + 104857600)
 	_check(not _shows(worlds, "None yet."), "two kept")
 	_check(_shows(worlds, "Lakeside, Lakeside again"), "a world two courses share, once")
 	_check(_shows(worlds, "Hills"), "the other")
-	var day: String = UiTheme.date(1791000000).get_slice(",", 0)
+	var day: String = UiTheme.date(ridden).get_slice(",", 0)
 	_check(day.contains("2026") and _shows(worlds, day), "the day last ridden: %s" % day)
 	for room: String in ["1.3 GB", "105 MB"]:
 		_check(_shows(worlds, room), "each with the room it takes: %s" % room)
