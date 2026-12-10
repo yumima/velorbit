@@ -9,6 +9,7 @@ global uniform float wind_time;
 // Foliage cards have their own shader (foliage.gdshader). Trees sway in the wind, more towards
 // their tops.
 
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/rock.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
@@ -29,10 +30,6 @@ varying vec3 model_position;
 varying vec3 model_normal;
 varying vec3 winter_position;
 varying vec3 winter_normal;
-
-vec3 to_linear(vec3 srgb) {
-	return mix(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, srgb));
-}
 
 void vertex() {
 	model_position = VERTEX;
@@ -61,9 +58,9 @@ void fragment() {
 		vec3 blend = pow(abs(model_normal), vec3(4.0));
 		blend /= blend.x + blend.y + blend.z;
 		vec3 p = model_position / tile;
-		albedo = texture(albedo_texture, p.zy).rgb * blend.x
-			+ texture(albedo_texture, p.xz).rgb * blend.y
-			+ texture(albedo_texture, p.xy).rgb * blend.z;
+		albedo = linear(texture(albedo_texture, p.zy).rgb) * blend.x
+			+ linear(texture(albedo_texture, p.xz).rgb) * blend.y
+			+ linear(texture(albedo_texture, p.xy).rgb) * blend.z;
 		vec3 n = model_normal;
 		vec3 bent = ground_bend(n, ground_unpack(texture(normal_texture, p.zy)), vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), 1.0) * blend.x
 			+ ground_bend(n, ground_unpack(texture(normal_texture, p.xz)), vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), 1.0) * blend.y
@@ -78,12 +75,13 @@ void fragment() {
 		roughness = 0.65;
 	} else {
 		vec2 uv = UV / tile;
-		albedo = texture(albedo_texture, uv).rgb;
+		albedo = linear(texture(albedo_texture, uv).rgb);
 		NORMAL_MAP = vec3(texture(normal_texture, uv).rg, 1.0);
 		NORMAL_MAP_DEPTH = 1.0;
 	}
 	float snow = winter_cover(winter_position, winter_normal);
-	ALBEDO = mix(albedo, winter_snow_color.rgb, snow);
+	ALBEDO = mix(albedo, linear(winter_snow_color.rgb), snow);
 	ROUGHNESS = roughness;
 	SPECULAR = 0.3;
+	ALBEDO = drawn(ALBEDO);
 }

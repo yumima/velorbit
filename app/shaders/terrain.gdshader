@@ -7,7 +7,9 @@ shader_type spatial;
 // Textures are mapped in metres on the world's x and z, at two scales mixed by large patches,
 // so the tile does not show.
 
+#include "res://shaders/colour.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
+#include "res://shaders/surface_maps.gdshaderinc"
 #include "res://shaders/rock.gdshaderinc"
 #include "res://shaders/winter.gdshaderinc"
 
@@ -17,6 +19,7 @@ uniform vec2 winter_ground_size = vec2(0.0);
 #include "res://shaders/spring.gdshaderinc"
 #include "res://shaders/autumn.gdshaderinc"
 
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D grass_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dirt_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -31,6 +34,7 @@ uniform sampler2D asphalt_albedo : source_color, filter_linear_mipmap_anisotropi
 uniform sampler2D asphalt_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D canopy_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D canopy_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 
 // The vertex colours of the covers (palette `ground.*`, sRGB): they identify, not colour.
 uniform vec3 cover_meadow = vec3(0.698, 0.757, 0.471);
@@ -151,14 +155,14 @@ float forest_edge_offset(vec2 place, float footprint) {
 
 // A texture laid on the ground from above, `patches` mixing its two scales: albedo out, the
 // bent normal returned.
-vec3 from_above(sampler2D albedo, sampler2D normal_map, float tile, float strength, float patches,
+vec3 from_above(SURFACE_MAP albedo, SURFACE_MAP normal_map, float tile, float strength, float patches,
 		out vec3 colour) {
 	vec2 uv = ground_tiles(world_position.xz, tile);
-	vec3 near = texture(albedo, uv).rgb;
+	vec3 near = linear(albedo_at(albedo, uv).rgb);
 	// Wrapped on its own, unturned: a turned copy would break at the wrap.
-	vec3 far = texture(albedo, ground_tiles(world_position.xz, tile * 2.7) + 0.31).rgb;
+	vec3 far = linear(albedo_at(albedo, ground_tiles(world_position.xz, tile * 2.7) + 0.31).rgb);
 	colour = mix(near, far, 0.25 + 0.35 * patches);
-	vec3 detail = ground_unpack(texture(normal_map, uv));
+	vec3 detail = ground_unpack(normal_at(normal_map, uv));
 	return ground_bend(world_normal, detail, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), strength);
 }
 
@@ -174,16 +178,16 @@ vec3 rock_sides(out vec3 colour) {
 	colour = vec3(0.0);
 	vec3 normal = vec3(0.0);
 	if (blend.x > 0.0) {
-		colour += texture(rock_albedo, p.zy).rgb * blend.x;
-		normal += ground_bend(n, ground_unpack(texture(rock_normal, p.zy)), vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), 1.0) * blend.x;
+		colour += linear(albedo_at(rock_albedo, p.zy).rgb) * blend.x;
+		normal += ground_bend(n, ground_unpack(normal_at(rock_normal, p.zy)), vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), 1.0) * blend.x;
 	}
 	if (blend.y > 0.0) {
-		colour += texture(rock_albedo, p.xz).rgb * blend.y;
-		normal += ground_bend(n, ground_unpack(texture(rock_normal, p.xz)), vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), 1.0) * blend.y;
+		colour += linear(albedo_at(rock_albedo, p.xz).rgb) * blend.y;
+		normal += ground_bend(n, ground_unpack(normal_at(rock_normal, p.xz)), vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), 1.0) * blend.y;
 	}
 	if (blend.z > 0.0) {
-		colour += texture(rock_albedo, p.xy).rgb * blend.z;
-		normal += ground_bend(n, ground_unpack(texture(rock_normal, p.xy)), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), 1.0) * blend.z;
+		colour += linear(albedo_at(rock_albedo, p.xy).rgb) * blend.z;
+		normal += ground_bend(n, ground_unpack(normal_at(rock_normal, p.xy)), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), 1.0) * blend.z;
 	}
 	normal = normalize(normal);
 	rock_weathering(world_position, world_normal, 8.0, colour, normal);
@@ -354,7 +358,7 @@ void fragment() {
 		crowns = mix(crowns, blossom * brightness * 2.0, spring_amount(patch, world_position.y) * 0.35);
 		// Broadleaf-dominant groves turn orange/russet; other collections retain evergreen green.
 		float grove = autumn_collection(world_position.xz);
-		vec3 autumn_crown = mix(autumn_colors[1].rgb, autumn_colors[3].rgb, autumn_noise(world_position.xz / 75.0));
+		vec3 autumn_crown = mix(linear(autumn_colors[1].rgb), linear(autumn_colors[3].rgb), autumn_noise(world_position.xz / 75.0));
 		float autumn_light = max(dot(autumn_crown, vec3(0.2126, 0.7152, 0.0722)), 0.03);
 		crowns = mix(crowns, autumn_crown * brightness / autumn_light * 1.18,
 			autumn_amount(world_position.y) * mix(0.18, 1.0, grove));
@@ -412,7 +416,7 @@ void fragment() {
 		snow *= smoothstep(0.6, 0.8, world_normal.y) * (1.0 - bed);
 	}
 	snow = mix(snow, winter_ground_cover(world_position, world_normal) * (1.0 - bed), winter_strength);
-	albedo = mix(albedo, snow_color, snow);
+	albedo = mix(albedo, linear(snow_color), snow);
 	normal = normalize(mix(normal, world_normal, snow * 0.7));
 	roughness = mix(roughness, 0.7, snow);
 
@@ -424,4 +428,5 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);
 	ROUGHNESS = roughness;
 	SPECULAR = 0.3;
+	ALBEDO = drawn(ALBEDO);
 }

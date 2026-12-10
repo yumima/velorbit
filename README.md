@@ -56,7 +56,7 @@ is prepared.
 | System | Package | Install |
 |---|---|---|
 | Windows 10/11 x86-64 | `Velorbit-<version>-windows-x86_64.msi` | Run it. Unsigned: SmartScreen → **More info → Run anyway**. |
-| macOS 11+ (arm64, x86-64) | `Velorbit-<version>-macos-universal.dmg` | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
+| macOS 11+ (arm64, x86-64) | `Velorbit-<version>-macos-universal.dmg` | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. Intel Macs without an AMD graphics card draw a slightly plainer 3D world, on OpenGL. |
 | Linux x86-64, arm64 | `Velorbit-<version>-linux-<arch>.AppImage` | `chmod +x`, run, choose **Install**. No root. |
 | Android 10+ 64-bit tablet (phones run it at the Low preset) | `Velorbit-<version>-android-arm64.apk` | Open it on the device, allow your browser or Files to **install unknown apps**, then **Install**. If Play Protect asks: **More details → Install anyway**. |
 
