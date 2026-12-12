@@ -4162,19 +4162,7 @@ impl OrqwaApp {
                 "calories" => calorie_details(app.hud_calories()).as_str(),
             },
             "metric_zones" => &hud_zones(&orqwa_app::hud::zones(&values, rider)),
-            "gear" => &state.gear.map_or_else(Variant::nil, |g| {
-                vdict! {
-                    "number" => i64::try_from(g.number).unwrap_or(0),
-                    "of" => i64::try_from(g.of).unwrap_or(0),
-                    "ratio" => g.ratio,
-                    "chainring" => i64::from(g.chainring),
-                    "cog" => i64::from(g.cog),
-                    "limit_presses" => i64::from(g.limit_presses),
-                    "limit_harder" => g.limit_harder,
-                    "holds_power" => g.holds_power,
-                }
-                .to_variant()
-            }),
+            "gear" => &state.gear.as_ref().map_or_else(Variant::nil, gear_state),
             "workout" => &state.workout.as_ref().map_or_else(Variant::nil, workout_state),
         };
         // A ride without a route (a workout on its own) has no place: the loaded route, if
@@ -5533,6 +5521,28 @@ fn shares(data: &VarDictionary, key: &str) -> Vec<f64> {
         .and_then(|v| v.try_to::<PackedFloat64Array>().ok())
         .map(|a| a.as_slice().iter().map(|p| p / 100.0).collect())
         .unwrap_or_default()
+}
+
+/// The gear ridden for Godot: its number, teeth and the bike's drivetrain (R363, R378).
+fn gear_state(g: &orqwa_session::Gear) -> Variant {
+    let teeth =
+        |teeth: &[u8]| -> PackedInt32Array { teeth.iter().map(|t| i32::from(*t)).collect() };
+    vdict! {
+        "number" => i64::try_from(g.number).unwrap_or(0),
+        "of" => i64::try_from(g.of).unwrap_or(0),
+        "ratio" => g.ratio,
+        "chainring" => i64::from(g.chainring),
+        "cog" => i64::from(g.cog),
+        "chainrings" => &teeth(&g.chainrings),
+        "cassette" => &teeth(&g.cassette),
+        "chainring_index" => i64::try_from(g.chainring_index).unwrap_or(0),
+        "cog_index" => i64::try_from(g.cog_index).unwrap_or(0),
+        "trainer_limited" => g.trainer_limited,
+        "limit_presses" => i64::from(g.limit_presses),
+        "limit_harder" => g.limit_harder,
+        "holds_power" => g.holds_power,
+    }
+    .to_variant()
 }
 
 /// Preview points as Godot vectors.

@@ -4329,3 +4329,9 @@ msgstr "Kleineres Ritzel (schwerer)"
 
 msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
 msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt, Bild auf und Bild ab das Kettenblatt"
+
+msgid "The trainer can't brake this gear as hard as the road would: it feels lighter"
+msgstr "Der Trainer kann diesen Gang nicht so stark bremsen wie die Strasse: er fühlt sich leichter an"
+
+msgid "gear %d / %d"
+msgstr "Gang %d / %d"

@@ -224,6 +224,9 @@ pub const DEFAULT_LAYOUT: &[&str] = &[
     "cadence",
     "distance",
     "elapsed",
+    // Where the rider is on the climb and how much is behind them (R378).
+    "elevation",
+    "elevation_gain",
 ];
 
 /// Most metrics a layout may hold; more would cover the road.
@@ -296,7 +299,7 @@ pub fn values(
                 "heart_rate_zone" => t.heart_rate.map(|h| f64::from(profile.heart_rate_zone(h))),
                 "cadence" => t.cadence.map(|c| c.0),
                 #[allow(clippy::cast_precision_loss)] // a gear number
-                "gear" => state.gear.map(|g| g.number as f64),
+                "gear" => state.gear.as_ref().map(|g| g.number as f64),
                 "speed" => Some(state.speed.as_kilometers_per_hour()),
                 "avg_speed" => Some(summary.avg_speed.as_kilometers_per_hour()),
                 "distance" => Some(state.ridden.0 / 1000.0),

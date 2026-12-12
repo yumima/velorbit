@@ -75,7 +75,7 @@ impl Default for RideConfig {
 }
 
 /// The virtual gear ridden.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Gear {
     /// Which, counted from 1.
     pub number: usize,
@@ -87,6 +87,17 @@ pub struct Gear {
     pub chainring: u8,
     /// Its cog's teeth.
     pub cog: u8,
+    /// The bike's chainrings' teeth, smallest first (R376).
+    pub chainrings: Vec<u8>,
+    /// The bike's cogs' teeth, smallest first.
+    pub cassette: Vec<u8>,
+    /// Which of `chainrings` and which of `cassette` the gear rides.
+    pub chainring_index: usize,
+    /// See `chainring_index`.
+    pub cog_index: usize,
+    /// Whether FTMS's limits keep the trainer from braking this gear as the road would, so it
+    /// feels lighter than on the road (R378).
+    pub trainer_limited: bool,
     /// How many shifts so far asked for a gear past the hardest or the easiest, which change
     /// nothing; a new one is the rider pressing against the end of the gears (R363).
     pub limit_presses: u32,
@@ -178,6 +189,8 @@ pub struct Ride {
     limit_presses: u32,
     /// Whether the last of those headed for a harder gear.
     limit_harder: bool,
+    /// Whether the last slope sent was beyond what the trainer can be asked for (R378).
+    trainer_limited: bool,
 }
 
 impl Ride {
@@ -224,6 +237,7 @@ impl Ride {
             gear: config.gears.map_or(0, |gears| gears.neutral()),
             limit_presses: 0,
             limit_harder: false,
+            trainer_limited: false,
         }
     }
 
@@ -570,6 +584,11 @@ impl Ride {
                 ratio: gears.ratio(self.gear),
                 chainring: gears.teeth(self.gear).chainring,
                 cog: gears.teeth(self.gear).cog,
+                chainrings: gears.chainrings().to_vec(),
+                cassette: gears.cassette().to_vec(),
+                chainring_index: gears.position(self.gear).0,
+                cog_index: gears.position(self.gear).1,
+                trainer_limited: self.trainer_limited,
                 limit_presses: self.limit_presses,
                 limit_harder: self.limit_harder,
                 holds_power: self
@@ -641,6 +660,10 @@ impl Ride {
                 .config
                 .trainer_mass
                 .map_or(1.0, |trainer| setup.mass.0 / trainer.0.max(1.0));
+            self.trainer_limited = self
+                .config
+                .gears
+                .is_some_and(|gears| gears.limited_in(road, self.gear, mass_scale));
             TrainerControl::Simulation(match self.config.gears {
                 Some(gears) => gears.in_gear(road, self.gear, mass_scale),
                 None => trainer_parameters(road, 1.0, mass_scale),

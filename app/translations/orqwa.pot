@@ -4599,6 +4599,10 @@ msgstr ""
 msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
 msgstr ""
 
+#: app/ui/gear_cassette.gd
+msgid "The trainer can't brake this gear as hard as the road would: it feels lighter"
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "The trainer reports no speed, so it cannot be calibrated."
 msgstr ""
@@ -5565,6 +5569,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "from %s"
+msgstr ""
+
+#: app/ui/gear_cassette.gd
+msgid "gear %d / %d"
 msgstr ""
 
 #: app/scenes/history_screen.gd core/orqwa-app/src/hud.rs

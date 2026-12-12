@@ -278,6 +278,14 @@ pub struct GearTeeth {
     pub cog: u8,
 }
 
+/// Whether FTMS's caps on Crr and Cw keep the trainer from braking as [`trainer_parameters`]
+/// asks for `road`, `ratio` and `mass_scale`: the rider then feels less than the road.
+#[must_use]
+pub fn trainer_limited(road: SimulationParameters, ratio: f64, mass_scale: f64) -> bool {
+    let theta = (road.grade.0 / 100.0).atan();
+    road.crr * ratio * mass_scale * theta.cos() > MAX_CRR || road.cw.0 * ratio.powi(3) > MAX_CW
+}
+
 /// Virtual gears (R9, R376, ADR 0003): the gears of the rider's bike, simulated on a trainer
 /// that turns one real gear. In slope simulation the trainer brakes its flywheel, turning at
 /// the speed of that real gear, as the road would at that speed. A bike's gear that rolls `r`
@@ -448,6 +456,12 @@ impl VirtualGears {
         self.count == other.count
             && self.wheel == other.wheel
             && (0..self.count).all(|gear| self.teeth(gear) == other.teeth(gear))
+    }
+
+    /// Whether the trainer cannot brake `gear` as the road would ([`trainer_limited`]).
+    #[must_use]
+    pub fn limited_in(&self, road: SimulationParameters, gear: usize, mass_scale: f64) -> bool {
+        trainer_limited(road, self.development(gear).0 / self.rollout.0, mass_scale)
     }
 
     /// The road as the trainer must simulate it in `gear`, for a rider `mass_scale` times as
@@ -786,6 +800,14 @@ mod tests {
             hardest.crr <= MAX_CRR && hardest.cw.0 <= MAX_CW,
             "{hardest:?}"
         );
+        assert!(
+            !gears.limited_in(road, 0, 1.0),
+            "the easiest gear brakes as the road"
+        );
+        // Over a trainer's 34 × 28 the hardest gear is 3.7 times as long: its wind (r³·Cw)
+        // is beyond what FTMS can carry.
+        let low = VirtualGears::new(&Bike::default(), trainer_rollout(34, 28));
+        assert!(low.limited_in(road, low.count() - 1, 1.0));
         assert!(
             hardest.grade.0 > 8.0,
             "the grade itself is the trainer's to limit"
