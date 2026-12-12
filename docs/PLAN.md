@@ -179,7 +179,7 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   the weight, rolling resistance, position and wheel, and its chainrings × cassette are the
   virtual gears
 - [x] Shifting front and rear (R377): chainring and cog shifts, the Zwift Ride's left paddles on
-  the chainring and right ones on the cassette, Shift+↑/↓ for the chainring
+  the chainring and right ones on the cassette, Page Up/Down for the chainring
 - [x] Trainer calibration (R374, ADR 0105): a minute of riding measures the trainer's rollout and the
   mass it brakes for; slope simulation sends exactly the road's force for the rider's weight
 - [x] FIT export

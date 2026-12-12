@@ -98,7 +98,10 @@ func show_gear(gear: Variant) -> void:
 		_pulse = PULSE_SECONDS
 	# The first state after showing only tells where the count stands.
 	if _limit_presses >= 0 and presses > _limit_presses:
-		_flash_end = 1 if number == of else -1
+		# The end the rider was heading for: a chainring or cog shift can find none short of
+		# the last gear (R377).
+		var harder: bool = info.get("limit_harder", number == of)
+		_flash_end = 1 if harder else -1
 		_flash = FLASH_SECONDS
 	_limit_presses = presses
 	if number != _gear or of != _gears:

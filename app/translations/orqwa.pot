@@ -3236,7 +3236,7 @@ msgid "On a course, the trainer holds the workout's power while you ride through
 msgstr ""
 
 #: app/ui/profile_form.gd
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, with Shift the chainring"
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd

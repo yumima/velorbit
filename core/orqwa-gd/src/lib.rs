@@ -4170,6 +4170,7 @@ impl OrqwaApp {
                     "chainring" => i64::from(g.chainring),
                     "cog" => i64::from(g.cog),
                     "limit_presses" => i64::from(g.limit_presses),
+                    "limit_harder" => g.limit_harder,
                     "holds_power" => g.holds_power,
                 }
                 .to_variant()

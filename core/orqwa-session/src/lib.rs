@@ -90,6 +90,9 @@ pub struct Gear {
     /// How many shifts so far asked for a gear past the hardest or the easiest, which change
     /// nothing; a new one is the rider pressing against the end of the gears (R363).
     pub limit_presses: u32,
+    /// Whether the last shift past the end was heading for a harder gear; false for an
+    /// easier one, or none yet.
+    pub limit_harder: bool,
     /// Whether a structured workout's target power holds the trainer (ERG): the gear then
     /// changes only the cadence the power is pedalled at, not the effort (R363).
     pub holds_power: bool,
@@ -173,6 +176,8 @@ pub struct Ride {
     gear: usize,
     /// Shifts past the hardest or the easiest gear so far (R363).
     limit_presses: u32,
+    /// Whether the last of those headed for a harder gear.
+    limit_harder: bool,
 }
 
 impl Ride {
@@ -218,6 +223,7 @@ impl Ride {
             last_control: None,
             gear: config.gears.map_or(0, |gears| gears.neutral()),
             limit_presses: 0,
+            limit_harder: false,
         }
     }
 
@@ -428,6 +434,8 @@ impl Ride {
         // No gear that way: the rider presses against the end of the gears (R363).
         let Some(gear) = gear else {
             self.limit_presses = self.limit_presses.saturating_add(1);
+            self.limit_harder =
+                matches!(shift, Shift::Up | Shift::OuterChainring | Shift::SmallerCog);
             return;
         };
         if gear != self.gear {
@@ -563,6 +571,7 @@ impl Ride {
                 chainring: gears.teeth(self.gear).chainring,
                 cog: gears.teeth(self.gear).cog,
                 limit_presses: self.limit_presses,
+                limit_harder: self.limit_harder,
                 holds_power: self
                     .workout
                     .as_ref()
@@ -1656,8 +1665,14 @@ mod tests {
             presses + 1,
             "the rider pressed against the end"
         );
+        assert!(!gear.limit_harder, "heading for an easier gear");
         ride.shift(Shift::OuterChainring);
         assert_eq!(teeth(&ride), (50, 13));
+        ride.shift(Shift::OuterChainring);
+        assert!(
+            ride.state().gear.unwrap().limit_harder,
+            "heading for a harder one"
+        );
     }
 
     #[tokio::test]

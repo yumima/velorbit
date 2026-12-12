@@ -4314,8 +4314,6 @@ msgstr "Fahren"
 msgid "Bike"
 msgstr "Fahrrad"
 
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, with Shift the chainring"
-msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt, mit Umschalt das Kettenblatt"
 
 msgid "Outer chainring (harder)"
 msgstr "Grosses Kettenblatt (schwerer)"
@@ -4328,3 +4326,6 @@ msgstr "Grösseres Ritzel (leichter)"
 
 msgid "Smaller cog (harder)"
 msgstr "Kleineres Ritzel (schwerer)"
+
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
+msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt, Bild auf und Bild ab das Kettenblatt"
