@@ -229,6 +229,18 @@ pub const DEFAULT_LAYOUT: &[&str] = &[
     "elevation_gain",
 ];
 
+/// Defaults before [`DEFAULT_LAYOUT`]. The rider dialog saves the layout it shows, so riders who
+/// never changed theirs have one of these stored; they follow the default as it changes.
+const FORMER_DEFAULTS: &[&[&str]] = &[&[
+    "power",
+    "speed",
+    "grade",
+    "heart_rate",
+    "cadence",
+    "distance",
+    "elapsed",
+]];
+
 /// Most metrics a layout may hold; more would cover the road.
 pub const MAX_METRICS: usize = 13;
 
@@ -236,9 +248,15 @@ pub const MAX_METRICS: usize = 13;
 const LOOK_AHEAD_M: f64 = 500.0;
 
 /// A layout cleaned up: known metrics only, each once, at most [`MAX_METRICS`]; the default
-/// if nothing is left.
+/// if nothing is left or it is a former default.
 #[must_use]
 pub fn sanitize(layout: &[String]) -> Vec<String> {
+    if FORMER_DEFAULTS
+        .iter()
+        .any(|former| former.iter().copied().eq(layout.iter().map(String::as_str)))
+    {
+        return DEFAULT_LAYOUT.iter().map(|&id| id.to_owned()).collect();
+    }
     let mut clean: Vec<String> = Vec::new();
     for id in layout {
         if METRICS.iter().any(|m| m.id == id) && !clean.contains(id) {
@@ -426,6 +444,11 @@ mod tests {
         }
         let default: Vec<String> = DEFAULT_LAYOUT.iter().map(|&s| s.to_owned()).collect();
         assert_eq!(sanitize(&default), default);
+        // A rider who never changed the layout has the old default saved: they get the new one
+        // (R378), while a layout they made stays theirs.
+        let former: Vec<String> = FORMER_DEFAULTS[0].iter().map(|&s| s.to_owned()).collect();
+        assert_eq!(sanitize(&former), default);
+        assert_eq!(sanitize(&former[..6]), former[..6]);
     }
 
     #[tokio::test]
