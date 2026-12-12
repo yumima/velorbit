@@ -7,7 +7,7 @@ extends VBoxContainer
 ## interface language (R24). Under the riders, the active rider's bikes (R376): each drawn in
 ## its colour, the one ridden marked.
 
-## The active rider changed (figures, units, language or HUD).
+## The active rider changed (figures, units, language, HUD or bike).
 signal profile_changed
 
 var _orqwa: OrqwaApp
@@ -214,14 +214,17 @@ func _edit_bike(bike: Dictionary) -> void:
 	_bike_dialog.edit(bike, _orqwa.bike_choices(), units == "imperial")
 
 
+## Bikes change the course times estimated, so the start page hears of it.
 func _on_bike_confirmed(id: String, bike: Dictionary) -> void:
 	_orqwa.save_bike(id, bike)
 	refresh()
+	profile_changed.emit()
 
 
 func _use_bike(id: String) -> void:
 	_orqwa.use_bike(id)
 	refresh()
+	profile_changed.emit()
 
 
 func _ask_delete_bike(id: String, bike_name: String) -> void:
@@ -233,6 +236,7 @@ func _ask_delete_bike(id: String, bike_name: String) -> void:
 func _delete_bike() -> void:
 	_orqwa.delete_bike(_deleting_bike)
 	refresh()
+	profile_changed.emit()
 
 
 ## Builds a card per rider (dictionaries as `OrqwaApp.profile()` gives them).

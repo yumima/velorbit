@@ -44,11 +44,18 @@ impl Bikes {
 
 /// The file format. Unknown kinds and positions read as the default bike's, so a later
 /// release's bikes still ride.
-#[derive(Debug, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Debug, Default, Serialize)]
 struct BikesFile {
     active: String,
     bikes: Vec<BikeFile>,
+}
+
+/// The file as read: each bike on its own, so one this release cannot read loses no other.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct ReadBikesFile {
+    active: String,
+    bikes: Vec<toml::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -154,12 +161,16 @@ fn bikes_path(data_dir: &Path, id: &str) -> PathBuf {
 /// gave a weight for, or the default bike.
 #[must_use]
 pub fn bikes(data_dir: &Path, id: &str) -> Bikes {
-    let file: BikesFile = std::fs::read_to_string(bikes_path(data_dir, id))
+    let file: ReadBikesFile = std::fs::read_to_string(bikes_path(data_dir, id))
         .ok()
         .and_then(|text| toml::from_str(&text).ok())
         .unwrap_or_default();
     let mut bikes: Vec<StoredBike> = Vec::new();
-    for stored in file.bikes.into_iter().map(BikeFile::into_stored) {
+    let readable = file
+        .bikes
+        .into_iter()
+        .filter_map(|bike| bike.try_into::<BikeFile>().ok());
+    for stored in readable.map(BikeFile::into_stored) {
         if !stored.id.is_empty() && bikes.iter().all(|kept| kept.id != stored.id) {
             bikes.push(stored);
         }
@@ -177,12 +188,17 @@ pub fn bikes(data_dir: &Path, id: &str) -> Bikes {
 
 /// The bike a rider rides before defining one.
 fn first_bike(data_dir: &Path, id: &str) -> Bikes {
-    let mass = std::fs::read_to_string(profile_dir(data_dir, id).join(PROFILE_FILE))
+    let profile = std::fs::read_to_string(profile_dir(data_dir, id).join(PROFILE_FILE))
         .ok()
-        .and_then(|text| toml::from_str::<ProfileFile>(&text).ok())
-        .and_then(|file| file.bike_mass_kg);
+        .and_then(|text| toml::from_str::<ProfileFile>(&text).ok());
+    let mass = profile.as_ref().and_then(|file| file.bike_mass_kg);
+    let chosen = profile
+        .as_ref()
+        .and_then(|file| file.position.as_deref())
+        .and_then(position);
     let bike = Bike {
         mass: mass.map_or(Bike::default().mass, Kilograms),
+        position: chosen.unwrap_or_default(),
         ..Bike::default()
     }
     .sane();
@@ -209,11 +225,26 @@ pub(crate) fn keep_first_bike(data_dir: &Path, id: &str) -> Result<(), ProfileEr
 }
 
 fn save_bikes(data_dir: &Path, id: &str, bikes: &Bikes) -> Result<(), ProfileError> {
+    let path = bikes_path(data_dir, id);
+    // Bikes `bikes` could not read, or a file that is not TOML at all, would be lost: keep the
+    // file aside rather than overwrite them.
+    let unreadable = |text: &str| {
+        toml::from_str::<ReadBikesFile>(text).map_or(true, |file| {
+            file.bikes
+                .into_iter()
+                .any(|bike| bike.try_into::<BikeFile>().is_err())
+        })
+    };
+    if let Ok(text) = std::fs::read_to_string(&path)
+        && unreadable(&text)
+    {
+        std::fs::write(path.with_extension("toml.unreadable"), text)?;
+    }
     let file = BikesFile {
         active: bikes.active.clone(),
         bikes: bikes.bikes.iter().map(BikeFile::from).collect(),
     };
-    write_atomically(&bikes_path(data_dir, id), &toml::to_string_pretty(&file)?)
+    write_atomically(&path, &toml::to_string_pretty(&file)?)
 }
 
 /// Keeps `bike` for the rider: as the bike `bike_id` if they have it, otherwise as a new one,
@@ -379,6 +410,63 @@ mod tests {
 
         delete_bike(&data, "rider", &first).unwrap();
         assert_eq!(bikes(&data, "rider").bikes.len(), 1, "a rider keeps a bike");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_riding_position_chosen_before_bikes_goes_onto_the_first_bike() {
+        let data = temp_dir("position");
+        let dir = profile_dir(&data, "rider");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(PROFILE_FILE), "position = \"drops\"\n").unwrap();
+
+        profiles::save(&data, "rider", &Profile::default()).unwrap();
+
+        assert_eq!(
+            bikes(&data, "rider").active().bike.position,
+            RidingPosition::Drops
+        );
+        assert!(
+            !std::fs::read_to_string(dir.join(PROFILE_FILE))
+                .unwrap()
+                .contains("position")
+        );
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_bike_that_cannot_be_read_loses_no_other() {
+        let data = temp_dir("unreadable");
+        let gravel_id = save_bike(&data, "rider", None, gravel()).unwrap();
+        let path = bikes_path(&data, "rider");
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(
+            &path,
+            format!("{text}\n[[bikes]]\nid = \"bad\"\nmass_kg = \"nine\"\n"),
+        )
+        .unwrap();
+
+        let kept = bikes(&data, "rider");
+
+        assert_eq!(kept.bikes.len(), 2, "both readable bikes: {kept:?}");
+        assert_eq!(kept.active, gravel_id);
+        use_bike(&data, "rider", &gravel_id).unwrap();
+        let aside = std::fs::read_to_string(path.with_extension("toml.unreadable")).unwrap();
+        assert!(aside.contains("nine"), "kept aside before writing over it");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_bikes_file_that_is_not_toml_is_kept_aside_before_it_is_written() {
+        let data = temp_dir("garbled");
+        let path = bikes_path(&data, "rider");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "[[bikes]\nid = ").unwrap();
+
+        save_bike(&data, "rider", None, gravel()).unwrap();
+
+        let aside = std::fs::read_to_string(path.with_extension("toml.unreadable")).unwrap();
+        assert_eq!(aside, "[[bikes]\nid = ");
         std::fs::remove_dir_all(data).unwrap();
     }
 

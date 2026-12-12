@@ -58,6 +58,9 @@ pub(crate) struct ProfileFile {
     /// The bike's weight before riders had bikes (R376): only read, to make their first bike.
     #[serde(skip_serializing)]
     pub(crate) bike_mass_kg: Option<f64>,
+    /// The riding position (R373) before it was the bike's: only read, for the first bike.
+    #[serde(skip_serializing)]
+    pub(crate) position: Option<String>,
     ftp_w: f64,
     max_heart_rate_bpm: f64,
     calories: CalorieFile,
@@ -187,6 +190,7 @@ impl From<&Profile> for ProfileFile {
             name: p.name.clone(),
             rider_mass_kg: p.rider_mass.0,
             bike_mass_kg: None,
+            position: None,
             ftp_w: p.ftp.0,
             max_heart_rate_bpm: p.max_heart_rate.0,
             calories: p.calories.into(),

@@ -4312,3 +4312,6 @@ msgstr "„%s“ wird gelöscht. Deine Fahrten damit bleiben."
 
 msgid "Ride"
 msgstr "Fahren"
+
+msgid "Bike"
+msgstr "Fahrrad"

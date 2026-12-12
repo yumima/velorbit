@@ -752,7 +752,7 @@ impl App {
         let (states, local) = watch::channel(None);
         let (choices, chosen) = watch::channel(None);
         let rider = &self.profile.profile;
-        let bike_mass = self.bikes().active().bike.mass;
+        let bike_mass = self.with_bikes(|bikes| bikes.active().bike.mass);
         let voice_controls = Arc::new(VoiceControls::default());
         let token = orqwa_net::code::RideId::generate().map_err(error)?;
         let request = runtime::Request {

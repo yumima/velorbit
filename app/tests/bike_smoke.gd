@@ -16,6 +16,7 @@ func _run() -> void:
 	await _first_bike(app)
 	await _bike_form(app)
 	await _bikes_kept(app)
+	_bike_during_ride(app)
 	app.free()
 	if not _failed:
 		print("BIKE SMOKE TEST PASSED")
@@ -119,6 +120,21 @@ func _bikes_kept(app: OrqwaApp) -> void:
 	if app.bikes().size() == 1:
 		app.delete_bike(first_id)
 		_check(app.bikes().size() == 1, "the last bike stays")
+	tab.free()
+
+
+## The ride settings change the bike ridden and the position on it (R376), straight into the core.
+func _bike_during_ride(app: OrqwaApp) -> void:
+	var tab: RideProfile = RideProfile.new()
+	root.add_child(tab)
+	tab.bind(app)
+	tab.edit(app.profile())
+	var position: OptionButton = tab.get("_position")
+	_check(position.item_count == 3, "a road bike's three positions: %d" % position.item_count)
+	position.select(2)
+	position.item_selected.emit(2)
+	var ridden: Dictionary = app.bikes()[0]
+	_check(_is(ridden, "position", "drops"), "in the drops now: %s" % ridden)
 	tab.free()
 
 

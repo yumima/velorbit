@@ -1059,6 +1059,9 @@ pub struct App {
     /// Click's + and −).
     buttons: Arc<orqwa_devices::shift::Assignments>,
     profile: StoredProfile,
+    /// The active rider's bikes as last read, with whose they are: estimates ask for the bike
+    /// ridden once per course.
+    bikes: Mutex<Option<(String, Bikes)>>,
     /// Front ends supply their local calendar year; UTC is the fallback before binding.
     calendar_year: u16,
     /// The training platforms rides can be uploaded to and the uploads under way (R29).
@@ -1178,6 +1181,7 @@ impl App {
                 profiles::button_map(&data_dir, &profile.id, model)
             })),
             profile,
+            bikes: Mutex::new(None),
             calendar_year: orqwa_domain::calendar::utc_year(SystemTime::now()).unwrap_or(0),
             uploads: uploads::UploadState::new(uploads::platforms()),
             updates: updates::UpdateState::default(),
@@ -1283,6 +1287,8 @@ impl App {
         );
         profiles::save(&self.data_dir, &id, &profile)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        // A new rider may take a deleted one's id.
+        self.forget_bikes();
         if new && let Err(error) = profiles::copy_devices(&self.data_dir, &self.profile.id, &id) {
             warn!(%error, "the new rider starts without devices");
         }
@@ -1317,7 +1323,23 @@ impl App {
     /// The rider's bikes and which they ride (R376).
     #[must_use]
     pub fn bikes(&self) -> Bikes {
-        bikes::bikes(&self.data_dir, &self.profile.id)
+        self.with_bikes(Clone::clone)
+    }
+
+    /// Runs `f` on the active rider's bikes, read once until they change.
+    fn with_bikes<R>(&self, f: impl FnOnce(&Bikes) -> R) -> R {
+        let mut cache = self.bikes.lock().unwrap_or_else(PoisonError::into_inner);
+        if cache.as_ref().is_none_or(|(id, _)| *id != self.profile.id) {
+            let read = bikes::bikes(&self.data_dir, &self.profile.id);
+            *cache = Some((self.profile.id.clone(), read));
+        }
+        let (_, bikes) = cache.as_ref().expect("just read");
+        f(bikes)
+    }
+
+    /// The bikes changed on disk: read them again next time.
+    fn forget_bikes(&self) {
+        *self.bikes.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
     /// Keeps `bike` as the rider's bike `id`, or as a new bike, which they then ride; a ride
@@ -1328,6 +1350,7 @@ impl App {
     pub fn save_bike(&mut self, id: Option<&str>, bike: Bike) -> Result<String, AppError> {
         let id = bikes::save_bike(&self.data_dir, &self.profile.id, id, bike)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.forget_bikes();
         self.ride_changed_rider();
         Ok(id)
     }
@@ -1339,6 +1362,7 @@ impl App {
     pub fn use_bike(&mut self, id: &str) -> Result<(), AppError> {
         bikes::use_bike(&self.data_dir, &self.profile.id, id)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.forget_bikes();
         self.ride_changed_rider();
         Ok(())
     }
@@ -1350,6 +1374,7 @@ impl App {
     pub fn delete_bike(&mut self, id: &str) -> Result<(), AppError> {
         bikes::delete_bike(&self.data_dir, &self.profile.id, id)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.forget_bikes();
         self.ride_changed_rider();
         Ok(())
     }
@@ -4247,11 +4272,12 @@ impl App {
             return None;
         };
         let rollout = calibration.map_or_else(|| trainer_rollout(chainring, cog), |c| c.rollout);
-        Some(VirtualGears::new(&self.bikes().active().bike, rollout))
+        Some(self.with_bikes(|bikes| VirtualGears::new(&bikes.active().bike, rollout)))
     }
 
     fn rider_setup(&self) -> RiderSetup {
-        RiderSetup::on_bike(self.profile.profile.rider_mass, &self.bikes().active().bike)
+        let rider_mass = self.profile.profile.rider_mass;
+        self.with_bikes(|bikes| RiderSetup::on_bike(rider_mass, &bikes.active().bike))
     }
 
     fn ride_config(&self, difficulty: Percent, descent: DescentMode) -> RideConfig {

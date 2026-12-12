@@ -739,6 +739,10 @@ msgstr ""
 msgid "Big button 2"
 msgstr ""
 
+#: app/ui/ride_profile.gd
+msgid "Bike"
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Bloom"
 msgstr ""
@@ -3831,7 +3835,7 @@ msgstr ""
 msgid "Riding"
 msgstr ""
 
-#: app/ui/bike_dialog.gd
+#: app/ui/bike_dialog.gd app/ui/ride_profile.gd
 msgid "Riding position"
 msgstr ""
 
