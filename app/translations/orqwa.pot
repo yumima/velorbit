@@ -4271,6 +4271,10 @@ msgstr ""
 msgid "Speed"
 msgstr ""
 
+#: app/scenes/history_screen.gd
+msgid "Speed from cadence and gear"
+msgstr ""
+
 #: app/scenes/ride_summary_dialog.gd
 msgid "Speed from cadence and gear · speed records excluded"
 msgstr ""

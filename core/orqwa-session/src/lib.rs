@@ -378,13 +378,19 @@ impl Ride {
     /// the road decides. A workout holding the power (ERG) leaves the gear only the cadence,
     /// so its speed stays the power's.
     fn pedal_speed(&self) -> Option<MetersPerSecond> {
-        if !self.config.speed_from_gears || self.holds_power() {
+        // Drafting and keep-together act through the power over the road (R380): a rider the
+        // group assists rides by their power meanwhile.
+        if !self.config.speed_from_gears
+            || self.holds_power()
+            || self.group_effect != GroupEffect::default()
+        {
             return None;
         }
         let gears = self.config.gears?;
         let cadence = self.telemetry.cadence?.0;
-        // A cadence lingers after the rider stops: no power means no pedalling.
-        let pushing = self.telemetry.power.is_none_or(|p| p.0 > 0.0);
+        // A cadence lingers after the rider stops, a crank counter's for seconds: only power
+        // tells they still push.
+        let pushing = self.telemetry.power.is_some_and(|p| p.0 > 0.0);
         (cadence >= MIN_PEDALLING_CADENCE && pushing)
             .then(|| MetersPerSecond(cadence / 60.0 * gears.development(self.gear).0))
     }
@@ -1771,6 +1777,26 @@ mod tests {
         // Stopping the legs leaves the bike rolling as any bike does.
         ride_on(&mut ride, 0.0, 0.0, 1);
         assert!(ride.state().speed.0 >= speed);
+    }
+
+    #[tokio::test]
+    async fn a_cadence_without_power_drives_nothing() {
+        let config = RideConfig {
+            speed_from_gears: true,
+            ..geared()
+        };
+        let mut ride = Ride::new(route(&[0.0], 5000.0).await, config);
+        ride.on_telemetry(&Telemetry {
+            cadence: Some(Rpm(90.0)),
+            ..Telemetry::default()
+        });
+        for _ in 0..50 {
+            ride.tick(Duration::from_millis(100));
+        }
+        assert!(
+            ride.state().speed.0 < 1e-9,
+            "a lingering cadence is no push"
+        );
     }
 
     #[tokio::test]

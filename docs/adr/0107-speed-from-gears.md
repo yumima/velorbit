@@ -22,7 +22,9 @@ asked for the speed to follow cadence and gear instead (R380).
   `v_coast` the speed one step of the physics reaches with no power, and `a_max = 2 m/s²`.
   This is a chain with a freewheel: the legs cannot slow the bike (the freewheel slips) and the
   bike cannot outrun gravity's pull on the pedals' account.
-- Not pedalling, and in workouts holding the power (ERG), the speed is the power's.
+- Not pedalling, in workouts holding the power (ERG), and while group drafting or keep-together
+  assist the rider (they act through the power over the road), the speed is the power's.
+  Pedalling needs a power reading above zero: a cadence lingers after the cranks stop.
 - Such rides are `assisted` (speed records excluded, power real) and keep `speed_from_gears` in
   their metadata for the summary's note.
 

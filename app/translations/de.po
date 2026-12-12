@@ -4368,3 +4368,6 @@ msgstr "Aus Trittfrequenz und Gang"
 
 msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
 msgstr "Aus Trittfrequenz und Gang treiben deine Beine das Fahrrad durch den Gang an, und es rollt im Freilauf; solche Fahrten setzen keine Geschwindigkeitsrekorde"
+
+msgid "Speed from cadence and gear"
+msgstr "Geschwindigkeit aus Trittfrequenz und Gang"
