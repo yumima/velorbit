@@ -423,6 +423,10 @@ msgstr ""
 msgid "Added. Waiting for %s…"
 msgstr ""
 
+#: app/ui/profile_form.gd
+msgid "Aero bars"
+msgstr ""
+
 #: app/scenes/analysis_tab.gd
 msgid "Against all time"
 msgstr ""
@@ -2175,6 +2179,14 @@ msgstr ""
 msgid "Halfway."
 msgstr ""
 
+#: app/ui/profile_form.gd
+msgid "Hands in the drops"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "Hands on the hoods"
+msgstr ""
+
 #: app/ui/ui_theme.gd
 msgid "Hard"
 msgstr ""
@@ -2641,6 +2653,10 @@ msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "Low"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "Lower positions push less air: faster for the same power on the flat, little change on climbs"
 msgstr ""
 
 #: app/ui/workout_options.gd
@@ -3683,6 +3699,10 @@ msgstr ""
 msgid "Riding"
 msgstr ""
 
+#: app/ui/profile_form.gd
+msgid "Riding position"
+msgstr ""
+
 #: core/orqwa-app/src/failure.rs
 msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
 msgstr ""
@@ -4669,6 +4689,10 @@ msgstr ""
 
 #: app/ui/upload_menu.gd
 msgid "Uploading to %s…"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "Upright, hands on the tops"
 msgstr ""
 
 #: app/scenes/profile_tab.gd

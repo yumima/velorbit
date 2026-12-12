@@ -4142,3 +4142,21 @@ msgstr "Alle Welten löschen?"
 
 msgid "Your courses and rides stay. Each world is rendered again on its course's next ride."
 msgstr "Deine Routen und Fahrten bleiben. Jede Welt wird bei der nächsten Fahrt auf ihrer Route neu gerendert."
+
+msgid "Riding position"
+msgstr "Sitzposition"
+
+msgid "Upright, hands on the tops"
+msgstr "Aufrecht, Hände am Oberlenker"
+
+msgid "Hands on the hoods"
+msgstr "Hände auf den Bremsgriffen"
+
+msgid "Hands in the drops"
+msgstr "Hände im Unterlenker"
+
+msgid "Aero bars"
+msgstr "Aerolenker"
+
+msgid "Lower positions push less air: faster for the same power on the flat, little change on climbs"
+msgstr "Tiefer sitzend schiebst du weniger Luft vor dir her: in der Ebene schneller bei gleicher Leistung, am Berg kaum anders"

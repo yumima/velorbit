@@ -171,6 +171,8 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
 ### Phase 2 — Route, physics, FIT
 - [x] GPX import, smoothing, online DEM correction
 - [x] Physics model, difficulty, descent modes
+- [x] Riding position (R373): tops, hoods, drops or aero bars set the rider's drag area; the hoods
+  ride as before
 - [x] FIT export
 - **Exit:** headless fake-trainer ride over a GPX produces a valid FIT ✅ (2026-10-02, validated with fitdecode)
 

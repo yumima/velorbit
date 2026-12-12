@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use orqwa_domain::profile::{
-    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile, UnitSystem,
-    Voice,
+    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile,
+    RidingPosition, UnitSystem, Voice,
 };
 use orqwa_domain::shifting::{ButtonAction, ButtonMap, ControllerModel, Press};
 use orqwa_domain::telemetry::CadenceSource;
@@ -71,6 +71,8 @@ struct ProfileFile {
     /// 0 for none.
     rides_per_week: u8,
     drivetrain: DrivetrainFile,
+    /// The riding position (R373); the hoods in files from before it.
+    position: PositionFile,
     chainring: u8,
     cog: u8,
     /// Upper bounds of the power and heart-rate zones in percent of FTP and of the maximum
@@ -167,6 +169,15 @@ enum MapStyleFile {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+enum PositionFile {
+    Tops,
+    Hoods,
+    Drops,
+    Aero,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 enum VoiceFile {
     Casual,
     Plain,
@@ -211,6 +222,12 @@ impl From<&Profile> for ProfileFile {
             drivetrain: match p.drivetrain {
                 Drivetrain::Cassette => DrivetrainFile::Cassette,
                 Drivetrain::SingleCog { .. } => DrivetrainFile::SingleCog,
+            },
+            position: match p.position {
+                RidingPosition::Tops => PositionFile::Tops,
+                RidingPosition::Hoods => PositionFile::Hoods,
+                RidingPosition::Drops => PositionFile::Drops,
+                RidingPosition::Aero => PositionFile::Aero,
             },
             // Kept while riding a cassette, for switching back.
             chainring: match p.drivetrain {
@@ -269,6 +286,12 @@ impl ProfileFile {
                     chainring: f.chainring.max(1),
                     cog: f.cog.max(1),
                 },
+            },
+            position: match f.position {
+                PositionFile::Tops => RidingPosition::Tops,
+                PositionFile::Hoods => RidingPosition::Hoods,
+                PositionFile::Drops => RidingPosition::Drops,
+                PositionFile::Aero => RidingPosition::Aero,
             },
             power_zones: Profile::sane_power_zones(&shares(&f.power_zones_pct)),
             heart_rate_zones: Profile::sane_heart_rate_zones(&shares(&f.heart_rate_zones_pct)),
@@ -1655,6 +1678,27 @@ mod tests {
                 cog: 14
             },
             "a shifter shifts virtual gears from the first ride (R98)"
+        );
+        assert_eq!(
+            profile.position,
+            RidingPosition::Hoods,
+            "riders keep the speeds they had before choosing a position (R373)"
+        );
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn the_riding_position_is_kept() {
+        let data = temp_dir("position");
+        let rider = Profile {
+            position: RidingPosition::Drops,
+            ..Profile::default()
+        };
+        save(&data, "rider", &rider).unwrap();
+
+        assert_eq!(
+            load(&data, "rider").unwrap().position,
+            RidingPosition::Drops
         );
         std::fs::remove_dir_all(data).unwrap();
     }

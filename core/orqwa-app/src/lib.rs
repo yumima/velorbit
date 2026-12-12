@@ -1232,7 +1232,7 @@ impl App {
     /// Saves a profile (a new one if `id` is `None`) and makes it the active one; returns its id.
     /// A new rider starts with the devices of the rider before (R82), so nothing connected is
     /// let go. The ride under way follows the riding rider's changes at once (R98): their
-    /// weight, drivetrain and FTP.
+    /// weight, riding position (R373), drivetrain and FTP.
     ///
     /// # Errors
     /// [`AppError::Reported`] if it cannot be written; nothing changes then.
@@ -4007,10 +4007,8 @@ impl App {
 
     /// The active rider on their bike.
     fn rider_setup(&self) -> RiderSetup {
-        RiderSetup {
-            mass: self.profile.profile.system_mass(),
-            ..RiderSetup::default()
-        }
+        let profile = &self.profile.profile;
+        RiderSetup::in_position(profile.system_mass(), profile.position)
     }
 
     fn ride_config(&self, difficulty: Percent, descent: DescentMode) -> RideConfig {
@@ -5907,6 +5905,7 @@ fn virtual_gears(drivetrain: Drivetrain) -> Option<VirtualGears> {
 mod tests {
     use std::fmt::Write as _;
 
+    use orqwa_domain::profile::RidingPosition;
     use orqwa_domain::units::{Kilograms, MetersPerSecond, Rpm, Watts};
     use orqwa_session::workout::RampTest;
 
@@ -6743,6 +6742,21 @@ mod tests {
             "the profile keeps it"
         );
         reopened.shutdown();
+    }
+
+    #[test]
+    fn the_riders_position_sets_their_drag() {
+        let dir = temp_dir("position");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        let mut profile = app.profile().profile.clone();
+        profile.position = RidingPosition::Aero;
+        let id = app.profile().id.clone();
+        app.save_profile(Some(&id), profile).unwrap();
+
+        let setup = app.ride_config(Percent(50.0), DescentMode::Coast).setup;
+
+        assert_eq!(setup.cda, orqwa_physics::drag_area(RidingPosition::Aero));
+        app.shutdown();
     }
 
     /// A shifter that shifts and asks for controls as told, and is connected or not.

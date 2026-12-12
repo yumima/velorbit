@@ -5,6 +5,7 @@
 
 use std::time::Duration;
 
+use orqwa_domain::profile::RidingPosition;
 use orqwa_domain::telemetry::SimulationParameters;
 use orqwa_domain::units::{
     GradePercent, Kilograms, KilogramsPerCubicMeter, KilogramsPerMeter, Meters, MetersPerSecond,
@@ -123,6 +124,16 @@ impl Default for RiderSetup {
 }
 
 impl RiderSetup {
+    /// The default setup with the drag of a riding position (R373).
+    #[must_use]
+    pub fn in_position(mass: Kilograms, position: RidingPosition) -> Self {
+        Self {
+            mass,
+            cda: drag_area(position),
+            ..Self::default()
+        }
+    }
+
     /// Parameters for the trainer's slope simulation at a gradient.
     #[must_use]
     pub fn simulation_parameters(&self, grade: GradePercent) -> SimulationParameters {
@@ -133,6 +144,21 @@ impl RiderSetup {
             cw: KilogramsPerMeter(0.5 * self.air_density.0 * self.cda.0),
         }
     }
+}
+
+/// A rider's drag area in a riding position (R373). The hoods keep the 0.32 m² always
+/// used, so speeds stay as they were for riders who choose nothing; the others follow the
+/// ratios published field and wind-tunnel figures show between the positions (tops about 15 %
+/// more than the hoods, drops about 7 % and aero bars about 19 % less). Real riders vary more
+/// than that between each other, so these are typical, not exact.
+#[must_use]
+pub fn drag_area(position: RidingPosition) -> SquareMeters {
+    SquareMeters(match position {
+        RidingPosition::Tops => 0.37,
+        RidingPosition::Hoods => 0.32,
+        RidingPosition::Drops => 0.30,
+        RidingPosition::Aero => 0.26,
+    })
 }
 
 /// How descents are handled (R15).
@@ -443,10 +469,14 @@ mod tests {
 
     /// Rides for two minutes at constant conditions and returns the settled speed in km/h.
     fn settled_kmh(power: f64, grade: f64) -> f64 {
+        settled_kmh_in(&RiderSetup::default(), power, grade)
+    }
+
+    fn settled_kmh_in(setup: &RiderSetup, power: f64, grade: f64) -> f64 {
         let mut motion = Motion::default();
         for _ in 0..1200 {
             motion.step(
-                &RiderSetup::default(),
+                setup,
                 Watts(power),
                 GradePercent(grade),
                 MetersPerSecond(0.0),
@@ -461,6 +491,49 @@ mod tests {
         // 250 W, 83 kg, CdA 0.32: about 37 km/h.
         let speed = settled_kmh(250.0, 0.0);
         assert!((36.5..37.5).contains(&speed), "{speed} km/h");
+    }
+
+    #[test]
+    fn the_hoods_ride_as_before_positions_existed() {
+        let hoods = RiderSetup::in_position(Kilograms(83.0), RidingPosition::Hoods);
+        assert_eq!(hoods, RiderSetup::default());
+    }
+
+    #[test]
+    fn a_lower_position_is_faster_on_the_flat() {
+        let kmh = |position| {
+            settled_kmh_in(
+                &RiderSetup::in_position(Kilograms(98.0), position),
+                200.0,
+                0.0,
+            )
+        };
+        let [tops, hoods, drops, aero] = [
+            RidingPosition::Tops,
+            RidingPosition::Hoods,
+            RidingPosition::Drops,
+            RidingPosition::Aero,
+        ]
+        .map(kmh);
+        assert!(tops < hoods && hoods < drops && drops < aero);
+        // At 200 W and 98 kg the aero bars gain about 2.2 km/h over the hoods (33.6 → 35.8).
+        assert!(
+            (2.0..2.5).contains(&(aero - hoods)),
+            "{hoods} → {aero} km/h"
+        );
+    }
+
+    #[test]
+    fn position_matters_little_on_a_steep_climb() {
+        let kmh = |position| {
+            settled_kmh_in(
+                &RiderSetup::in_position(Kilograms(98.0), position),
+                200.0,
+                8.0,
+            )
+        };
+        let gain = kmh(RidingPosition::Aero) - kmh(RidingPosition::Hoods);
+        assert!((0.0..0.3).contains(&gain), "{gain} km/h");
     }
 
     #[test]

@@ -26,8 +26,8 @@ use orqwa_app::{library, route_library, view};
 use orqwa_devices::ble::{ControllerModel, DeviceKind};
 use orqwa_devices::fake::{FakeHeart, FakeRider};
 use orqwa_domain::profile::{
-    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile, UnitSystem,
-    Voice,
+    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile,
+    RidingPosition, UnitSystem, Voice,
 };
 use orqwa_domain::shifting::{BUTTONS, ButtonAction, Control, Press, Shift};
 use orqwa_domain::telemetry::CadenceSource;
@@ -3799,7 +3799,8 @@ impl OrqwaApp {
 
     /// Saves a rider (a new one if `id` is empty) from a dictionary shaped like `profile()`
     /// and makes it active; returns its id, or an empty string on failure (emits `failed`).
-    /// Saved during a ride, the ride follows the rider's weight, drivetrain and FTP (R98).
+    /// Saved during a ride, the ride follows the rider's weight, riding position (R373),
+    /// drivetrain and FTP (R98).
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     fn save_profile(&mut self, id: GString, data: VarDictionary) -> GString {
@@ -3864,6 +3865,7 @@ impl OrqwaApp {
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped
             rides_per_week: Some(number("rides_per_week", 0.0).round().clamp(0.0, 14.0) as u8)
                 .filter(|n| *n > 0),
+            position: position_of(&data),
             // A rider saved without one, such as a new one, starts on the default (R98).
             drivetrain: match data
                 .get("drivetrain")
@@ -6119,9 +6121,10 @@ fn map_color(feature: MapFeature, style: MapStyle) -> Color {
 }
 
 /// A rider as `profile()` describes them: `{id, name, rider_mass_kg, bike_mass_kg, ftp_w,
-/// max_heart_rate_bpm, units, language, avatar, drivetrain, chainring, cog, power_zones_pct,
+/// max_heart_rate_bpm, units, language, avatar, position, drivetrain, chainring, cog, power_zones_pct,
 /// heart_rate_zones_pct, default_difficulty_pct, map_style, voice, gradient_colours,
-/// rides_per_week}` with `map_style` either `"coloured"` or `"dark"`, `voice` (R124) `"casual"`,
+/// rides_per_week}` with `position` (R373) `"tops"`, `"hoods"`, `"drops"` or `"aero"`,
+/// `map_style` either `"coloured"` or `"dark"`, `voice` (R124) `"casual"`,
 /// `"plain"` or `"off"`, `gradient_colours` (R242) whether the elevation profile is coloured by
 /// gradient and `rides_per_week` 0 for none.
 /// `calorie_age` is an optional adult age (0 unset), `calorie_sex` is `female`, `male` or empty,
@@ -6169,6 +6172,12 @@ fn profile_dict(id: &str, p: &Profile) -> VarDictionary {
         "cog" => match p.drivetrain {
             Drivetrain::SingleCog { cog, .. } => i64::from(cog),
             Drivetrain::Cassette => 14,
+        },
+        "position" => match p.position {
+            RidingPosition::Tops => "tops",
+            RidingPosition::Hoods => "hoods",
+            RidingPosition::Drops => "drops",
+            RidingPosition::Aero => "aero",
         },
         "power_zones_pct" => &percent(&p.power_zones),
         "heart_rate_zones_pct" => &percent(&p.heart_rate_zones),
@@ -6268,6 +6277,21 @@ fn calorie_details(estimate: orqwa_session::calories::Estimate) -> String {
 }
 
 /// The voice a dictionary shaped like `profile()` names (R124), the casual one by default.
+/// The riding position in a profile dictionary (R373); the hoods unless another is named.
+fn position_of(data: &VarDictionary) -> RidingPosition {
+    match data
+        .get("position")
+        .and_then(|v| v.try_to::<GString>().ok())
+        .map(|v| v.to_string())
+        .as_deref()
+    {
+        Some("tops") => RidingPosition::Tops,
+        Some("drops") => RidingPosition::Drops,
+        Some("aero") => RidingPosition::Aero,
+        _ => RidingPosition::Hoods,
+    }
+}
+
 fn voice_of(data: &VarDictionary) -> Voice {
     match data
         .get("voice")
