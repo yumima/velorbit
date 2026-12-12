@@ -73,7 +73,8 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   `…fec2…`, controls `…fec3…`; ANT-framed FE-C pages over Bluetooth. Simulation alternates
   wind and track pages at four writes per second; ERG and resistance repeat the latest target.
   No ANT+ transport. FTMS is preferred when both services exist. Confirmed on a NEO 2 Smart (R110).
-- **Physics**: `P·η = v·(m·g·(Crr·cosθ + sinθ) + ½·ρ·CdA·v_rel²) + m·v·dv/dt`, integrated per
+- **Physics**: `P·η = v·(m·g·(Crr·cosθ + sinθ) + ½·ρ·CdA·v_rel² + F_bearings) + (m + I/r²)·v·dv/dt`
+  (Martin et al. 1998, R375), integrated per
   tick. The trainer receives `grade × difficulty` (descents per R15).
 - **Elevation**: Mapterhorn terrain tiles with AWS fallback, cached on disk
   ([ADR 0005](adr/0005-elevation-data.md)).
@@ -173,6 +174,7 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
 - [x] Physics model, difficulty, descent modes
 - [x] Riding position (R373): tops, hoods, drops or aero bars set the rider's drag area; the hoods
   ride as before
+- [x] Wheel inertia and bearing friction in the physics (R375, Martin et al. 1998)
 - [x] Trainer calibration (R374, ADR 0105): a minute of riding measures the trainer's rollout and the
   mass it brakes for; slope simulation sends exactly the road's force for the rider's weight
 - [x] FIT export

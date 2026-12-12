@@ -1,15 +1,17 @@
 //! Cycling physics for ORQWA (R13–R15): how fast the virtual rider moves for a given power,
 //! and which gradient the trainer should simulate.
 //!
-//! Forces on the rider: `P·η / v = m·g·sin θ + m·g·Crr·cos θ + ½·ρ·CdA·v_air² + m·a`.
+//! Forces on the rider (Martin et al. 1998, without air density's change with altitude):
+//! `P·η / v = m·g·sin θ + m·g·Crr·cos θ + ½·ρ·CdA·v_air² + F_bearings(v) + (m + I/r²)·a`,
+//! `I` the wheels' moment of inertia and `r` their radius.
 
 use std::time::Duration;
 
 use orqwa_domain::profile::RidingPosition;
 use orqwa_domain::telemetry::SimulationParameters;
 use orqwa_domain::units::{
-    GradePercent, Kilograms, KilogramsPerCubicMeter, KilogramsPerMeter, Meters, MetersPerSecond,
-    Percent, SquareMeters, Watts,
+    GradePercent, KilogramSquareMeters, Kilograms, KilogramsPerCubicMeter, KilogramsPerMeter,
+    Meters, MetersPerSecond, Percent, SquareMeters, Watts,
 };
 
 const GRAVITY: f64 = 9.81;
@@ -108,6 +110,11 @@ pub struct RiderSetup {
     pub drivetrain_efficiency: f64,
     /// Air density.
     pub air_density: KilogramsPerCubicMeter,
+    /// The wheels' rolling circumference.
+    pub wheel_circumference: Meters,
+    /// Both wheels' moment of inertia about their axles: speeding up spins them up too, as if
+    /// the rider weighed `I / r²` more.
+    pub wheel_inertia: KilogramSquareMeters,
 }
 
 impl Default for RiderSetup {
@@ -119,6 +126,9 @@ impl Default for RiderSetup {
             crr: 0.004,
             drivetrain_efficiency: 0.975,
             air_density: KilogramsPerCubicMeter(1.225),
+            wheel_circumference: WHEEL_CIRCUMFERENCE,
+            // A pair of road wheels, as Martin et al. (1998) measured.
+            wheel_inertia: KilogramSquareMeters(0.14),
         }
     }
 }
@@ -132,6 +142,24 @@ impl RiderSetup {
             cda: drag_area(position),
             ..Self::default()
         }
+    }
+
+    /// What accelerating takes: the mass, and the wheels' inertia as mass at their rim.
+    #[must_use]
+    pub fn inertial_mass(&self) -> Kilograms {
+        let radius = self.wheel_circumference.0 / std::f64::consts::TAU;
+        Kilograms(self.mass.0 + self.wheel_inertia.0 / (radius * radius).max(1e-6))
+    }
+
+    /// The pedal power that holds `speed` steady on `grade`, without wind.
+    #[must_use]
+    pub fn power_to_hold(&self, speed: MetersPerSecond, grade: GradePercent) -> Watts {
+        let theta = (grade.0 / 100.0).atan();
+        let v = speed.0.max(0.0);
+        let force = self.mass.0 * GRAVITY * (theta.sin() + self.crr * theta.cos())
+            + 0.5 * self.air_density.0 * self.cda.0 * v * v
+            + bearing_friction(v);
+        Watts((force * v / self.drivetrain_efficiency).max(0.0))
     }
 
     /// Parameters for the trainer's slope simulation at a gradient.
@@ -159,6 +187,12 @@ pub fn drag_area(position: RidingPosition) -> SquareMeters {
         RidingPosition::Drops => 0.30,
         RidingPosition::Aero => 0.26,
     })
+}
+
+/// The wheel bearings' friction at speed `v` in newtons, as Martin et al. (1998) measured:
+/// `(91 + 8.7·v)·10⁻³`, a watt or two at riding speeds.
+fn bearing_friction(v: f64) -> f64 {
+    (91.0 + 8.7 * v) * 1e-3
 }
 
 /// How descents are handled (R15).
@@ -341,6 +375,7 @@ impl Motion {
     ) -> Meters {
         let theta = (grade.0 / 100.0).atan();
         let mass = setup.mass.0;
+        let inertial = setup.inertial_mass().0;
         let gravity = mass * GRAVITY * theta.sin();
         let rolling = mass * GRAVITY * setup.crr * theta.cos();
         let drag_factor = 0.5 * setup.air_density.0 * setup.cda.0;
@@ -357,13 +392,15 @@ impl Motion {
             let drive = wheel_power / v.max(MIN_DRIVE_SPEED);
             let air_speed = v + wind.0;
             let drag = drag_factor * air_speed * air_speed.abs();
-            // Rolling resistance only opposes motion; it cannot push a stopped rider backwards.
-            let rolling = if v > 0.0 || drive > rolling + gravity {
-                rolling
+            // Rolling resistance and the bearings only oppose motion; they cannot push a
+            // stopped rider backwards.
+            let friction = rolling + bearing_friction(v);
+            let friction = if v > 0.0 || drive > friction + gravity {
+                friction
             } else {
                 0.0
             };
-            let acceleration = (drive - gravity - rolling - drag) / mass;
+            let acceleration = (drive - gravity - friction - drag) / inertial;
 
             let next = (v + acceleration * h).max(0.0);
             distance += f64::midpoint(v, next) * h;
@@ -406,12 +443,7 @@ mod tests {
     fn group_band_settles_toward_the_reference_without_reversing_the_restoring_force() {
         let setup = RiderSetup::default();
         let speed = 10.0;
-        let power = Watts(
-            (setup.mass.0 * GRAVITY * setup.crr
-                + 0.5 * setup.air_density.0 * setup.cda.0 * speed * speed)
-                * speed
-                / setup.drivetrain_efficiency,
-        );
+        let power = setup.power_to_hold(MetersPerSecond(speed), GradePercent(0.0));
         for step in [
             Duration::from_secs_f64(1.0 / 60.0),
             Duration::from_millis(200),
@@ -618,6 +650,55 @@ mod tests {
         };
         let gain = kmh(RidingPosition::Aero) - kmh(RidingPosition::Hoods);
         assert!((0.0..0.3).contains(&gain), "{gain} km/h");
+    }
+
+    #[test]
+    fn holding_a_speed_takes_the_power_that_settles_at_it() {
+        let setup = RiderSetup::default();
+        for grade in [0.0, 5.0] {
+            let speed = settled_kmh(250.0, grade) / 3.6;
+
+            let power = setup.power_to_hold(MetersPerSecond(speed), GradePercent(grade));
+
+            assert!((power.0 - 250.0).abs() < 0.5, "{grade} %: {power:?}");
+        }
+    }
+
+    #[test]
+    fn the_wheels_spin_up_as_if_the_rider_weighed_more() {
+        let setup = RiderSetup::default();
+        // 0.14 kg·m² at a 0.335 m radius: about 1.25 kg.
+        let extra = setup.inertial_mass().0 - setup.mass.0;
+        assert!((1.2..1.3).contains(&extra), "{extra} kg");
+        let light = RiderSetup {
+            wheel_inertia: KilogramSquareMeters(0.0),
+            ..setup
+        };
+        let speed_after = |setup: &RiderSetup| {
+            let mut motion = Motion::default();
+            motion.step(
+                setup,
+                Watts(400.0),
+                GradePercent(0.0),
+                MetersPerSecond(0.0),
+                Duration::from_secs(5),
+            );
+            motion.speed().0
+        };
+        assert!(speed_after(&setup) < speed_after(&light));
+    }
+
+    #[test]
+    fn the_bearings_cost_a_watt_or_two() {
+        let setup = RiderSetup::default();
+        let v = 10.0;
+        let without = (setup.mass.0 * GRAVITY * setup.crr + 0.5 * 1.225 * setup.cda.0 * v * v) * v
+            / setup.drivetrain_efficiency;
+
+        let with = setup.power_to_hold(MetersPerSecond(v), GradePercent(0.0)).0;
+
+        // (91 + 87) mW·s/m at 10 m/s: 1.78 W at the wheel.
+        assert!(((with - without) * setup.drivetrain_efficiency - 1.78).abs() < 1e-9);
     }
 
     #[test]
