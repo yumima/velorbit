@@ -408,27 +408,28 @@ impl Ride {
         self.last_control = None;
     }
 
-    /// Shifts the virtual gears (R9); the trainer feels the new gear at once. Without virtual
-    /// gears, and in ERG (where the trainer holds the power in any gear), nothing changes.
+    /// Shifts the virtual gears (R9): a gear up or down, to a gear, or a chainring or a cog as
+    /// the bike's derailleurs do (R377); the trainer feels the new gear at once. Without virtual
+    /// gears nothing changes; a shift with no gear that way counts as pressing against the end.
     pub fn shift(&mut self, shift: Shift) {
-        let Some(count) = self.config.gears.map(|gears| gears.count()) else {
+        let Some(gears) = self.config.gears else {
             return;
         };
-        let past_the_end = match shift {
-            Shift::Up => self.gear + 1 >= count,
-            Shift::Down => self.gear == 0,
-            Shift::To(_) => false,
+        let last = gears.count() - 1;
+        let gear = match shift {
+            Shift::Up => (self.gear < last).then_some(self.gear + 1),
+            Shift::Down => self.gear.checked_sub(1),
+            Shift::To(number) => Some(number.saturating_sub(1).min(last)),
+            Shift::OuterChainring => gears.chainring_shift(self.gear, true),
+            Shift::InnerChainring => gears.chainring_shift(self.gear, false),
+            Shift::LargerCog => gears.cog_shift(self.gear, true),
+            Shift::SmallerCog => gears.cog_shift(self.gear, false),
         };
-        if past_the_end {
+        // No gear that way: the rider presses against the end of the gears (R363).
+        let Some(gear) = gear else {
             self.limit_presses = self.limit_presses.saturating_add(1);
             return;
-        }
-        let gear = match shift {
-            Shift::Up => self.gear + 1,
-            Shift::Down => self.gear.saturating_sub(1),
-            Shift::To(number) => number.saturating_sub(1),
-        }
-        .min(count - 1);
+        };
         if gear != self.gear {
             self.gear = gear;
             self.last_control = None;
@@ -1615,6 +1616,48 @@ mod tests {
             (grade_of(&back[0]) - grade_of(&road[0])).abs() < 1e-9,
             "the road again: {back:?} {road:?}"
         );
+    }
+
+    #[tokio::test]
+    async fn the_derailleurs_shift_the_bikes_chainrings_and_cogs() {
+        let mut ride = Ride::new(route(&[3.0], 3000.0).await, geared());
+        let teeth = |ride: &Ride| {
+            let gear = ride.state().gear.unwrap();
+            (gear.chainring, gear.cog)
+        };
+        // 50 × 14, as the trainer's real gear.
+        assert_eq!(teeth(&ride), (50, 14));
+
+        ride.shift(Shift::InnerChainring);
+        assert_eq!(
+            teeth(&ride),
+            (34, 14),
+            "the left lever drops to the inner ring"
+        );
+        ride.shift(Shift::LargerCog);
+        assert_eq!(
+            teeth(&ride),
+            (34, 15),
+            "the right lever up: a larger cog, easier"
+        );
+        ride.shift(Shift::SmallerCog);
+        ride.shift(Shift::SmallerCog);
+        assert_eq!(teeth(&ride), (34, 13));
+        let presses = ride.state().gear.unwrap().limit_presses;
+        ride.shift(Shift::InnerChainring);
+        let gear = ride.state().gear.unwrap();
+        assert_eq!(
+            (gear.chainring, gear.cog),
+            (34, 13),
+            "no ring inside the inner one"
+        );
+        assert_eq!(
+            gear.limit_presses,
+            presses + 1,
+            "the rider pressed against the end"
+        );
+        ride.shift(Shift::OuterChainring);
+        assert_eq!(teeth(&ride), (50, 13));
     }
 
     #[tokio::test]

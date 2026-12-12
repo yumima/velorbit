@@ -94,7 +94,7 @@ pub(crate) async fn run(args: &GearCheckArgs, devices: &mut Devices) -> Result<(
                     (_, DeviceEvent::Buttons(presses)) => {
                         for action in buttons.actions(&presses) {
                             for &shift in action.shifts() {
-                                gear = shifted(gear, shift, check.gears.count());
+                                gear = shifted(&check.gears, gear, shift);
                             }
                         }
                     }
@@ -118,7 +118,7 @@ pub(crate) async fn run(args: &GearCheckArgs, devices: &mut Devices) -> Result<(
             line = input.recv() => {
                 let Some(line) = line else { break };
                 match parse_input(&line, check.gears.count()) {
-                    Ok(Input::Shift(shift)) => gear = shifted(gear, shift, check.gears.count()),
+                    Ok(Input::Shift(shift)) => gear = shifted(&check.gears, gear, shift),
                     Ok(Input::Grade(new)) => grade = new,
                     Ok(Input::Quit) => break,
                     Ok(Input::Nothing) => {}
@@ -276,13 +276,19 @@ impl Average {
     }
 }
 
-fn shifted(gear: usize, shift: Shift, count: usize) -> usize {
+/// The gear after `shift` from `gear`, staying where it is with no gear that way.
+fn shifted(gears: &VirtualGears, gear: usize, shift: Shift) -> usize {
+    let last = gears.count() - 1;
     match shift {
-        Shift::Up => gear + 1,
-        Shift::Down => gear.saturating_sub(1),
-        Shift::To(number) => number.saturating_sub(1),
+        Shift::Up => Some((gear + 1).min(last)),
+        Shift::Down => Some(gear.saturating_sub(1)),
+        Shift::To(number) => Some(number.saturating_sub(1).min(last)),
+        Shift::OuterChainring => gears.chainring_shift(gear, true),
+        Shift::InnerChainring => gears.chainring_shift(gear, false),
+        Shift::LargerCog => gears.cog_shift(gear, true),
+        Shift::SmallerCog => gears.cog_shift(gear, false),
     }
-    .min(count - 1)
+    .unwrap_or(gear)
 }
 
 #[derive(Debug, PartialEq)]
@@ -453,9 +459,11 @@ mod tests {
 
     #[test]
     fn shifts_stay_within_the_gears() {
-        assert_eq!(shifted(23, Shift::Up, 24), 23);
-        assert_eq!(shifted(0, Shift::Down, 24), 0);
-        assert_eq!(shifted(3, Shift::To(1), 24), 0);
-        assert_eq!(shifted(3, Shift::Up, 24), 4);
+        let gears = check().gears;
+        assert_eq!(shifted(&gears, 23, Shift::Up), 23);
+        assert_eq!(shifted(&gears, 0, Shift::Down), 0);
+        assert_eq!(shifted(&gears, 3, Shift::To(1)), 0);
+        assert_eq!(shifted(&gears, 3, Shift::Up), 4);
+        assert_eq!(shifted(&gears, 23, Shift::OuterChainring), 23);
     }
 }

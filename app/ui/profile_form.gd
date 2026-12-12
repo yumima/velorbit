@@ -77,7 +77,7 @@ func _init() -> void:
 	_drivetrain.add_item(tr("Cassette: shift on the bike"))
 	_drivetrain.add_item(tr("Single cog: virtual gears"))
 	_drivetrain.tooltip_text = tr(
-		"On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding"
+		"On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, with Shift the chainring"
 	)
 	_drivetrain.item_selected.connect(func(_index: int) -> void: _show_teeth())
 	_calorie_age.tooltip_text = tr(

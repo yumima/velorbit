@@ -3714,6 +3714,19 @@ impl OrqwaApp {
         }
     }
 
+    /// Shifts the virtual gears' chainring (R377): `outward` onto the larger one (harder),
+    /// otherwise the smaller; the cog stays.
+    #[func]
+    fn shift_chainring(&mut self, outward: bool) {
+        if let Some(app) = self.app.as_mut() {
+            app.shift(if outward {
+                Shift::OuterChainring
+            } else {
+                Shift::InnerChainring
+            });
+        }
+    }
+
     /// Pauses or resumes the ride: the clock, the road and the trainer wait. Returns whether
     /// the ride is paused afterwards.
     #[func]

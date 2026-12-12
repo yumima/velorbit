@@ -294,6 +294,8 @@ pub struct VirtualGears {
     /// Each gear as its chainring and cog index, easiest first.
     order: [(u8, u8); MAX_CHAINRINGS * MAX_COGS],
     count: usize,
+    chainring_count: usize,
+    cog_count: usize,
     wheel: Meters,
     rollout: Meters,
 }
@@ -331,6 +333,8 @@ impl VirtualGears {
             cogs,
             order,
             count: gears.len(),
+            chainring_count: bike.chainrings.len(),
+            cog_count: bike.cassette.len(),
             wheel: bike.wheel_circumference,
             rollout: Meters(rollout.0.max(0.1)),
         }
@@ -340,6 +344,55 @@ impl VirtualGears {
     #[must_use]
     pub fn count(&self) -> usize {
         self.count
+    }
+
+    /// The chainrings' teeth, smallest first.
+    #[must_use]
+    pub fn chainrings(&self) -> &[u8] {
+        &self.chainrings[..self.chainring_count]
+    }
+
+    /// The cogs' teeth, smallest first.
+    #[must_use]
+    pub fn cassette(&self) -> &[u8] {
+        &self.cogs[..self.cog_count]
+    }
+
+    /// Which chainring and which cog `gear` (index from 0, clamped) rides, each counted from
+    /// the smallest.
+    #[must_use]
+    pub fn position(&self, gear: usize) -> (usize, usize) {
+        let (ring, cog) = self.order[gear.min(self.count - 1)];
+        (usize::from(ring), usize::from(cog))
+    }
+
+    /// The gear (index from 0) on `chainring` and `cog`, each counted from the smallest.
+    fn gear_on(&self, chainring: usize, cog: usize) -> Option<usize> {
+        self.order[..self.count]
+            .iter()
+            .position(|&(r, c)| usize::from(r) == chainring && usize::from(c) == cog)
+    }
+
+    /// The gear after shifting the front derailleur from `gear` onto the next chainring
+    /// `outward` (harder) or inward, on the same cog (R377); `None` with no chainring there.
+    #[must_use]
+    pub fn chainring_shift(&self, gear: usize, outward: bool) -> Option<usize> {
+        let (ring, cog) = self.position(gear);
+        let ring = if outward {
+            ring + 1
+        } else {
+            ring.checked_sub(1)?
+        };
+        self.gear_on(ring, cog)
+    }
+
+    /// The gear after shifting the rear derailleur from `gear` onto the next cog, `larger`
+    /// (easier) or smaller, on the same chainring (R377); `None` with no cog there.
+    #[must_use]
+    pub fn cog_shift(&self, gear: usize, larger: bool) -> Option<usize> {
+        let (ring, cog) = self.position(gear);
+        let cog = if larger { cog + 1 } else { cog.checked_sub(1)? };
+        self.gear_on(ring, cog)
     }
 
     /// The chainring and cog of `gear` (index from 0, clamped).
@@ -602,6 +655,30 @@ mod tests {
                 cog: 14
             }
         );
+    }
+
+    #[test]
+    fn the_derailleurs_shift_one_chainring_or_one_cog_and_stop_at_the_ends() {
+        let gears = road_gears();
+        let teeth = |gear: Option<usize>| gear.map(|gear| gears.teeth(gear));
+        let on = |chainring, cog| GearTeeth { chainring, cog };
+        let start = (0..24)
+            .find(|&gear| gears.teeth(gear) == on(34, 17))
+            .unwrap();
+
+        assert_eq!(teeth(gears.chainring_shift(start, true)), Some(on(50, 17)));
+        assert_eq!(
+            gears.chainring_shift(start, false),
+            None,
+            "no ring inside 34"
+        );
+        assert_eq!(teeth(gears.cog_shift(start, true)), Some(on(34, 19)));
+        assert_eq!(teeth(gears.cog_shift(start, false)), Some(on(34, 15)));
+        assert_eq!(gears.cog_shift(0, true), None, "no cog beyond 34");
+        assert_eq!(gears.cog_shift(23, false), None, "none smaller than 11");
+        assert_eq!(gears.position(23), (1, 0));
+        assert_eq!(gears.chainrings(), &[34, 50]);
+        assert_eq!(gears.cassette().len(), 12);
     }
 
     #[test]

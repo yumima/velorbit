@@ -2399,6 +2399,10 @@ msgstr ""
 msgid "In progress"
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "Inner chainring (easier)"
+msgstr ""
+
 #: app/ui/desktop_install.gd
 msgid "Install"
 msgstr ""
@@ -2597,6 +2601,10 @@ msgstr ""
 
 #: app/scenes/overlay_hud.gd
 msgid "Larger (+)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Larger cog (easier)"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -3228,7 +3236,7 @@ msgid "On a course, the trainer holds the workout's power while you ride through
 msgstr ""
 
 #: app/ui/profile_form.gd
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding"
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, with Shift the chainring"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -3317,6 +3325,10 @@ msgstr ""
 
 #: app/scenes/library_route_dialog.gd
 msgid "Out and back"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Outer chainring (harder)"
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -4189,6 +4201,10 @@ msgstr ""
 
 #: app/scenes/overlay_hud.gd
 msgid "Smaller (−)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Smaller cog (harder)"
 msgstr ""
 
 #: app/scenes/devices_tab.gd

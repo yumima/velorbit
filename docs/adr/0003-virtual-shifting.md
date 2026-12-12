@@ -234,3 +234,9 @@ is calibrated.
 
 ADR 0106 replaces the fixed 24-gear table with the gears of the rider's bike (R376): each
 chainring with each cog, easiest first, braked against the trainer's real gear.
+
+## Amendment 2026-12-12: front and rear
+
+R377 adds shifts by derailleur: the next chainring or the next cog from the gear ridden, the other
+derailleur kept (`VirtualGears::chainring_shift`, `cog_shift`). The Zwift Ride's paddles default
+to them: left for the chainring, right for the cassette, up onto a larger cog.
