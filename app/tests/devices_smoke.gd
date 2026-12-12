@@ -19,6 +19,7 @@ func _run() -> void:
 	_found_devices()
 	await _rider_devices()
 	await _phone_remote()
+	await _trainer_calibration()
 	if not _failed:
 		print("DEVICES SMOKE TEST PASSED")
 	quit(1 if _failed else 0)
@@ -473,6 +474,45 @@ static func _shown(labels: Array[Node], text: String) -> bool:
 		if label.visible and label.text == text:
 			return true
 	return false
+
+
+## Calibrating the trainer (R374): the gauge beside it works while it is connected, opens the
+## calibration on the flat, and closing it early keeps nothing; a result reads in words.
+func _trainer_calibration() -> void:
+	var orqwa: OrqwaApp = OrqwaApp.new()
+	root.add_child(orqwa)
+	await process_frame
+	var tab: DevicesTab = DevicesTab.new()
+	root.add_child(tab)
+	tab.bind(orqwa)
+	var gauge: Button = tab.get("_calibrate_button")
+	_check(gauge.disabled, "no trainer, nothing to calibrate")
+	orqwa.connect_fake_trainer(150.0, 85.0)
+	for _frame: int in range(30):
+		await process_frame
+		if orqwa.trainer_connected():
+			break
+	tab._set_state("trainer", "connected")
+	_check(not gauge.disabled, "the gauge calibrates the connected trainer")
+	var dialog: TrainerCalibrationDialog = tab.get("_calibration_dialog")
+	gauge.pressed.emit()
+	var state: Dictionary = orqwa.trainer_calibration_state()
+	var step: String = state.get("step", "")
+	_check(step == "flat", "it starts on the flat: %s" % state)
+	dialog._process(0.0)
+	var heading: Label = dialog.get("_heading")
+	_check(heading.text == "Step 1 of 2: on the flat", "the dialog says where: %s" % heading.text)
+	dialog.get_ok_button().pressed.emit()
+	_check(orqwa.trainer_calibration_state().is_empty(), "closing ends it")
+	_check(orqwa.trainer_calibration().is_empty(), "an unfinished calibration keeps nothing")
+	var result: String = TrainerCalibrationDialog.result_text(
+		{"rollout_m": 4.91, "ratio": 2.333, "mass_kg": 75.0}
+	)
+	_check(
+		result.contains("4.91 m") and result.contains("2.33 : 1") and result.contains("75 kg"), result
+	)
+	tab.free()
+	orqwa.free()
 
 
 func _check(condition: bool, what: String) -> void:

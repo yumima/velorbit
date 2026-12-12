@@ -11,7 +11,7 @@ msgstr ""
 msgid "%d %% max"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/scenes/devices_tab.gd app/ui/trainer_calibration_dialog.gd
 msgid "%d W"
 msgstr ""
 
@@ -43,7 +43,7 @@ msgstr ""
 msgid "%d of %d figures. The first one is shown large. Values are examples."
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/scenes/devices_tab.gd app/ui/trainer_calibration_dialog.gd
 msgid "%d rpm"
 msgstr ""
 
@@ -763,6 +763,14 @@ msgstr ""
 msgid "Cadence sensor"
 msgstr ""
 
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Calibrate trainer"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Calibrate: a minute's steady pedalling measures the trainer's gear and climbs"
+msgstr ""
+
 #: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Calories"
 msgstr ""
@@ -819,7 +827,7 @@ msgstr ""
 msgid "Camera: %s"
 msgstr ""
 
-#: app/scenes/main.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/import_progress.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
+#: app/scenes/main.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/import_progress.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/trainer_calibration_dialog.gd app/ui/workout_editor.gd
 msgid "Cancel"
 msgstr ""
 
@@ -1015,7 +1023,7 @@ msgstr ""
 msgid "Climbing"
 msgstr ""
 
-#: app/scenes/minimap.gd app/ui/code_qr_dialog.gd
+#: app/scenes/minimap.gd app/ui/code_qr_dialog.gd app/ui/trainer_calibration_dialog.gd
 msgid "Close"
 msgstr ""
 
@@ -1081,6 +1089,10 @@ msgstr ""
 
 #: app/ui/upload_menu.gd
 msgid "Connect Strava for automatic uploads…"
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Connect the trainer first, and calibrate it outside a ride."
 msgstr ""
 
 #: app/ui/group_next_step.gd
@@ -1567,7 +1579,7 @@ msgstr ""
 msgid "Distance"
 msgstr ""
 
-#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/group_voice_dialog.gd app/ui/strava_upload_dialog.gd
+#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/group_voice_dialog.gd app/ui/strava_upload_dialog.gd app/ui/trainer_calibration_dialog.gd
 msgid "Done"
 msgstr ""
 
@@ -2375,6 +2387,14 @@ msgstr ""
 msgid "Is back in the group after {away}."
 msgstr ""
 
+#: app/ui/trainer_calibration_dialog.gd
+msgid "It brakes climbs for a %d kg rider and bike; Velorbit now sends climbs for your weight."
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "It didn't show a rider weight it brakes climbs for, so climbs are sent as before."
+msgstr ""
+
 #: app/ui/desktop_install.gd
 msgid "It is added to your applications menu and dock, and keeps itself up to date."
 msgstr ""
@@ -2401,6 +2421,10 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "It opens the next time you start Velorbit."
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "It rolls %.2f m with each pedal turn, a %.2f : 1 gear on a road wheel. Virtual gears now start from it."
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -2477,6 +2501,10 @@ msgstr ""
 
 #: app/scenes/remote_dialog.gd
 msgid "Keep its screen on while you ride."
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Keep pedalling steadily. The trainer rises to 2 % to show which rider weight it brakes climbs for."
 msgstr ""
 
 #: app/ui/course_settings.gd
@@ -3007,6 +3035,14 @@ msgstr ""
 msgid "Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
 msgstr ""
 
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Not calibrated"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Not calibrated: gears follow your profile's drivetrain. The gauge calibrates it."
+msgstr ""
+
 #: app/scenes/profile_tab.gd
 msgid "Not connected"
 msgstr ""
@@ -3023,7 +3059,7 @@ msgstr ""
 msgid "Not in a collection"
 msgstr ""
 
-#: app/ui/desktop_install.gd
+#: app/ui/desktop_install.gd app/ui/trainer_calibration_dialog.gd
 msgid "Not now"
 msgstr ""
 
@@ -3253,6 +3289,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.tscn
 msgid "Paused"
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Pedal steadily at your usual cadence and don't shift. The trainer measures how far it rolls with each pedal turn."
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -4119,6 +4159,10 @@ msgstr ""
 msgid "Start group ride"
 msgstr ""
 
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Start pedalling to go on."
+msgstr ""
+
 #: app/ui/group_next_step.gd
 msgid "Starting in %s seconds…"
 msgstr ""
@@ -4149,6 +4193,14 @@ msgstr ""
 
 #: app/ui/workout_panel.gd
 msgid "Step %d of %d  ·  %s left"
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Step 1 of 2: on the flat"
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Step 2 of 2: a gentle climb"
 msgstr ""
 
 #: app/ui/moment_lines.gd
@@ -4371,6 +4423,10 @@ msgstr ""
 msgid "The public library is up to date: %d routes."
 msgstr ""
 
+#: app/ui/trainer_calibration_dialog.gd
+msgid "The readings varied too much. Keep the same gear and a steady cadence, then try again."
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "The regions downloaded are deleted: %s."
 msgstr ""
@@ -4421,6 +4477,14 @@ msgstr ""
 
 #: app/ui/group_connection_dialog.gd
 msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "The trainer reports no speed, so it cannot be calibrated."
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "The trainer's speed doesn't match a real gear. Check that the chain is on the cog, then try again."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -4551,6 +4615,14 @@ msgstr ""
 msgid "Trainer"
 msgstr ""
 
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Trainer calibrated"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Trainer calibrated: %.2f m with each pedal turn"
+msgstr ""
+
 #: app/ui/profile_form.gd app/ui/ride_options.gd
 msgid "Trainer difficulty"
 msgstr ""
@@ -4579,7 +4651,7 @@ msgstr ""
 msgid "Tree density"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/found_devices.gd
+#: app/scenes/devices_tab.gd app/ui/found_devices.gd app/ui/trainer_calibration_dialog.gd
 msgid "Try again"
 msgstr ""
 
@@ -5321,6 +5393,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "best %s"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "brakes climbs for %d kg"
 msgstr ""
 
 #: app/translations/extra-msgids.txt

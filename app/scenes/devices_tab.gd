@@ -99,6 +99,10 @@ var _cadence: OptionButton = OptionButton.new()
 var _shifter: OptionButton = OptionButton.new()
 var _button_dialog: ButtonDialog = ButtonDialog.new()
 var _edit_button: Button = Button.new()
+## Calibrates the connected trainer (R374): the gauge beside its row, and what it measured.
+var _calibrate_button: Button = Button.new()
+var _calibration_dialog: TrainerCalibrationDialog = TrainerCalibrationDialog.new()
+var _calibration_label: Label = Label.new()
 ## Which shifter each scanned one is, by its index: the core's "di2", "zwift_click",
 ## "zwift_click_v2" or "zwift_ride".
 var _shifter_models: Dictionary[int, String] = {}
@@ -213,6 +217,17 @@ func _init() -> void:
 			_edit_button.disabled = true
 			_edit_button.pressed.connect(_on_edit_pressed)
 			grid.add_child(_edit_button)
+		elif role == TRAINER:
+			_calibrate_button.icon = UiIcons.texture("gauge")
+			_calibrate_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_calibrate_button.tooltip_text = tr(
+				"Calibrate: a minute's steady pedalling measures the trainer's gear and climbs"
+			)
+			_calibrate_button.custom_minimum_size = Vector2(44, 0)
+			_calibrate_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_calibrate_button.disabled = true
+			_calibrate_button.pressed.connect(func() -> void: _calibration_dialog.calibrate(_orqwa))
+			grid.add_child(_calibrate_button)
 		else:
 			var gap: Control = Control.new()
 			gap.custom_minimum_size = Vector2(44, 0)
@@ -238,6 +253,10 @@ func _init() -> void:
 		_states[role] = ""
 	_add_remote_row(grid)
 	add_child(grid)
+	_calibration_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
+	_calibration_label.hide()
+	add_child(_calibration_label)
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: HBoxContainer = HBoxContainer.new()
 	scan_row.add_theme_constant_override("separation", 16)
@@ -285,6 +304,8 @@ func _init() -> void:
 	_reset_options()
 	add_child(_button_dialog)
 	add_child(_remote_dialog)
+	add_child(_calibration_dialog)
+	_calibration_dialog.closed.connect(_show_calibration)
 
 
 ## The phone remote's row, its cells in the devices' columns.
@@ -886,6 +907,8 @@ func _set_state(role: String, state: String) -> void:
 ## Shows the role's state in the interface language and its colour: green connected, amber
 ## on its way, red not found or failed; beside it the device's reading or why it failed.
 func _render_state(role: String) -> void:
+	if role == TRAINER:
+		_show_calibration()
 	var label: Label = _state_labels[role]
 	var state: String = _states[role]
 	var text: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
@@ -895,6 +918,28 @@ func _render_state(role: String) -> void:
 	elif state == "connected" and _readings.has(role):
 		text += "  " + _readings[role]
 	paint_state(label, state, text)
+
+
+## Whether the connected trainer is calibrated, and what it measured (R374).
+func _show_calibration() -> void:
+	var connected: bool = _orqwa != null and _states[TRAINER] == "connected"
+	_calibrate_button.disabled = not connected
+	_calibration_label.visible = connected
+	if not connected:
+		return
+	var calibration: Dictionary = _orqwa.trainer_calibration()
+	if calibration.is_empty():
+		_calibration_label.text = tr(
+			"Not calibrated: gears follow your profile's drivetrain. The gauge calibrates it."
+		)
+		return
+	var rollout: float = calibration["rollout_m"]
+	var text: String = tr("Trainer calibrated: %.2f m with each pedal turn") % rollout
+	var mass: Variant = calibration.get("mass_kg")
+	if mass != null:
+		var kilograms: float = mass
+		text += " · " + tr("brakes climbs for %d kg") % roundi(kilograms)
+	_calibration_label.text = text
 
 
 ## Writes `text` into `label` in the colour of `state`.

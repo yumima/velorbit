@@ -199,11 +199,39 @@ const HIGHEST_RATIO: f64 = 5.5;
 const MAX_CRR: f64 = 0.0255;
 const MAX_CW: f64 = 2.55;
 
+/// The wheel virtual speed rolls on (700×25c), until a bike sets its own.
+pub const WHEEL_CIRCUMFERENCE: Meters = Meters(2.105);
+
+/// Road parameters as a trainer must get them to brake `ratio` times the road's force at
+/// `1 / ratio` of the road's speed, for a rider `mass_scale` times as heavy as the rider the
+/// trainer brakes for.
+///
+/// FTMS trainers brake `m·g·(grade + Crr) + Cw·(v + wind)²` at their own speed `v`, `m` being a
+/// mass of their own; the road takes `m·g·(sin θ + Crr·cos θ) + Cw·(v + wind)²`. Matching the two
+/// term by term makes them equal at every speed: grade `ratio·s·sin θ`, Crr `ratio·s·Crr·cos θ`,
+/// Cw `ratio³·Cw` and wind `wind / ratio`, where `s` is `mass_scale`. FTMS caps Crr and Cw; past
+/// those caps the trainer brakes less than the road would.
+#[must_use]
+pub fn trainer_parameters(
+    road: SimulationParameters,
+    ratio: f64,
+    mass_scale: f64,
+) -> SimulationParameters {
+    let theta = (road.grade.0 / 100.0).atan();
+    let force = ratio * mass_scale;
+    SimulationParameters {
+        grade: GradePercent(100.0 * force * theta.sin()),
+        wind_speed: MetersPerSecond(road.wind_speed.0 / ratio),
+        crr: (road.crr * force * theta.cos()).min(MAX_CRR),
+        cw: KilogramsPerMeter((road.cw.0 * ratio.powi(3)).min(MAX_CW)),
+    }
+}
+
 /// Virtual gears on a single cog (R9, ADR 0003). In slope simulation the trainer brakes its
 /// flywheel, turning at the speed of the real gear, as the road would at that speed. In a
-/// virtual gear `r` times as long, the same cadence means `r` times the speed: the road's force
-/// at that speed, times `r` for the leverage. Scaling the grade and rolling resistance by `r`
-/// and the wind coefficient by `r³` makes the trainer brake exactly so.
+/// virtual gear `r` times as long, the same cadence means `r` times the speed, so the trainer
+/// must brake the road's force at that speed, times `r` for the leverage
+/// ([`trainer_parameters`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct VirtualGears {
     real_ratio: f64,
@@ -216,6 +244,22 @@ impl VirtualGears {
         Self {
             real_ratio: f64::from(chainring.max(1)) / f64::from(cog.max(1)),
         }
+    }
+
+    /// Gears on a trainer that rolls `rollout` per crank turn, as calibrating it measured
+    /// (R374). That rollout is the real gear times the wheel the trainer assumes, so neither
+    /// needs to be known.
+    #[must_use]
+    pub fn calibrated(rollout: Meters) -> Self {
+        Self {
+            real_ratio: rollout.0.max(0.1) / WHEEL_CIRCUMFERENCE.0,
+        }
+    }
+
+    /// The real gear, as chainring over cog on the virtual wheel.
+    #[must_use]
+    pub fn real_ratio(&self) -> f64 {
+        self.real_ratio
     }
 
     /// The gear (index from 0) closest to the real one: where a ride starts, as it feels on the
@@ -238,16 +282,16 @@ impl VirtualGears {
         LOWEST_RATIO * (HIGHEST_RATIO / LOWEST_RATIO).powf(index / steps)
     }
 
-    /// The road as the trainer must simulate it in `gear`, for the rider to feel that gear.
+    /// The road as the trainer must simulate it in `gear`, for a rider `mass_scale` times as
+    /// heavy as the trainer assumes, for the rider to feel that gear.
     #[must_use]
-    pub fn in_gear(&self, road: SimulationParameters, gear: usize) -> SimulationParameters {
-        let r = self.ratio(gear) / self.real_ratio;
-        SimulationParameters {
-            grade: GradePercent(road.grade.0 * r),
-            wind_speed: road.wind_speed,
-            crr: (road.crr * r).min(MAX_CRR),
-            cw: KilogramsPerMeter((road.cw.0 * r.powi(3)).min(MAX_CW)),
-        }
+    pub fn in_gear(
+        &self,
+        road: SimulationParameters,
+        gear: usize,
+        mass_scale: f64,
+    ) -> SimulationParameters {
+        trainer_parameters(road, self.ratio(gear) / self.real_ratio, mass_scale)
     }
 }
 
@@ -426,28 +470,68 @@ mod tests {
         assert!((gears.ratio(neutral) / (50.0 / 14.0)).ln().abs() < step.ln() / 2.0);
     }
 
+    /// What an FTMS trainer brakes in slope simulation at flywheel speed `v`, braking for a
+    /// rider of `mass`.
+    fn trainer_force(p: SimulationParameters, mass: f64, v: f64) -> f64 {
+        let air = v + p.wind_speed.0;
+        mass * GRAVITY * (p.grade.0 / 100.0 + p.crr) + p.cw.0 * air * air.abs()
+    }
+
+    /// What the road takes from a rider of `mass` at speed `v`.
+    fn road_force(p: SimulationParameters, mass: f64, v: f64) -> f64 {
+        let theta = (p.grade.0 / 100.0).atan();
+        let air = v + p.wind_speed.0;
+        mass * GRAVITY * (theta.sin() + p.crr * theta.cos()) + p.cw.0 * air * air.abs()
+    }
+
     #[test]
     fn a_virtual_gear_brakes_the_flywheel_as_the_road_would_in_that_gear() {
         let gears = VirtualGears::new(50, 14);
-        let road = RiderSetup::default().simulation_parameters(GradePercent(4.0));
-        // What a trainer brakes in slope simulation at flywheel speed `v` (small grades).
+        let mut road = RiderSetup::default().simulation_parameters(GradePercent(12.0));
+        road.wind_speed = MetersPerSecond(3.0);
         let mass = 83.0;
-        let force = |p: SimulationParameters, v: f64| {
-            mass * GRAVITY * (p.grade.0 / 100.0 + p.crr) + p.cw.0 * v * v
-        };
-        let v = 8.0;
-        for gear in [3, gears.neutral(), 16] {
-            let r = gears.ratio(gear) / (50.0 / 14.0);
+        for v in [2.0, 8.0] {
+            for gear in [3, gears.neutral(), 16] {
+                let r = gears.ratio(gear) / (50.0 / 14.0);
 
-            let trainer = force(gears.in_gear(road, gear), v);
+                let trainer = trainer_force(gears.in_gear(road, gear, 1.0), mass, v);
 
-            // The road's force at the gear's speed, times its leverage.
-            let expected = r * force(road, r * v);
-            assert!(
-                (trainer - expected).abs() < 1e-6,
-                "gear {gear}: {trainer} vs {expected}"
-            );
+                // The road's force at the gear's speed, times its leverage.
+                let expected = r * road_force(road, mass, r * v);
+                assert!(
+                    (trainer - expected).abs() < 1e-9,
+                    "gear {gear} at {v} m/s: {trainer} vs {expected}"
+                );
+            }
         }
+    }
+
+    #[test]
+    fn a_trainer_braking_for_another_weight_brakes_for_the_rider() {
+        let road = RiderSetup {
+            mass: Kilograms(98.0),
+            ..RiderSetup::default()
+        }
+        .simulation_parameters(GradePercent(7.0));
+        // The trainer brakes as if for 75 kg.
+        let sent = trainer_parameters(road, 1.0, 98.0 / 75.0);
+
+        let trainer = trainer_force(sent, 75.0, 5.0);
+
+        let expected = road_force(road, 98.0, 5.0);
+        assert!((trainer - expected).abs() < 1e-9, "{trainer} vs {expected}");
+    }
+
+    #[test]
+    fn a_calibrated_trainer_rolls_its_measured_gear() {
+        // 42 × 18 on the virtual wheel rolls 4.91 m a crank turn.
+        let rollout = Meters(42.0 / 18.0 * WHEEL_CIRCUMFERENCE.0);
+
+        let gears = VirtualGears::calibrated(rollout);
+
+        assert!((gears.real_ratio() - 42.0 / 18.0).abs() < 1e-12);
+        let neutral = gears.ratio(gears.neutral());
+        assert!((neutral / (42.0 / 18.0)).ln().abs() < 0.05, "{neutral}");
     }
 
     #[test]
@@ -455,7 +539,7 @@ mod tests {
         let gears = VirtualGears::new(34, 14);
         let road = RiderSetup::default().simulation_parameters(GradePercent(8.0));
 
-        let hardest = gears.in_gear(road, GEARS - 1);
+        let hardest = gears.in_gear(road, GEARS - 1, 1.0);
 
         assert!(
             hardest.crr <= MAX_CRR && hardest.cw.0 <= MAX_CW,

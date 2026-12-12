@@ -223,3 +223,9 @@ knows: `limit_presses`, the shifts that asked for a gear past either end (the ca
 that end, where the press would otherwise show nothing), and `holds_power`, whether a workout's
 target power holds the trainer (ERG), when the gear changes only the cadence.
 
+
+## Amendment 2026-12-12: calibrated, exact scaling
+
+ADR 0105 replaces the linear scaling with the exact one and measures the real gear and the
+trainer's own mass by riding (R374). The drivetrain's teeth remain the fallback until a trainer
+is calibrated.

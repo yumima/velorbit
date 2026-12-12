@@ -173,6 +173,8 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
 - [x] Physics model, difficulty, descent modes
 - [x] Riding position (R373): tops, hoods, drops or aero bars set the rider's drag area; the hoods
   ride as before
+- [x] Trainer calibration (R374, ADR 0105): a minute of riding measures the trainer's rollout and the
+  mass it brakes for; slope simulation sends exactly the road's force for the rider's weight
 - [x] FIT export
 - **Exit:** headless fake-trainer ride over a GPX produces a valid FIT ✅ (2026-10-02, validated with fitdecode)
 

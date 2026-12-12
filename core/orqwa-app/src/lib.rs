@@ -69,6 +69,7 @@ use orqwa_routes::{Climb, ElevationProfile, ElevationSource, LocalProjection, Ro
 use orqwa_session::analysis::{
     analyse, effort, summarize, time_at, time_in_heart_rate_zones, time_in_power_zones,
 };
+use orqwa_session::calibration::{Calibration, CalibrationStep};
 use orqwa_session::estimate;
 use orqwa_session::ghost::Ghost;
 use orqwa_session::workout::Workout;
@@ -669,6 +670,26 @@ impl Reporter {
     }
 }
 
+/// A trainer calibration under way (R374).
+struct Calibrating {
+    calibration: Calibration,
+    /// The control last sent, so each is sent once.
+    sent: Option<TrainerControl>,
+    /// Whether its result has been kept.
+    kept: bool,
+}
+
+/// How a trainer calibration is going (R374), for the devices screen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CalibrationView {
+    /// Where it is.
+    pub step: CalibrationStep,
+    /// Whether the rider is pedalling; the steps wait while not.
+    pub pedalling: bool,
+    /// The trainer's latest measurements.
+    pub telemetry: Telemetry,
+}
+
 fn release_trainer(trainer: Option<&DeviceHandle>) {
     if let Some(trainer) = trainer
         && let Err(error) = trainer.try_control(TrainerControl::Resistance(Percent(0.0)))
@@ -899,6 +920,8 @@ pub struct App {
     /// What each device reported last and when (R80), so the devices screen can show a live
     /// reading beside a connected device, also between rides.
     readings: HashMap<DeviceKind, (Telemetry, Instant)>,
+    /// The trainer being calibrated (R374), and its result until the rider closes it.
+    calibrating: Option<Calibrating>,
     /// What each connected device told of its batteries (R97); the shifter keeps its own.
     batteries: HashMap<DeviceKind, Battery>,
     /// Why the last attempt to connect each device failed, while its driver tries again
@@ -1094,6 +1117,7 @@ impl App {
             cadence_sensor_id: None,
             cadence_sensor_connected: None,
             readings: HashMap::new(),
+            calibrating: None,
             batteries: HashMap::new(),
             failures: HashMap::new(),
             reconnecting: false,
@@ -1258,11 +1282,10 @@ impl App {
         if switched {
             self.take_riders_devices();
         } else {
-            let (setup, profile) = (self.rider_setup(), &self.profile.profile);
+            let (setup, gears) = (self.rider_setup(), self.virtual_gears());
+            let profile = &self.profile.profile;
             if let Some(active) = &mut self.ride {
-                active
-                    .ride
-                    .change_rider(setup, virtual_gears(profile.drivetrain), profile.ftp);
+                active.ride.change_rider(setup, gears, profile.ftp);
                 active
                     .calories
                     .update(active.ride.samples(), profile, self.calendar_year);
@@ -3262,6 +3285,111 @@ impl App {
         self.trainer_connected.is_some()
     }
 
+    /// The connected trainer as the rider's devices remember it; `None` without one.
+    fn current_trainer(&self) -> Option<profiles::RememberedDevice> {
+        self.trainer
+            .as_ref()
+            .map(|trainer| profiles::RememberedDevice {
+                id: self.trainer_id.clone().unwrap_or_default(),
+                name: trainer.name().to_owned(),
+            })
+    }
+
+    /// What calibrating the connected trainer measured (R374); `None` if it was never
+    /// calibrated, or another trainer was.
+    #[must_use]
+    pub fn trainer_calibration(&self) -> Option<profiles::CalibratedTrainer> {
+        let current = self.current_trainer()?;
+        profiles::trainer_calibration(&self.data_dir, &self.profile.id)
+            .filter(|c| c.trainer.is(&current.id, &current.name))
+    }
+
+    /// Starts calibrating the connected trainer (R374): the rider pedals steadily for about a
+    /// minute while [`App::calibration`] tells how it goes. Returns false, changing nothing,
+    /// without a connected trainer or during a ride.
+    pub fn start_calibration(&mut self) -> bool {
+        if self.trainer_connected.is_none() || self.ride.is_some() {
+            return false;
+        }
+        self.calibrating = Some(Calibrating {
+            calibration: Calibration::new(self.rider_setup()),
+            sent: None,
+            kept: false,
+        });
+        true
+    }
+
+    /// How the trainer calibration goes (R374); `None` when none was started, or it was
+    /// closed. A finished one stays until closed, its result already kept.
+    #[must_use]
+    pub fn calibration(&self) -> Option<CalibrationView> {
+        let calibrating = self.calibrating.as_ref()?;
+        Some(CalibrationView {
+            step: calibrating.calibration.step(),
+            pedalling: calibrating.calibration.pedalling(),
+            telemetry: self
+                .readings
+                .get(&DeviceKind::Trainer)
+                .map(|(telemetry, _)| *telemetry)
+                .unwrap_or_default(),
+        })
+    }
+
+    /// Ends the trainer calibration, finished or not, and frees the trainer. An unfinished one
+    /// keeps nothing.
+    pub fn close_calibration(&mut self) {
+        if self.calibrating.take().is_some() {
+            release_trainer(self.trainer.as_ref());
+        }
+    }
+
+    /// Steps the trainer calibration: what the trainer should do, and keeping the result once
+    /// finished.
+    fn drive_calibration(&mut self, dt: Duration) {
+        let Some(calibrating) = &mut self.calibrating else {
+            return;
+        };
+        if self.trainer_connected.is_none() {
+            return;
+        }
+        calibrating.calibration.advance(dt);
+        let control = calibrating.calibration.control();
+        if let Some(control) = control
+            && calibrating.sent != Some(control)
+            && let Some(trainer) = &self.trainer
+        {
+            match trainer.try_control(control) {
+                Ok(()) => calibrating.sent = Some(control),
+                Err(error) => warn!(%error, "cannot control the trainer to calibrate it"),
+            }
+        }
+        if let CalibrationStep::Done(result) = calibrating.calibration.step()
+            && !calibrating.kept
+        {
+            calibrating.kept = true;
+            release_trainer(self.trainer.as_ref());
+            let Some(trainer) = self.current_trainer() else {
+                return;
+            };
+            let calibrated = profiles::CalibratedTrainer {
+                trainer,
+                rollout: result.rollout,
+                mass: result.mass,
+            };
+            if let Err(error) = profiles::set_trainer_calibration(
+                &self.data_dir,
+                &self.profile.id,
+                Some(&calibrated),
+            ) {
+                warn!(%error, "cannot keep the trainer calibration");
+            }
+        } else if matches!(calibrating.calibration.step(), CalibrationStep::Failed(_))
+            && calibrating.sent.take().is_some()
+        {
+            release_trainer(self.trainer.as_ref());
+        }
+    }
+
     /// Connects the trainer, replacing any previous one.
     ///
     /// # Errors
@@ -3832,6 +3960,7 @@ impl App {
         if self.trainer.is_none() {
             return Err(AppError::NoTrainer);
         }
+        self.close_calibration();
         // Its preparation and chunks never share memory with a ride (R240); a 3D ride of the
         // same course took it over already.
         if !self.prepare_ride() || (self.builds.failed && self.view == View::World) {
@@ -3874,6 +4003,7 @@ impl App {
         if self.trainer.is_none() {
             return Err(AppError::NoTrainer);
         }
+        self.close_calibration();
         if !self.prepare_ride() || (on_course && self.builds.failed) {
             return Err(AppError::CourseNotReady);
         }
@@ -4006,6 +4136,16 @@ impl App {
     }
 
     /// The active rider on their bike.
+    /// The virtual gears the rider's drivetrain shifts (R9), on the connected trainer's
+    /// measured rollout once it is calibrated (R374); none with a cassette.
+    fn virtual_gears(&self) -> Option<VirtualGears> {
+        let gears = virtual_gears(self.profile.profile.drivetrain)?;
+        Some(
+            self.trainer_calibration()
+                .map_or(gears, |c| VirtualGears::calibrated(c.rollout)),
+        )
+    }
+
     fn rider_setup(&self) -> RiderSetup {
         let profile = &self.profile.profile;
         RiderSetup::in_position(profile.system_mass(), profile.position)
@@ -4016,8 +4156,9 @@ impl App {
             setup: self.rider_setup(),
             difficulty,
             descent,
-            gears: virtual_gears(self.profile.profile.drivetrain),
+            gears: self.virtual_gears(),
             cadence: self.cadence_source(),
+            trainer_mass: self.trainer_calibration().and_then(|c| c.mass),
         }
     }
 
@@ -4936,6 +5077,7 @@ impl App {
     pub fn update(&mut self, dt: Duration) -> Vec<AppEvent> {
         let mut events = Vec::new();
         self.poll_events(&mut events);
+        self.drive_calibration(dt);
         self.check_entering(&mut events);
         self.report_growth(&mut events);
         self.pace_build();
@@ -5410,6 +5552,9 @@ impl App {
                 Ok(Some(DeviceEvent::Telemetry(telemetry))) => {
                     if let Some(active) = &mut self.ride {
                         active.ride.on_telemetry(&telemetry);
+                    }
+                    if let Some(calibrating) = &mut self.calibrating {
+                        calibrating.calibration.on_telemetry(&telemetry);
                     }
                     self.readings
                         .insert(DeviceKind::Trainer, (telemetry, Instant::now()));
@@ -6756,6 +6901,68 @@ mod tests {
         let setup = app.ride_config(Percent(50.0), DescentMode::Coast).setup;
 
         assert_eq!(setup.cda, orqwa_physics::drag_area(RidingPosition::Aero));
+    fn a_trainer_without_speed_cannot_be_calibrated_and_keeps_nothing() {
+        let dir = temp_dir("calibrate");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        assert!(!app.start_calibration(), "no trainer yet");
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(150.0),
+            cadence: Rpm(85.0),
+            heart: None,
+        }))
+        .unwrap();
+        run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
+
+        assert!(app.start_calibration());
+        let mut step = app.calibration().unwrap().step;
+        for _ in 0..200 {
+            std::thread::sleep(Duration::from_millis(5));
+            app.update(Duration::from_millis(250));
+            step = app.calibration().unwrap().step;
+            if !matches!(step, CalibrationStep::Flat { .. }) {
+                break;
+            }
+        }
+
+        assert_eq!(
+            step,
+            CalibrationStep::Failed(orqwa_session::calibration::CalibrationProblem::NoSpeed),
+            "the fake trainer reports no speed"
+        );
+        assert_eq!(app.trainer_calibration(), None);
+        app.close_calibration();
+        assert_eq!(app.calibration(), None);
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_calibrated_trainer_sets_the_gears_and_the_weight_it_brakes_for() {
+        let dir = temp_dir("calibrated");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(150.0),
+            cadence: Rpm(85.0),
+            heart: None,
+        }))
+        .unwrap();
+        let trainer = app.current_trainer().unwrap();
+        let rollout = Meters(42.0 / 18.0 * orqwa_physics::WHEEL_CIRCUMFERENCE.0);
+        profiles::set_trainer_calibration(
+            &app.data_dir,
+            &app.profile.id,
+            Some(&profiles::CalibratedTrainer {
+                trainer,
+                rollout,
+                mass: Some(Kilograms(75.0)),
+            }),
+        )
+        .unwrap();
+
+        let config = app.ride_config(Percent(100.0), DescentMode::Coast);
+
+        let gears = config.gears.expect("virtual gears by default");
+        assert!((gears.real_ratio() - 42.0 / 18.0).abs() < 1e-9);
+        assert_eq!(config.trainer_mass, Some(Kilograms(75.0)));
         app.shutdown();
     }
 

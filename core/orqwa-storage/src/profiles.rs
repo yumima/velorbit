@@ -12,7 +12,7 @@ use orqwa_domain::profile::{
 };
 use orqwa_domain::shifting::{ButtonAction, ButtonMap, ControllerModel, Press};
 use orqwa_domain::telemetry::CadenceSource;
-use orqwa_domain::units::{BeatsPerMinute, Kilograms, Percent, Watts};
+use orqwa_domain::units::{BeatsPerMinute, Kilograms, Meters, Percent, Watts};
 use serde::{Deserialize, Serialize};
 
 const PROFILES: &str = "profiles";
@@ -606,6 +606,17 @@ struct DevicesFile {
     /// first two shift until the model's are saved.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     shifter_buttons: BTreeMap<String, ButtonsFile>,
+    /// What calibrating the rider's trainer measured (R374), with the trainer it belongs to.
+    trainer_calibration: Option<CalibrationFile>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct CalibrationFile {
+    id: String,
+    name: String,
+    rollout_m: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mass_kg: Option<f64>,
 }
 
 impl DevicesFile {
@@ -639,6 +650,7 @@ impl Settings {
             cadence_source: self.cadence_source.take(),
             buttons,
             shifter_buttons: BTreeMap::new(),
+            trainer_calibration: None,
         };
         let any = devices.trainer.is_some()
             || devices.heart_rate.is_some()
@@ -947,6 +959,54 @@ pub fn set_cadence_source(
 ) -> Result<(), ProfileError> {
     let mut devices = devices(data_dir, id);
     devices.cadence_source = Some(source.name().to_owned());
+    save_devices(data_dir, id, &devices)
+}
+
+/// What calibrating a trainer measured (R374), and which trainer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CalibratedTrainer {
+    /// The trainer calibrated.
+    pub trainer: RememberedDevice,
+    /// How far its simulated wheel rolls per crank turn.
+    pub rollout: Meters,
+    /// The rider-plus-bike mass it brakes climbs for, if the calibration could tell.
+    pub mass: Option<Kilograms>,
+}
+
+/// The rider's calibrated trainer (R374), if they calibrated one.
+#[must_use]
+pub fn trainer_calibration(data_dir: &Path, id: &str) -> Option<CalibratedTrainer> {
+    let file = devices(data_dir, id).trainer_calibration?;
+    (file.rollout_m.is_finite() && file.rollout_m > 0.0).then(|| CalibratedTrainer {
+        trainer: RememberedDevice {
+            id: file.id,
+            name: file.name,
+        },
+        rollout: Meters(file.rollout_m),
+        mass: file
+            .mass_kg
+            .filter(|mass| mass.is_finite() && *mass > 0.0)
+            .map(Kilograms),
+    })
+}
+
+/// Keeps what calibrating the rider's trainer measured (R374), in place of any calibration
+/// before; `None` forgets it.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_trainer_calibration(
+    data_dir: &Path,
+    id: &str,
+    calibration: Option<&CalibratedTrainer>,
+) -> Result<(), ProfileError> {
+    let mut devices = devices(data_dir, id);
+    devices.trainer_calibration = calibration.map(|c| CalibrationFile {
+        id: c.trainer.id.clone(),
+        name: c.trainer.name.clone(),
+        rollout_m: c.rollout.0,
+        mass_kg: c.mass.map(|mass| mass.0),
+    });
     save_devices(data_dir, id, &devices)
 }
 
@@ -1700,6 +1760,27 @@ mod tests {
             load(&data, "rider").unwrap().position,
             RidingPosition::Drops
         );
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_trainer_calibration_is_kept_with_its_trainer() {
+        let data = temp_dir("calibration");
+        assert_eq!(trainer_calibration(&data, "rider"), None);
+        let calibrated = CalibratedTrainer {
+            trainer: RememberedDevice {
+                id: "C0:31".to_owned(),
+                name: "SUITO".to_owned(),
+            },
+            rollout: Meters(4.91),
+            mass: Some(Kilograms(75.0)),
+        };
+
+        set_trainer_calibration(&data, "rider", Some(&calibrated)).unwrap();
+
+        assert_eq!(trainer_calibration(&data, "rider"), Some(calibrated));
+        set_trainer_calibration(&data, "rider", None).unwrap();
+        assert_eq!(trainer_calibration(&data, "rider"), None);
         std::fs::remove_dir_all(data).unwrap();
     }
 

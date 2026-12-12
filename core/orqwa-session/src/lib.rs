@@ -6,6 +6,7 @@
 //! the same engine runs headless in the CLI, in tests and behind the 3D world.
 
 pub mod analysis;
+pub mod calibration;
 pub mod calories;
 pub mod estimate;
 pub mod fitness;
@@ -19,9 +20,10 @@ use std::time::Duration;
 use orqwa_domain::recording::{Location, Sample};
 use orqwa_domain::shifting::Shift;
 use orqwa_domain::telemetry::{CadenceSource, Telemetry, TrainerControl};
-use orqwa_domain::units::{GradePercent, Meters, MetersPerSecond, Percent, Rpm, Watts};
+use orqwa_domain::units::{GradePercent, Kilograms, Meters, MetersPerSecond, Percent, Rpm, Watts};
 use orqwa_physics::{
     DescentMode, GEARS, GroupEffect, Motion, RiderSetup, VirtualGears, trainer_grade,
+    trainer_parameters,
 };
 use orqwa_routes::{Route, RoutePosition};
 use workout::{Workout, WorkoutControl, WorkoutState};
@@ -50,6 +52,9 @@ pub struct RideConfig {
     pub gears: Option<VirtualGears>,
     /// Which device's cadence counts (R72).
     pub cadence: CadenceSource,
+    /// The rider-plus-bike mass the trainer brakes climbs for, as calibrating it measured
+    /// (R374); `None` if not calibrated, when it is taken to brake for the rider's.
+    pub trainer_mass: Option<Kilograms>,
 }
 
 impl Default for RideConfig {
@@ -62,6 +67,7 @@ impl Default for RideConfig {
             descent: DescentMode::Coast,
             gears: None,
             cadence: CadenceSource::Automatic,
+            trainer_mass: None,
         }
     }
 }
@@ -607,13 +613,15 @@ impl Ride {
                 self.group_effect.grade(self.road_grade()),
                 self.config.difficulty,
             );
-            let road = self
-                .group_effect
-                .setup(self.config.setup)
-                .simulation_parameters(grade);
+            let setup = self.group_effect.setup(self.config.setup);
+            let road = setup.simulation_parameters(grade);
+            let mass_scale = self
+                .config
+                .trainer_mass
+                .map_or(1.0, |trainer| setup.mass.0 / trainer.0.max(1.0));
             TrainerControl::Simulation(match self.config.gears {
-                Some(gears) => gears.in_gear(road, self.gear),
-                None => road,
+                Some(gears) => gears.in_gear(road, self.gear, mass_scale),
+                None => trainer_parameters(road, 1.0, mass_scale),
             })
         };
         let due = match &self.last_control {
@@ -795,7 +803,7 @@ mod tests {
             panic!("group slope control");
         };
         assert!((assisted.cw.0 - normal.cw.0 * 0.7).abs() < 1e-9);
-        assert_eq!(assisted.grade, GradePercent(-2.0));
+        assert!((assisted.grade.0 - sent_grade(-2.0)).abs() < 1e-12);
         assert!(
             group
                 .samples()
@@ -838,7 +846,7 @@ mod tests {
             });
             ride.set_group_effect(GroupEffect::new(1.0, GradePercent(offset)));
             let initial = ride.tick(Duration::from_millis(10)).unwrap();
-            assert!((grade_of(&initial) - offset).abs() < 1e-12);
+            assert!((grade_of(&initial) - sent_grade(offset)).abs() < 1e-12);
             ride.set_group_effect(GroupEffect::default());
             let neutral = ride
                 .tick(Duration::from_millis(10))
@@ -852,8 +860,14 @@ mod tests {
             let reversed = ride
                 .tick(Duration::from_millis(10))
                 .expect("direction changes send immediately");
-            assert!((grade_of(&reversed) - offset).abs() < 1e-12);
+            assert!((grade_of(&reversed) - sent_grade(offset)).abs() < 1e-12);
         }
+    }
+
+    /// The grade a trainer gets for a road `grade` (percent): the one that brakes the road's
+    /// pull exactly (`orqwa_physics::trainer_parameters`).
+    fn sent_grade(grade: f64) -> f64 {
+        100.0 * (grade / 100.0).atan().sin()
     }
 
     fn grade_of(control: &TrainerControl) -> f64 {

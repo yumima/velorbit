@@ -166,7 +166,7 @@ impl GearCheck {
 
     /// What is sent to the trainer in `gear`.
     fn sent(&self, grade: GradePercent, gear: usize) -> SimulationParameters {
-        self.gears.in_gear(self.road(grade), gear)
+        self.gears.in_gear(self.road(grade), gear, 1.0)
     }
 
     fn judge(
@@ -229,11 +229,11 @@ impl GearCheck {
     }
 }
 
-/// The force an FTMS trainer brakes with in slope simulation at wheel speed `v`.
+/// The force an FTMS trainer brakes with in slope simulation at wheel speed `v`, by the model
+/// `orqwa_physics::trainer_parameters` sends for.
 fn brake_force(p: &SimulationParameters, mass: Kilograms, v: f64) -> f64 {
-    let theta = (p.grade.0 / 100.0).atan();
     let air = v + p.wind_speed.0;
-    mass.0 * GRAVITY * (theta.sin() + p.crr * theta.cos()) + p.cw.0 * air * air.abs()
+    mass.0 * GRAVITY * (p.grade.0 / 100.0 + p.crr) + p.cw.0 * air * air.abs()
 }
 
 /// Telemetry averaged over a second, each field over the packets that carried it.

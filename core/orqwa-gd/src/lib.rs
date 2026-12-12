@@ -37,6 +37,7 @@ use orqwa_domain::units::{
 use orqwa_domain::workout::{Cue, Intensity, Plan, Step, Target};
 use orqwa_physics::{DescentMode, lean_angle};
 use orqwa_routes::{ElevationSource, LocalProjection};
+use orqwa_session::calibration::{CalibrationProblem, CalibrationStep};
 use orqwa_session::estimate;
 use orqwa_session::workout::{EffortTest, HeartRateHold, RampTest, Workout};
 use orqwa_world::{DetailCell, MapFeature};
@@ -816,6 +817,71 @@ impl OrqwaApp {
             "battery_left" => &percent(battery.left),
             "battery_right" => &percent(battery.right),
         }
+    }
+
+    /// Starts calibrating the connected trainer (R374); false without one, or during a ride.
+    #[func]
+    fn start_trainer_calibration(&mut self) -> bool {
+        self.app.as_mut().is_some_and(App::start_calibration)
+    }
+
+    /// How the trainer calibration goes (R374): `{step, progress, pedalling, problem, power,
+    /// cadence, speed_kmh}` with `step` `"flat"`, `"climb"`, `"done"` or `"failed"`, `progress`
+    /// from 0 to 1 through the step, `problem` (when failed) `"no_speed"`, `"unsteady"` or
+    /// `"implausible"`, and when done the result as `trainer_calibration()` has it. Empty when
+    /// none is under way.
+    #[func]
+    fn trainer_calibration_state(&self) -> VarDictionary {
+        let Some(view) = self.app.as_ref().and_then(App::calibration) else {
+            return VarDictionary::new();
+        };
+        let optional = |value: Option<f64>| value.map_or_else(Variant::nil, |v| v.to_variant());
+        let (step, progress, problem) = match view.step {
+            CalibrationStep::Flat { progress } => ("flat", progress, ""),
+            CalibrationStep::Climb { progress } => ("climb", progress, ""),
+            CalibrationStep::Done(_) => ("done", 1.0, ""),
+            CalibrationStep::Failed(problem) => (
+                "failed",
+                0.0,
+                match problem {
+                    CalibrationProblem::NoSpeed => "no_speed",
+                    CalibrationProblem::Unsteady => "unsteady",
+                    CalibrationProblem::Implausible => "implausible",
+                },
+            ),
+        };
+        let mut state = vdict! {
+            "step" => step,
+            "progress" => progress,
+            "pedalling" => view.pedalling,
+            "problem" => problem,
+            "power" => &optional(view.telemetry.power.map(|p| p.0)),
+            "cadence" => &optional(view.telemetry.cadence.map(|c| c.0)),
+            "speed_kmh" => &optional(view.telemetry.speed.map(MetersPerSecond::as_kilometers_per_hour)),
+        };
+        if let CalibrationStep::Done(result) = view.step {
+            state.extend_dictionary(&calibration_dict(result.rollout, result.mass), true);
+        }
+        state
+    }
+
+    /// Ends the trainer calibration, finished or not, and frees the trainer (R374).
+    #[func]
+    fn close_trainer_calibration(&mut self) {
+        if let Some(app) = self.app.as_mut() {
+            app.close_calibration();
+        }
+    }
+
+    /// What calibrating the connected trainer measured (R374): `{rollout_m, ratio, mass_kg}`,
+    /// `ratio` the real gear the rollout means on the virtual wheel and `mass_kg` null when the
+    /// trainer brakes for no mass the calibration could tell. Empty when not calibrated.
+    #[func]
+    fn trainer_calibration(&self) -> VarDictionary {
+        self.app
+            .as_ref()
+            .and_then(App::trainer_calibration)
+            .map_or_else(VarDictionary::new, |c| calibration_dict(c.rollout, c.mass))
     }
 
     /// Scans for trainers, power meters, cadence and heart-rate sensors and shifters.
@@ -6193,6 +6259,15 @@ fn profile_dict(id: &str, p: &Profile) -> VarDictionary {
             Voice::Plain => "plain",
             Voice::Off => "off",
         },
+    }
+}
+
+/// A trainer calibration (R374) as `{rollout_m, ratio, mass_kg}`.
+fn calibration_dict(rollout: Meters, mass: Option<Kilograms>) -> VarDictionary {
+    vdict! {
+        "rollout_m" => rollout.0,
+        "ratio" => rollout.0 / orqwa_physics::WHEEL_CIRCUMFERENCE.0,
+        "mass_kg" => &mass.map_or_else(Variant::nil, |m| m.0.to_variant()),
     }
 }
 
