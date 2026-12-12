@@ -2123,6 +2123,18 @@ msgstr ""
 msgid "From GPX…"
 msgstr ""
 
+#: app/ui/profile_form.gd
+msgid "From cadence and gear"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From power, as on the road"
+msgstr ""
+
 #: app/scenes/course_detail.gd
 msgid "From start"
 msgstr ""
@@ -4255,8 +4267,12 @@ msgstr ""
 msgid "Speakers"
 msgstr ""
 
-#: core/orqwa-app/src/hud.rs
+#: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Speed"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Speed from cadence and gear · speed records excluded"
 msgstr ""
 
 #: core/orqwa-domain/src/season.rs

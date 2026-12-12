@@ -1,0 +1,36 @@
+# ADR 0107 — Speed from cadence and gear
+
+- Status: accepted
+- Date: 2026-12-12
+
+## Context
+
+On virtual gears the trainer brakes, for each gear, exactly the road's force at the virtual
+speed `u = r·v` times the gear's leverage (ADR 0105). In steady riding, then, the power the
+trainer measures and the speed the physics makes of it agree with `u = cadence × development`.
+They part where the model and the hardware differ: the drivetrain efficiency (0.975) taken off a
+power the trainer may already measure behind the chain, a trainer brake that follows FTMS's law
+only roughly, a calibration not run. Riders who see the bike's speed on a real bike's gear chart
+asked for the speed to follow cadence and gear instead (R380).
+
+## Decision
+
+- An option per rider, off by default: `speed_from_gears` in the profile; the ride's
+  `RideConfig::speed_from_gears`, followed during the ride.
+- While the rider pedals (cadence ≥ 20 rpm with power), the bike is driven through the gear:
+  `v_next = max(v_coast, min(v_pedals, v + a_max·dt))`, with `v_pedals = cadence/60 × development`,
+  `v_coast` the speed one step of the physics reaches with no power, and `a_max = 2 m/s²`.
+  This is a chain with a freewheel: the legs cannot slow the bike (the freewheel slips) and the
+  bike cannot outrun gravity's pull on the pedals' account.
+- Not pedalling, and in workouts holding the power (ERG), the speed is the power's.
+- Such rides are `assisted` (speed records excluded, power real) and keep `speed_from_gears` in
+  their metadata for the summary's note.
+
+## Consequences
+
+- The speed follows the gear chart exactly in steady riding, whatever the power meter's offset
+  or the trainer's brake law; the effort, braked as in any ride, is the same.
+- Speed is no longer bound to the power: a trainer that brakes too little lets the rider go fast
+  for little power, which is why such rides set no speed records.
+- The 2 m/s² bound makes a shift take seconds to reach its speed, where the physics would take
+  the time the power needs; it is a kinematic model, not a dynamic one.
