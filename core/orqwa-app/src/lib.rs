@@ -6962,6 +6962,10 @@ mod tests {
         let setup = app.ride_config(Percent(50.0), DescentMode::Coast).setup;
 
         assert_eq!(setup.cda, orqwa_physics::drag_area(RidingPosition::Aero));
+        app.shutdown();
+    }
+
+    #[test]
     fn a_trainer_without_speed_cannot_be_calibrated_and_keeps_nothing() {
         let dir = temp_dir("calibrate");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
