@@ -3896,6 +3896,13 @@ impl OrqwaApp {
             .collect()
     }
 
+    /// Whether the active rider has saved a bike of their own (R379): until then the Devices
+    /// tab asks for it when a trainer connects.
+    #[func]
+    fn bikes_set_up(&self) -> bool {
+        self.app.as_ref().is_some_and(|app| app.bikes().set_up)
+    }
+
     /// What a bike can be made of, for the bike form: brands, kinds with the positions they
     /// offer, chainrings, cassettes, tyres and the bounds of each number.
     #[func]

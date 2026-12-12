@@ -182,6 +182,8 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   the chainring and right ones on the cassette, Page Up/Down for the chainring
 - [x] The bike's gears on the HUD (R378): chainrings and cassette to their teeth, "50 × 17", a
   trainer-limit mark; elevation and climbed in the default HUD
+- [x] The bike asked for at connect (R379): the bike ridden under Devices beside the trainer, its
+  form opened once when a trainer and a shifter connect
 - [x] Trainer calibration (R374, ADR 0105): a minute of riding measures the trainer's rollout and the
   mass it brakes for; slope simulation sends exactly the road's force for the rider's weight
 - [x] FIT export

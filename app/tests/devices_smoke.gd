@@ -511,6 +511,22 @@ func _trainer_calibration() -> void:
 	_check(
 		result.contains("4.91 m") and result.contains("2.33 : 1") and result.contains("75 kg"), result
 	)
+	# The bike (R379): shown beside the trainer, and asked for once a shifter connects too
+	# while the rider rides the bike made for them.
+	var card: PanelContainer = tab.get("_bike_card")
+	var bike_dialog: BikeDialog = tab.get("_bike_dialog")
+	_check(card.visible, "the bike shows beside the connected trainer")
+	_check(not bike_dialog.visible, "no shifter yet, nothing asked")
+	tab._set_state("controller", "connected")
+	await process_frame
+	_check(bike_dialog.visible, "trainer and shifter connected: the bike is asked for")
+	bike_dialog.get_ok_button().pressed.emit()
+	await process_frame
+	_check(orqwa.bikes_set_up(), "saving it sets the bike up")
+	tab._set_state("controller", "")
+	tab._set_state("controller", "connected")
+	await process_frame
+	_check(not bike_dialog.visible, "a set-up bike is not asked for again")
 	tab.free()
 	orqwa.free()
 

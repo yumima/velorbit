@@ -29,6 +29,9 @@ pub struct Bikes {
     pub bikes: Vec<StoredBike>,
     /// The identifier of the one ridden; always one of `bikes`.
     pub active: String,
+    /// Whether the rider has saved a bike of their own, rather than riding the one made for
+    /// them: until then, Velorbit asks for their bike when they connect a trainer (R379).
+    pub set_up: bool,
 }
 
 impl Bikes {
@@ -47,6 +50,7 @@ impl Bikes {
 #[derive(Debug, Default, Serialize)]
 struct BikesFile {
     active: String,
+    set_up: bool,
     bikes: Vec<BikeFile>,
 }
 
@@ -55,6 +59,7 @@ struct BikesFile {
 #[serde(default)]
 struct ReadBikesFile {
     active: String,
+    set_up: bool,
     bikes: Vec<toml::Value>,
 }
 
@@ -183,7 +188,11 @@ pub fn bikes(data_dir: &Path, id: &str) -> Bikes {
     } else {
         bikes[0].id.clone()
     };
-    Bikes { bikes, active }
+    Bikes {
+        bikes,
+        active,
+        set_up: file.set_up,
+    }
 }
 
 /// The bike a rider rides before defining one.
@@ -209,6 +218,7 @@ fn first_bike(data_dir: &Path, id: &str) -> Bikes {
             bike,
         }],
         active: id,
+        set_up: false,
     }
 }
 
@@ -242,6 +252,7 @@ fn save_bikes(data_dir: &Path, id: &str, bikes: &Bikes) -> Result<(), ProfileErr
     }
     let file = BikesFile {
         active: bikes.active.clone(),
+        set_up: bikes.set_up,
         bikes: bikes.bikes.iter().map(BikeFile::from).collect(),
     };
     write_atomically(&path, &toml::to_string_pretty(&file)?)
@@ -277,6 +288,7 @@ pub fn save_bike(
         bikes.active.clone_from(&new_id);
         new_id
     };
+    bikes.set_up = true;
     save_bikes(data_dir, id, &bikes)?;
     Ok(kept)
 }
@@ -361,6 +373,23 @@ mod tests {
                 .contains("bike_mass_kg")
         );
         assert_eq!(bikes(&data, "rider").active().bike.mass, Kilograms(10.5));
+        assert!(
+            !bikes(&data, "rider").set_up,
+            "a bike kept for them is not one they set up"
+        );
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_rider_has_set_up_a_bike_once_they_saved_one() {
+        let data = temp_dir("set-up");
+        assert!(!bikes(&data, "rider").set_up);
+        let first = bikes(&data, "rider").active;
+        save_bike(&data, "rider", Some(&first), Bike::default()).unwrap();
+        assert!(
+            bikes(&data, "rider").set_up,
+            "saving the first bike unchanged counts"
+        );
         std::fs::remove_dir_all(data).unwrap();
     }
 
