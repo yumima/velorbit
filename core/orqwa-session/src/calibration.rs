@@ -32,6 +32,8 @@ const CLIMB: GradePercent = GradePercent(2.0);
 const ROLLOUTS: std::ops::RangeInclusive<f64> = 1.0..=12.0;
 /// Masses a trainer may brake for; outside, it does not brake for a mass at all.
 const MASSES: std::ops::RangeInclusive<f64> = 30.0..=250.0;
+/// How long the trainer may roll without a cadence before the calibration gives up.
+const CADENCE_PATIENCE: Duration = Duration::from_secs(20);
 /// The most the middle 80 % of the rollout samples may spread, as a share of their median: more,
 /// and the trainer's speed does not follow its flywheel (or the rider changed gear).
 const MAX_SPREAD: f64 = 0.06;
@@ -75,6 +77,9 @@ pub enum CalibrationProblem {
     Unsteady,
     /// The rollout came out beyond any real trainer gear.
     Implausible,
+    /// The trainer rolls, but no cadence comes: neither from it nor from the rider's cadence
+    /// source.
+    NoCadence,
 }
 
 /// A calibration under way.
@@ -90,6 +95,8 @@ pub struct Calibration {
     speed_seen: bool,
     /// The latest of each measurement: trainers may split them across packets.
     latest: Telemetry,
+    /// How long the trainer has rolled with no cadence at all.
+    rolling_without_cadence: Duration,
     rollouts: Vec<f64>,
     masses: Vec<f64>,
     rollout: Option<Meters>,
@@ -106,6 +113,7 @@ impl Calibration {
             pedalling: false,
             speed_seen: false,
             latest: Telemetry::default(),
+            rolling_without_cadence: Duration::ZERO,
             rollouts: Vec::new(),
             masses: Vec::new(),
             rollout: None,
@@ -164,8 +172,39 @@ impl Calibration {
         }
     }
 
+    /// The trainer dropped out and came back, or is about to: it forgot the road it was
+    /// sent, and what it measured meanwhile is not to be trusted. The current step starts over,
+    /// its settling time included.
+    pub fn restart_step(&mut self) {
+        self.latest = Telemetry::default();
+        self.pedalling = false;
+        self.pedalled = Duration::ZERO;
+        match self.step {
+            CalibrationStep::Flat { .. } => {
+                self.rollouts.clear();
+                self.step = CalibrationStep::Flat { progress: 0.0 };
+            }
+            CalibrationStep::Climb { .. } => {
+                self.masses.clear();
+                self.step = CalibrationStep::Climb { progress: 0.0 };
+            }
+            CalibrationStep::Done(_) | CalibrationStep::Failed(_) => {}
+        }
+    }
+
     /// Moves on by `dt`, counting it only while the rider pedals.
     pub fn advance(&mut self, dt: Duration) {
+        let rolling = self.latest.speed.is_some_and(|v| v.0 >= MIN_SPEED);
+        if rolling && self.latest.cadence.is_none() {
+            self.rolling_without_cadence += dt;
+            if self.rolling_without_cadence >= CADENCE_PATIENCE
+                && matches!(self.step, CalibrationStep::Flat { .. })
+            {
+                self.step = CalibrationStep::Failed(CalibrationProblem::NoCadence);
+            }
+        } else {
+            self.rolling_without_cadence = Duration::ZERO;
+        }
         if !self.pedalling {
             return;
         }
@@ -400,6 +439,55 @@ mod tests {
         };
         assert!((result.rollout.0 - 5.0).abs() < 0.01);
         assert_eq!(result.mass, None);
+    }
+
+    #[test]
+    fn rolling_without_any_cadence_gives_up() {
+        let mut calibration = Calibration::new(RiderSetup::default());
+        for _ in 0..100 {
+            calibration.on_telemetry(&Telemetry {
+                power: Some(Watts(150.0)),
+                speed: Some(MetersPerSecond(7.0)),
+                ..Telemetry::default()
+            });
+            calibration.advance(TICK);
+        }
+
+        assert_eq!(
+            calibration.step(),
+            CalibrationStep::Failed(CalibrationProblem::NoCadence)
+        );
+    }
+
+    #[test]
+    fn a_dropout_on_the_climb_measures_it_again_from_the_start() {
+        let mut calibration = Calibration::new(RiderSetup::default());
+        ride(
+            &mut calibration,
+            5.0,
+            Some(80.0),
+            steady(85.0),
+            Duration::from_secs(50),
+        );
+        assert!(
+            matches!(calibration.step(), CalibrationStep::Climb { progress } if progress > 0.5)
+        );
+
+        calibration.restart_step();
+
+        assert_eq!(calibration.step(), CalibrationStep::Climb { progress: 0.0 });
+        // What the trainer measures unloaded meanwhile would read as a far lighter rider.
+        let step = ride(
+            &mut calibration,
+            5.0,
+            Some(80.0),
+            steady(85.0),
+            Duration::from_secs(60),
+        );
+        let CalibrationStep::Done(result) = step else {
+            panic!("{step:?}");
+        };
+        assert!((result.mass.unwrap().0 - 80.0).abs() < 0.5);
     }
 
     #[test]

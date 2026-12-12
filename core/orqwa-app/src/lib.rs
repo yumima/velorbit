@@ -675,7 +675,10 @@ struct Calibrating {
     calibration: Calibration,
     /// The control last sent, so each is sent once.
     sent: Option<TrainerControl>,
-    /// Whether its result has been kept.
+    /// When the trainer reading it took last arrived.
+    fed: Option<Instant>,
+    /// Whether its result has been dealt with, and whether keeping it worked.
+    finished: bool,
     kept: bool,
 }
 
@@ -688,6 +691,9 @@ pub struct CalibrationView {
     pub pedalling: bool,
     /// The trainer's latest measurements.
     pub telemetry: Telemetry,
+    /// Whether a finished calibration's result was kept; false while unfinished, or when it
+    /// could not be written.
+    pub kept: bool,
 }
 
 fn release_trainer(trainer: Option<&DeviceHandle>) {
@@ -739,6 +745,9 @@ struct ActiveRide {
     name: Option<String>,
     /// Wall-clock start, set when the trainer first connects.
     started: Option<SystemTime>,
+    /// The trainer calibration the ride started with (R374): it stays the ride's while the
+    /// trainer drops out and comes back.
+    calibration: Option<profiles::CalibratedTrainer>,
     finished: bool,
     /// Best times before this ride, to compare against.
     records: RouteRecords,
@@ -885,6 +894,9 @@ struct VideoWatch {
 
 /// The longest step a ride advances by at once, also when sped up.
 const MAX_RIDE_STEP: Duration = Duration::from_millis(50);
+/// A cadence sensor's or power meter's cadence older than this no longer counts for a trainer
+/// calibration (R374).
+const CADENCE_FRESH: Duration = Duration::from_secs(3);
 /// How far a simulated ride can be sped up (#53).
 const MAX_TIME_SCALE: f64 = 20.0;
 
@@ -3300,8 +3312,15 @@ impl App {
     #[must_use]
     pub fn trainer_calibration(&self) -> Option<profiles::CalibratedTrainer> {
         let current = self.current_trainer()?;
-        profiles::trainer_calibration(&self.data_dir, &self.profile.id)
-            .filter(|c| c.trainer.is(&current.id, &current.name))
+        // By the trainer's identifier: a calibration fits one unit, its cog and the bike on
+        // it, not every trainer of its model. Only a trainer without one (the fake) goes by name.
+        profiles::trainer_calibration(&self.data_dir, &self.profile.id).filter(|c| {
+            if current.id.is_empty() {
+                c.trainer.id.is_empty() && c.trainer.name == current.name
+            } else {
+                c.trainer.id == current.id
+            }
+        })
     }
 
     /// Starts calibrating the connected trainer (R374): the rider pedals steadily for about a
@@ -3314,6 +3333,8 @@ impl App {
         self.calibrating = Some(Calibrating {
             calibration: Calibration::new(self.rider_setup()),
             sent: None,
+            fed: None,
+            finished: false,
             kept: false,
         });
         true
@@ -3327,6 +3348,7 @@ impl App {
         Some(CalibrationView {
             step: calibrating.calibration.step(),
             pedalling: calibrating.calibration.pedalling(),
+            kept: calibrating.kept,
             telemetry: self
                 .readings
                 .get(&DeviceKind::Trainer)
@@ -3343,51 +3365,78 @@ impl App {
         }
     }
 
-    /// Steps the trainer calibration: what the trainer should do, and keeping the result once
-    /// finished.
-    fn drive_calibration(&mut self, dt: Duration) {
+    /// Steps the trainer calibration: feeds it the trainer's measurements with the rider's
+    /// cadence (R72), tells the trainer what to do, and keeps the result once finished.
+    fn drive_calibration(&mut self, dt: Duration, events: &mut Vec<AppEvent>) {
+        if self.calibrating.is_none() || self.trainer_connected.is_none() {
+            return;
+        }
+        let telemetry = self.calibration_telemetry();
+        let trainer = self.current_trainer();
         let Some(calibrating) = &mut self.calibrating else {
             return;
         };
-        if self.trainer_connected.is_none() {
-            return;
+        if let Some(telemetry) = telemetry {
+            calibrating.calibration.on_telemetry(&telemetry);
         }
         calibrating.calibration.advance(dt);
-        let control = calibrating.calibration.control();
-        if let Some(control) = control
+        if let Some(control) = calibrating.calibration.control()
             && calibrating.sent != Some(control)
-            && let Some(trainer) = &self.trainer
+            && let Some(handle) = &self.trainer
         {
-            match trainer.try_control(control) {
+            match handle.try_control(control) {
                 Ok(()) => calibrating.sent = Some(control),
                 Err(error) => warn!(%error, "cannot control the trainer to calibrate it"),
             }
         }
-        if let CalibrationStep::Done(result) = calibrating.calibration.step()
-            && !calibrating.kept
+        let step = calibrating.calibration.step();
+        if calibrating.finished
+            || !matches!(step, CalibrationStep::Done(_) | CalibrationStep::Failed(_))
         {
-            calibrating.kept = true;
-            release_trainer(self.trainer.as_ref());
-            let Some(trainer) = self.current_trainer() else {
-                return;
-            };
-            let calibrated = profiles::CalibratedTrainer {
-                trainer,
-                rollout: result.rollout,
-                mass: result.mass,
-            };
-            if let Err(error) = profiles::set_trainer_calibration(
-                &self.data_dir,
-                &self.profile.id,
-                Some(&calibrated),
-            ) {
-                warn!(%error, "cannot keep the trainer calibration");
-            }
-        } else if matches!(calibrating.calibration.step(), CalibrationStep::Failed(_))
-            && calibrating.sent.take().is_some()
-        {
-            release_trainer(self.trainer.as_ref());
+            return;
         }
+        calibrating.finished = true;
+        release_trainer(self.trainer.as_ref());
+        let (CalibrationStep::Done(result), Some(trainer)) = (step, trainer) else {
+            return;
+        };
+        let calibrated = profiles::CalibratedTrainer {
+            trainer,
+            rollout: result.rollout,
+            mass: result.mass,
+        };
+        match profiles::set_trainer_calibration(&self.data_dir, &self.profile.id, Some(&calibrated))
+        {
+            Ok(()) => calibrating.kept = true,
+            Err(error) => events.push(AppEvent::Error(Failure::new(Kind::SaveProfile, error))),
+        }
+    }
+
+    /// The trainer's measurements since the calibration last took them, with the cadence from
+    /// where the rider takes it (R72); `None` when nothing new came.
+    fn calibration_telemetry(&mut self) -> Option<Telemetry> {
+        let (trainer, at) = *self.readings.get(&DeviceKind::Trainer)?;
+        let calibrating = self.calibrating.as_mut()?;
+        if calibrating.fed.is_some_and(|fed| fed >= at) {
+            return None;
+        }
+        calibrating.fed = Some(at);
+        let fresh = |kind: DeviceKind| {
+            self.readings
+                .get(&kind)
+                .filter(|(_, when)| when.elapsed() < CADENCE_FRESH)
+                .and_then(|(telemetry, _)| telemetry.cadence)
+        };
+        let (sensor, meter) = (
+            fresh(DeviceKind::CadenceSensor),
+            fresh(DeviceKind::PowerMeter),
+        );
+        let cadence = match self.cadence_source() {
+            CadenceSource::Automatic => sensor.or(meter).or(trainer.cadence),
+            CadenceSource::Trainer => trainer.cadence.or(sensor).or(meter),
+            CadenceSource::PowerMeter => meter.or(sensor).or(trainer.cadence),
+        };
+        Some(Telemetry { cadence, ..trainer })
     }
 
     /// Connects the trainer, replacing any previous one.
@@ -3399,6 +3448,8 @@ impl App {
         self.forget_reports(DeviceKind::Trainer);
         let handle = match choice {
             TrainerChoice::Fake(mut rider) => {
+                // Half measured on one trainer, a calibration would be kept for another.
+                self.close_calibration();
                 self.trainer_id = None;
                 // A real strap's heart rate is the one to use.
                 if self.sensor.is_some() {
@@ -3413,6 +3464,7 @@ impl App {
                 if self.trainer.is_some() && self.trainer_id.as_deref() == Some(id.as_str()) {
                     return Ok(());
                 }
+                self.close_calibration();
                 self.remember(DeviceRole::Trainer, &device);
                 self.trainer_id = Some(id);
                 self.bluetooth()?.connect(device)
@@ -4139,11 +4191,12 @@ impl App {
     /// The virtual gears the rider's drivetrain shifts (R9), on the connected trainer's
     /// measured rollout once it is calibrated (R374); none with a cassette.
     fn virtual_gears(&self) -> Option<VirtualGears> {
+        let calibration = match &self.ride {
+            Some(active) => active.calibration.clone(),
+            None => self.trainer_calibration(),
+        };
         let gears = virtual_gears(self.profile.profile.drivetrain)?;
-        Some(
-            self.trainer_calibration()
-                .map_or(gears, |c| VirtualGears::calibrated(c.rollout)),
-        )
+        Some(calibration.map_or(gears, |c| VirtualGears::calibrated(c.rollout)))
     }
 
     fn rider_setup(&self) -> RiderSetup {
@@ -4201,9 +4254,11 @@ impl App {
             .route()
             .map(|route| pictures::spot(route.length(), route.climbs()))
             .filter(|spot| spot.0 > ride.state().distance.0);
+        let calibration = self.trainer_calibration();
         self.ride = Some(ActiveRide {
             ride,
             name,
+            calibration,
             // With the trainer connected already (e.g. while the world was built), the ride
             // starts now; otherwise when it connects.
             started: self.trainer_connected.map(|_| SystemTime::now()),
@@ -5077,7 +5132,7 @@ impl App {
     pub fn update(&mut self, dt: Duration) -> Vec<AppEvent> {
         let mut events = Vec::new();
         self.poll_events(&mut events);
-        self.drive_calibration(dt);
+        self.drive_calibration(dt, &mut events);
         self.check_entering(&mut events);
         self.report_growth(&mut events);
         self.pace_build();
@@ -5521,6 +5576,11 @@ impl App {
             match trainer.try_next_event() {
                 Ok(Some(DeviceEvent::Connected)) => {
                     self.trainer_connected = Some(SystemTime::now());
+                    // A trainer connected anew knows no gradient, and measured nothing meanwhile.
+                    if let Some(calibrating) = &mut self.calibrating {
+                        calibrating.calibration.restart_step();
+                        calibrating.sent = None;
+                    }
                     if let Some(active) = &mut self.ride {
                         active.started.get_or_insert_with(SystemTime::now);
                         // A trainer connected anew (see `reconnect_devices`) knows no gradient.
@@ -5534,6 +5594,10 @@ impl App {
                 Ok(Some(DeviceEvent::Disconnected)) => {
                     if let Some(active) = &mut self.ride {
                         active.ride.on_trainer_lost();
+                    }
+                    if let Some(calibrating) = &mut self.calibrating {
+                        calibrating.calibration.restart_step();
+                        calibrating.sent = None;
                     }
                     self.readings.remove(&DeviceKind::Trainer);
                     self.batteries.remove(&DeviceKind::Trainer);
@@ -5552,9 +5616,6 @@ impl App {
                 Ok(Some(DeviceEvent::Telemetry(telemetry))) => {
                     if let Some(active) = &mut self.ride {
                         active.ride.on_telemetry(&telemetry);
-                    }
-                    if let Some(calibrating) = &mut self.calibrating {
-                        calibrating.calibration.on_telemetry(&telemetry);
                     }
                     self.readings
                         .insert(DeviceKind::Trainer, (telemetry, Instant::now()));
@@ -6932,6 +6993,65 @@ mod tests {
         assert_eq!(app.trainer_calibration(), None);
         app.close_calibration();
         assert_eq!(app.calibration(), None);
+        app.shutdown();
+    }
+
+    /// An app with the fake trainer connected and calibrated as `id` (empty for none).
+    fn calibrated_app(name: &str, id: &str) -> App {
+        let dir = temp_dir(name);
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(150.0),
+            cadence: Rpm(85.0),
+            heart: None,
+        }))
+        .unwrap();
+        let mut trainer = app.current_trainer().unwrap();
+        trainer.id = id.to_owned();
+        profiles::set_trainer_calibration(
+            &app.data_dir,
+            &app.profile.id,
+            Some(&profiles::CalibratedTrainer {
+                trainer,
+                rollout: Meters(42.0 / 18.0 * orqwa_physics::WHEEL_CIRCUMFERENCE.0),
+                mass: Some(Kilograms(75.0)),
+            }),
+        )
+        .unwrap();
+        app
+    }
+
+    #[test]
+    fn a_calibration_fits_its_own_trainer_not_others_of_its_name() {
+        let mut app = calibrated_app("calibration-unit", "C0:31");
+
+        app.trainer_id = Some("C0:31".to_owned());
+        assert!(app.trainer_calibration().is_some());
+        app.trainer_id = Some("D4:17".to_owned());
+        assert!(
+            app.trainer_calibration().is_none(),
+            "another unit, same name"
+        );
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_ride_keeps_its_calibrated_gears_while_the_trainer_is_away() {
+        let mut app = calibrated_app("calibration-ride", "");
+        let dir = app.data_dir.parent().unwrap().to_path_buf();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+
+        app.trainer = None;
+        let mut profile = app.profile().profile.clone();
+        profile.ftp = Watts(250.0);
+        let id = app.profile().id.clone();
+        app.save_profile(Some(&id), profile).unwrap();
+
+        let gears = app.virtual_gears().unwrap();
+        assert!((gears.real_ratio() - 42.0 / 18.0).abs() < 1e-9);
         app.shutdown();
     }
 

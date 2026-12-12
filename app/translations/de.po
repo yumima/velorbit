@@ -4216,3 +4216,9 @@ msgstr "Trainer kalibriert: %.2f m pro Kurbelumdrehung"
 
 msgid "brakes climbs for %d kg"
 msgstr "bremst Steigungen für %d kg"
+
+msgid "No cadence comes from the trainer or a sensor. Connect a cadence sensor or power meter, then try again."
+msgstr "Weder der Trainer noch ein Sensor liefert eine Trittfrequenz. Verbinde einen Trittfrequenzsensor oder Leistungsmesser, dann versuch es noch einmal."
+
+msgid "The result could not be saved. Check that the disk has room, then try again."
+msgstr "Das Ergebnis konnte nicht gespeichert werden. Prüfe, ob auf dem Datenträger Platz ist, dann versuch es noch einmal."

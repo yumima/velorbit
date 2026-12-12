@@ -2911,6 +2911,10 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+#: app/ui/trainer_calibration_dialog.gd
+msgid "No cadence comes from the trainer or a sensor. Connect a cadence sensor or power meter, then try again."
+msgstr ""
+
 #: core/orqwa-gd/src/lib.rs
 msgid "No calorie estimate. Connect power, or add your age and sex for heart rate, or choose an assumed effort in Rider settings."
 msgstr ""
@@ -4429,6 +4433,10 @@ msgstr ""
 
 #: app/ui/course_settings.gd
 msgid "The regions downloaded are deleted: %s."
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "The result could not be saved. Check that the disk has room, then try again."
 msgstr ""
 
 #: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd

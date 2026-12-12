@@ -33,7 +33,12 @@ wind speed unscaled.
   Each step waits 10 s for the trainer and rider to settle, then samples 20 s of pedalling at
   50 rpm or more. Spread over 6 % (middle 80 % of the samples), no speed, or a rollout outside
   1–12 m keep nothing. A mass outside 30–250 kg is taken as none.
-- Keep the result per rider with the trainer it belongs to (`devices.toml`).
+- Take the cadence from the rider's cadence source (R72), as a ride does; restart a step when the
+  trainer drops out or reconnects.
+- Keep the result per rider with the trainer it belongs to (`devices.toml`), matched by the
+  trainer's identifier: a calibration fits one unit with its cog and bike, not its model.
+- Resend slope parameters when Crr or Cw change by half of FTMS's resolution (0.0001, 0.01 kg/m)
+  or the grade by 0.1 %: the coefficients now follow the grade's cosine and the weight a little.
 
 ## Consequences
 

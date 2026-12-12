@@ -27,6 +27,8 @@ const PROBLEMS: Dictionary[String, String] = {
 	"no_speed": "The trainer reports no speed, so it cannot be calibrated.",
 	"unsteady":
 	"The readings varied too much. Keep the same gear and a steady cadence, then try again.",
+	"no_cadence":
+	"No cadence comes from the trainer or a sensor. Connect a cadence sensor or power meter, then try again.",
 	"implausible":
 	"The trainer's speed doesn't match a real gear. Check that the chain is on the cog, then try again.",
 	# i18n-end
@@ -108,15 +110,25 @@ func _show(state: Dictionary) -> void:
 			_again.hide()
 		"done":
 			set_process(false)
-			_heading.text = tr("Trainer calibrated")
-			_text.text = result_text(state)
-			_show_finished(true)
+			var kept: bool = state.get("kept", false)
+			_heading.text = tr("Trainer calibrated") if kept else tr("Not calibrated")
+			_text.text = (
+				result_text(state)
+				if kept
+				else tr("The result could not be saved. Check that the disk has room, then try again.")
+			)
+			_show_finished(kept)
 		"failed":
 			set_process(false)
 			_heading.text = tr("Not calibrated")
 			var problem: String = PROBLEMS.get(state.get("problem", ""), PROBLEMS["unsteady"])
 			_text.text = tr(problem)
 			_show_finished(false)
+		_:
+			# Ended elsewhere: a ride or workout took the trainer.
+			set_process(false)
+			hide()
+			closed.emit()
 
 
 func _show_finished(done: bool) -> void:

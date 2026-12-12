@@ -32,6 +32,9 @@ use workout::{Workout, WorkoutControl, WorkoutState};
 const CONTROL_INTERVAL: Duration = Duration::from_secs(1);
 /// Grade changes smaller than this are not worth a trainer update.
 const GRADE_UPDATE_THRESHOLD: f64 = 0.1;
+/// Half of FTMS's resolution of the rolling resistance and wind coefficients.
+const CRR_UPDATE_THRESHOLD: f64 = 0.000_05;
+const CW_UPDATE_THRESHOLD: f64 = 0.005;
 /// Nor are smaller changes of the target power (ERG targets are whole watts).
 const POWER_UPDATE_THRESHOLD: f64 = 1.0;
 const SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
@@ -664,10 +667,12 @@ impl Ride {
 fn worth_sending(sent: &TrainerControl, next: &TrainerControl) -> bool {
     match (sent, next) {
         (TrainerControl::Simulation(a), TrainerControl::Simulation(b)) => {
-            // A shift changes the resistance coefficients too, not only the grade.
+            // A shift changes the resistance coefficients too, not only the grade. Changes
+            // below half of FTMS's resolution (Crr 0.0001, Cw 0.01 kg/m) would send nothing
+            // new: the coefficients follow the grade's cosine and the rider's weight a little.
             (a.grade.0 - b.grade.0).abs() >= GRADE_UPDATE_THRESHOLD
-                || (a.crr - b.crr).abs() > 1e-9
-                || (a.cw.0 - b.cw.0).abs() > 1e-9
+                || (a.crr - b.crr).abs() >= CRR_UPDATE_THRESHOLD
+                || (a.cw.0 - b.cw.0).abs() >= CW_UPDATE_THRESHOLD
         }
         (TrainerControl::TargetPower(a), TrainerControl::TargetPower(b)) => {
             (a.0 - b.0).abs() >= POWER_UPDATE_THRESHOLD

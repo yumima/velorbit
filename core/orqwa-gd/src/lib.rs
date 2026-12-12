@@ -828,8 +828,9 @@ impl OrqwaApp {
     /// How the trainer calibration goes (R374): `{step, progress, pedalling, problem, power,
     /// cadence, speed_kmh}` with `step` `"flat"`, `"climb"`, `"done"` or `"failed"`, `progress`
     /// from 0 to 1 through the step, `problem` (when failed) `"no_speed"`, `"unsteady"` or
-    /// `"implausible"`, and when done the result as `trainer_calibration()` has it. Empty when
-    /// none is under way.
+    /// `"implausible"` or `"no_cadence"`, `kept` whether a finished one's result was kept (false
+    /// when it could not be written), and when done the result as `trainer_calibration()` has it.
+    /// Empty when none is under way.
     #[func]
     fn trainer_calibration_state(&self) -> VarDictionary {
         let Some(view) = self.app.as_ref().and_then(App::calibration) else {
@@ -847,6 +848,7 @@ impl OrqwaApp {
                     CalibrationProblem::NoSpeed => "no_speed",
                     CalibrationProblem::Unsteady => "unsteady",
                     CalibrationProblem::Implausible => "implausible",
+                    CalibrationProblem::NoCadence => "no_cadence",
                 },
             ),
         };
@@ -854,6 +856,7 @@ impl OrqwaApp {
             "step" => step,
             "progress" => progress,
             "pedalling" => view.pedalling,
+            "kept" => view.kept,
             "problem" => problem,
             "power" => &optional(view.telemetry.power.map(|p| p.0)),
             "cadence" => &optional(view.telemetry.cadence.map(|c| c.0)),
