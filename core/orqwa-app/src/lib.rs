@@ -1355,6 +1355,17 @@ impl App {
         Ok(id)
     }
 
+    /// Notes that the rider confirmed their bike in its form (R379).
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be written.
+    pub fn set_up_bikes(&mut self) -> Result<(), AppError> {
+        bikes::set_up_bikes(&self.data_dir, &self.profile.id)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.forget_bikes();
+        Ok(())
+    }
+
     /// Rides the bike `id` from now on, a ride under way included.
     ///
     /// # Errors

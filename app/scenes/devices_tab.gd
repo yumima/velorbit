@@ -12,6 +12,10 @@ extends VBoxContainer
 ## this computer: turned on, it shows its code to scan, and it says when a phone has it open;
 ## what its buttons do is the rider's, behind its pen like a shifter's.
 
+## The rider saved their bike here: its weight and gears change course times and the Profile
+## tab's bikes.
+signal bike_changed
+
 const FAKE_TRAINER: int = -1
 const NO_HEART_RATE: int = -1
 const NO_POWER_METER: int = -1
@@ -296,6 +300,9 @@ func _init() -> void:
 		func() -> void:
 			if is_visible_in_tree():
 				_show_bike()
+			else:
+				# A ride starting hides the tab, but not a window it opened.
+				_bike_dialog.hide()
 	)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
 	_power_meter.tooltip_text = tr(
@@ -1039,6 +1046,7 @@ func _set_up_bike() -> void:
 func _on_bike_confirmed(id: String, bike: Dictionary) -> void:
 	_orqwa.save_bike(id, bike)
 	_show_bike()
+	bike_changed.emit()
 
 
 ## Writes `text` into `label` in the colour of `state`.

@@ -3920,8 +3920,17 @@ impl OrqwaApp {
         let id = id.to_string();
         let bike = bikes::bike_from(&data);
         let mut kept = String::new();
+        // The bike form says so: the rider set the bike up (R379), which a position changed
+        // during a ride does not.
+        let confirmed = data
+            .get("confirmed")
+            .and_then(|v| v.try_to::<bool>().ok())
+            .unwrap_or(false);
         self.command(|app| {
             kept = app.save_bike((!id.is_empty()).then_some(id.as_str()), bike)?;
+            if confirmed {
+                app.set_up_bikes()?;
+            }
             Ok(())
         });
         GString::from(kept.as_str())
