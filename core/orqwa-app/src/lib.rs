@@ -58,13 +58,14 @@ use orqwa_devices::ble::{Bluetooth, ControllerModel, DeviceKind, DiscoveredDevic
 use orqwa_devices::fake::{self, FakeRider};
 use orqwa_devices::{DeviceEvent, DeviceHandle};
 use orqwa_domain::battery::Battery;
+use orqwa_domain::bike::Bike;
 use orqwa_domain::files::UsedFiles;
 use orqwa_domain::profile::{Drivetrain, Profile};
 use orqwa_domain::recording::{RideSummary, Sample};
 use orqwa_domain::shifting::{ButtonMap, Control, Navigation, Shift, ShiftInput};
 use orqwa_domain::telemetry::{CadenceSource, Telemetry, TrainerControl};
 use orqwa_domain::units::{Meters, MetersPerSecond, Percent, Watts};
-use orqwa_physics::{DescentMode, RiderSetup, VirtualGears};
+use orqwa_physics::{DescentMode, RiderSetup, VirtualGears, trainer_rollout};
 use orqwa_routes::{Climb, ElevationProfile, ElevationSource, LocalProjection, Route};
 use orqwa_session::analysis::{
     analyse, effort, summarize, time_at, time_in_heart_rate_zones, time_in_power_zones,
@@ -74,6 +75,8 @@ use orqwa_session::estimate;
 use orqwa_session::ghost::Ghost;
 use orqwa_session::workout::Workout;
 use orqwa_session::{Ride, RideConfig, RideState};
+use orqwa_storage::bikes;
+pub use orqwa_storage::bikes::{Bikes, StoredBike};
 use orqwa_storage::computer;
 pub use orqwa_storage::computer::{AUTO as GRAPHICS_AUTO, Appearance, GRAPHICS_OPTIONS};
 use orqwa_storage::course::{self, CourseCountry, Manifest};
@@ -1294,16 +1297,61 @@ impl App {
         if switched {
             self.take_riders_devices();
         } else {
-            let (setup, gears) = (self.rider_setup(), self.virtual_gears());
-            let profile = &self.profile.profile;
-            if let Some(active) = &mut self.ride {
-                active.ride.change_rider(setup, gears, profile.ftp);
-                active
-                    .calories
-                    .update(active.ride.samples(), profile, self.calendar_year);
-            }
+            self.ride_changed_rider();
         }
         Ok(id)
+    }
+
+    /// The rider's profile or bike changed: a ride under way moves them as they are now.
+    fn ride_changed_rider(&mut self) {
+        let (setup, gears) = (self.rider_setup(), self.virtual_gears());
+        let profile = &self.profile.profile;
+        if let Some(active) = &mut self.ride {
+            active.ride.change_rider(setup, gears, profile.ftp);
+            active
+                .calories
+                .update(active.ride.samples(), profile, self.calendar_year);
+        }
+    }
+
+    /// The rider's bikes and which they ride (R376).
+    #[must_use]
+    pub fn bikes(&self) -> Bikes {
+        bikes::bikes(&self.data_dir, &self.profile.id)
+    }
+
+    /// Keeps `bike` as the rider's bike `id`, or as a new bike, which they then ride; a ride
+    /// under way rides it from now on. Returns its identifier.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be written.
+    pub fn save_bike(&mut self, id: Option<&str>, bike: Bike) -> Result<String, AppError> {
+        let id = bikes::save_bike(&self.data_dir, &self.profile.id, id, bike)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.ride_changed_rider();
+        Ok(id)
+    }
+
+    /// Rides the bike `id` from now on, a ride under way included.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if the choice cannot be written.
+    pub fn use_bike(&mut self, id: &str) -> Result<(), AppError> {
+        bikes::use_bike(&self.data_dir, &self.profile.id, id)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.ride_changed_rider();
+        Ok(())
+    }
+
+    /// Forgets the bike `id`; the rider's last bike stays.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be written.
+    pub fn delete_bike(&mut self, id: &str) -> Result<(), AppError> {
+        bikes::delete_bike(&self.data_dir, &self.profile.id, id)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.ride_changed_rider();
+        Ok(())
     }
 
     /// Deletes a rider with their rides, withdrawing ORQWA's access to their accounts on
@@ -4195,13 +4243,15 @@ impl App {
             Some(active) => active.calibration.clone(),
             None => self.trainer_calibration(),
         };
-        let gears = virtual_gears(self.profile.profile.drivetrain)?;
-        Some(calibration.map_or(gears, |c| VirtualGears::calibrated(c.rollout)))
+        let Drivetrain::SingleCog { chainring, cog } = self.profile.profile.drivetrain else {
+            return None;
+        };
+        let rollout = calibration.map_or_else(|| trainer_rollout(chainring, cog), |c| c.rollout);
+        Some(VirtualGears::new(&self.bikes().active().bike, rollout))
     }
 
     fn rider_setup(&self) -> RiderSetup {
-        let profile = &self.profile.profile;
-        RiderSetup::in_position(profile.system_mass(), profile.position)
+        RiderSetup::on_bike(self.profile.profile.rider_mass, &self.bikes().active().bike)
     }
 
     fn ride_config(&self, difficulty: Percent, descent: DescentMode) -> RideConfig {
@@ -6100,18 +6150,11 @@ fn unique_course_path(library: &Path, name: &str) -> PathBuf {
 }
 
 /// The virtual gears a drivetrain shifts (R9): none with a cassette.
-fn virtual_gears(drivetrain: Drivetrain) -> Option<VirtualGears> {
-    match drivetrain {
-        Drivetrain::SingleCog { chainring, cog } => Some(VirtualGears::new(chainring, cog)),
-        Drivetrain::Cassette => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::fmt::Write as _;
 
-    use orqwa_domain::profile::RidingPosition;
+    use orqwa_domain::bike::{BikeKind, RidingPosition};
     use orqwa_domain::units::{Kilograms, MetersPerSecond, Rpm, Watts};
     use orqwa_session::workout::RampTest;
 
@@ -6954,14 +6997,49 @@ mod tests {
     fn the_riders_position_sets_their_drag() {
         let dir = temp_dir("position");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        let mut profile = app.profile().profile.clone();
-        profile.position = RidingPosition::Aero;
-        let id = app.profile().id.clone();
-        app.save_profile(Some(&id), profile).unwrap();
+        let tt = Bike {
+            kind: BikeKind::TimeTrial,
+            position: RidingPosition::Aero,
+            ..Bike::default()
+        };
+        app.save_bike(None, tt).unwrap();
 
         let setup = app.ride_config(Percent(50.0), DescentMode::Coast).setup;
 
         assert_eq!(setup.cda, orqwa_physics::drag_area(RidingPosition::Aero));
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_bike_saved_during_a_ride_shifts_its_own_gears_at_once() {
+        let dir = temp_dir("bike-ride");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(150.0),
+            cadence: Rpm(85.0),
+            heart: None,
+        }))
+        .unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        assert_eq!(app.ride_state().unwrap().gear.unwrap().of, 24);
+
+        let gravel = Bike {
+            kind: BikeKind::Gravel,
+            mass: Kilograms(10.0),
+            chainrings: vec![40],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 44],
+            ..Bike::default()
+        };
+        app.save_bike(None, gravel).unwrap();
+
+        let gear = app.ride_state().unwrap().gear.unwrap();
+        assert_eq!((gear.of, gear.chainring), (12, 40));
+        let setup = app.rider_setup();
+        assert!((setup.mass.0 - 85.0).abs() < 1e-9, "75 kg on 10 kg");
+        assert!((setup.crr - BikeKind::Gravel.rolling_resistance()).abs() < 1e-12);
         app.shutdown();
     }
 
@@ -7055,7 +7133,7 @@ mod tests {
         app.save_profile(Some(&id), profile).unwrap();
 
         let gears = app.virtual_gears().unwrap();
-        assert!((gears.real_ratio() - 42.0 / 18.0).abs() < 1e-9);
+        assert!((gears.rollout().0 / orqwa_physics::trainer_rollout(42, 18).0 - 1.0).abs() < 1e-9);
         app.shutdown();
     }
 
@@ -7085,7 +7163,7 @@ mod tests {
         let config = app.ride_config(Percent(100.0), DescentMode::Coast);
 
         let gears = config.gears.expect("virtual gears by default");
-        assert!((gears.real_ratio() - 42.0 / 18.0).abs() < 1e-9);
+        assert!((gears.rollout().0 / orqwa_physics::trainer_rollout(42, 18).0 - 1.0).abs() < 1e-9);
         assert_eq!(config.trainer_mass, Some(Kilograms(75.0)));
         app.shutdown();
     }

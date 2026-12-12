@@ -6,10 +6,11 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result};
 use clap::Args;
 use orqwa_devices::DeviceEvent;
+use orqwa_domain::bike::Bike;
 use orqwa_domain::shifting::{ButtonMap, Shift};
 use orqwa_domain::telemetry::{SimulationParameters, Telemetry, TrainerControl};
 use orqwa_domain::units::{GradePercent, Kilograms, MetersPerSecond, Rpm, Watts};
-use orqwa_physics::{GEARS, Motion, RiderSetup, VirtualGears};
+use orqwa_physics::{Motion, RiderSetup, VirtualGears, trainer_rollout};
 
 use crate::devices::{DeviceArgs, Devices, field, next_event, stdin_lines};
 
@@ -37,7 +38,7 @@ pub(crate) struct GearCheckArgs {
 pub(crate) async fn run(args: &GearCheckArgs, devices: &mut Devices) -> Result<()> {
     let (chainring, cog) = args.gears;
     let check = GearCheck {
-        gears: VirtualGears::new(chainring, cog),
+        gears: VirtualGears::new(&Bike::default(), trainer_rollout(chainring, cog)),
         real_ratio: f64::from(chainring) / f64::from(cog),
         setup: RiderSetup {
             mass: Kilograms(args.mass),
@@ -93,7 +94,7 @@ pub(crate) async fn run(args: &GearCheckArgs, devices: &mut Devices) -> Result<(
                     (_, DeviceEvent::Buttons(presses)) => {
                         for action in buttons.actions(&presses) {
                             for &shift in action.shifts() {
-                                gear = shifted(gear, shift);
+                                gear = shifted(gear, shift, check.gears.count());
                             }
                         }
                     }
@@ -116,8 +117,8 @@ pub(crate) async fn run(args: &GearCheckArgs, devices: &mut Devices) -> Result<(
             }
             line = input.recv() => {
                 let Some(line) = line else { break };
-                match parse_input(&line) {
-                    Ok(Input::Shift(shift)) => gear = shifted(gear, shift),
+                match parse_input(&line, check.gears.count()) {
+                    Ok(Input::Shift(shift)) => gear = shifted(gear, shift, check.gears.count()),
                     Ok(Input::Grade(new)) => grade = new,
                     Ok(Input::Quit) => break,
                     Ok(Input::Nothing) => {}
@@ -275,13 +276,13 @@ impl Average {
     }
 }
 
-fn shifted(gear: usize, shift: Shift) -> usize {
+fn shifted(gear: usize, shift: Shift, count: usize) -> usize {
     match shift {
         Shift::Up => gear + 1,
         Shift::Down => gear.saturating_sub(1),
         Shift::To(number) => number.saturating_sub(1),
     }
-    .min(GEARS - 1)
+    .min(count - 1)
 }
 
 #[derive(Debug, PartialEq)]
@@ -292,7 +293,7 @@ enum Input {
     Nothing,
 }
 
-fn parse_input(line: &str) -> Result<Input, String> {
+fn parse_input(line: &str, count: usize) -> Result<Input, String> {
     let mut parts = line.split_whitespace();
     let Some(command) = parts.next() else {
         return Ok(Input::Nothing);
@@ -309,7 +310,7 @@ fn parse_input(line: &str) -> Result<Input, String> {
                 .map_err(|_| "grade must be a number")?,
         )),
         number => match number.parse::<usize>() {
-            Ok(gear @ 1..=GEARS) => Input::Shift(Shift::To(gear)),
+            Ok(gear) if (1..=count).contains(&gear) => Input::Shift(Shift::To(gear)),
             _ => return Err(format!("unknown command {number:?}")),
         },
     })
@@ -321,7 +322,7 @@ mod tests {
 
     fn check() -> GearCheck {
         GearCheck {
-            gears: VirtualGears::new(50, 14),
+            gears: VirtualGears::new(&Bike::default(), trainer_rollout(50, 14)),
             real_ratio: 50.0 / 14.0,
             setup: RiderSetup::default(),
             wheel: 2.105,
@@ -340,9 +341,10 @@ mod tests {
     #[test]
     fn the_hardest_gear_expects_the_power_of_its_road_speed() {
         let check = check();
-        let hardest = GEARS - 1;
-        // 90 rpm in 5.5 is 62.5 km/h: the road's force there, at the pedals' speed times 5.5.
-        let road_speed = 1.5 * 2.105 * 5.5;
+        let hardest = check.gears.count() - 1;
+        // 90 rpm in 50 × 11 is 51.7 km/h: the road's force there, at the pedals' speed times
+        // 50/11.
+        let road_speed = 1.5 * 2.105 * 50.0 / 11.0;
         let road = brake_force(&check.road(GradePercent(0.0)), Kilograms(83.0), road_speed);
 
         let verdict = check.judge(
@@ -354,10 +356,10 @@ mod tests {
 
         let expected = verdict.expected.unwrap().0;
         assert!((expected - road * road_speed).abs() < 1e-6, "{expected} W");
-        assert!((1050.0..1100.0).contains(&expected), "{expected} W");
+        assert!((610.0..640.0).contains(&expected), "{expected} W");
         assert!(verdict.ungeared.unwrap().0 < 350.0, "{verdict:?}");
         assert!((verdict.felt_ratio.unwrap() - 50.0 / 14.0).abs() < 1e-9);
-        assert!((verdict.virtual_ratio.unwrap() - 5.5).abs() < 1e-9);
+        assert!((verdict.virtual_ratio.unwrap() - 50.0 / 11.0).abs() < 1e-9);
     }
 
     #[test]
@@ -401,7 +403,7 @@ mod tests {
     fn descents_expect_no_negative_power() {
         let verdict = check().judge(
             GradePercent(-10.0),
-            GEARS - 1,
+            23,
             &reading(0.0),
             MetersPerSecond(10.0),
         );
@@ -434,23 +436,26 @@ mod tests {
 
     #[test]
     fn parses_commands() {
-        assert_eq!(parse_input("u"), Ok(Input::Shift(Shift::Up)));
-        assert_eq!(parse_input(" - "), Ok(Input::Shift(Shift::Down)));
-        assert_eq!(parse_input("24"), Ok(Input::Shift(Shift::To(24))));
-        assert_eq!(parse_input("g -4.5"), Ok(Input::Grade(GradePercent(-4.5))));
-        assert_eq!(parse_input("q"), Ok(Input::Quit));
-        assert_eq!(parse_input(""), Ok(Input::Nothing));
-        assert!(parse_input("25").is_err());
-        assert!(parse_input("0").is_err());
-        assert!(parse_input("g").is_err());
-        assert!(parse_input("g steep").is_err());
+        assert_eq!(parse_input("u", 24), Ok(Input::Shift(Shift::Up)));
+        assert_eq!(parse_input(" - ", 24), Ok(Input::Shift(Shift::Down)));
+        assert_eq!(parse_input("24", 24), Ok(Input::Shift(Shift::To(24))));
+        assert_eq!(
+            parse_input("g -4.5", 24),
+            Ok(Input::Grade(GradePercent(-4.5)))
+        );
+        assert_eq!(parse_input("q", 24), Ok(Input::Quit));
+        assert_eq!(parse_input("", 24), Ok(Input::Nothing));
+        assert!(parse_input("25", 24).is_err());
+        assert!(parse_input("0", 24).is_err());
+        assert!(parse_input("g", 24).is_err());
+        assert!(parse_input("g steep", 24).is_err());
     }
 
     #[test]
     fn shifts_stay_within_the_gears() {
-        assert_eq!(shifted(GEARS - 1, Shift::Up), GEARS - 1);
-        assert_eq!(shifted(0, Shift::Down), 0);
-        assert_eq!(shifted(3, Shift::To(1)), 0);
-        assert_eq!(shifted(3, Shift::Up), 4);
+        assert_eq!(shifted(23, Shift::Up, 24), 23);
+        assert_eq!(shifted(0, Shift::Down, 24), 0);
+        assert_eq!(shifted(3, Shift::To(1), 24), 0);
+        assert_eq!(shifted(3, Shift::Up, 24), 4);
     }
 }

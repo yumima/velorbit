@@ -4,7 +4,8 @@ extends VBoxContainer
 ## that unfolds to the rider's whole setup in three columns: settings, power zones and
 ## heart-rate zones (#191, #194), and under them the rider's accounts on training platforms
 ## (R29). Riders can be deleted, all but the last. Switching riders also switches the
-## interface language (R24).
+## interface language (R24). Under the riders, the active rider's bikes (R376): each drawn in
+## its colour, the one ridden marked.
 
 ## The active rider changed (figures, units, language or HUD).
 signal profile_changed
@@ -19,6 +20,12 @@ var _confirm_delete: ConfirmationDialog = ConfirmationDialog.new()
 var _deleting: String = ""
 ## The riders unfolded, by id; kept across refreshes.
 var _unfolded: Dictionary[String, bool] = {}
+var _bikes: HFlowContainer = HFlowContainer.new()
+var _bikes_heading: Label = Label.new()
+var _bike_dialog: BikeDialog = BikeDialog.new()
+var _confirm_bike_delete: ConfirmationDialog = ConfirmationDialog.new()
+## The bike the confirmation asks about.
+var _deleting_bike: String = ""
 
 
 func bind(orqwa: OrqwaApp) -> void:
@@ -37,6 +44,9 @@ func refresh() -> void:
 	apply_language(language)
 	var active_id: String = active.get("id", "")
 	_show_riders(_orqwa.profiles(), active_id)
+	_bikes_heading.text = tr("%s's bikes") % active.get("name", "")
+	var units: String = active.get("units", "metric")
+	_show_bikes(_orqwa.bikes(), units == "imperial")
 
 
 ## Switches the interface to a rider's language; "" follows the system.
@@ -61,8 +71,27 @@ func _init() -> void:
 	row.add_child(_add_button)
 	add_child(row)
 	_cards.add_theme_constant_override("separation", 12)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 16)
+	content.add_child(_cards)
+	var bikes_row: HBoxContainer = HBoxContainer.new()
+	# Riders' names are never translated.
+	_bikes_heading.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_bikes_heading.add_theme_font_size_override("font_size", 22)
+	_bikes_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bikes_row.add_child(_bikes_heading)
+	var add_bike: Button = Button.new()
+	add_bike.icon = UiIcons.texture("plus")
+	add_bike.tooltip_text = tr("New bike…")
+	add_bike.focus_mode = Control.FOCUS_NONE
+	add_bike.pressed.connect(_edit_bike.bind({}))
+	bikes_row.add_child(add_bike)
+	content.add_child(bikes_row)
+	_bikes.add_theme_constant_override("h_separation", 12)
+	_bikes.add_theme_constant_override("v_separation", 12)
+	content.add_child(_bikes)
 	# An unfolded rider is taller than a small window (R94).
-	var scroll: ScrollContainer = UiTheme.scrolling(_cards)
+	var scroll: ScrollContainer = UiTheme.scrolling(content)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(scroll)
 	add_child(_dialog)
@@ -75,6 +104,135 @@ func _init() -> void:
 	_confirm_delete.get_label().auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_confirm_delete.confirmed.connect(_delete)
 	add_child(_confirm_delete)
+	add_child(_bike_dialog)
+	_bike_dialog.bike_confirmed.connect(_on_bike_confirmed)
+	_confirm_bike_delete.title = tr("Delete bike?")
+	_confirm_bike_delete.ok_button_text = tr("Delete")
+	UiTheme.danger_button(_confirm_bike_delete.get_ok_button())
+	_confirm_bike_delete.get_label().auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_confirm_bike_delete.confirmed.connect(_delete_bike)
+	add_child(_confirm_bike_delete)
+
+
+## A card per bike (as `OrqwaApp.bikes()` lists them), weights in pounds if `imperial`.
+func _show_bikes(bikes: Array, imperial: bool) -> void:
+	for child: Node in _bikes.get_children():
+		_bikes.remove_child(child)
+		child.queue_free()
+	for bike: Dictionary in bikes:
+		_bikes.add_child(_bike_card(bike, imperial, bikes.size() > 1))
+
+
+## One bike: its drawing, name, make, type, weight and gearing, and the way to ride, edit or
+## delete it.
+func _bike_card(bike: Dictionary, imperial: bool, deletable: bool) -> PanelContainer:
+	var id: String = bike.get("id", "")
+	var active: bool = bike.get("active", false)
+	var card: PanelContainer = PanelContainer.new()
+	var box: StyleBoxFlat = UiTheme.panel()
+	if active:
+		box.border_color = Color(UiTheme.ACCENT, 0.8)
+		box.set_border_width_all(2)
+	card.add_theme_stylebox_override("panel", box)
+	var rows: VBoxContainer = VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 6)
+	card.add_child(rows)
+	var drawing: BikeDrawing = BikeDrawing.new()
+	drawing.custom_minimum_size = Vector2(260, 150)
+	drawing.bike = bike
+	rows.add_child(drawing)
+	var bike_name: Label = Label.new()
+	bike_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	bike_name.text = bike.get("name", "")
+	bike_name.add_theme_font_size_override("font_size", 18)
+	rows.add_child(bike_name)
+	var details: Label = Label.new()
+	details.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	details.text = _bike_details(bike, imperial)
+	details.add_theme_color_override("font_color", UiTheme.MUTED)
+	rows.add_child(details)
+	var gearing: Label = Label.new()
+	gearing.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var chainrings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
+	var cassette: PackedInt32Array = bike.get("cassette", PackedInt32Array())
+	gearing.text = BikeDialog.gearing_text(chainrings, cassette)
+	gearing.add_theme_color_override("font_color", UiTheme.MUTED)
+	rows.add_child(gearing)
+	var line: HBoxContainer = HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	if active:
+		var chip: PanelContainer = PanelContainer.new()
+		chip.add_theme_stylebox_override("panel", UiTheme.button_chip())
+		var chip_label: Label = Label.new()
+		chip_label.text = tr("Riding")
+		chip.add_child(chip_label)
+		line.add_child(chip)
+	else:
+		var ride: Button = Button.new()
+		ride.text = tr("Ride")
+		ride.tooltip_text = tr("Ride this bike")
+		ride.focus_mode = Control.FOCUS_NONE
+		ride.pressed.connect(_use_bike.bind(id))
+		line.add_child(ride)
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(spacer)
+	var edit: Button = Button.new()
+	edit.icon = UiIcons.texture("pencil")
+	edit.tooltip_text = tr("Edit…")
+	edit.focus_mode = Control.FOCUS_NONE
+	edit.pressed.connect(_edit_bike.bind(bike))
+	line.add_child(edit)
+	var delete: Button = Button.new()
+	delete.icon = UiIcons.texture("bin")
+	delete.disabled = not deletable
+	delete.tooltip_text = tr("Delete bike") if deletable else tr("A rider keeps at least one bike")
+	delete.focus_mode = Control.FOCUS_NONE
+	delete.pressed.connect(_ask_delete_bike.bind(id, bike.get("name", "")))
+	UiTheme.danger_button(delete)
+	line.add_child(delete)
+	rows.add_child(line)
+	return card
+
+
+## Make, type and weight on a line.
+func _bike_details(bike: Dictionary, imperial: bool) -> String:
+	var parts: PackedStringArray = []
+	var brand: String = bike.get("brand", "")
+	if not brand.is_empty():
+		parts.append(brand)
+	var kind: String = bike.get("kind", "road")
+	var kind_name: String = BikeDialog.KINDS.get(kind, kind)
+	parts.append(tr(kind_name))
+	var mass: float = bike.get("mass_kg", 0.0)
+	parts.append("%.1f lb" % (mass * 2.20462) if imperial else "%.1f kg" % mass)
+	return "  ·  ".join(parts)
+
+
+func _edit_bike(bike: Dictionary) -> void:
+	var units: String = _orqwa.profile().get("units", "metric")
+	_bike_dialog.edit(bike, _orqwa.bike_choices(), units == "imperial")
+
+
+func _on_bike_confirmed(id: String, bike: Dictionary) -> void:
+	_orqwa.save_bike(id, bike)
+	refresh()
+
+
+func _use_bike(id: String) -> void:
+	_orqwa.use_bike(id)
+	refresh()
+
+
+func _ask_delete_bike(id: String, bike_name: String) -> void:
+	_deleting_bike = id
+	_confirm_bike_delete.dialog_text = tr("“%s” is deleted. Your rides on it stay.") % bike_name
+	_confirm_bike_delete.popup_centered()
+
+
+func _delete_bike() -> void:
+	_orqwa.delete_bike(_deleting_bike)
+	refresh()
 
 
 ## Builds a card per rider (dictionaries as `OrqwaApp.profile()` gives them).
@@ -267,7 +425,6 @@ func _key_figures(rider: Dictionary) -> String:
 func _setting_rows(rider: Dictionary) -> Array[Array]:
 	var imperial: bool = rider.get("units", "metric") == "imperial"
 	var weight: float = rider.get("rider_mass_kg", 0.0)
-	var bike: float = rider.get("bike_mass_kg", 0.0)
 	var ftp: float = rider.get("ftp_w", 0.0)
 	var max_hr: float = rider.get("max_heart_rate_bpm", 0.0)
 	var mass: String = "%.1f lb" if imperial else "%.1f kg"
@@ -294,7 +451,6 @@ func _setting_rows(rider: Dictionary) -> Array[Array]:
 	# i18n-begin
 	var rows: Array[Array] = [
 		["Weight", mass % (weight * factor)],
-		["Bike weight", mass % (bike * factor)],
 		["FTP", "%d W  ·  %.1f W/kg" % [roundi(ftp), ftp / maxf(weight, 1.0)]],
 		["Max heart rate", "%d bpm" % roundi(max_hr)],
 		["Units", "Imperial (mi, lb)" if imperial else "Metric (km, kg)"],

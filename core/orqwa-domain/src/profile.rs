@@ -45,20 +45,6 @@ pub enum Voice {
     Off,
 }
 
-/// How the rider sits on the bike (R373): the lower, the less air they push for the same power.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum RidingPosition {
-    /// Upright, hands on the bar's tops.
-    Tops,
-    /// Hands on the brake hoods: the usual road position, and the speeds from before R373.
-    #[default]
-    Hoods,
-    /// Hands in the drops, back flatter.
-    Drops,
-    /// Forearms on aero bars, as on a time-trial bike.
-    Aero,
-}
-
 /// The sex-specific heart-rate calorie equation; independent of the rider's avatar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CalorieSex {
@@ -140,8 +126,6 @@ pub struct Profile {
     pub name: String,
     /// Body mass.
     pub rider_mass: Kilograms,
-    /// Bike mass, added to the rider for climbing and rolling resistance.
-    pub bike_mass: Kilograms,
     /// Functional threshold power: the base of the power zones.
     pub ftp: Watts,
     /// Maximum heart rate: the base of the heart-rate zones.
@@ -165,8 +149,6 @@ pub struct Profile {
     pub rides_per_week: Option<u8>,
     /// What the rider shifts with.
     pub drivetrain: Drivetrain,
-    /// How the rider sits on the bike, which sets their air resistance (R373).
-    pub position: RidingPosition,
     /// Upper bounds of power zones 1–6 as a share of FTP (zone 7 is open), each above the one
     /// before; [`POWER_ZONES`] unless the rider sets their own.
     pub power_zones: [f64; 6],
@@ -182,7 +164,6 @@ impl Default for Profile {
         Self {
             name: "Rider".to_owned(),
             rider_mass: Kilograms(75.0),
-            bike_mass: Kilograms(8.0),
             ftp: Watts(200.0),
             max_heart_rate: BeatsPerMinute(185.0),
             calories: CalorieProfile::default(),
@@ -194,7 +175,6 @@ impl Default for Profile {
             gradient_colours: true,
             rides_per_week: None,
             drivetrain: Drivetrain::default(),
-            position: RidingPosition::default(),
             power_zones: POWER_ZONES,
             heart_rate_zones: HEART_RATE_ZONES,
             default_difficulty: Percent(50.0),
@@ -212,12 +192,6 @@ const HEART_RATE_ZONE_1_FLOOR: f64 = 0.50;
 const ZONE_CEILING: f64 = 3.0;
 
 impl Profile {
-    /// Rider plus bike.
-    #[must_use]
-    pub fn system_mass(&self) -> Kilograms {
-        Kilograms(self.rider_mass.0 + self.bike_mass.0)
-    }
-
     /// Power relative to body mass, the usual measure of climbing ability.
     #[must_use]
     pub fn watts_per_kg(&self, power: Watts) -> f64 {
@@ -498,10 +472,9 @@ mod tests {
     }
 
     #[test]
-    fn watts_per_kg_uses_body_mass_and_physics_uses_bike_too() {
+    fn watts_per_kg_uses_body_mass() {
         let rider = rider();
 
         assert!((rider.watts_per_kg(Watts(280.0)) - 4.0).abs() < 1e-9);
-        assert!((rider.system_mass().0 - 78.0).abs() < 1e-9);
     }
 }

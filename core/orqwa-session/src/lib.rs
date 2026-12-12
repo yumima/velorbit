@@ -22,8 +22,7 @@ use orqwa_domain::shifting::Shift;
 use orqwa_domain::telemetry::{CadenceSource, Telemetry, TrainerControl};
 use orqwa_domain::units::{GradePercent, Kilograms, Meters, MetersPerSecond, Percent, Rpm, Watts};
 use orqwa_physics::{
-    DescentMode, GEARS, GroupEffect, Motion, RiderSetup, VirtualGears, trainer_grade,
-    trainer_parameters,
+    DescentMode, GroupEffect, Motion, RiderSetup, VirtualGears, trainer_grade, trainer_parameters,
 };
 use orqwa_routes::{Route, RoutePosition};
 use workout::{Workout, WorkoutControl, WorkoutState};
@@ -84,6 +83,10 @@ pub struct Gear {
     pub of: usize,
     /// Its ratio, as chainring over cog.
     pub ratio: f64,
+    /// Its chainring's teeth.
+    pub chainring: u8,
+    /// Its cog's teeth.
+    pub cog: u8,
     /// How many shifts so far asked for a gear past the hardest or the easiest, which change
     /// nothing; a new one is the rider pressing against the end of the gears (R363).
     pub limit_presses: u32,
@@ -384,16 +387,20 @@ impl Ride {
         }
     }
 
-    /// The rider changed their profile during the ride (R98): their weight moves them from
-    /// now on, a structured workout's powers follow the new FTP, and the drivetrain shifts at
-    /// once. Switched to virtual gears, the ride starts from the gear nearest the real one;
-    /// other teeth keep the gear it is in, as the virtual gears stay the same. The trainer
-    /// feels it on the next tick.
+    /// The rider changed their profile or bike during the ride (R98, R376): their weight
+    /// moves them from now on, a structured workout's powers follow the new FTP, and the
+    /// drivetrain shifts at once. Switched to virtual gears, the ride starts from the gear
+    /// nearest the real one; the same gears over another real gear keep the gear they are in;
+    /// another bike's gears take the one nearest to the gear ridden. The trainer feels it on
+    /// the next tick.
     pub fn change_rider(&mut self, setup: RiderSetup, gears: Option<VirtualGears>, ftp: Watts) {
         self.config.setup = setup;
-        if self.config.gears.is_none() {
-            self.gear = gears.map_or(0, |gears| gears.neutral());
-        }
+        self.gear = match (self.config.gears, gears) {
+            (_, None) => 0,
+            (None, Some(new)) => new.neutral(),
+            (Some(old), Some(new)) if old.same_gears(&new) => self.gear,
+            (Some(old), Some(new)) => new.nearest(old.development(self.gear)),
+        };
         self.config.gears = gears;
         if let Some(workout) = &mut self.workout {
             workout.change_ftp(ftp);
@@ -404,11 +411,11 @@ impl Ride {
     /// Shifts the virtual gears (R9); the trainer feels the new gear at once. Without virtual
     /// gears, and in ERG (where the trainer holds the power in any gear), nothing changes.
     pub fn shift(&mut self, shift: Shift) {
-        if self.config.gears.is_none() {
+        let Some(count) = self.config.gears.map(|gears| gears.count()) else {
             return;
-        }
+        };
         let past_the_end = match shift {
-            Shift::Up => self.gear == GEARS - 1,
+            Shift::Up => self.gear + 1 >= count,
             Shift::Down => self.gear == 0,
             Shift::To(_) => false,
         };
@@ -421,7 +428,7 @@ impl Ride {
             Shift::Down => self.gear.saturating_sub(1),
             Shift::To(number) => number.saturating_sub(1),
         }
-        .min(GEARS - 1);
+        .min(count - 1);
         if gear != self.gear {
             self.gear = gear;
             self.last_control = None;
@@ -550,8 +557,10 @@ impl Ride {
             workout: self.workout.as_ref().map(WorkoutControl::state),
             gear: self.config.gears.map(|gears| Gear {
                 number: self.gear + 1,
-                of: GEARS,
+                of: gears.count(),
                 ratio: gears.ratio(self.gear),
+                chainring: gears.teeth(self.gear).chainring,
+                cog: gears.teeth(self.gear).cog,
                 limit_presses: self.limit_presses,
                 holds_power: self
                     .workout
@@ -1531,7 +1540,7 @@ mod tests {
     async fn virtual_gears_make_the_road_harder_or_easier_at_once() {
         let config = RideConfig {
             difficulty: Percent(100.0),
-            gears: Some(VirtualGears::new(50, 14)),
+            gears: Some(road_gears(50, 14)),
             ..RideConfig::default()
         };
         let mut ride = Ride::new(route(&[4.0], 3000.0).await, config);
@@ -1561,7 +1570,7 @@ mod tests {
         );
         assert_eq!(
             ride.state().gear.unwrap().number,
-            GEARS,
+            24,
             "no gear beyond the last"
         );
     }
@@ -1576,11 +1585,11 @@ mod tests {
         let mut ride = Ride::new(route(&[4.0], 3000.0).await, config);
         let road = pedal(&mut ride, 200.0, 5);
 
-        ride.change_rider(setup, Some(VirtualGears::new(50, 14)), Watts(200.0));
+        ride.change_rider(setup, Some(road_gears(50, 14)), Watts(200.0));
         let geared = ride.state().gear.expect("virtual gears now");
         ride.shift(Shift::To(1));
         let easiest = pedal(&mut ride, 200.0, 1);
-        ride.change_rider(setup, Some(VirtualGears::new(34, 14)), Watts(200.0));
+        ride.change_rider(setup, Some(road_gears(34, 14)), Watts(200.0));
         let smaller = pedal(&mut ride, 200.0, 1);
         let kept = ride.state().gear.unwrap();
         ride.change_rider(setup, None, Watts(200.0));
@@ -1594,7 +1603,7 @@ mod tests {
             grade_of(&easiest[0]) < grade_of(&road[0]) * 0.4,
             "the shifts reach the trainer: {easiest:?}"
         );
-        assert_eq!(kept.number, 1, "other teeth keep the gear");
+        assert_eq!(kept.number, 1, "another real gear keeps the bike's gear");
         // The same virtual gear over a smaller real one: the trainer brakes that much more.
         assert!(
             (grade_of(&smaller[0]) / grade_of(&easiest[0]) - 50.0 / 34.0).abs() < 0.01,
@@ -1608,9 +1617,37 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn another_bike_takes_the_gear_nearest_to_the_one_ridden() {
+        let mut ride = Ride::new(route(&[0.0], 3000.0).await, geared());
+        ride.shift(Shift::To(20));
+        let ridden = ride.state().gear.unwrap();
+        let one_by = orqwa_domain::bike::Bike {
+            chainrings: vec![42],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            ..orqwa_domain::bike::Bike::default()
+        };
+
+        let gears = VirtualGears::new(&one_by, orqwa_physics::trainer_rollout(50, 14));
+        ride.change_rider(RiderSetup::default(), Some(gears), Watts(200.0));
+
+        let now = ride.state().gear.unwrap();
+        assert_eq!(now.of, 12);
+        let off = (now.ratio / ridden.ratio).ln().abs();
+        assert!(off < 0.1, "{ridden:?} → {now:?}");
+    }
+
+    /// The default bike's gears on a trainer's `chainring` over `cog`.
+    fn road_gears(chainring: u8, cog: u8) -> VirtualGears {
+        VirtualGears::new(
+            &orqwa_domain::bike::Bike::default(),
+            orqwa_physics::trainer_rollout(chainring, cog),
+        )
+    }
+
     fn geared() -> RideConfig {
         RideConfig {
-            gears: Some(VirtualGears::new(50, 14)),
+            gears: Some(road_gears(50, 14)),
             ..RideConfig::default()
         }
     }

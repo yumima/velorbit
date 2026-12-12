@@ -2,8 +2,8 @@ class_name ProfileForm
 extends GridContainer
 ## A rider's figures and choices, the fields as `OrqwaApp.profile()` has them: weights, FTP,
 ## maximum heart rate, trainer difficulty, units, language, the rider on the bike, the ride map,
-## the voice the ride's moments are told in (R124), the riding position (R373) and the drivetrain
-## (R9). The rider settings
+## the voice the ride's moments are told in (R124) and the drivetrain (R9); the bike's weight
+## and the rider's position on it are the bike's (R376). The rider settings
 ## and the ride settings' Profile tab (R98) both show it, so a rider is set up the same way
 ## before and during a ride.
 
@@ -12,8 +12,6 @@ signal changed
 
 const UNITS: Array[String] = ["metric", "imperial"]
 const DRIVETRAINS: Array[String] = ["cassette", "single_cog"]
-## How the rider sits on the bike, which sets their air resistance (R373).
-const POSITIONS: Array[String] = ["tops", "hoods", "drops", "aero"]
 ## How the ride's minimap is drawn (R70).
 const MAP_STYLES: Array[String] = ["coloured", "dark"]
 ## How the ride's moments are told (R124).
@@ -24,7 +22,6 @@ const CALORIE_EFFORTS: Array[String] = ["", "easy", "moderate", "hard"]
 const LANGUAGES: Array[Array] = [["", "System language"], ["en", "English"], ["de", "Deutsch"]]
 
 var _rider_mass: SpinBox = _spin(30.0, 200.0, 0.5, " kg")
-var _bike_mass: SpinBox = _spin(3.0, 40.0, 0.1, " kg")
 var _ftp: SpinBox = _spin(50.0, 600.0, 1.0, " W")
 var _max_heart_rate: SpinBox = _spin(100.0, 230.0, 1.0, " bpm")
 var _difficulty: SpinBox = _spin(0.0, 100.0, 5.0, " %")
@@ -38,7 +35,6 @@ var _map_style: OptionButton = OptionButton.new()
 ## the ride map's, so the rider settings stay alike.
 var _gradient_colours: OptionButton = OptionButton.new()
 var _voice: OptionButton = OptionButton.new()
-var _position: OptionButton = OptionButton.new()
 ## A cassette, or a single cog with virtual gears (R9): its chainring and cog then.
 var _drivetrain: OptionButton = OptionButton.new()
 var _chainring: SpinBox = _spin(20.0, 60.0, 1.0, " T")
@@ -77,19 +73,11 @@ func _init() -> void:
 	_rides_per_week.tooltip_text = tr(
 		"The ride's summary counts your rides this week against it; 0 if you plan no number"
 	)
-	# In the order of POSITIONS.
-	_position.add_item(tr("Upright, hands on the tops"))
-	_position.add_item(tr("Hands on the hoods"))
-	_position.add_item(tr("Hands in the drops"))
-	_position.add_item(tr("Aero bars"))
-	_position.tooltip_text = tr(
-		"Lower positions push less air: faster for the same power on the flat, little change on climbs"
-	)
 	# In the order of DRIVETRAINS.
 	_drivetrain.add_item(tr("Cassette: shift on the bike"))
 	_drivetrain.add_item(tr("Single cog: virtual gears"))
 	_drivetrain.tooltip_text = tr(
-		"On a single cog such as the Zwift Cog, Velorbit shifts 24 virtual gears: ↑ and ↓ while riding"
+		"On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding"
 	)
 	_drivetrain.item_selected.connect(func(_index: int) -> void: _show_teeth())
 	_calorie_age.tooltip_text = tr(
@@ -117,7 +105,6 @@ func _init() -> void:
 	# i18n-begin
 	for row: Array in [
 		["Weight", _rider_mass],
-		["Bike weight", _bike_mass],
 		["FTP", _ftp],
 		["Max heart rate", _max_heart_rate],
 		["Trainer difficulty", _difficulty],
@@ -128,7 +115,6 @@ func _init() -> void:
 		["Elevation colors", _gradient_colours],
 		["Voice", _voice],
 		["Rides planned per week", _rides_per_week],
-		["Riding position", _position],
 		["Drivetrain", _drivetrain],
 		["Chainring", _chainring],
 		["Cog", _cog],
@@ -165,7 +151,6 @@ func edit(profile: Dictionary) -> void:
 	_calorie_age_year = profile.get("calorie_age_year", OrqwaApp.calendar_year())
 	for field: Array in [
 		[_rider_mass, "rider_mass_kg", 75.0],
-		[_bike_mass, "bike_mass_kg", 8.0],
 		[_ftp, "ftp_w", 200.0],
 		[_max_heart_rate, "max_heart_rate_bpm", 185.0],
 		[_difficulty, "default_difficulty_pct", 50.0],
@@ -192,7 +177,6 @@ func edit(profile: Dictionary) -> void:
 	_voice.select(maxi(VOICES.find(profile.get("voice", "casual")), 0))
 	_calorie_sex.select(maxi(CALORIE_SEXES.find(profile.get("calorie_sex", "")), 0))
 	_calorie_effort.select(maxi(CALORIE_EFFORTS.find(profile.get("calorie_effort", "")), 0))
-	_position.select(maxi(POSITIONS.find(profile.get("position", "hoods")), 0))
 	var drivetrain: String = profile.get("drivetrain", "single_cog")
 	_drivetrain.select(maxi(DRIVETRAINS.find(drivetrain), 0))
 	_show_teeth()
@@ -202,7 +186,6 @@ func edit(profile: Dictionary) -> void:
 func profile() -> Dictionary:
 	return {
 		"rider_mass_kg": _rider_mass.value,
-		"bike_mass_kg": _bike_mass.value,
 		"ftp_w": _ftp.value,
 		"max_heart_rate_bpm": _max_heart_rate.value,
 		"default_difficulty_pct": _difficulty.value,
@@ -213,7 +196,6 @@ func profile() -> Dictionary:
 		"gradient_colours": _gradient_colours.selected == 1,
 		"voice": VOICES[_voice.selected],
 		"rides_per_week": roundi(_rides_per_week.value),
-		"position": POSITIONS[_position.selected],
 		"drivetrain": DRIVETRAINS[_drivetrain.selected],
 		"chainring": _chainring.value,
 		"cog": _cog.value,

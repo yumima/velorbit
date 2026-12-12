@@ -26,8 +26,8 @@ use orqwa_app::{library, route_library, view};
 use orqwa_devices::ble::{ControllerModel, DeviceKind};
 use orqwa_devices::fake::{FakeHeart, FakeRider};
 use orqwa_domain::profile::{
-    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile,
-    RidingPosition, UnitSystem, Voice,
+    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile, UnitSystem,
+    Voice,
 };
 use orqwa_domain::shifting::{BUTTONS, ButtonAction, Control, Press, Shift};
 use orqwa_domain::telemetry::CadenceSource;
@@ -54,6 +54,7 @@ mod android_audio;
 mod android_memory;
 mod authored;
 mod background;
+mod bikes;
 mod graphics;
 mod group;
 mod log;
@@ -3866,10 +3867,65 @@ impl OrqwaApp {
         deleted
     }
 
+    /// The rider's bikes (R376), in the order they added them, at least one: dictionaries with
+    /// `id`, `name`, `brand`, `kind`, `colour`, `mass_kg`, `wheel_circumference_m`, `position`,
+    /// `chainrings` and `cassette` (teeth, smallest first), `gears` and `active`.
+    #[func]
+    fn bikes(&self) -> VarArray {
+        let Some(app) = self.app.as_ref() else {
+            return VarArray::new();
+        };
+        let bikes = app.bikes();
+        bikes
+            .bikes
+            .iter()
+            .map(|stored| bikes::bike_dict(stored, stored.id == bikes.active).to_variant())
+            .collect()
+    }
+
+    /// What a bike can be made of, for the bike form: brands, kinds with the positions they
+    /// offer, chainrings, cassettes, tyres and the bounds of each number.
+    #[func]
+    #[allow(clippy::unused_self)] // a #[func] is called on the node
+    fn bike_choices(&self) -> VarDictionary {
+        bikes::choices()
+    }
+
+    /// Keeps a bike (a new one, then ridden, if `id` is empty) from a dictionary shaped like
+    /// those of `bikes()`; a ride under way rides it at once. Returns its id, or an empty
+    /// string on failure (emits `failed`).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn save_bike(&mut self, id: GString, data: VarDictionary) -> GString {
+        let id = id.to_string();
+        let bike = bikes::bike_from(&data);
+        let mut kept = String::new();
+        self.command(|app| {
+            kept = app.save_bike((!id.is_empty()).then_some(id.as_str()), bike)?;
+            Ok(())
+        });
+        GString::from(kept.as_str())
+    }
+
+    /// Rides the bike `id` from now on, a ride under way included.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn use_bike(&mut self, id: GString) -> bool {
+        let id = id.to_string();
+        self.command(|app| app.use_bike(&id))
+    }
+
+    /// Forgets the bike `id`; the rider's last bike stays.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn delete_bike(&mut self, id: GString) -> bool {
+        let id = id.to_string();
+        self.command(|app| app.delete_bike(&id))
+    }
+
     /// Saves a rider (a new one if `id` is empty) from a dictionary shaped like `profile()`
     /// and makes it active; returns its id, or an empty string on failure (emits `failed`).
-    /// Saved during a ride, the ride follows the rider's weight, riding position (R373),
-    /// drivetrain and FTP (R98).
+    /// Saved during a ride, the ride follows the rider's weight, drivetrain and FTP (R98).
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     fn save_profile(&mut self, id: GString, data: VarDictionary) -> GString {
@@ -3885,7 +3941,6 @@ impl OrqwaApp {
                 .and_then(|v| v.try_to::<GString>().ok())
                 .map_or(defaults.name, |n| n.to_string()),
             rider_mass: Kilograms(number("rider_mass_kg", defaults.rider_mass.0)),
-            bike_mass: Kilograms(number("bike_mass_kg", defaults.bike_mass.0)),
             ftp: Watts(number("ftp_w", defaults.ftp.0)),
             max_heart_rate: BeatsPerMinute(number("max_heart_rate_bpm", defaults.max_heart_rate.0)),
             calories: calorie_profile(&data),
@@ -3934,7 +3989,6 @@ impl OrqwaApp {
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped
             rides_per_week: Some(number("rides_per_week", 0.0).round().clamp(0.0, 14.0) as u8)
                 .filter(|n| *n > 0),
-            position: position_of(&data),
             // A rider saved without one, such as a new one, starts on the default (R98).
             drivetrain: match data
                 .get("drivetrain")
@@ -4100,6 +4154,8 @@ impl OrqwaApp {
                     "number" => i64::try_from(g.number).unwrap_or(0),
                     "of" => i64::try_from(g.of).unwrap_or(0),
                     "ratio" => g.ratio,
+                    "chainring" => i64::from(g.chainring),
+                    "cog" => i64::from(g.cog),
                     "limit_presses" => i64::from(g.limit_presses),
                     "holds_power" => g.holds_power,
                 }
@@ -6205,7 +6261,6 @@ fn profile_dict(id: &str, p: &Profile) -> VarDictionary {
         "id" => id,
         "name" => p.name.as_str(),
         "rider_mass_kg" => p.rider_mass.0,
-        "bike_mass_kg" => p.bike_mass.0,
         "ftp_w" => p.ftp.0,
         "max_heart_rate_bpm" => p.max_heart_rate.0,
         "calorie_age" => i64::from(p.calories.age(year).unwrap_or(0)),
@@ -6241,12 +6296,6 @@ fn profile_dict(id: &str, p: &Profile) -> VarDictionary {
         "cog" => match p.drivetrain {
             Drivetrain::SingleCog { cog, .. } => i64::from(cog),
             Drivetrain::Cassette => 14,
-        },
-        "position" => match p.position {
-            RidingPosition::Tops => "tops",
-            RidingPosition::Hoods => "hoods",
-            RidingPosition::Drops => "drops",
-            RidingPosition::Aero => "aero",
         },
         "power_zones_pct" => &percent(&p.power_zones),
         "heart_rate_zones_pct" => &percent(&p.heart_rate_zones),
@@ -6355,21 +6404,6 @@ fn calorie_details(estimate: orqwa_session::calories::Estimate) -> String {
 }
 
 /// The voice a dictionary shaped like `profile()` names (R124), the casual one by default.
-/// The riding position in a profile dictionary (R373); the hoods unless another is named.
-fn position_of(data: &VarDictionary) -> RidingPosition {
-    match data
-        .get("position")
-        .and_then(|v| v.try_to::<GString>().ok())
-        .map(|v| v.to_string())
-        .as_deref()
-    {
-        Some("tops") => RidingPosition::Tops,
-        Some("drops") => RidingPosition::Drops,
-        Some("aero") => RidingPosition::Aero,
-        _ => RidingPosition::Hoods,
-    }
-}
-
 fn voice_of(data: &VarDictionary) -> Voice {
     match data
         .get("voice")

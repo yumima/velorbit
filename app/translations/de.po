@@ -337,8 +337,6 @@ msgstr "Zurück zur Fahrt"
 msgid "Back to the whole ride screen (O or Esc)"
 msgstr "Zurück zur vollständigen Fahransicht (O oder Esc)"
 
-msgid "Bike weight"
-msgstr "Fahrradgewicht"
 
 msgid "Building 3D world"
 msgstr "3D-Welt wird erstellt"
@@ -1300,8 +1298,6 @@ msgstr "Okt."
 msgid "On a course, the trainer holds the workout's power while you ride through its 3D world"
 msgstr "Auf einer Route hält der Trainer die Trainingsleistung, während du durch ihre 3D-Welt fährst"
 
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts 24 virtual gears: ↑ and ↓ while riding"
-msgstr "Mit einem einzelnen Ritzel wie dem Zwift Cog schaltest du in Velorbit 24 virtuelle Gänge: ↑ und ↓ während der Fahrt"
 
 msgid "On its own (HUD only)"
 msgstr "Ohne Route (nur HUD)"
@@ -4158,8 +4154,6 @@ msgstr "Hände im Unterlenker"
 msgid "Aero bars"
 msgstr "Aerolenker"
 
-msgid "Lower positions push less air: faster for the same power on the flat, little change on climbs"
-msgstr "Tiefer sitzend schiebst du weniger Luft vor dir her: in der Ebene schneller bei gleicher Leistung, am Berg kaum anders"
 msgid "Calibrate trainer"
 msgstr "Rollentrainer kalibrieren"
 
@@ -4222,3 +4216,99 @@ msgstr "Weder der Trainer noch ein Sensor liefert eine Trittfrequenz. Verbinde e
 
 msgid "The result could not be saved. Check that the disk has room, then try again."
 msgstr "Das Ergebnis konnte nicht gespeichert werden. Prüfe, ob auf dem Datenträger Platz ist, dann versuch es noch einmal."
+
+msgid "%d gears: %s the easiest, %s the hardest"
+msgstr "%d Gänge: %s der leichteste, %s der schwerste"
+
+msgid "%s's bikes"
+msgstr "Fahrräder von %s"
+
+msgid "A rider keeps at least one bike"
+msgstr "Ein Fahrer behält mindestens ein Fahrrad"
+
+msgid "Aero road"
+msgstr "Aero-Rennrad"
+
+msgid "Cassette"
+msgstr "Kassette"
+
+msgid "Chainrings"
+msgstr "Kettenblätter"
+
+msgid "Choose chainrings and a cassette."
+msgstr "Wähle Kettenblätter und eine Kassette."
+
+msgid "Color"
+msgstr "Farbe"
+
+msgid "Cyclocross"
+msgstr "Cyclocross"
+
+msgid "Delete bike"
+msgstr "Fahrrad löschen"
+
+msgid "Delete bike?"
+msgstr "Fahrrad löschen?"
+
+msgid "Edit bike"
+msgstr "Fahrrad bearbeiten"
+
+msgid "Gravel"
+msgstr "Gravel"
+
+msgid "Hybrid"
+msgstr "Trekking"
+
+msgid "Make"
+msgstr "Marke"
+
+msgid "Mountain"
+msgstr "Mountainbike"
+
+msgid "My bike"
+msgstr "Mein Fahrrad"
+
+msgid "New bike"
+msgstr "Neues Fahrrad"
+
+msgid "New bike…"
+msgstr "Neues Fahrrad…"
+
+msgid "No make"
+msgstr "Keine Marke"
+
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding"
+msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt"
+
+msgid "Other wheel size…"
+msgstr "Andere Radgrösse…"
+
+msgid "Other…"
+msgstr "Andere…"
+
+msgid "Ride this bike"
+msgstr "Mit diesem Fahrrad fahren"
+
+msgid "Road"
+msgstr "Rennrad"
+
+msgid "Time trial"
+msgstr "Zeitfahrrad"
+
+msgid "Tires"
+msgstr "Reifen"
+
+msgid "Upright"
+msgstr "Aufrecht"
+
+msgid "e.g. 11-12-13-14-15-17-19-21-24-28"
+msgstr "z. B. 11-12-13-14-15-17-19-21-24-28"
+
+msgid "e.g. 50/34"
+msgstr "z. B. 50/34"
+
+msgid "“%s” is deleted. Your rides on it stay."
+msgstr "„%s“ wird gelöscht. Deine Fahrten damit bleiben."
+
+msgid "Ride"
+msgstr "Fahren"

@@ -1,6 +1,6 @@
 extends SceneTree
-## Headless checks of the rider's profile (R9, R98, R373): the drivetrain and riding position in
-## the rider settings, the ride settings' Profile tab that changes the profile during a ride.
+## Headless checks of the rider's profile (R9, R98): the drivetrain in the rider settings, the
+## ride settings' Profile tab that changes the profile during a ride.
 ## Run: godot --headless --path app -s res://tests/profile_smoke.gd
 
 var _failed: bool = false
@@ -55,12 +55,6 @@ func _rider_drivetrain() -> void:
 	dialog.confirmed.emit()
 	voice = confirmed[1]["voice"]
 	_check(voice == "off", "the voice is kept: %s" % confirmed[1])
-	var position: String = confirmed[0]["position"]
-	_check(position == "hoods", "a rider rides on the hoods first (R373)")
-	dialog.edit({"id": "r", "name": "R", "position": "drops"}, PackedStringArray(["power"]))
-	dialog.confirmed.emit()
-	position = confirmed[2]["position"]
-	_check(position == "drops", "the riding position is kept (R373): %s" % confirmed[2])
 	dialog.edit({"id": "r", "name": "R", "drivetrain": "cassette"}, PackedStringArray(["power"]))
 	_check(not cog.visible, "a cassette needs no teeth")
 	dialog.edit({}, PackedStringArray(["power"]))
