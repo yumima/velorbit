@@ -165,6 +165,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 40. Untitled rides are uploaded as "Velorbit - route", as Zwift names its own (R371)
 - [x] 41. Rendered worlds are kept by default on computers, 10 GB at most: the limit, deleting
   those not ridden for long and deleting all are in the settings (R372)
+- [x] 42. Untitled rides are uploaded as "velo^orbit - route", the bicycle for the "o" as the
+  wordmark draws it (R383)
 
 ## Needs the rider or the maintainer
 
