@@ -128,7 +128,13 @@ func _ready() -> void:
 	_own_chainrings.text_changed.connect(func(_text: String) -> void: _redraw())
 	_cassette.item_selected.connect(func(_index: int) -> void: _show_own_fields())
 	_own_cassette.text_changed.connect(func(_text: String) -> void: _redraw())
-	confirmed.connect(func() -> void: bike_confirmed.emit(_id, bike()))
+	confirmed.connect(
+		func() -> void:
+			var confirmed_bike: Dictionary = bike()
+			# The rider set this bike up in its form (R379).
+			confirmed_bike["confirmed"] = true
+			bike_confirmed.emit(_id, confirmed_bike)
+	)
 
 
 ## Opens the dialog for `bike` (as `OrqwaApp.bikes()` lists them; a new bike if it has no

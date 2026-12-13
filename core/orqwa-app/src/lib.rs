@@ -793,8 +793,11 @@ struct ActiveRide {
     paused: bool,
     /// Sped up or jumped: its times are not real, so it counts towards no records.
     simulated: bool,
-    /// Group assistance was enabled; speed records are excluded while power metrics remain real.
+    /// Group assistance was enabled, or the speed came from the cadence and gear (R380); speed
+    /// records are excluded while power metrics remain real.
     assisted: bool,
+    /// The speed came from the cadence and gear at some point in the ride (R380).
+    speed_from_gears: bool,
     /// Continuation never changes a group's entry or a workout's timing.
     solo_course: bool,
     /// The group activity this ride is, so joining the group again rides on in it (#536).
@@ -1314,6 +1317,12 @@ impl App {
         let profile = &self.profile.profile;
         if let Some(active) = &mut self.ride {
             active.ride.change_rider(setup, gears, profile.ftp);
+            active.ride.set_speed_from_gears(profile.speed_from_gears);
+            // Once the legs set the speed, the ride's times are not the power's (R380).
+            if active.ride.speed_from_gears() {
+                active.speed_from_gears = true;
+                active.assisted = true;
+            }
             active
                 .calories
                 .update(active.ride.samples(), profile, self.calendar_year);
@@ -1353,6 +1362,17 @@ impl App {
         self.forget_bikes();
         self.ride_changed_rider();
         Ok(id)
+    }
+
+    /// Notes that the rider confirmed their bike in its form (R379).
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be written.
+    pub fn set_up_bikes(&mut self) -> Result<(), AppError> {
+        bikes::set_up_bikes(&self.data_dir, &self.profile.id)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        self.forget_bikes();
+        Ok(())
     }
 
     /// Rides the bike `id` from now on, a ride under way included.
@@ -4288,6 +4308,7 @@ impl App {
             gears: self.virtual_gears(),
             cadence: self.cadence_source(),
             trainer_mass: self.trainer_calibration().and_then(|c| c.mass),
+            speed_from_gears: self.profile.profile.speed_from_gears,
         }
     }
 
@@ -4304,6 +4325,7 @@ impl App {
         ghost: Option<Ghost>,
         (player, sound): (Option<video::VideoPlayer>, Option<video::SoundPlayer>),
     ) {
+        let gear_speed = ride.speed_from_gears();
         *self
             .continuation_undo
             .lock()
@@ -4369,7 +4391,8 @@ impl App {
             time_scale: 1.0,
             paused: false,
             simulated: false,
-            assisted: false,
+            assisted: gear_speed,
+            speed_from_gears: gear_speed,
             picture_spot,
             picture: None,
             solo_course,
@@ -4543,6 +4566,7 @@ impl App {
                 rider_mass: Some(self.profile.profile.rider_mass),
                 simulated: active.simulated,
                 assisted: active.assisted,
+                speed_from_gears: active.speed_from_gears,
                 trainer: self.trainer_equipment(),
                 shifter: self.shifter_equipment(),
                 analysis: Some(analyse(samples)),
@@ -5149,6 +5173,7 @@ impl App {
             rider_mass: None,
             simulated: false,
             assisted: false,
+            speed_from_gears: false,
             trainer: None,
             shifter: None,
             analysis: Some(analyse(&samples)),
@@ -7037,6 +7062,47 @@ mod tests {
     }
 
     #[test]
+    fn a_ride_with_its_speed_from_the_gears_sets_no_speed_records() {
+        let dir = temp_dir("gear-speed");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.connect_trainer(TrainerChoice::Fake(FakeRider {
+            power: Watts(150.0),
+            cadence: Rpm(85.0),
+            heart: None,
+        }))
+        .unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        assert!(
+            !app.ride.as_ref().unwrap().assisted,
+            "the power's speed counts"
+        );
+
+        // Chosen during the ride: from then on the legs set the speed (R380).
+        let profile = Profile {
+            speed_from_gears: true,
+            ..app.profile().profile.clone()
+        };
+        let id = app.profile().id.clone();
+        app.save_profile(Some(&id), profile).unwrap();
+        let active = app.ride.as_ref().unwrap();
+        assert!(active.ride.speed_from_gears());
+        assert!(active.assisted && active.speed_from_gears);
+
+        // Chosen off again, the ride's times still were not the power's.
+        let profile = Profile {
+            speed_from_gears: false,
+            ..app.profile().profile.clone()
+        };
+        app.save_profile(Some(&id), profile).unwrap();
+        let active = app.ride.as_ref().unwrap();
+        assert!(!active.ride.speed_from_gears() && active.assisted);
+        app.shutdown();
+    }
+
+    #[test]
     fn a_bike_saved_during_a_ride_shifts_its_own_gears_at_once() {
         let dir = temp_dir("bike-ride");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
@@ -7505,6 +7571,7 @@ mod tests {
             rider_mass: None,
             simulated: false,
             assisted: false,
+            speed_from_gears: false,
             trainer: None,
             shifter: None,
             analysis: None,
