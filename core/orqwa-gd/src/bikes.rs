@@ -4,7 +4,7 @@ use godot::prelude::*;
 use orqwa_app::StoredBike;
 use orqwa_domain::bike::{
     BIKE_MASSES, BRANDS, Bike, BikeKind, CASSETTES, CHAINRING_TEETH, CHAINRINGS, COG_TEETH,
-    CRANK_LENGTHS, CRANK_PRESETS, RidingPosition, TYRES, WHEEL_CIRCUMFERENCES,
+    CRANK_LENGTHS, CRANK_PRESETS, FrontShifting, RidingPosition, TYRES, WHEEL_CIRCUMFERENCES,
 };
 use orqwa_domain::units::{Kilograms, Meters};
 
@@ -35,7 +35,8 @@ fn teeth_array(teeth: &[u8]) -> PackedInt32Array {
 
 /// A bike as `bikes()` lists it: `id`, `name`, `brand`, `kind`, `colour`, `mass_kg`,
 /// `wheel_circumference_m`, `position`, `chainrings` and `cassette` (teeth, smallest first),
-/// `crank_length_m`, `gears` (how many) and `active`.
+/// `crank_length_m`, `shifting` (`manual`, `compensating` or `synchronized`), `gears` (how
+/// many) and `active`.
 pub(crate) fn bike_dict(stored: &StoredBike, active: bool) -> VarDictionary {
     let bike = &stored.bike;
     let [r, g, b] = bike.colour;
@@ -51,6 +52,7 @@ pub(crate) fn bike_dict(stored: &StoredBike, active: bool) -> VarDictionary {
         "chainrings" => &teeth_array(&bike.chainrings),
         "cassette" => &teeth_array(&bike.cassette),
         "crank_length_m" => bike.crank_length.0,
+        "shifting" => bike.shifting.name(),
         "gears" => i64::try_from(bike.chainrings.len() * bike.cassette.len()).unwrap_or(0),
         "active" => active,
     }
@@ -109,6 +111,10 @@ pub(crate) fn bike_from(data: &VarDictionary) -> Bike {
         chainrings: teeth_of(data, "chainrings"),
         cassette: teeth_of(data, "cassette"),
         crank_length: Meters(number("crank_length_m", defaults.crank_length.0)),
+        shifting: text("shifting")
+            .as_deref()
+            .and_then(FrontShifting::from_name)
+            .unwrap_or(defaults.shifting),
     }
     .sane()
 }

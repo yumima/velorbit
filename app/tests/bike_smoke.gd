@@ -113,6 +113,13 @@ func _bike_form(app: OrqwaApp) -> void:
 		crank.selected == crank.item_count - 1 and is_equal_approx(shown_crank, 0.168),
 		"cranks of the rider's own length (R384): %s" % shown_crank
 	)
+	var shifting: OptionButton = dialog.get("_shifting")
+	_check(
+		dialog.bike()["shifting"] == "synchronized", "a bike shifts synchronized unless told (R386)"
+	)
+	shifting.select(2)
+	shifting.item_selected.emit(2)
+	_check(dialog.bike()["shifting"] == "manual", "or by hand: %s" % dialog.bike()["shifting"])
 	var grizl: Dictionary = {"name": "Grizl", "kind": "gravel"}
 	grizl["chainrings"] = PackedInt32Array([40])
 	grizl["cassette"] = PackedInt32Array([11, 13, 15, 17, 19, 21, 24, 28, 33, 39, 45, 51])
@@ -125,6 +132,7 @@ func _bike_form(app: OrqwaApp) -> void:
 		),
 		"a Canyon Grizl's 1× 40 over SunRace's 11-51 on 165 mm cranks is on the lists"
 	)
+	_check(shifting.disabled, "one chainring: no front derailleur to shift")
 	own.text = ""
 	own.text_changed.emit(own.text)
 	_check(dialog.get_ok_button().disabled, "no cassette, nothing to save")

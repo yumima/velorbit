@@ -248,3 +248,15 @@ nearest to the trainer's real gear (`VirtualGears::neutral`), no longer the near
 The nearest of all could be cross-chained: a 46/33 over an 11-36 behind 42 × 18 started in
 33 × 14 and now starts in 46 × 19. Another bike chosen during a ride still takes the gear
 nearest to the one ridden, whichever chainring that is.
+
+## Amendment 2026-12-12: synchronized shifting
+
+R386: a bike's `FrontShifting` is `Synchronized` (default), `Compensating` or `Manual`, as
+Shimano Di2 (synchronized, semi-synchronized) and SRAM AXS (sequential, compensating) offer.
+`VirtualGears::synchronized_shift` moves one cog until a shift point a quarter of the cassette
+from its end, then changes chainring and moves the rear `COMPENSATION` (two) cogs the other way;
+`front_shift` compensates the same way unless by hand; `rear_shift` is synchronized on a
+synchronized bike. `Shift::Up` and `Shift::Down` always shift synchronized: single-button
+shifters have no front shifter. Fixed shift points and two cogs follow Shimano's defaults; Di2
+lets riders move both, which a later change could offer. The gear numbers stay the ratio order;
+a shift may skip numbers that belong to the other ring.

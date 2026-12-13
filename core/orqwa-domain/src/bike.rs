@@ -134,7 +134,51 @@ pub struct Bike {
     /// Its cranks' length, from the pedal's axle to the bottom bracket's (R384). Kept with the
     /// bike as the rider set it up; the ride's speed does not depend on it.
     pub crank_length: Meters,
+    /// How its front derailleur shifts (R386), as electronic groupsets offer; synchronized
+    /// unless the rider chooses otherwise.
+    pub shifting: FrontShifting,
 }
+
+/// How a bike's front derailleur shifts (R386): synchronized unless the rider chooses
+/// otherwise, as electronic groupsets offer, or by hand as on any bike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FrontShifting {
+    /// The rider shifts front and rear, each on its own (R377).
+    Manual,
+    /// The rider shifts the front; the rear moves [`COMPENSATION`] cogs the other way at once,
+    /// so the gear changes less: Shimano's semi-synchronized shift, SRAM's compensating mode.
+    Compensating,
+    /// The rider shifts the rear only; the front shifts at set cogs, the rear compensating:
+    /// Shimano's synchronized shift, SRAM's sequential mode. The front can still be shifted by
+    /// hand.
+    #[default]
+    Synchronized,
+}
+
+impl FrontShifting {
+    /// Every mode, in the order to offer them.
+    pub const ALL: [Self; 3] = [Self::Manual, Self::Compensating, Self::Synchronized];
+
+    /// Its name in the bikes file and for the front end.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Manual => "manual",
+            Self::Compensating => "compensating",
+            Self::Synchronized => "synchronized",
+        }
+    }
+
+    /// The mode called `name`, if any.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.name() == name)
+    }
+}
+
+/// How many cogs the rear moves when the front shifts on its own or with compensation: two, as
+/// Shimano sets it unless the rider changes it.
+pub const COMPENSATION: usize = 2;
 
 impl Default for Bike {
     /// A road bike of 8 kg on 700×25c, a 50/34 compact over an 11–34 twelve-speed cassette on
@@ -152,6 +196,7 @@ impl Default for Bike {
             chainrings: vec![34, 50],
             cassette: vec![11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34],
             crank_length: Meters(0.1725),
+            shifting: FrontShifting::Synchronized,
         }
     }
 }
@@ -555,6 +600,13 @@ mod tests {
         assert!(CASSETTES.iter().any(|p| p.teeth.first() == Some(&11)
             && p.teeth.last() == Some(&51)
             && p.teeth.len() == 12));
+    }
+
+    #[test]
+    fn every_shifting_mode_has_a_name_that_reads_back() {
+        for mode in FrontShifting::ALL {
+            assert_eq!(FrontShifting::from_name(mode.name()), Some(mode));
+        }
     }
 
     #[test]

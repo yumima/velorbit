@@ -4383,3 +4383,18 @@ msgstr "Kurbeln"
 
 msgid "Teeth"
 msgstr "Zähne"
+
+msgid "Front shifting"
+msgstr "Umwerfer"
+
+msgid "Synchronized: the right shifter alone, the front follows"
+msgstr "Synchronisiert: nur der rechte Schalter, vorn schaltet mit"
+
+msgid "Compensating: you shift the front, the rear follows"
+msgstr "Ausgleichend: du schaltest vorn, hinten schaltet mit"
+
+msgid "By hand: front and rear each on their own"
+msgstr "Von Hand: vorn und hinten jeweils für sich"
+
+msgid "As electronic groupsets shift: the rear moves two cogs when the front shifts"
+msgstr "Wie elektronische Schaltgruppen: hinten wechselt zwei Ritzel, wenn vorn geschaltet wird"

@@ -170,6 +170,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   the chosen ones, and the bike's crank length (R384)
 - [x] 43. A ride starts on the outer chainring, in the cog nearest the trainer's real gear, never
   cross-chained (R385)
+- [x] 44. Synchronized, compensating or by-hand front shifting per bike, as Di2 and SRAM AXS
+  shift, synchronized by default; one gear harder or easier shifts synchronized (R386)
 
 ## Needs the rider or the maintainer
 

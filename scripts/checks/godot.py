@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ERROR = re.compile(r"SCRIPT ERROR|SHADER ERROR|^ERROR:", re.MULTILINE)
 HEADLESS = """
 ride ui group_ui seasons touch summary workouts devices desktop_install window dialog settings benchmark camera
-tree_lod building_detail hud course course_loading rider profile analysis upload error moment
+tree_lod building_detail hud course course_loading rider profile bike analysis upload error moment
 ride_clock picked_file world_file authored_detail authored_texture library ride_bar renderer quit
 """.split()
 

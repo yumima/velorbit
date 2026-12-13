@@ -19,6 +19,11 @@ const KINDS: Dictionary[String, String] = {
 	"mountain": "Mountain",
 	"hybrid": "Hybrid",
 }
+const SHIFTING: Dictionary[String, String] = {
+	"synchronized": "Synchronized: the right shifter alone, the front follows",
+	"compensating": "Compensating: you shift the front, the rear follows",
+	"manual": "By hand: front and rear each on their own",
+}
 const POSITIONS: Dictionary[String, String] = {
 	"tops": "Upright, hands on the tops",
 	"hoods": "Hands on the hoods",
@@ -49,6 +54,7 @@ var _cassette: OptionButton = OptionButton.new()
 var _own_cassette: LineEdit = LineEdit.new()
 var _crank: OptionButton = OptionButton.new()
 var _own_crank: SpinBox = SpinBox.new()
+var _shifting: OptionButton = OptionButton.new()
 var _form_scroll: ScrollContainer = ScrollContainer.new()
 var _gears: Label = Label.new()
 ## The positions `_position` lists, by name, for the kind chosen.
@@ -88,6 +94,9 @@ func _ready() -> void:
 	_circumference.suffix = " mm"
 	_own_crank.step = 0.5
 	_own_crank.suffix = " mm"
+	_shifting.tooltip_text = tr(
+		"As electronic groupsets shift: the rear moves two cogs when the front shifts"
+	)
 	_colour.edit_alpha = false
 	_colour.custom_minimum_size = Vector2(0, 32)
 	# i18n-begin
@@ -107,6 +116,7 @@ func _ready() -> void:
 		["Teeth", _own_cassette],
 		["Cranks", _crank],
 		["Length", _own_crank],
+		["Front shifting", _shifting],
 	]:
 		# i18n-end
 		var caption: Label = Label.new()
@@ -155,6 +165,7 @@ func _ready() -> void:
 	)
 	_crank.item_selected.connect(func(index: int) -> void: _on_crank_chosen(index))
 	_own_crank.value_changed.connect(func(_value: float) -> void: _on_crank_written())
+	_shifting.item_selected.connect(func(_index: int) -> void: _redraw())
 	confirmed.connect(
 		func() -> void:
 			var confirmed_bike: Dictionary = bike()
@@ -227,6 +238,8 @@ func edit(given: Dictionary, choices: Dictionary, imperial: bool) -> void:
 	var crank_length: float = given.get("crank_length_m", 0.1725)
 	_own_crank.set_value_no_signal(crank_length * 1000.0)
 	_match_crank()
+	var shifting: String = given.get("shifting", "synchronized")
+	_shifting.select(maxi(SHIFTING.keys().find(shifting), 0))
 	var position: String = given.get("position", "")
 	_show_positions(position)
 	_show_own_fields()
@@ -267,6 +280,7 @@ func bike() -> Dictionary:
 		"chainrings": _written_teeth(_own_chainrings),
 		"cassette": _written_teeth(_own_cassette),
 		"crank_length_m": _own_crank.value / 1000.0,
+		"shifting": SHIFTING.keys()[maxi(_shifting.selected, 0)],
 	}
 
 
@@ -314,6 +328,9 @@ func _fill_lists() -> void:
 	for length: float in _choices.get("crank_lengths_m", PackedFloat64Array()):
 		_crank.add_item(millimetres(length))
 	_crank.add_item(tr("Custom…"))
+	_shifting.clear()
+	for mode: String in SHIFTING:
+		_shifting.add_item(tr(SHIFTING[mode]))
 
 
 ## A crank length in millimetres as cranks are sold: "172.5 mm", "170 mm".
@@ -466,3 +483,5 @@ func _redraw() -> void:
 	var cassette: PackedInt32Array = shown["cassette"]
 	_gears.text = gearing_text(chainrings, cassette)
 	get_ok_button().disabled = chainrings.is_empty() or cassette.is_empty()
+	# One chainring: no front derailleur to shift.
+	_shifting.disabled = chainrings.size() < 2

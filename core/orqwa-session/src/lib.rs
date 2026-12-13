@@ -540,13 +540,13 @@ impl Ride {
         };
         let last = gears.count() - 1;
         let gear = match shift {
-            Shift::Up => (self.gear < last).then_some(self.gear + 1),
-            Shift::Down => self.gear.checked_sub(1),
+            Shift::Up => gears.synchronized_shift(self.gear, true),
+            Shift::Down => gears.synchronized_shift(self.gear, false),
             Shift::To(number) => Some(number.saturating_sub(1).min(last)),
-            Shift::OuterChainring => gears.chainring_shift(self.gear, true),
-            Shift::InnerChainring => gears.chainring_shift(self.gear, false),
-            Shift::LargerCog => gears.cog_shift(self.gear, true),
-            Shift::SmallerCog => gears.cog_shift(self.gear, false),
+            Shift::OuterChainring => gears.front_shift(self.gear, true),
+            Shift::InnerChainring => gears.front_shift(self.gear, false),
+            Shift::LargerCog => gears.rear_shift(self.gear, true),
+            Shift::SmallerCog => gears.rear_shift(self.gear, false),
         };
         // No gear that way: the rider presses against the end of the gears (R363).
         let Some(gear) = gear else {
@@ -1938,7 +1938,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_derailleurs_shift_the_bikes_chainrings_and_cogs() {
-        let mut ride = Ride::new(route(&[3.0], 3000.0).await, geared());
+        // Shifted by hand (R377, R386): each lever moves only its derailleur.
+        let mut ride = Ride::new(route(&[3.0], 3000.0).await, geared_by_hand());
         let teeth = |ride: &Ride| {
             let gear = ride.state().gear.unwrap();
             (gear.chainring, gear.cog)
@@ -2046,6 +2047,44 @@ mod tests {
             &orqwa_domain::bike::Bike::default(),
             orqwa_physics::trainer_rollout(chainring, cog),
         )
+    }
+
+    fn geared_by_hand() -> RideConfig {
+        let bike = orqwa_domain::bike::Bike {
+            shifting: orqwa_domain::bike::FrontShifting::Manual,
+            ..orqwa_domain::bike::Bike::default()
+        };
+        RideConfig {
+            gears: Some(VirtualGears::new(
+                &bike,
+                orqwa_physics::trainer_rollout(50, 14),
+            )),
+            ..RideConfig::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_bike_shifts_synchronized_unless_the_rider_chooses_otherwise() {
+        // R386: the right lever alone runs through the gears; easier from the big ring's shift
+        // point, the front drops and the rear moves two cogs smaller.
+        let mut ride = Ride::new(route(&[3.0], 3000.0).await, geared());
+        let teeth = |ride: &Ride| {
+            let gear = ride.state().gear.unwrap();
+            (gear.chainring, gear.cog)
+        };
+        while teeth(&ride) != (50, 24) {
+            ride.shift(Shift::LargerCog);
+        }
+
+        ride.shift(Shift::LargerCog);
+
+        assert_eq!(teeth(&ride), (34, 19));
+        ride.shift(Shift::OuterChainring);
+        assert_eq!(
+            teeth(&ride),
+            (50, 24),
+            "the front by hand, the rear compensating"
+        );
     }
 
     fn geared() -> RideConfig {

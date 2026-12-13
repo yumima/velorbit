@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use orqwa_domain::bike::{Bike, BikeKind, RidingPosition};
+use orqwa_domain::bike::{Bike, BikeKind, FrontShifting, RidingPosition};
 use orqwa_domain::units::{Kilograms, Meters};
 use serde::{Deserialize, Serialize};
 
@@ -80,6 +80,8 @@ struct BikeFile {
     cassette: Vec<u8>,
     /// Absent in files from before it was kept: the default bike's.
     crank_length_m: f64,
+    /// Absent in files from before it was kept, or a mode of a later release: synchronized.
+    shifting: String,
 }
 
 impl Default for BikeFile {
@@ -107,6 +109,7 @@ impl From<&StoredBike> for BikeFile {
             chainrings: bike.chainrings.clone(),
             cassette: bike.cassette.clone(),
             crank_length_m: bike.crank_length.0,
+            shifting: bike.shifting.name().to_owned(),
         }
     }
 }
@@ -128,6 +131,7 @@ impl BikeFile {
                 chainrings: self.chainrings,
                 cassette: self.cassette,
                 crank_length: Meters(self.crank_length_m),
+                shifting: FrontShifting::from_name(&self.shifting).unwrap_or_default(),
             }
             .sane(),
         }
@@ -371,6 +375,7 @@ mod tests {
             chainrings: vec![42],
             cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
             crank_length: Meters(0.170),
+            shifting: FrontShifting::Synchronized,
         }
     }
 
