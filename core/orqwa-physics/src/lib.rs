@@ -8,6 +8,7 @@
 use std::time::Duration;
 
 use orqwa_domain::bike::{Bike, COMPENSATION, FrontShifting, RidingPosition};
+use orqwa_domain::shifting::Shift;
 use orqwa_domain::telemetry::SimulationParameters;
 use orqwa_domain::units::{
     GradePercent, KilogramSquareMeters, Kilograms, KilogramsPerCubicMeter, KilogramsPerMeter,
@@ -408,6 +409,22 @@ impl VirtualGears {
         let (ring, cog) = self.position(gear);
         let cog = if larger { cog + 1 } else { cog.checked_sub(1)? };
         self.gear_on(ring, cog)
+    }
+
+    /// The gear `shift` takes `gear` to, as the bike's levers and its [`FrontShifting`] have it
+    /// (R9, R377, R386); `None` with no gear that way. The ride and the gear check both shift
+    /// through it, so they cannot disagree.
+    #[must_use]
+    pub fn shift(&self, gear: usize, shift: Shift) -> Option<usize> {
+        match shift {
+            Shift::Up => self.synchronized_shift(gear, true),
+            Shift::Down => self.synchronized_shift(gear, false),
+            Shift::To(number) => Some(number.saturating_sub(1).min(self.count - 1)),
+            Shift::OuterChainring => self.front_shift(gear, true),
+            Shift::InnerChainring => self.front_shift(gear, false),
+            Shift::LargerCog => self.rear_shift(gear, true),
+            Shift::SmallerCog => self.rear_shift(gear, false),
+        }
     }
 
     /// The front shifter's shift from `gear`, `outward` (harder) or inward, as the bike's

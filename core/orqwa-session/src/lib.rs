@@ -538,16 +538,7 @@ impl Ride {
         let Some(gears) = self.config.gears else {
             return;
         };
-        let last = gears.count() - 1;
-        let gear = match shift {
-            Shift::Up => gears.synchronized_shift(self.gear, true),
-            Shift::Down => gears.synchronized_shift(self.gear, false),
-            Shift::To(number) => Some(number.saturating_sub(1).min(last)),
-            Shift::OuterChainring => gears.front_shift(self.gear, true),
-            Shift::InnerChainring => gears.front_shift(self.gear, false),
-            Shift::LargerCog => gears.rear_shift(self.gear, true),
-            Shift::SmallerCog => gears.rear_shift(self.gear, false),
-        };
+        let gear = gears.shift(self.gear, shift);
         // No gear that way: the rider presses against the end of the gears (R363).
         let Some(gear) = gear else {
             self.limit_presses = self.limit_presses.saturating_add(1);
