@@ -12,6 +12,10 @@ extends VBoxContainer
 ## this computer: turned on, it shows its code to scan, and it says when a phone has it open;
 ## what its buttons do is the rider's, behind its pen like a shifter's.
 
+## The rider saved their bike here: its weight and gears change course times and the Profile
+## tab's bikes.
+signal bike_changed
+
 const FAKE_TRAINER: int = -1
 const NO_HEART_RATE: int = -1
 const NO_POWER_METER: int = -1
@@ -103,6 +107,19 @@ var _edit_button: Button = Button.new()
 var _calibrate_button: Button = Button.new()
 var _calibration_dialog: TrainerCalibrationDialog = TrainerCalibrationDialog.new()
 var _calibration_label: Label = Label.new()
+## The bike the trainer simulates (R379): drawn with its gearing beside the trainer, and asked
+## for once a trainer and a shifter connect while the rider rides the bike made for them.
+var _bike_card: PanelContainer = PanelContainer.new()
+var _bike_drawing: BikeDrawing = BikeDrawing.new()
+var _bike_name: Label = Label.new()
+var _bike_gearing: Label = Label.new()
+var _bike_hint: Label = Label.new()
+var _bike_edit: Button = Button.new()
+## What the shifter's paddles do on this bike (R381): which buttons shift what depends on both.
+var _shifter_drawing: ShifterDrawing = ShifterDrawing.new()
+var _bike_dialog: BikeDialog = BikeDialog.new()
+## The rider has been asked for their bike since they were chosen; once is enough.
+var _asked_bike: bool = false
 ## Which shifter each scanned one is, by its index: the core's "di2", "zwift_click",
 ## "zwift_click_v2" or "zwift_ride".
 var _shifter_models: Dictionary[int, String] = {}
@@ -257,6 +274,7 @@ func _init() -> void:
 	_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
 	_calibration_label.hide()
 	add_child(_calibration_label)
+	_build_bike_card()
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: HBoxContainer = HBoxContainer.new()
 	scan_row.add_theme_constant_override("separation", 16)
@@ -279,6 +297,15 @@ func _init() -> void:
 	found_scroll.add_child(_found_list)
 	add_child(found_scroll)
 	visibility_changed.connect(_scan_when_shown)
+	# Devices connect at start, before the tab shows: the bike is asked for when it does.
+	visibility_changed.connect(
+		func() -> void:
+			if is_visible_in_tree():
+				_show_bike()
+			else:
+				# A ride starting hides the tab, but not a window it opened.
+				_bike_dialog.hide()
+	)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
 	_power_meter.tooltip_text = tr(
 		"Power pedals or crank: its power and cadence count instead of the trainer's"
@@ -303,9 +330,13 @@ func _init() -> void:
 	move_child(_status, found_scroll.get_index())
 	_reset_options()
 	add_child(_button_dialog)
+	# The rider may have given the paddles something else.
+	_button_dialog.visibility_changed.connect(_show_shifter)
 	add_child(_remote_dialog)
 	add_child(_calibration_dialog)
 	_calibration_dialog.closed.connect(_show_calibration)
+	add_child(_bike_dialog)
+	_bike_dialog.bike_confirmed.connect(_on_bike_confirmed)
 
 
 ## The phone remote's row, its cells in the devices' columns.
@@ -381,6 +412,7 @@ func _on_profile_changed() -> void:
 	if rider == _rider:
 		return
 	_rider = rider
+	_asked_bike = false
 	_searching = ""
 	_expected.clear()
 	for role: String in _states:
@@ -909,6 +941,8 @@ func _set_state(role: String, state: String) -> void:
 func _render_state(role: String) -> void:
 	if role == TRAINER:
 		_show_calibration()
+	if role in [TRAINER, CONTROLLER]:
+		_show_bike()
 	var label: Label = _state_labels[role]
 	var state: String = _states[role]
 	var text: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
@@ -940,6 +974,96 @@ func _show_calibration() -> void:
 		var kilograms: float = mass
 		text += " · " + tr("brakes climbs for %d kg") % roundi(kilograms)
 	_calibration_label.text = text
+
+
+## The bike card: a small drawing, the bike's name and gearing, and how its gears shift.
+func _build_bike_card() -> void:
+	_bike_card.add_theme_stylebox_override("panel", UiTheme.panel())
+	_bike_card.hide()
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_bike_drawing.custom_minimum_size = Vector2(150, 90)
+	row.add_child(_bike_drawing)
+	var text: VBoxContainer = VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bike_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_bike_name.add_theme_font_size_override("font_size", 18)
+	text.add_child(_bike_name)
+	_bike_gearing.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_bike_gearing.add_theme_color_override("font_color", UiTheme.MUTED)
+	text.add_child(_bike_gearing)
+	_bike_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bike_hint.add_theme_color_override("font_color", UiTheme.MUTED)
+	text.add_child(_bike_hint)
+	row.add_child(text)
+	_bike_edit.tooltip_text = tr("Its weight, tires and gears are what the trainer simulates")
+	_bike_edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bike_edit.pressed.connect(_set_up_bike)
+	row.add_child(_bike_edit)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.add_child(row)
+	column.add_child(_shifter_drawing)
+	_bike_card.add_child(column)
+	add_child(_bike_card)
+
+
+## Shows the bike ridden while a trainer is connected, and asks for the rider's own bike the
+## first time a trainer and a shifter are both connected (R379).
+func _show_bike() -> void:
+	var trainer: bool = _orqwa != null and _states[TRAINER] == "connected"
+	_bike_card.visible = trainer
+	if not trainer:
+		return
+	var bike: Dictionary = _active_bike()
+	_bike_drawing.bike = bike
+	_bike_name.text = bike.get("name", "")
+	var chainrings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
+	var cassette: PackedInt32Array = bike.get("cassette", PackedInt32Array())
+	_bike_gearing.text = BikeDialog.gearing_text(chainrings, cassette)
+	var set_up: bool = _orqwa.bikes_set_up()
+	_bike_edit.text = tr("Edit bike…") if set_up else tr("Set up bike…")
+	_bike_hint.text = "" if set_up else tr("Not set up yet: tell Velorbit your bike and its gears.")
+	_bike_hint.visible = not set_up
+	_show_shifter()
+	var shifter: bool = _states[CONTROLLER] == "connected"
+	if not set_up and shifter and not _asked_bike and is_visible_in_tree():
+		_asked_bike = true
+		_set_up_bike.call_deferred()
+
+
+## Draws what the chosen shifter's paddles do on the bike ridden, the keyboard's without one:
+## the bike's chainrings decide whether the left paddles shift anything.
+func _show_shifter() -> void:
+	if _orqwa == null or not _bike_card.visible:
+		return
+	var chainrings: PackedInt32Array = _active_bike().get("chainrings", PackedInt32Array())
+	var chosen: int = _chosen(CONTROLLER)
+	var model: String = "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, ButtonDialog.DI2)
+	var buttons: Array = [] if model.is_empty() else _orqwa.button_map(model)
+	_shifter_drawing.show_shifter(model, buttons, chainrings.size())
+
+
+func _active_bike() -> Dictionary:
+	for entry: Dictionary in _orqwa.bikes():
+		if entry.get("active", false):
+			return entry
+	return {}
+
+
+func _set_up_bike() -> void:
+	var units: String = _orqwa.profile().get("units", "metric")
+	_bike_dialog.edit(_active_bike(), _orqwa.bike_choices(), units == "imperial")
+	if not _orqwa.bikes_set_up():
+		_bike_dialog.title = tr("Your bike")
+
+
+## The bike ridden changes the gears at once, a ride under way's too (R376).
+func _on_bike_confirmed(id: String, bike: Dictionary) -> void:
+	_orqwa.save_bike(id, bike)
+	_show_bike()
+	bike_changed.emit()
 
 
 ## Writes `text` into `label` in the colour of `state`.
@@ -1002,6 +1126,7 @@ func _select_cadence_source() -> void:
 func _show_buttons() -> void:
 	# Built before the options are filled, so there may be nothing chosen yet.
 	_edit_button.disabled = _chosen(CONTROLLER) == NO_SHIFTER
+	_show_shifter()
 
 
 ## Opens what the chosen shifter's buttons do (#139), captioned for the shifter it is.

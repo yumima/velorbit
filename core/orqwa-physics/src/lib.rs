@@ -1,15 +1,17 @@
 //! Cycling physics for ORQWA (R13–R15): how fast the virtual rider moves for a given power,
 //! and which gradient the trainer should simulate.
 //!
-//! Forces on the rider: `P·η / v = m·g·sin θ + m·g·Crr·cos θ + ½·ρ·CdA·v_air² + m·a`.
+//! Forces on the rider (Martin et al. 1998, without air density's change with altitude):
+//! `P·η / v = m·g·sin θ + m·g·Crr·cos θ + ½·ρ·CdA·v_air² + F_bearings(v) + (m + I/r²)·a`,
+//! `I` the wheels' moment of inertia and `r` their radius.
 
 use std::time::Duration;
 
-use orqwa_domain::profile::RidingPosition;
+use orqwa_domain::bike::{Bike, RidingPosition};
 use orqwa_domain::telemetry::SimulationParameters;
 use orqwa_domain::units::{
-    GradePercent, Kilograms, KilogramsPerCubicMeter, KilogramsPerMeter, Meters, MetersPerSecond,
-    Percent, SquareMeters, Watts,
+    GradePercent, KilogramSquareMeters, Kilograms, KilogramsPerCubicMeter, KilogramsPerMeter,
+    Meters, MetersPerSecond, Percent, SquareMeters, Watts,
 };
 
 const GRAVITY: f64 = 9.81;
@@ -108,6 +110,11 @@ pub struct RiderSetup {
     pub drivetrain_efficiency: f64,
     /// Air density.
     pub air_density: KilogramsPerCubicMeter,
+    /// The wheels' rolling circumference.
+    pub wheel_circumference: Meters,
+    /// Both wheels' moment of inertia about their axles: speeding up spins them up too, as if
+    /// the rider weighed `I / r²` more.
+    pub wheel_inertia: KilogramSquareMeters,
 }
 
 impl Default for RiderSetup {
@@ -119,19 +126,43 @@ impl Default for RiderSetup {
             crr: 0.004,
             drivetrain_efficiency: 0.975,
             air_density: KilogramsPerCubicMeter(1.225),
+            wheel_circumference: WHEEL_CIRCUMFERENCE,
+            // A pair of road wheels, as Martin et al. (1998) measured.
+            wheel_inertia: KilogramSquareMeters(0.14),
         }
     }
 }
 
 impl RiderSetup {
-    /// The default setup with the drag of a riding position (R373).
+    /// A rider of `rider_mass` on `bike` (R376): its weight adds to theirs, its tyres set the
+    /// rolling resistance, how the rider sits on it the drag (R373), and its wheels roll.
     #[must_use]
-    pub fn in_position(mass: Kilograms, position: RidingPosition) -> Self {
+    pub fn on_bike(rider_mass: Kilograms, bike: &Bike) -> Self {
         Self {
-            mass,
-            cda: drag_area(position),
+            mass: Kilograms(rider_mass.0 + bike.mass.0),
+            cda: drag_area(bike.position),
+            crr: bike.kind.rolling_resistance(),
+            wheel_circumference: bike.wheel_circumference,
             ..Self::default()
         }
+    }
+
+    /// What accelerating takes: the mass, and the wheels' inertia as mass at their rim.
+    #[must_use]
+    pub fn inertial_mass(&self) -> Kilograms {
+        let radius = self.wheel_circumference.0 / std::f64::consts::TAU;
+        Kilograms(self.mass.0 + self.wheel_inertia.0 / (radius * radius).max(1e-6))
+    }
+
+    /// The pedal power that holds `speed` steady on `grade`, without wind.
+    #[must_use]
+    pub fn power_to_hold(&self, speed: MetersPerSecond, grade: GradePercent) -> Watts {
+        let theta = (grade.0 / 100.0).atan();
+        let v = speed.0.max(0.0);
+        let force = self.mass.0 * GRAVITY * (theta.sin() + self.crr * theta.cos())
+            + 0.5 * self.air_density.0 * self.cda.0 * v * v
+            + bearing_friction(v);
+        Watts((force * v / self.drivetrain_efficiency).max(0.0))
     }
 
     /// Parameters for the trainer's slope simulation at a gradient.
@@ -159,6 +190,12 @@ pub fn drag_area(position: RidingPosition) -> SquareMeters {
         RidingPosition::Drops => 0.30,
         RidingPosition::Aero => 0.26,
     })
+}
+
+/// The wheel bearings' friction at speed `v` in newtons, as Martin et al. (1998) measured:
+/// `(91 + 8.7·v)·10⁻³`, a watt or two at riding speeds.
+fn bearing_friction(v: f64) -> f64 {
+    (91.0 + 8.7 * v) * 1e-3
 }
 
 /// How descents are handled (R15).
@@ -189,18 +226,19 @@ pub fn trainer_grade(road: GradePercent, difficulty: Percent) -> GradePercent {
     GradePercent(road.0 * difficulty.0.clamp(0.0, 100.0) / 100.0)
 }
 
-/// Number of virtual gears (R9, ADR 0003).
-pub const GEARS: usize = 24;
-/// The easiest and hardest virtual gear, as chainring over cog: a mountain-bike low to a road
-/// sprint gear. The gears between step by the same factor (about 9 %).
-const LOWEST_RATIO: f64 = 0.75;
-const HIGHEST_RATIO: f64 = 5.5;
 /// The largest rolling resistance and wind coefficient FTMS slope simulation can carry.
 const MAX_CRR: f64 = 0.0255;
 const MAX_CW: f64 = 2.55;
 
-/// The wheel virtual speed rolls on (700×25c), until a bike sets its own.
+/// The wheel trainers assume (700×25c), and the default bike's.
 pub const WHEEL_CIRCUMFERENCE: Meters = Meters(2.105);
+
+/// How far a trainer with `chainring` over `cog` rolls per crank turn, on the wheel trainers
+/// assume.
+#[must_use]
+pub fn trainer_rollout(chainring: u8, cog: u8) -> Meters {
+    Meters(f64::from(chainring.max(1)) / f64::from(cog.max(1)) * WHEEL_CIRCUMFERENCE.0)
+}
 
 /// Road parameters as a trainer must get them to brake `ratio` times the road's force at
 /// `1 / ratio` of the road's speed, for a rider `mass_scale` times as heavy as the rider the
@@ -227,59 +265,208 @@ pub fn trainer_parameters(
     }
 }
 
-/// Virtual gears on a single cog (R9, ADR 0003). In slope simulation the trainer brakes its
-/// flywheel, turning at the speed of the real gear, as the road would at that speed. In a
-/// virtual gear `r` times as long, the same cadence means `r` times the speed, so the trainer
+/// The most chainrings and cogs a bike has, as [`Bike::sane`] keeps them.
+const MAX_CHAINRINGS: usize = 3;
+const MAX_COGS: usize = 13;
+
+/// A gear's chainring and cog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GearTeeth {
+    /// The chainring's teeth.
+    pub chainring: u8,
+    /// The cog's teeth.
+    pub cog: u8,
+}
+
+/// Whether FTMS's caps on Crr and Cw keep the trainer from braking as [`trainer_parameters`]
+/// asks for `road`, `ratio` and `mass_scale`: the rider then feels less than the road.
+#[must_use]
+pub fn trainer_limited(road: SimulationParameters, ratio: f64, mass_scale: f64) -> bool {
+    let theta = (road.grade.0 / 100.0).atan();
+    road.crr * ratio * mass_scale * theta.cos() > MAX_CRR || road.cw.0 * ratio.powi(3) > MAX_CW
+}
+
+/// Virtual gears (R9, R376, ADR 0003): the gears of the rider's bike, simulated on a trainer
+/// that turns one real gear. In slope simulation the trainer brakes its flywheel, turning at
+/// the speed of that real gear, as the road would at that speed. A bike's gear that rolls `r`
+/// times as far per crank turn means `r` times the speed at the same cadence, so the trainer
 /// must brake the road's force at that speed, times `r` for the leverage
 /// ([`trainer_parameters`]).
+///
+/// Gears are counted from the easiest, the smallest chainring with the largest cog, to the
+/// hardest, the largest chainring with the smallest cog: every combination, as a bike has them.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct VirtualGears {
-    real_ratio: f64,
+    chainrings: [u8; MAX_CHAINRINGS],
+    cogs: [u8; MAX_COGS],
+    /// Each gear as its chainring and cog index, easiest first.
+    order: [(u8, u8); MAX_CHAINRINGS * MAX_COGS],
+    count: usize,
+    chainring_count: usize,
+    cog_count: usize,
+    wheel: Meters,
+    rollout: Meters,
 }
 
 impl VirtualGears {
-    /// Gears for a bike with a `chainring` on a trainer with a `cog`.
+    /// The gears of `bike` on a trainer that rolls `rollout` per crank turn: its real gear on
+    /// the wheel trainers assume ([`trainer_rollout`]), or as calibrating measured it (R374).
     #[must_use]
-    pub fn new(chainring: u8, cog: u8) -> Self {
+    pub fn new(bike: &Bike, rollout: Meters) -> Self {
+        let bike = bike.clone().sane();
+        let mut chainrings = [0; MAX_CHAINRINGS];
+        let mut cogs = [0; MAX_COGS];
+        for (slot, teeth) in chainrings.iter_mut().zip(&bike.chainrings) {
+            *slot = *teeth;
+        }
+        for (slot, teeth) in cogs.iter_mut().zip(&bike.cassette) {
+            *slot = *teeth;
+        }
+        let mut gears: Vec<(u8, u8)> = (0..bike.chainrings.len())
+            .flat_map(|ring| (0..bike.cassette.len()).map(move |cog| (ring, cog)))
+            .filter_map(|(ring, cog)| Some((u8::try_from(ring).ok()?, u8::try_from(cog).ok()?)))
+            .collect();
+        let ratio = |&(ring, cog): &(u8, u8)| {
+            f64::from(chainrings[usize::from(ring)]) / f64::from(cogs[usize::from(cog)])
+        };
+        // Equal ratios on two chainrings: the smaller chainring first, as it comes first
+        // shifting up from the easiest gear.
+        gears.sort_by(|a, b| ratio(a).total_cmp(&ratio(b)).then(a.0.cmp(&b.0)));
+        let mut order = [(0, 0); MAX_CHAINRINGS * MAX_COGS];
+        for (slot, gear) in order.iter_mut().zip(&gears) {
+            *slot = *gear;
+        }
         Self {
-            real_ratio: f64::from(chainring.max(1)) / f64::from(cog.max(1)),
+            chainrings,
+            cogs,
+            order,
+            count: gears.len(),
+            chainring_count: bike.chainrings.len(),
+            cog_count: bike.cassette.len(),
+            wheel: bike.wheel_circumference,
+            rollout: Meters(rollout.0.max(0.1)),
         }
     }
 
-    /// Gears on a trainer that rolls `rollout` per crank turn, as calibrating it measured
-    /// (R374). That rollout is the real gear times the wheel the trainer assumes, so neither
-    /// needs to be known.
+    /// How many gears the bike has: its chainrings times its cogs.
     #[must_use]
-    pub fn calibrated(rollout: Meters) -> Self {
-        Self {
-            real_ratio: rollout.0.max(0.1) / WHEEL_CIRCUMFERENCE.0,
+    pub fn count(&self) -> usize {
+        self.count
+    }
+
+    /// The chainrings' teeth, smallest first.
+    #[must_use]
+    pub fn chainrings(&self) -> &[u8] {
+        &self.chainrings[..self.chainring_count]
+    }
+
+    /// The cogs' teeth, smallest first.
+    #[must_use]
+    pub fn cassette(&self) -> &[u8] {
+        &self.cogs[..self.cog_count]
+    }
+
+    /// Which chainring and which cog `gear` (index from 0, clamped) rides, each counted from
+    /// the smallest.
+    #[must_use]
+    pub fn position(&self, gear: usize) -> (usize, usize) {
+        let (ring, cog) = self.order[gear.min(self.count - 1)];
+        (usize::from(ring), usize::from(cog))
+    }
+
+    /// The gear (index from 0) on `chainring` and `cog`, each counted from the smallest.
+    fn gear_on(&self, chainring: usize, cog: usize) -> Option<usize> {
+        self.order[..self.count]
+            .iter()
+            .position(|&(r, c)| usize::from(r) == chainring && usize::from(c) == cog)
+    }
+
+    /// The gear after shifting the front derailleur from `gear` onto the next chainring
+    /// `outward` (harder) or inward, on the same cog (R377); `None` with no chainring there.
+    /// A bike with one chainring has no front derailleur, so its left lever shifts the
+    /// cassette instead (R381): outward onto a smaller cog, harder, inward a larger, easier.
+    #[must_use]
+    pub fn chainring_shift(&self, gear: usize, outward: bool) -> Option<usize> {
+        if self.chainring_count < 2 {
+            return self.cog_shift(gear, !outward);
         }
+        let (ring, cog) = self.position(gear);
+        let ring = if outward {
+            ring + 1
+        } else {
+            ring.checked_sub(1)?
+        };
+        self.gear_on(ring, cog)
     }
 
-    /// The real gear, as chainring over cog on the virtual wheel.
+    /// The gear after shifting the rear derailleur from `gear` onto the next cog, `larger`
+    /// (easier) or smaller, on the same chainring (R377); `None` with no cog there.
     #[must_use]
-    pub fn real_ratio(&self) -> f64 {
-        self.real_ratio
+    pub fn cog_shift(&self, gear: usize, larger: bool) -> Option<usize> {
+        let (ring, cog) = self.position(gear);
+        let cog = if larger { cog + 1 } else { cog.checked_sub(1)? };
+        self.gear_on(ring, cog)
     }
 
-    /// The gear (index from 0) closest to the real one: where a ride starts, as it feels on the
-    /// bike.
+    /// The chainring and cog of `gear` (index from 0, clamped).
     #[must_use]
-    pub fn neutral(&self) -> usize {
-        (0..GEARS)
-            .min_by(|&a, &b| {
-                let off = |gear: usize| (self.ratio(gear) / self.real_ratio).ln().abs();
-                off(a).total_cmp(&off(b))
-            })
-            .unwrap_or(0)
+    pub fn teeth(&self, gear: usize) -> GearTeeth {
+        let (ring, cog) = self.order[gear.min(self.count - 1)];
+        GearTeeth {
+            chainring: self.chainrings[usize::from(ring)],
+            cog: self.cogs[usize::from(cog)],
+        }
     }
 
     /// The ratio of `gear` (index from 0, clamped), as chainring over cog.
     #[must_use]
     pub fn ratio(&self, gear: usize) -> f64 {
-        let steps = u32::try_from(GEARS - 1).map_or(1.0, f64::from);
-        let index = u32::try_from(gear.min(GEARS - 1)).map_or(0.0, f64::from);
-        LOWEST_RATIO * (HIGHEST_RATIO / LOWEST_RATIO).powf(index / steps)
+        let teeth = self.teeth(gear);
+        f64::from(teeth.chainring) / f64::from(teeth.cog)
+    }
+
+    /// How far the bike rolls per crank turn in `gear` (index from 0, clamped).
+    #[must_use]
+    pub fn development(&self, gear: usize) -> Meters {
+        Meters(self.ratio(gear) * self.wheel.0)
+    }
+
+    /// How far the trainer rolls per crank turn.
+    #[must_use]
+    pub fn rollout(&self) -> Meters {
+        self.rollout
+    }
+
+    /// The gear (index from 0) that rolls nearest to the trainer's real gear: where a ride
+    /// starts, as it feels on the bike.
+    #[must_use]
+    pub fn neutral(&self) -> usize {
+        self.nearest(self.rollout)
+    }
+
+    /// The gear (index from 0) that rolls nearest to `development` per crank turn.
+    #[must_use]
+    pub fn nearest(&self, development: Meters) -> usize {
+        (0..self.count)
+            .min_by(|&a, &b| {
+                let off = |gear: usize| (self.development(gear).0 / development.0).ln().abs();
+                off(a).total_cmp(&off(b))
+            })
+            .unwrap_or(0)
+    }
+
+    /// Whether `other` has the same gears, if perhaps over another real gear.
+    #[must_use]
+    pub fn same_gears(&self, other: &Self) -> bool {
+        self.count == other.count
+            && self.wheel == other.wheel
+            && (0..self.count).all(|gear| self.teeth(gear) == other.teeth(gear))
+    }
+
+    /// Whether the trainer cannot brake `gear` as the road would ([`trainer_limited`]).
+    #[must_use]
+    pub fn limited_in(&self, road: SimulationParameters, gear: usize, mass_scale: f64) -> bool {
+        trainer_limited(road, self.development(gear).0 / self.rollout.0, mass_scale)
     }
 
     /// The road as the trainer must simulate it in `gear`, for a rider `mass_scale` times as
@@ -291,7 +478,7 @@ impl VirtualGears {
         gear: usize,
         mass_scale: f64,
     ) -> SimulationParameters {
-        trainer_parameters(road, self.ratio(gear) / self.real_ratio, mass_scale)
+        trainer_parameters(road, self.development(gear).0 / self.rollout.0, mass_scale)
     }
 }
 
@@ -341,6 +528,7 @@ impl Motion {
     ) -> Meters {
         let theta = (grade.0 / 100.0).atan();
         let mass = setup.mass.0;
+        let inertial = setup.inertial_mass().0;
         let gravity = mass * GRAVITY * theta.sin();
         let rolling = mass * GRAVITY * setup.crr * theta.cos();
         let drag_factor = 0.5 * setup.air_density.0 * setup.cda.0;
@@ -357,13 +545,15 @@ impl Motion {
             let drive = wheel_power / v.max(MIN_DRIVE_SPEED);
             let air_speed = v + wind.0;
             let drag = drag_factor * air_speed * air_speed.abs();
-            // Rolling resistance only opposes motion; it cannot push a stopped rider backwards.
-            let rolling = if v > 0.0 || drive > rolling + gravity {
-                rolling
+            // Rolling resistance and the bearings only oppose motion; they cannot push a
+            // stopped rider backwards.
+            let friction = rolling + bearing_friction(v);
+            let friction = if v > 0.0 || drive > friction + gravity {
+                friction
             } else {
                 0.0
             };
-            let acceleration = (drive - gravity - rolling - drag) / mass;
+            let acceleration = (drive - gravity - friction - drag) / inertial;
 
             let next = (v + acceleration * h).max(0.0);
             distance += f64::midpoint(v, next) * h;
@@ -377,6 +567,7 @@ impl Motion {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use orqwa_domain::bike::BikeKind;
 
     #[test]
     fn group_effect_is_bounded_and_neutral_is_identical_to_solo() {
@@ -406,12 +597,7 @@ mod tests {
     fn group_band_settles_toward_the_reference_without_reversing_the_restoring_force() {
         let setup = RiderSetup::default();
         let speed = 10.0;
-        let power = Watts(
-            (setup.mass.0 * GRAVITY * setup.crr
-                + 0.5 * setup.air_density.0 * setup.cda.0 * speed * speed)
-                * speed
-                / setup.drivetrain_efficiency,
-        );
+        let power = setup.power_to_hold(MetersPerSecond(speed), GradePercent(0.0));
         for step in [
             Duration::from_secs_f64(1.0 / 60.0),
             Duration::from_millis(200),
@@ -455,19 +641,124 @@ mod tests {
         }
     }
 
-    #[test]
-    fn virtual_gears_step_evenly_from_low_to_high() {
-        let gears = VirtualGears::new(50, 14);
+    /// The default bike, 50/34 over 11–34, on a trainer's 50 × 14.
+    fn road_gears() -> VirtualGears {
+        VirtualGears::new(&Bike::default(), trainer_rollout(50, 14))
+    }
 
-        assert!((gears.ratio(0) - 0.75).abs() < 1e-9);
-        assert!((gears.ratio(GEARS - 1) - 5.5).abs() < 1e-9);
-        let step = gears.ratio(1) / gears.ratio(0);
-        for gear in 1..GEARS {
-            assert!((gears.ratio(gear) / gears.ratio(gear - 1) - step).abs() < 1e-9);
-        }
-        // 50/14 = 3.57: the gear nearest to it.
-        let neutral = gears.neutral();
-        assert!((gears.ratio(neutral) / (50.0 / 14.0)).ln().abs() < step.ln() / 2.0);
+    #[test]
+    fn a_bikes_gears_run_from_inner_ring_on_largest_cog_to_outer_ring_on_smallest() {
+        let gears = road_gears();
+
+        assert_eq!(gears.count(), 24, "two chainrings, twelve cogs");
+        assert_eq!(
+            gears.teeth(0),
+            GearTeeth {
+                chainring: 34,
+                cog: 34
+            }
+        );
+        assert_eq!(
+            gears.teeth(23),
+            GearTeeth {
+                chainring: 50,
+                cog: 11
+            }
+        );
+        assert!((1..24).all(|gear| gears.ratio(gear) >= gears.ratio(gear - 1)));
+        // 50 × 14 itself.
+        assert_eq!(
+            gears.teeth(gears.neutral()),
+            GearTeeth {
+                chainring: 50,
+                cog: 14
+            }
+        );
+    }
+
+    #[test]
+    fn the_derailleurs_shift_one_chainring_or_one_cog_and_stop_at_the_ends() {
+        let gears = road_gears();
+        let teeth = |gear: Option<usize>| gear.map(|gear| gears.teeth(gear));
+        let on = |chainring, cog| GearTeeth { chainring, cog };
+        let start = (0..24)
+            .find(|&gear| gears.teeth(gear) == on(34, 17))
+            .unwrap();
+
+        assert_eq!(teeth(gears.chainring_shift(start, true)), Some(on(50, 17)));
+        assert_eq!(
+            gears.chainring_shift(start, false),
+            None,
+            "no ring inside 34"
+        );
+        assert_eq!(teeth(gears.cog_shift(start, true)), Some(on(34, 19)));
+        assert_eq!(teeth(gears.cog_shift(start, false)), Some(on(34, 15)));
+        assert_eq!(gears.cog_shift(0, true), None, "no cog beyond 34");
+        assert_eq!(gears.cog_shift(23, false), None, "none smaller than 11");
+        assert_eq!(gears.position(23), (1, 0));
+        assert_eq!(gears.chainrings(), &[34, 50]);
+        assert_eq!(gears.cassette().len(), 12);
+    }
+
+    #[test]
+    fn on_one_chainring_the_left_lever_shifts_the_cassette() {
+        let bike = Bike {
+            chainrings: vec![42],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            ..Bike::default()
+        };
+        let gears = VirtualGears::new(&bike, trainer_rollout(42, 18));
+        let start = 5;
+
+        assert_eq!(
+            gears.chainring_shift(start, true),
+            gears.cog_shift(start, false)
+        );
+        assert_eq!(
+            gears.chainring_shift(start, true),
+            Some(start + 1),
+            "outward: harder"
+        );
+        assert_eq!(
+            gears.chainring_shift(start, false),
+            Some(start - 1),
+            "inward: easier"
+        );
+        assert_eq!(
+            gears.chainring_shift(11, true),
+            None,
+            "none smaller than 10"
+        );
+        assert_eq!(gears.chainring_shift(0, false), None, "none larger than 50");
+    }
+
+    #[test]
+    fn a_single_chainring_bike_has_a_gear_per_cog() {
+        let bike = Bike {
+            chainrings: vec![42],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            ..Bike::default()
+        };
+
+        let gears = VirtualGears::new(&bike, trainer_rollout(42, 18));
+
+        assert_eq!(gears.count(), 12);
+        assert_eq!(gears.teeth(0).cog, 50);
+        assert_eq!(gears.teeth(gears.neutral()).cog, 18);
+    }
+
+    #[test]
+    fn a_bigger_wheel_rolls_further_in_the_same_gear() {
+        let mountain = Bike {
+            wheel_circumference: Meters(2.288),
+            ..Bike::default()
+        };
+        let road = road_gears();
+
+        let gears = VirtualGears::new(&mountain, trainer_rollout(50, 14));
+
+        let longer = gears.development(10).0 / road.development(10).0;
+        assert!((longer - 2.288 / 2.105).abs() < 1e-12);
     }
 
     /// What an FTMS trainer brakes in slope simulation at flywheel speed `v`, braking for a
@@ -486,13 +777,14 @@ mod tests {
 
     #[test]
     fn a_virtual_gear_brakes_the_flywheel_as_the_road_would_in_that_gear() {
-        let gears = VirtualGears::new(50, 14);
+        let gears = road_gears();
         let mut road = RiderSetup::default().simulation_parameters(GradePercent(12.0));
         road.wind_speed = MetersPerSecond(3.0);
         let mass = 83.0;
         for v in [2.0, 8.0] {
             for gear in [3, gears.neutral(), 16] {
                 let r = gears.ratio(gear) / (50.0 / 14.0);
+                assert!((r - gears.development(gear).0 / gears.rollout().0).abs() < 1e-12);
 
                 let trainer = trainer_force(gears.in_gear(road, gear, 1.0), mass, v);
 
@@ -527,24 +819,32 @@ mod tests {
         // 42 × 18 on the virtual wheel rolls 4.91 m a crank turn.
         let rollout = Meters(42.0 / 18.0 * WHEEL_CIRCUMFERENCE.0);
 
-        let gears = VirtualGears::calibrated(rollout);
+        let gears = VirtualGears::new(&Bike::default(), rollout);
 
-        assert!((gears.real_ratio() - 42.0 / 18.0).abs() < 1e-12);
-        let neutral = gears.ratio(gears.neutral());
-        assert!((neutral / (42.0 / 18.0)).ln().abs() < 0.05, "{neutral}");
+        // 34 × 15 rolls 4.77 m, 50 × 21 5.01 m: the nearest.
+        let neutral = gears.development(gears.neutral()).0;
+        assert!((neutral / rollout.0).ln().abs() < 0.05, "{neutral}");
     }
 
     #[test]
     fn the_hardest_gears_stay_within_what_ftms_can_send() {
-        let gears = VirtualGears::new(34, 14);
+        let gears = VirtualGears::new(&Bike::default(), trainer_rollout(34, 14));
         let road = RiderSetup::default().simulation_parameters(GradePercent(8.0));
 
-        let hardest = gears.in_gear(road, GEARS - 1, 1.0);
+        let hardest = gears.in_gear(road, gears.count() - 1, 1.0);
 
         assert!(
             hardest.crr <= MAX_CRR && hardest.cw.0 <= MAX_CW,
             "{hardest:?}"
         );
+        assert!(
+            !gears.limited_in(road, 0, 1.0),
+            "the easiest gear brakes as the road"
+        );
+        // Over a trainer's 34 × 28 the hardest gear is 3.7 times as long: its wind (r³·Cw)
+        // is beyond what FTMS can carry.
+        let low = VirtualGears::new(&Bike::default(), trainer_rollout(34, 28));
+        assert!(low.limited_in(road, low.count() - 1, 1.0));
         assert!(
             hardest.grade.0 > 8.0,
             "the grade itself is the trainer's to limit"
@@ -578,20 +878,45 @@ mod tests {
     }
 
     #[test]
-    fn the_hoods_ride_as_before_positions_existed() {
-        let hoods = RiderSetup::in_position(Kilograms(83.0), RidingPosition::Hoods);
-        assert_eq!(hoods, RiderSetup::default());
+    fn the_default_bike_rides_as_before_bikes_existed() {
+        let setup = RiderSetup::on_bike(Kilograms(75.0), &Bike::default());
+        assert_eq!(setup, RiderSetup::default());
+    }
+
+    #[test]
+    fn knobbly_tyres_cost_speed_on_tarmac() {
+        let kmh = |kind| {
+            let bike = Bike {
+                kind,
+                ..Bike::default()
+            };
+            settled_kmh_in(&RiderSetup::on_bike(Kilograms(75.0), &bike), 200.0, 0.0)
+        };
+
+        let (road, gravel, mountain) = (
+            kmh(BikeKind::Road),
+            kmh(BikeKind::Gravel),
+            kmh(BikeKind::Mountain),
+        );
+
+        assert!(
+            road > gravel && gravel > mountain,
+            "{road} {gravel} {mountain}"
+        );
+    }
+
+    /// A rider of 90 kg on an 8 kg bike, sitting as in `position`.
+    fn sitting(position: RidingPosition) -> RiderSetup {
+        let bike = Bike {
+            position,
+            ..Bike::default()
+        };
+        RiderSetup::on_bike(Kilograms(90.0), &bike)
     }
 
     #[test]
     fn a_lower_position_is_faster_on_the_flat() {
-        let kmh = |position| {
-            settled_kmh_in(
-                &RiderSetup::in_position(Kilograms(98.0), position),
-                200.0,
-                0.0,
-            )
-        };
+        let kmh = |position| settled_kmh_in(&sitting(position), 200.0, 0.0);
         let [tops, hoods, drops, aero] = [
             RidingPosition::Tops,
             RidingPosition::Hoods,
@@ -609,15 +934,58 @@ mod tests {
 
     #[test]
     fn position_matters_little_on_a_steep_climb() {
-        let kmh = |position| {
-            settled_kmh_in(
-                &RiderSetup::in_position(Kilograms(98.0), position),
-                200.0,
-                8.0,
-            )
-        };
+        let kmh = |position| settled_kmh_in(&sitting(position), 200.0, 8.0);
         let gain = kmh(RidingPosition::Aero) - kmh(RidingPosition::Hoods);
         assert!((0.0..0.3).contains(&gain), "{gain} km/h");
+    }
+
+    #[test]
+    fn holding_a_speed_takes_the_power_that_settles_at_it() {
+        let setup = RiderSetup::default();
+        for grade in [0.0, 5.0] {
+            let speed = settled_kmh(250.0, grade) / 3.6;
+
+            let power = setup.power_to_hold(MetersPerSecond(speed), GradePercent(grade));
+
+            assert!((power.0 - 250.0).abs() < 0.5, "{grade} %: {power:?}");
+        }
+    }
+
+    #[test]
+    fn the_wheels_spin_up_as_if_the_rider_weighed_more() {
+        let setup = RiderSetup::default();
+        // 0.14 kg·m² at a 0.335 m radius: about 1.25 kg.
+        let extra = setup.inertial_mass().0 - setup.mass.0;
+        assert!((1.2..1.3).contains(&extra), "{extra} kg");
+        let light = RiderSetup {
+            wheel_inertia: KilogramSquareMeters(0.0),
+            ..setup
+        };
+        let speed_after = |setup: &RiderSetup| {
+            let mut motion = Motion::default();
+            motion.step(
+                setup,
+                Watts(400.0),
+                GradePercent(0.0),
+                MetersPerSecond(0.0),
+                Duration::from_secs(5),
+            );
+            motion.speed().0
+        };
+        assert!(speed_after(&setup) < speed_after(&light));
+    }
+
+    #[test]
+    fn the_bearings_cost_a_watt_or_two() {
+        let setup = RiderSetup::default();
+        let v = 10.0;
+        let without = (setup.mass.0 * GRAVITY * setup.crr + 0.5 * 1.225 * setup.cda.0 * v * v) * v
+            / setup.drivetrain_efficiency;
+
+        let with = setup.power_to_hold(MetersPerSecond(v), GradePercent(0.0)).0;
+
+        // (91 + 87) mW·s/m at 10 m/s: 1.78 W at the wheel.
+        assert!(((with - without) * setup.drivetrain_efficiency - 1.78).abs() < 1e-9);
     }
 
     #[test]

@@ -112,6 +112,7 @@ func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_options.bind(orqwa)
 	_devices.bind(orqwa)
+	_profile.bind(orqwa)
 
 
 ## The rider's heart-rate zones, FTP and structured workouts, for changing a workout (see
