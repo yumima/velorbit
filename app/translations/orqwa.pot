@@ -23,6 +23,10 @@ msgstr ""
 msgid "%d bpm"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "%d gears: %s the easiest, %s the hardest"
+msgstr ""
+
 #: app/ui/power_curve_chart.gd
 msgid "%d h"
 msgstr ""
@@ -219,6 +223,10 @@ msgstr ""
 msgid "%s · power based on your FTP"
 msgstr ""
 
+#: app/scenes/profile_tab.gd
+msgid "%s's bikes"
+msgstr ""
+
 #: app/ui/group_away_reply.gd
 msgid "%s's new reply"
 msgstr ""
@@ -335,6 +343,10 @@ msgstr ""
 msgid "A recorded activity…"
 msgstr ""
 
+#: app/scenes/profile_tab.gd
+msgid "A rider keeps at least one bike"
+msgstr ""
+
 #: app/ui/segment_list.gd
 msgid "A segment is at least %s long."
 msgstr ""
@@ -423,8 +435,12 @@ msgstr ""
 msgid "Added. Waiting for %s…"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/bike_dialog.gd
 msgid "Aero bars"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Aero road"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -723,8 +739,8 @@ msgstr ""
 msgid "Big button 2"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
-msgid "Bike weight"
+#: app/ui/ride_profile.gd
+msgid "Bike"
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -839,6 +855,10 @@ msgstr ""
 msgid "Cannot connect."
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Cassette"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Cassette: shift on the bike"
 msgstr ""
@@ -869,6 +889,10 @@ msgstr ""
 
 #: app/ui/profile_form.gd
 msgid "Chainring"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Chainrings"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -945,6 +969,10 @@ msgstr ""
 
 #: app/scenes/workouts_tab.gd
 msgid "Choose a workout file"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Choose chainrings and a cassette."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -1049,6 +1077,10 @@ msgstr ""
 
 #: app/scenes/course_labels.gd
 msgid "Collection"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Color"
 msgstr ""
 
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
@@ -1423,6 +1455,10 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Cyclocross"
+msgstr ""
+
 #: app/scenes/button_dialog.gd
 msgid "D-Fly channel %d"
 msgstr ""
@@ -1477,6 +1513,14 @@ msgstr ""
 
 #: app/ui/course_settings.gd
 msgid "Delete all worlds…"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "Delete bike"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "Delete bike?"
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -1705,6 +1749,14 @@ msgstr ""
 
 #: app/scenes/workouts_tab.gd
 msgid "Edit a copy…"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Edit bike"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Edit bike…"
 msgstr ""
 
 #: app/scenes/course_edit_dialog.gd
@@ -2071,6 +2123,18 @@ msgstr ""
 msgid "From GPX…"
 msgstr ""
 
+#: app/ui/profile_form.gd
+msgid "From cadence and gear"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From power, as on the road"
+msgstr ""
+
 #: app/scenes/course_detail.gd
 msgid "From start"
 msgstr ""
@@ -2129,6 +2193,10 @@ msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "Grass"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Gravel"
 msgstr ""
 
 #: app/ui/fitness_chart.gd
@@ -2191,11 +2259,11 @@ msgstr ""
 msgid "Halfway."
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/bike_dialog.gd
 msgid "Hands in the drops"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/bike_dialog.gd
 msgid "Hands on the hoods"
 msgstr ""
 
@@ -2311,6 +2379,10 @@ msgstr ""
 msgid "How to check"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Hybrid"
+msgstr ""
+
 #: app/ui/update_dialog.gd
 msgid "If Advanced Protection is on, turn it off in Android's settings."
 msgstr ""
@@ -2341,6 +2413,10 @@ msgstr ""
 
 #: app/scenes/course_labels.gd app/scenes/world_detail.gd app/ui/course_card.gd
 msgid "In progress"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Inner chainring (easier)"
 msgstr ""
 
 #: app/ui/desktop_install.gd
@@ -2443,6 +2519,10 @@ msgstr ""
 msgid "Its power and cadence count instead of the trainer's"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Its weight, tires and gears are what the trainer simulates"
+msgstr ""
+
 #: app/ui/ui_theme.gd
 msgid "Jan"
 msgstr ""
@@ -2535,12 +2615,20 @@ msgstr ""
 msgid "Kept worlds"
 msgstr ""
 
+#: app/ui/shifter_drawing.gd
+msgid "Keyboard"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Language"
 msgstr ""
 
 #: app/scenes/overlay_hud.gd
 msgid "Larger (+)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Larger cog (easier)"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -2571,7 +2659,7 @@ msgstr ""
 msgid "Leave voice"
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Left"
 msgstr ""
 
@@ -2683,10 +2771,6 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: app/ui/profile_form.gd
-msgid "Lower positions push less air: faster for the same power on the flat, little change on climbs"
-msgstr ""
-
 #: app/ui/workout_options.gd
 msgid "Lowest power"
 msgstr ""
@@ -2697,6 +2781,10 @@ msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "MSAA 4×"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Make"
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -2799,6 +2887,10 @@ msgstr ""
 msgid "Morning"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Mountain"
+msgstr ""
+
 #: app/scenes/course_labels.gd
 msgid "Mountainous"
 msgstr ""
@@ -2835,11 +2927,15 @@ msgstr ""
 msgid "Mute all sound"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "My bike"
+msgstr ""
+
 #: app/scenes/library_finder.gd
 msgid "My routes"
 msgstr ""
 
-#: app/scenes/course_edit_dialog.gd app/scenes/course_labels.gd app/scenes/profile_dialog.gd app/ui/workout_editor.gd
+#: app/scenes/course_edit_dialog.gd app/scenes/course_labels.gd app/scenes/profile_dialog.gd app/ui/bike_dialog.gd app/ui/workout_editor.gd
 msgid "Name"
 msgstr ""
 
@@ -2861,6 +2957,14 @@ msgstr ""
 
 #: app/scenes/remote_dialog.gd
 msgid "New address"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "New bike"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "New bike…"
 msgstr ""
 
 #: app/ui/group_joining_card.gd
@@ -2949,6 +3053,10 @@ msgstr ""
 
 #: app/ui/course_settings.gd
 msgid "No limit"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "No make"
 msgstr ""
 
 #: app/ui/group_add_row.gd
@@ -3099,11 +3207,15 @@ msgstr ""
 msgid "Not set"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Not set up yet: tell Velorbit your bike and its gears."
+msgstr ""
+
 #: app/ui/segment_list.gd
 msgid "Not timed until checked."
 msgstr ""
 
-#: app/scenes/button_dialog.gd
+#: app/scenes/button_dialog.gd app/ui/shifter_drawing.gd
 msgid "Nothing"
 msgstr ""
 
@@ -3152,7 +3264,7 @@ msgid "On a course, the trainer holds the workout's power while you ride through
 msgstr ""
 
 #: app/ui/profile_form.gd
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts 24 virtual gears: ↑ and ↓ while riding"
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -3231,8 +3343,20 @@ msgstr ""
 msgid "Organizer"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Other wheel size…"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Other…"
+msgstr ""
+
 #: app/scenes/library_route_dialog.gd
 msgid "Out and back"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Outer chainring (harder)"
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -3635,6 +3759,10 @@ msgstr ""
 msgid "Ridden"
 msgstr ""
 
+#: app/scenes/profile_tab.gd
+msgid "Ride"
+msgstr ""
+
 #: app/scenes/profile_dialog.gd app/scenes/profile_tab.gd app/scenes/ride_settings_dialog.gd
 msgid "Ride HUD"
 msgstr ""
@@ -3677,6 +3805,10 @@ msgstr ""
 
 #: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd
 msgid "Ride summary"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "Ride this bike"
 msgstr ""
 
 #: app/scenes/course_edit_dialog.gd
@@ -3739,11 +3871,11 @@ msgstr ""
 msgid "Rides you keep with Done on their summary go up by themselves"
 msgstr ""
 
-#: app/scenes/group_rides_tab.gd
+#: app/scenes/group_rides_tab.gd app/scenes/profile_tab.gd
 msgid "Riding"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/bike_dialog.gd app/ui/ride_profile.gd
 msgid "Riding position"
 msgstr ""
 
@@ -3751,7 +3883,7 @@ msgstr ""
 msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Right"
 msgstr ""
 
@@ -3773,6 +3905,10 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Right side button"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Road"
 msgstr ""
 
 #: app/scenes/course_labels.gd
@@ -3879,7 +4015,7 @@ msgstr ""
 msgid "Sat"
 msgstr ""
 
-#: app/scenes/course_edit_dialog.gd app/scenes/profile_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
+#: app/scenes/course_edit_dialog.gd app/scenes/profile_dialog.gd app/ui/bike_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
 msgid "Save"
 msgstr ""
 
@@ -3985,6 +4121,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "Set a start and an end point for the video on the route."
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Set up bike…"
 msgstr ""
 
 #: app/scenes/settings_dialog.gd app/scenes/start_page.gd
@@ -4095,6 +4235,10 @@ msgstr ""
 msgid "Smaller (−)"
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "Smaller cog (harder)"
+msgstr ""
+
 #: app/scenes/devices_tab.gd
 msgid "Smart trainer"
 msgstr ""
@@ -4119,8 +4263,16 @@ msgstr ""
 msgid "Speakers"
 msgstr ""
 
-#: core/orqwa-app/src/hud.rs
+#: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Speed"
+msgstr ""
+
+#: app/scenes/history_screen.gd
+msgid "Speed from cadence and gear"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Speed from cadence and gear · speed records excluded"
 msgstr ""
 
 #: core/orqwa-domain/src/season.rs
@@ -4487,6 +4639,10 @@ msgstr ""
 msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
 msgstr ""
 
+#: app/ui/gear_cassette.gd
+msgid "The trainer can't brake this gear as hard as the road would: it feels lighter"
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "The trainer reports no speed, so it cannot be calibrated."
 msgstr ""
@@ -4591,8 +4747,16 @@ msgstr ""
 msgid "Time to go"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Time trial"
+msgstr ""
+
 #: app/scenes/history_screen.gd
 msgid "Times"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Tires"
 msgstr ""
 
 #: app/ui/segment_list.gd
@@ -4687,7 +4851,7 @@ msgstr ""
 msgid "Twice 8 minutes all out, 10 easy between. FTP: 90 % of their average."
 msgstr ""
 
-#: app/scenes/course_labels.gd app/scenes/courses_tab.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/bike_dialog.gd
 msgid "Type"
 msgstr ""
 
@@ -4771,7 +4935,11 @@ msgstr ""
 msgid "Uploading to %s…"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/bike_dialog.gd
+msgid "Upright"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
 msgid "Upright, hands on the tops"
 msgstr ""
 
@@ -5067,7 +5235,7 @@ msgstr ""
 msgid "Weekly"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/profile_tab.gd app/ui/bike_dialog.gd app/ui/profile_form.gd
 msgid "Weight"
 msgstr ""
 
@@ -5279,6 +5447,10 @@ msgstr ""
 msgid "Your best time on this route: %s"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Your bike"
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "Your courses and rides stay. Each world is rendered again on its course's next ride."
 msgstr ""
@@ -5423,6 +5595,14 @@ msgstr ""
 msgid "device not found"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "e.g. 11-12-13-14-15-17-19-21-24-28"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "e.g. 50/34"
+msgstr ""
+
 #: app/translations/extra-msgids.txt
 msgid "files"
 msgstr ""
@@ -5433,6 +5613,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "from %s"
+msgstr ""
+
+#: app/ui/gear_cassette.gd
+msgid "gear %d / %d"
 msgstr ""
 
 #: app/scenes/history_screen.gd core/orqwa-app/src/hud.rs
@@ -5533,6 +5717,10 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "“%s” downloads and installs the new version. Open the app again when it's done."
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "“%s” is deleted. Your rides on it stay."
 msgstr ""
 
 #: app/ui/gear_cassette.gd

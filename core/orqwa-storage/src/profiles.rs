@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use orqwa_domain::profile::{
-    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile,
-    RidingPosition, UnitSystem, Voice,
+    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile, UnitSystem,
+    Voice,
 };
 use orqwa_domain::shifting::{ButtonAction, ButtonMap, ControllerModel, Press};
 use orqwa_domain::telemetry::CadenceSource;
@@ -52,10 +52,15 @@ pub struct StoredProfile {
 /// added.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(default)]
-struct ProfileFile {
+pub(crate) struct ProfileFile {
     name: String,
     rider_mass_kg: f64,
-    bike_mass_kg: f64,
+    /// The bike's weight before riders had bikes (R376): only read, to make their first bike.
+    #[serde(skip_serializing)]
+    pub(crate) bike_mass_kg: Option<f64>,
+    /// The riding position (R373) before it was the bike's: only read, for the first bike.
+    #[serde(skip_serializing)]
+    pub(crate) position: Option<String>,
     ftp_w: f64,
     max_heart_rate_bpm: f64,
     calories: CalorieFile,
@@ -71,10 +76,10 @@ struct ProfileFile {
     /// 0 for none.
     rides_per_week: u8,
     drivetrain: DrivetrainFile,
-    /// The riding position (R373); the hoods in files from before it.
-    position: PositionFile,
     chainring: u8,
     cog: u8,
+    /// Speed from cadence and gear (R380); off in files from before.
+    speed_from_gears: bool,
     /// Upper bounds of the power and heart-rate zones in percent of FTP and of the maximum
     /// heart rate; the standard zones where missing or out of order.
     power_zones_pct: Vec<f64>,
@@ -169,15 +174,6 @@ enum MapStyleFile {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum PositionFile {
-    Tops,
-    Hoods,
-    Drops,
-    Aero,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
 enum VoiceFile {
     Casual,
     Plain,
@@ -195,7 +191,8 @@ impl From<&Profile> for ProfileFile {
         Self {
             name: p.name.clone(),
             rider_mass_kg: p.rider_mass.0,
-            bike_mass_kg: p.bike_mass.0,
+            bike_mass_kg: None,
+            position: None,
             ftp_w: p.ftp.0,
             max_heart_rate_bpm: p.max_heart_rate.0,
             calories: p.calories.into(),
@@ -223,12 +220,6 @@ impl From<&Profile> for ProfileFile {
                 Drivetrain::Cassette => DrivetrainFile::Cassette,
                 Drivetrain::SingleCog { .. } => DrivetrainFile::SingleCog,
             },
-            position: match p.position {
-                RidingPosition::Tops => PositionFile::Tops,
-                RidingPosition::Hoods => PositionFile::Hoods,
-                RidingPosition::Drops => PositionFile::Drops,
-                RidingPosition::Aero => PositionFile::Aero,
-            },
             // Kept while riding a cassette, for switching back.
             chainring: match p.drivetrain {
                 Drivetrain::SingleCog { chainring, .. } => chainring,
@@ -238,6 +229,7 @@ impl From<&Profile> for ProfileFile {
                 Drivetrain::SingleCog { cog, .. } => cog,
                 Drivetrain::Cassette => DEFAULT_COG,
             },
+            speed_from_gears: p.speed_from_gears,
             power_zones_pct: p.power_zones.iter().map(|b| b * 100.0).collect(),
             heart_rate_zones_pct: p.heart_rate_zones.iter().map(|b| b * 100.0).collect(),
             default_difficulty_pct: p.default_difficulty.0,
@@ -256,7 +248,6 @@ impl ProfileFile {
         Profile {
             name: f.name,
             rider_mass: Kilograms(f.rider_mass_kg),
-            bike_mass: Kilograms(f.bike_mass_kg),
             ftp: Watts(f.ftp_w),
             max_heart_rate: BeatsPerMinute(f.max_heart_rate_bpm),
             calories: f.calories.into_profile(reference_year),
@@ -287,12 +278,7 @@ impl ProfileFile {
                     cog: f.cog.max(1),
                 },
             },
-            position: match f.position {
-                PositionFile::Tops => RidingPosition::Tops,
-                PositionFile::Hoods => RidingPosition::Hoods,
-                PositionFile::Drops => RidingPosition::Drops,
-                PositionFile::Aero => RidingPosition::Aero,
-            },
+            speed_from_gears: f.speed_from_gears,
             power_zones: Profile::sane_power_zones(&shares(&f.power_zones_pct)),
             heart_rate_zones: Profile::sane_heart_rate_zones(&shares(&f.heart_rate_zones_pct)),
             default_difficulty: Percent(f.default_difficulty_pct.clamp(0.0, 100.0)),
@@ -705,6 +691,8 @@ pub fn load(data_dir: &Path, id: &str) -> Result<Profile, ProfileError> {
 /// # Errors
 /// On file system errors.
 pub fn save(data_dir: &Path, id: &str, profile: &Profile) -> Result<(), ProfileError> {
+    // The profile no longer keeps the bike's weight: the rider's first bike takes it first.
+    crate::bikes::keep_first_bike(data_dir, id)?;
     let text = toml::to_string_pretty(&ProfileFile::from(profile))?;
     write_atomically(&profile_dir(data_dir, id).join(PROFILE_FILE), &text)
 }
@@ -1739,27 +1727,6 @@ mod tests {
             },
             "a shifter shifts virtual gears from the first ride (R98)"
         );
-        assert_eq!(
-            profile.position,
-            RidingPosition::Hoods,
-            "riders keep the speeds they had before choosing a position (R373)"
-        );
-        std::fs::remove_dir_all(data).unwrap();
-    }
-
-    #[test]
-    fn the_riding_position_is_kept() {
-        let data = temp_dir("position");
-        let rider = Profile {
-            position: RidingPosition::Drops,
-            ..Profile::default()
-        };
-        save(&data, "rider", &rider).unwrap();
-
-        assert_eq!(
-            load(&data, "rider").unwrap().position,
-            RidingPosition::Drops
-        );
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -1781,6 +1748,24 @@ mod tests {
         assert_eq!(trainer_calibration(&data, "rider"), Some(calibrated));
         set_trainer_calibration(&data, "rider", None).unwrap();
         assert_eq!(trainer_calibration(&data, "rider"), None);
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn speed_from_gears_is_kept_and_off_for_riders_from_before() {
+        let data = temp_dir("gear-speed");
+        let rider = Profile {
+            speed_from_gears: true,
+            ..Profile::default()
+        };
+        save(&data, "rider", &rider).unwrap();
+        assert!(load(&data, "rider").unwrap().speed_from_gears);
+        save(&data, "rider", &Profile::default()).unwrap();
+        let text = std::fs::read_to_string(profile_dir(&data, "rider").join("profile.toml"))
+            .unwrap()
+            .replace("speed_from_gears = false\n", "");
+        std::fs::write(profile_dir(&data, "rider").join("profile.toml"), text).unwrap();
+        assert!(!load(&data, "rider").unwrap().speed_from_gears);
         std::fs::remove_dir_all(data).unwrap();
     }
 

@@ -752,6 +752,7 @@ impl App {
         let (states, local) = watch::channel(None);
         let (choices, chosen) = watch::channel(None);
         let rider = &self.profile.profile;
+        let bike_mass = self.with_bikes(|bikes| bikes.active().bike.mass);
         let voice_controls = Arc::new(VoiceControls::default());
         let token = orqwa_net::code::RideId::generate().map_err(error)?;
         let request = runtime::Request {
@@ -761,7 +762,7 @@ impl App {
             options,
             rider: Rider {
                 name: rider.name.clone(),
-                mass: Kilograms(rider.rider_mass.0 + rider.bike_mass.0),
+                mass: Kilograms(rider.rider_mass.0 + bike_mass.0),
                 weight: rider.rider_mass,
                 avatar: rider.avatar,
             },
@@ -1598,7 +1599,8 @@ impl App {
                 Ok(()) => {
                     if let Some(active) = &mut self.ride {
                         active.group_activity = snapshot.selection.as_ref().map(Activity::of);
-                        active.assisted =
+                        // A ride whose speed came from the gears stays out of records (R380).
+                        active.assisted |=
                             snapshot.assistance.drafting || snapshot.assistance.keep_together;
                         if let Some(entry) = snapshot.entry {
                             let near = Meters((entry.distance.0 - 5.0).max(0.0));
