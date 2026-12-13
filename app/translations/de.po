@@ -4380,3 +4380,6 @@ msgstr "%s mm"
 
 msgid "Cranks"
 msgstr "Kurbeln"
+
+msgid "Teeth"
+msgstr "Zähne"

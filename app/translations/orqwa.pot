@@ -2691,7 +2691,7 @@ msgstr ""
 msgid "Left side button"
 msgstr ""
 
-#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/course_card.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/bike_dialog.gd app/ui/course_card.gd
 msgid "Length"
 msgstr ""
 
@@ -4433,6 +4433,10 @@ msgstr ""
 
 #: app/ui/failure_details.gd
 msgid "Technical details"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Teeth"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
