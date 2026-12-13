@@ -23,10 +23,6 @@ msgstr ""
 msgid "%d bpm"
 msgstr ""
 
-#: app/ui/bike_dialog.gd
-msgid "%d gears: %s the easiest, %s the hardest"
-msgstr ""
-
 #: app/ui/power_curve_chart.gd
 msgid "%d h"
 msgstr ""
@@ -901,6 +897,10 @@ msgstr ""
 
 #: app/ui/profile_form.gd
 msgid "Chainring"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Chainring: %s, Cassette: %s, Crank Len: %s"
 msgstr ""
 
 #: app/ui/bike_dialog.gd
@@ -2707,7 +2707,7 @@ msgstr ""
 msgid "Left side button"
 msgstr ""
 
-#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/bike_dialog.gd app/ui/course_card.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/course_card.gd
 msgid "Length"
 msgstr ""
 
@@ -3899,7 +3899,7 @@ msgstr ""
 msgid "Riding"
 msgstr ""
 
-#: app/ui/bike_dialog.gd app/ui/ride_profile.gd
+#: app/ui/ride_profile.gd
 msgid "Riding position"
 msgstr ""
 
@@ -4453,10 +4453,6 @@ msgstr ""
 
 #: app/ui/failure_details.gd
 msgid "Technical details"
-msgstr ""
-
-#: app/ui/bike_dialog.gd
-msgid "Teeth"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd

@@ -4220,8 +4220,8 @@ msgstr "Weder der Trainer noch ein Sensor liefert eine Trittfrequenz. Verbinde e
 msgid "The result could not be saved. Check that the disk has room, then try again."
 msgstr "Das Ergebnis konnte nicht gespeichert werden. Prüfe, ob auf dem Datenträger Platz ist, dann versuch es noch einmal."
 
-msgid "%d gears: %s the easiest, %s the hardest"
-msgstr "%d Gänge: %s der leichteste, %s der schwerste"
+msgid "Chainring: %s, Cassette: %s, Crank Len: %s"
+msgstr "Kettenblatt: %s, Kassette: %s, Kurbel: %s"
 
 msgid "%s's bikes"
 msgstr "Fahrräder von %s"
@@ -4380,9 +4380,6 @@ msgstr "%s mm"
 
 msgid "Cranks"
 msgstr "Kurbeln"
-
-msgid "Teeth"
-msgstr "Zähne"
 
 msgid "Front shifting"
 msgstr "Umwerfer"

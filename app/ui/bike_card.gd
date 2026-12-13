@@ -69,9 +69,7 @@ func show_bike(trainer: bool, shifter: bool) -> void:
 	var bike: Dictionary = active_bike()
 	_drawing.bike = bike
 	_name.text = bike.get("name", "")
-	var chainrings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
-	var cassette: PackedInt32Array = bike.get("cassette", PackedInt32Array())
-	_gearing.text = BikeDialog.gearing_text(chainrings, cassette)
+	_gearing.text = BikeDialog.gearing_text(bike)
 	var set_up: bool = _orqwa.bikes_set_up()
 	_edit.text = tr("Edit bike…") if set_up else tr("Set up bike…")
 	_hint.text = "" if set_up else tr("Not set up yet: tell Velorbit your bike and its gears.")
