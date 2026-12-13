@@ -174,6 +174,12 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   cross-chained (R385)
 - [x] 45. Synchronized, compensating or by-hand front shifting per bike, as Di2 and SRAM AXS
   shift, synchronized by default; one gear harder or easier shifts synchronized (R386)
+- [x] 46. Custom teeth, crank length, make and wheel written beside their list, on its row,
+  shown at "Custom…" or "Other…" only; the bike form fits without scrolling (R387)
+- [x] 47. The riding position leaves the bike form: it is chosen while riding, in the ride's
+  Profile tab (R388)
+- [x] 48. A bike's drivetrain shown as "Chainring: 50/34, Cassette: 11-34, Crank Len: 172.5 mm"
+  instead of its gear count and ends (R389)
 
 ## Needs the rider or the maintainer
 

@@ -50,13 +50,22 @@ func _bike_form(app: OrqwaApp) -> void:
 		_is(shown, "kind", "road") and _is(shown, "position", "hoods"), "a road bike: %s" % shown
 	)
 	var kind: OptionButton = dialog.get("_kind")
-	var position: OptionButton = dialog.get("_position")
+	var on_drops: Dictionary = first.duplicate()
+	on_drops["position"] = "drops"
+	dialog.edit(on_drops, choices, false)
+	kind.select(3)
+	kind.item_selected.emit(3)
+	shown = dialog.bike()
+	_check(
+		_is(shown, "kind", "gravel") and _is(shown, "position", "drops"),
+		"the position ridden in is kept, the form does not ask it (R388): %s" % shown
+	)
 	kind.select(5)
 	kind.item_selected.emit(5)
 	shown = dialog.bike()
 	_check(
-		_is(shown, "kind", "mountain") and _is(shown, "position", "tops") and position.disabled,
-		"a flat bar sits upright, nothing to choose: %s" % shown
+		_is(shown, "kind", "mountain") and _is(shown, "position", "tops"),
+		"a flat bar sits upright: %s" % shown
 	)
 	kind.select(2)
 	kind.item_selected.emit(2)
@@ -65,28 +74,28 @@ func _bike_form(app: OrqwaApp) -> void:
 	var cassette: OptionButton = dialog.get("_cassette")
 	var own: LineEdit = dialog.get("_own_cassette")
 	var listed: PackedInt32Array = dialog.bike()["cassette"]
-	_check(own.visible and not own.text.is_empty(), "the cassette's teeth show: %s" % own.text)
+	_check(not own.visible, "a listed cassette says its teeth once, in the list (R387)")
 	cassette.select(cassette.item_count - 1)
 	cassette.item_selected.emit(cassette.item_count - 1)
 	var started: PackedInt32Array = dialog.bike()["cassette"]
 	_check(
-		started == listed,
-		"a custom cassette starts from the one chosen before (R384): %s" % own.text
+		own.visible and started == listed,
+		"Custom shows the teeth beside the list, from the cassette chosen before: %s" % own.text
+	)
+	_check(
+		own.get_parent() == cassette.get_parent(),
+		"on the list's own row, so the form does not grow out of sight"
 	)
 	var rings: OptionButton = dialog.get("_chainrings")
 	var own_rings: LineEdit = dialog.get("_own_chainrings")
-	own_rings.text = "53/39"
-	own_rings.text_changed.emit(own_rings.text)
-	_check(
-		rings.get_item_text(rings.selected) == "53/39",
-		"teeth written as a listed part select it: %s" % rings.get_item_text(rings.selected)
-	)
+	rings.select(rings.item_count - 1)
+	rings.item_selected.emit(rings.item_count - 1)
 	own_rings.text = "53/38"
 	own_rings.text_changed.emit(own_rings.text)
 	var custom_rings: PackedInt32Array = dialog.bike()["chainrings"]
 	_check(
-		rings.selected == rings.item_count - 1 and custom_rings == PackedInt32Array([38, 53]),
-		"teeth on no list are the rider's own, under Custom: %s" % custom_rings
+		custom_rings == PackedInt32Array([38, 53]),
+		"chainrings of the rider's own: %s" % custom_rings
 	)
 	own_rings.text = "50/34"
 	own_rings.text_changed.emit(own_rings.text)
@@ -98,7 +107,10 @@ func _bike_form(app: OrqwaApp) -> void:
 		"the rider's own cassette, smallest first: %s" % teeth
 	)
 	var gears: Label = dialog.get("_gears")
-	_check(gears.text.begins_with("16 "), "two chainrings, eight cogs: %s" % gears.text)
+	_check(
+		gears.text == "Chainring: 50/34, Cassette: 11-28, Crank Len: 172.5 mm",
+		"the drivetrain as riders write it (R389): %s" % gears.text
+	)
 	var drawing: BikeDrawing = dialog.get("_drawing")
 	var drawn: Dictionary = drawing.bike
 	_check(_is(drawn, "kind", "time_trial"), "the drawing follows the form")
@@ -107,11 +119,14 @@ func _bike_form(app: OrqwaApp) -> void:
 	var first_crank: float = first.get("crank_length_m", 0.0)
 	var shown_crank: float = dialog.bike()["crank_length_m"]
 	_check(is_equal_approx(shown_crank, first_crank), "the bike's own cranks: %s" % shown_crank)
+	_check(not own_crank.visible, "listed cranks need no length written")
+	crank.select(crank.item_count - 1)
+	crank.item_selected.emit(crank.item_count - 1)
 	own_crank.value = 168.0
 	shown_crank = dialog.bike()["crank_length_m"]
 	_check(
-		crank.selected == crank.item_count - 1 and is_equal_approx(shown_crank, 0.168),
-		"cranks of the rider's own length (R384): %s" % shown_crank
+		own_crank.visible and is_equal_approx(shown_crank, 0.168),
+		"cranks of the rider's own length, beside the list (R387): %s" % shown_crank
 	)
 	var shifting: OptionButton = dialog.get("_shifting")
 	var mode: String = dialog.bike()["shifting"]
@@ -133,6 +148,8 @@ func _bike_form(app: OrqwaApp) -> void:
 		"a Canyon Grizl's 1× 40 over SunRace's 11-51 on 165 mm cranks is on the lists"
 	)
 	_check(shifting.disabled, "one chainring: no front derailleur to shift")
+	cassette.select(cassette.item_count - 1)
+	cassette.item_selected.emit(cassette.item_count - 1)
 	own.text = ""
 	own.text_changed.emit(own.text)
 	_check(dialog.get_ok_button().disabled, "no cassette, nothing to save")

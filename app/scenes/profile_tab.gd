@@ -153,9 +153,7 @@ func _bike_card(bike: Dictionary, imperial: bool, deletable: bool) -> PanelConta
 	rows.add_child(details)
 	var gearing: Label = Label.new()
 	gearing.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	var chainrings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
-	var cassette: PackedInt32Array = bike.get("cassette", PackedInt32Array())
-	gearing.text = BikeDialog.gearing_text(chainrings, cassette)
+	gearing.text = BikeDialog.gearing_text(bike)
 	gearing.add_theme_color_override("font_color", UiTheme.MUTED)
 	rows.add_child(gearing)
 	var line: HBoxContainer = HBoxContainer.new()
