@@ -165,12 +165,14 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 40. Untitled rides are uploaded as "Velorbit - route", as Zwift names its own (R371)
 - [x] 41. Rendered worlds are kept by default on computers, 10 GB at most: the limit, deleting
   those not ridden for long and deleting all are in the settings (R372)
-- [x] 42. More drivetrains on the bike's lists (Shimano 11-36, 10-45 and 10-51, SunRace 11-51,
-  SRAM 10-30 and XPLR 10-44, Campagnolo Ekar 9-42, 43/30, 1× 46/38/36), "Custom…" chainrings and cassette starting from
-  the chosen ones, and the bike's crank length (R384)
-- [x] 43. A ride starts on the outer chainring, in the cog nearest the trainer's real gear, never
+- [x] 42. Untitled rides are uploaded as "velo^orbit - route", the bicycle for the "o" as the
+  wordmark draws it (R383)
+- [x] 43. More drivetrains on the bike's lists (Shimano 11-36, 10-45 and 10-51, SunRace 11-51,
+  SRAM 10-30 and XPLR 10-44, Campagnolo Ekar 9-42, 43/30, 1× 46/38/36), teeth and crank length
+  written in fields always shown, the lists following at "Custom…" (R384)
+- [x] 44. A ride starts on the outer chainring, in the cog nearest the trainer's real gear, never
   cross-chained (R385)
-- [x] 44. Synchronized, compensating or by-hand front shifting per bike, as Di2 and SRAM AXS
+- [x] 45. Synchronized, compensating or by-hand front shifting per bike, as Di2 and SRAM AXS
   shift, synchronized by default; one gear harder or easier shifts synchronized (R386)
 
 ## Needs the rider or the maintainer
