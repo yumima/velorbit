@@ -257,7 +257,11 @@ func _init() -> void:
 	_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
 	_calibration_label.hide()
 	add_child(_calibration_label)
-	_bike_card.bike_changed.connect(bike_changed.emit)
+	_bike_card.bike_changed.connect(
+		func() -> void:
+			_show_bike()
+			bike_changed.emit()
+	)
 	add_child(_bike_card)
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: HBoxContainer = HBoxContainer.new()

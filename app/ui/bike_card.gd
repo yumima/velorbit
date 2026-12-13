@@ -117,8 +117,8 @@ func set_up_bike() -> void:
 		_dialog.title = tr("Your bike")
 
 
-## The bike ridden changes the gears at once, a ride under way's too (R376).
+## The bike ridden changes the gears at once, a ride under way's too (R376); whoever shows the
+## card redraws it, as the devices are now.
 func _on_confirmed(id: String, bike: Dictionary) -> void:
 	_orqwa.save_bike(id, bike)
-	show_bike(true, false)
 	bike_changed.emit()
