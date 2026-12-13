@@ -3779,6 +3779,13 @@ impl OrqwaApp {
             .map_or(-1.0, |difficulty| difficulty.0)
     }
 
+    /// Whether the ride's trainer brakes the whole road whatever the difficulty, while speed
+    /// comes from cadence and gear (R382).
+    #[func]
+    fn ride_difficulty_held(&self) -> bool {
+        self.app.as_ref().is_some_and(App::ride_difficulty_held)
+    }
+
     /// Makes the workout's powers `steps` steps of 5 % harder (easier if negative), within
     /// 50–150 % of the plan. Returns the new share in percent, or -1 when not in a constant
     /// power or structured workout.
