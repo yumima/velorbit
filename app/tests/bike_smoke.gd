@@ -119,8 +119,10 @@ func _bike_form(app: OrqwaApp) -> void:
 	grizl["crank_length_m"] = 0.165
 	dialog.edit(grizl, choices, false)
 	_check(
-		cassette.get_item_text(cassette.selected).begins_with("SunRace 11-51")
-		and crank.get_item_text(crank.selected) == "165 mm",
+		(
+			cassette.get_item_text(cassette.selected).begins_with("SunRace 11-51")
+			and crank.get_item_text(crank.selected) == "165 mm"
+		),
 		"a Canyon Grizl's 1× 40 over SunRace's 11-51 on 165 mm cranks is on the lists"
 	)
 	own.text = ""

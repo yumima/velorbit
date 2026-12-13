@@ -141,7 +141,8 @@ func _ready() -> void:
 	_circumference.value_changed.connect(func(_value: float) -> void: _redraw())
 	_position.item_selected.connect(func(_index: int) -> void: _redraw())
 	_chainrings.item_selected.connect(
-		func(index: int) -> void: _on_teeth_chosen(_chainrings, _own_chainrings, "chainrings", index)
+		func(index: int) -> void:
+			_on_teeth_chosen(_chainrings, _own_chainrings, "chainrings", index)
 	)
 	_own_chainrings.text_changed.connect(
 		func(_text: String) -> void: _on_teeth_written(_chainrings, _own_chainrings, "chainrings")
@@ -328,7 +329,8 @@ func _on_teeth_chosen(option: OptionButton, own: LineEdit, key: String, index: i
 	var presets: Array = _choices.get(key, [])
 	if index >= 0 and index < presets.size():
 		var preset: Dictionary = presets[index]
-		_write_teeth(own, preset.get("teeth", PackedInt32Array()), _separator(key))
+		var teeth: PackedInt32Array = preset.get("teeth", PackedInt32Array())
+		_write_teeth(own, teeth, _separator(key))
 	elif index == option.item_count - 1:
 		_focus.call_deferred(own)
 	_redraw()
@@ -336,7 +338,8 @@ func _on_teeth_chosen(option: OptionButton, own: LineEdit, key: String, index: i
 
 ## Teeth the rider wrote select the preset that has them, or "Custom…".
 func _on_teeth_written(option: OptionButton, own: LineEdit, key: String) -> void:
-	_match_teeth(option, _choices.get(key, []), _written_teeth(own))
+	var presets: Array = _choices.get(key, [])
+	_match_teeth(option, presets, _written_teeth(own))
 	_redraw()
 
 
