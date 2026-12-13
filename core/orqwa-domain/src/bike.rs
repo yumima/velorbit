@@ -285,7 +285,7 @@ pub const CHAINRINGS: [Preset; 13] = [
 ];
 
 /// Cassettes as they are sold, their cogs as the makers list them.
-pub const CASSETTES: [Preset; 16] = [
+pub const CASSETTES: [Preset; 19] = [
     Preset {
         name: "Shimano 11-28, 11-speed",
         teeth: &[11, 12, 13, 14, 15, 17, 19, 21, 23, 25, 28],
@@ -311,6 +311,10 @@ pub const CASSETTES: [Preset; 16] = [
         teeth: &[11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34],
     },
     Preset {
+        name: "Shimano 11-36, 12-speed",
+        teeth: &[11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 32, 36],
+    },
+    Preset {
         name: "Shimano 10-45, 12-speed MTB / GRX",
         teeth: &[10, 12, 14, 16, 18, 21, 24, 28, 33, 37, 41, 45],
     },
@@ -325,6 +329,10 @@ pub const CASSETTES: [Preset; 16] = [
     Preset {
         name: "SRAM 10-28, 12-speed",
         teeth: &[10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 24, 28],
+    },
+    Preset {
+        name: "SRAM 10-30, 12-speed",
+        teeth: &[10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30],
     },
     Preset {
         name: "SRAM 10-33, 12-speed",
@@ -349,6 +357,10 @@ pub const CASSETTES: [Preset; 16] = [
     Preset {
         name: "Campagnolo 11-29, 12-speed",
         teeth: &[11, 12, 13, 14, 15, 16, 17, 19, 21, 23, 26, 29],
+    },
+    Preset {
+        name: "Campagnolo Ekar 9-42, 13-speed",
+        teeth: &[9, 10, 11, 12, 13, 14, 16, 18, 21, 25, 30, 36, 42],
     },
 ];
 
