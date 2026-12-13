@@ -1569,8 +1569,8 @@ msgstr "Sept."
 msgid "Set a start and an end point for the video on the route."
 msgstr "Lege für das Video einen Start- und einen Endpunkt auf der Route fest."
 
-msgid "Share of the road gradient you feel on the trainer"
-msgstr "Wie stark du die Strassensteigung auf dem Trainer spürst"
+msgid "Share of the road gradient you feel; all of it when speed comes from cadence and gear"
+msgstr "Wie stark du die Strassensteigung spürst; ganz, wenn das Tempo aus Trittfrequenz und Gang kommt"
 
 msgid "Shift down"
 msgstr "Runterschalten"
@@ -1850,6 +1850,9 @@ msgstr "Trainer-Schwierigkeit −10 %"
 
 msgid "Trainer difficulty: %d %%"
 msgstr "Trainer-Schwierigkeit: %d %%"
+
+msgid "Trainer difficulty: %d %%, the whole road while speed comes from cadence and gear"
+msgstr "Trainer-Schwierigkeit: %d %%, die ganze Strasse, solange das Tempo aus Trittfrequenz und Gang kommt"
 
 msgid "Training stress"
 msgstr "Trainingsbelastung"

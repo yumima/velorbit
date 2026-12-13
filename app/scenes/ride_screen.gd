@@ -896,7 +896,7 @@ func _step_difficulty(step: int) -> void:
 	if difficulty < 0.0:
 		return
 	_options["difficulty"] = difficulty
-	_show_toast(tr("Trainer difficulty: %d %%") % roundi(difficulty))
+	_show_toast(RideOptions.difficulty_toast(difficulty, _orqwa.ride_difficulty_held()))
 
 
 ## Makes the workout's powers a step harder or easier (#139, I / L); other rides keep theirs.

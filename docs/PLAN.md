@@ -188,6 +188,8 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   as the rider assigned it; on a bike with one chainring the chainring paddles shift the cassette
 - [x] Speed from cadence and gear (R380, ADR 0107): the legs drive the bike through its gear and
   a freewheel; such rides set no speed records
+- [x] Speed from cadence and gear rides the whole road (R382): the trainer brakes all the
+  gradient whatever the difficulty, so cadence, gear, power and grade give the same speed
 - [x] Trainer calibration (R374, ADR 0105): a minute of riding measures the trainer's rollout and the
   mass it brakes for; slope simulation sends exactly the road's force for the rider's weight
 - [x] FIT export

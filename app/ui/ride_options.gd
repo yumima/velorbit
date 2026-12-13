@@ -68,7 +68,9 @@ func _init() -> void:
 	_difficulty.max_value = 100.0
 	_difficulty.step = 5.0
 	_difficulty.value = 50.0
-	_difficulty.tooltip_text = tr("Share of the road gradient you feel on the trainer")
+	_difficulty.tooltip_text = tr(
+		"Share of the road gradient you feel; all of it when speed comes from cadence and gear"
+	)
 	_flat_descents.text = tr("Ride descents like flat roads")
 	# Wrapped rather than widening the options past a small window (R94).
 	_flat_descents.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -176,6 +178,18 @@ func set_season(season: String) -> void:
 
 ## Sets the trainer difficulty alone, without emitting `changed`: the rider's default when a
 ## course opens.
+## What a change of difficulty during a ride says; `held` while speed comes from cadence and
+## gear, when the trainer brakes the whole road whatever the difficulty (R382).
+static func difficulty_toast(difficulty: float, held: bool) -> String:
+	if held:
+		var held_text: String = TranslationServer.translate(
+			"Trainer difficulty: %d %%, the whole road while speed comes from cadence and gear"
+		)
+		return held_text % roundi(difficulty)
+	var text: String = TranslationServer.translate("Trainer difficulty: %d %%")
+	return text % roundi(difficulty)
+
+
 func set_difficulty(value: float) -> void:
 	_difficulty.set_value_no_signal(clampf(value, _difficulty.min_value, _difficulty.max_value))
 	_update_labels()
