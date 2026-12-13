@@ -294,6 +294,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key.keycode in [KEY_UP, KEY_DOWN] and not _world.is_free_camera():
 		# Virtual gears (R9); with a cassette the rider shifts on the bike.
 		_orqwa.shift(1 if key.keycode == KEY_UP else -1)
+	elif key.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
+		# The chainring, as the left lever does (R377); Shift+arrows move the camera.
+		_orqwa.shift_chainring(key.keycode == KEY_PAGEUP)
 	elif key.keycode == KEY_O and not _finished:
 		overlay_requested.emit(true)
 	elif key.keycode in [KEY_P, KEY_SPACE] and not _finished:

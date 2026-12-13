@@ -337,8 +337,6 @@ msgstr "Zurück zur Fahrt"
 msgid "Back to the whole ride screen (O or Esc)"
 msgstr "Zurück zur vollständigen Fahransicht (O oder Esc)"
 
-msgid "Bike weight"
-msgstr "Fahrradgewicht"
 
 msgid "Building 3D world"
 msgstr "3D-Welt wird erstellt"
@@ -1300,8 +1298,6 @@ msgstr "Okt."
 msgid "On a course, the trainer holds the workout's power while you ride through its 3D world"
 msgstr "Auf einer Route hält der Trainer die Trainingsleistung, während du durch ihre 3D-Welt fährst"
 
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts 24 virtual gears: ↑ and ↓ while riding"
-msgstr "Mit einem einzelnen Ritzel wie dem Zwift Cog schaltest du in Velorbit 24 virtuelle Gänge: ↑ und ↓ während der Fahrt"
 
 msgid "On its own (HUD only)"
 msgstr "Ohne Route (nur HUD)"
@@ -4142,3 +4138,233 @@ msgstr "Alle Welten löschen?"
 
 msgid "Your courses and rides stay. Each world is rendered again on its course's next ride."
 msgstr "Deine Routen und Fahrten bleiben. Jede Welt wird bei der nächsten Fahrt auf ihrer Route neu gerendert."
+
+msgid "Riding position"
+msgstr "Sitzposition"
+
+msgid "Upright, hands on the tops"
+msgstr "Aufrecht, Hände am Oberlenker"
+
+msgid "Hands on the hoods"
+msgstr "Hände auf den Bremsgriffen"
+
+msgid "Hands in the drops"
+msgstr "Hände im Unterlenker"
+
+msgid "Aero bars"
+msgstr "Aerolenker"
+
+msgid "Calibrate trainer"
+msgstr "Rollentrainer kalibrieren"
+
+msgid "Calibrate: a minute's steady pedalling measures the trainer's gear and climbs"
+msgstr "Kalibrieren: Eine Minute gleichmässig treten misst Übersetzung und Steigungen des Trainers"
+
+msgid "Connect the trainer first, and calibrate it outside a ride."
+msgstr "Verbinde zuerst den Trainer und kalibriere ihn ausserhalb einer Fahrt."
+
+msgid "It brakes climbs for a %d kg rider and bike; Velorbit now sends climbs for your weight."
+msgstr "Er bremst Steigungen für %d kg Fahrer und Velo; Velorbit sendet Steigungen nun für dein Gewicht."
+
+msgid "It didn't show a rider weight it brakes climbs for, so climbs are sent as before."
+msgstr "Er zeigte kein Fahrergewicht, für das er Steigungen bremst; Steigungen werden wie bisher gesendet."
+
+msgid "It rolls %.2f m with each pedal turn, a %.2f : 1 gear on a road wheel. Virtual gears now start from it."
+msgstr "Er rollt %.2f m pro Kurbelumdrehung, eine Übersetzung von %.2f : 1 auf einem Rennradlaufrad. Die virtuellen Gänge gehen nun davon aus."
+
+msgid "Keep pedalling steadily. The trainer rises to 2 % to show which rider weight it brakes climbs for."
+msgstr "Tritt weiter gleichmässig. Der Trainer steigt auf 2 %, um zu zeigen, für welches Fahrergewicht er Steigungen bremst."
+
+msgid "Not calibrated"
+msgstr "Nicht kalibriert"
+
+msgid "Not calibrated: gears follow your profile's drivetrain. The gauge calibrates it."
+msgstr "Nicht kalibriert: Die Gänge folgen der Schaltung in deinem Profil. Das Messgerät kalibriert ihn."
+
+msgid "Pedal steadily at your usual cadence and don't shift. The trainer measures how far it rolls with each pedal turn."
+msgstr "Tritt gleichmässig mit deiner üblichen Trittfrequenz und schalte nicht. Der Trainer misst, wie weit er pro Kurbelumdrehung rollt."
+
+msgid "Start pedalling to go on."
+msgstr "Tritt in die Pedale, um weiterzumachen."
+
+msgid "Step 1 of 2: on the flat"
+msgstr "Schritt 1 von 2: in der Ebene"
+
+msgid "Step 2 of 2: a gentle climb"
+msgstr "Schritt 2 von 2: eine sanfte Steigung"
+
+msgid "The readings varied too much. Keep the same gear and a steady cadence, then try again."
+msgstr "Die Messwerte schwankten zu stark. Bleib im selben Gang und bei gleichmässiger Trittfrequenz, dann versuch es noch einmal."
+
+msgid "The trainer reports no speed, so it cannot be calibrated."
+msgstr "Der Trainer meldet keine Geschwindigkeit und kann deshalb nicht kalibriert werden."
+
+msgid "The trainer's speed doesn't match a real gear. Check that the chain is on the cog, then try again."
+msgstr "Die Geschwindigkeit des Trainers passt zu keiner echten Übersetzung. Prüfe, ob die Kette auf dem Ritzel liegt, dann versuch es noch einmal."
+
+msgid "Trainer calibrated"
+msgstr "Trainer kalibriert"
+
+msgid "Trainer calibrated: %.2f m with each pedal turn"
+msgstr "Trainer kalibriert: %.2f m pro Kurbelumdrehung"
+
+msgid "brakes climbs for %d kg"
+msgstr "bremst Steigungen für %d kg"
+
+msgid "No cadence comes from the trainer or a sensor. Connect a cadence sensor or power meter, then try again."
+msgstr "Weder der Trainer noch ein Sensor liefert eine Trittfrequenz. Verbinde einen Trittfrequenzsensor oder Leistungsmesser, dann versuch es noch einmal."
+
+msgid "The result could not be saved. Check that the disk has room, then try again."
+msgstr "Das Ergebnis konnte nicht gespeichert werden. Prüfe, ob auf dem Datenträger Platz ist, dann versuch es noch einmal."
+
+msgid "%d gears: %s the easiest, %s the hardest"
+msgstr "%d Gänge: %s der leichteste, %s der schwerste"
+
+msgid "%s's bikes"
+msgstr "Fahrräder von %s"
+
+msgid "A rider keeps at least one bike"
+msgstr "Ein Fahrer behält mindestens ein Fahrrad"
+
+msgid "Aero road"
+msgstr "Aero-Rennrad"
+
+msgid "Cassette"
+msgstr "Kassette"
+
+msgid "Chainrings"
+msgstr "Kettenblätter"
+
+msgid "Choose chainrings and a cassette."
+msgstr "Wähle Kettenblätter und eine Kassette."
+
+msgid "Color"
+msgstr "Farbe"
+
+msgid "Cyclocross"
+msgstr "Cyclocross"
+
+msgid "Delete bike"
+msgstr "Fahrrad löschen"
+
+msgid "Delete bike?"
+msgstr "Fahrrad löschen?"
+
+msgid "Edit bike"
+msgstr "Fahrrad bearbeiten"
+
+msgid "Gravel"
+msgstr "Gravel"
+
+msgid "Hybrid"
+msgstr "Trekking"
+
+msgid "Make"
+msgstr "Marke"
+
+msgid "Mountain"
+msgstr "Mountainbike"
+
+msgid "My bike"
+msgstr "Mein Fahrrad"
+
+msgid "New bike"
+msgstr "Neues Fahrrad"
+
+msgid "New bike…"
+msgstr "Neues Fahrrad…"
+
+msgid "No make"
+msgstr "Keine Marke"
+
+
+msgid "Other wheel size…"
+msgstr "Andere Radgrösse…"
+
+msgid "Other…"
+msgstr "Andere…"
+
+msgid "Ride this bike"
+msgstr "Mit diesem Fahrrad fahren"
+
+msgid "Road"
+msgstr "Rennrad"
+
+msgid "Time trial"
+msgstr "Zeitfahrrad"
+
+msgid "Tires"
+msgstr "Reifen"
+
+msgid "Upright"
+msgstr "Aufrecht"
+
+msgid "e.g. 11-12-13-14-15-17-19-21-24-28"
+msgstr "z. B. 11-12-13-14-15-17-19-21-24-28"
+
+msgid "e.g. 50/34"
+msgstr "z. B. 50/34"
+
+msgid "“%s” is deleted. Your rides on it stay."
+msgstr "„%s“ wird gelöscht. Deine Fahrten damit bleiben."
+
+msgid "Ride"
+msgstr "Fahren"
+
+msgid "Bike"
+msgstr "Fahrrad"
+
+
+msgid "Outer chainring (harder)"
+msgstr "Grosses Kettenblatt (schwerer)"
+
+msgid "Inner chainring (easier)"
+msgstr "Kleines Kettenblatt (leichter)"
+
+msgid "Larger cog (easier)"
+msgstr "Grösseres Ritzel (leichter)"
+
+msgid "Smaller cog (harder)"
+msgstr "Kleineres Ritzel (schwerer)"
+
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
+msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt, Bild auf und Bild ab das Kettenblatt"
+
+msgid "The trainer can't brake this gear as hard as the road would: it feels lighter"
+msgstr "Der Trainer kann diesen Gang nicht so stark bremsen wie die Strasse: er fühlt sich leichter an"
+
+msgid "gear %d / %d"
+msgstr "Gang %d / %d"
+
+msgid "Set up bike…"
+msgstr "Fahrrad einrichten …"
+
+msgid "Its weight, tires and gears are what the trainer simulates"
+msgstr "Sein Gewicht, seine Reifen und Gänge simuliert der Trainer"
+
+msgid "Not set up yet: tell Velorbit your bike and its gears."
+msgstr "Noch nicht eingerichtet: Sag Velorbit, welches Fahrrad du fährst und welche Gänge es hat."
+
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgid "Your bike"
+msgstr "Dein Fahrrad"
+
+msgid "Edit bike…"
+msgstr "Fahrrad bearbeiten …"
+
+msgid "Speed from cadence and gear · speed records excluded"
+msgstr "Geschwindigkeit aus Trittfrequenz und Gang · keine Geschwindigkeitsrekorde"
+
+msgid "From power, as on the road"
+msgstr "Aus der Leistung, wie auf der Strasse"
+
+msgid "From cadence and gear"
+msgstr "Aus Trittfrequenz und Gang"
+
+msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+msgstr "Aus Trittfrequenz und Gang treiben deine Beine das Fahrrad durch den Gang an, und es rollt im Freilauf; solche Fahrten setzen keine Geschwindigkeitsrekorde"
+
+msgid "Speed from cadence and gear"
+msgstr "Geschwindigkeit aus Trittfrequenz und Gang"

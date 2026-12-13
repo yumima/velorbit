@@ -145,7 +145,9 @@ impl Ghost {
         if self.trace.last().is_none_or(|&(end, _)| end <= distance.0) {
             return false;
         }
-        self.trace.retain(|&(d, _)| d > distance.0);
+        // Points past the entry but not later in time (rounding in `time_at`) would put the
+        // ghost ahead of the rider at the start.
+        self.trace.retain(|&(d, t)| d > distance.0 && t > time);
         for (_, t) in &mut self.trace {
             *t -= time;
         }

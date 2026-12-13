@@ -74,8 +74,11 @@ pub struct RideRecord {
     /// Sped up or moved along in simulation (#53): not the rider's own effort, so it counts
     /// towards no records and no analysis.
     pub simulated: bool,
-    /// Drafting or keep together was enabled; speed records are excluded, measured power is real.
+    /// Drafting or keep together was enabled, or the speed came from the cadence and gear
+    /// (R380); speed records are excluded, measured power is real.
     pub assisted: bool,
+    /// The speed came from the cadence and gear rather than the power (R380).
+    pub speed_from_gears: bool,
     /// The trainer ridden, by make and model where it told them (R364); `None` for rides
     /// saved before Velorbit kept it.
     pub trainer: Option<String>,
@@ -209,6 +212,8 @@ struct RideFile {
     simulated: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     assisted: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    speed_from_gears: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     trainer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -336,6 +341,7 @@ impl From<&RideRecord> for RideFile {
             rider_mass_kg: r.rider_mass.map(|m| m.0),
             simulated: r.simulated,
             assisted: r.assisted,
+            speed_from_gears: r.speed_from_gears,
             trainer: r.trainer.clone(),
             shifter: r.shifter.clone(),
             analysis: r.analysis.as_ref().map(AnalysisFile::from),
@@ -383,6 +389,7 @@ impl From<RideFile> for RideRecord {
             rider_mass: f.rider_mass_kg.map(Kilograms),
             simulated: f.simulated,
             assisted: f.assisted,
+            speed_from_gears: f.speed_from_gears,
             trainer: f.trainer,
             shifter: f.shifter,
             analysis: f
@@ -685,6 +692,7 @@ mod tests {
             rider_mass: Some(Kilograms(72.5)),
             simulated: false,
             assisted: false,
+            speed_from_gears: false,
             trainer: None,
             shifter: None,
             analysis: Some(RideAnalysis {

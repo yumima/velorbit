@@ -151,6 +151,11 @@ func _ready() -> void:
 	UiTheme.scroll_down_only(_group_page)
 	_group_page.add_child(_group)
 	_profile.profile_changed.connect(_refresh_courses)
+	_devices.bike_changed.connect(
+		func() -> void:
+			_profile.refresh()
+			_refresh_courses()
+	)
 	_tabs.tab_changed.connect(_on_tab_changed)
 	_tab_bar.tab_changed.connect(func(tab: int) -> void: _tabs.current_tab = tab)
 	# The course page sits over the gallery in its tab: a click on the Courses tab, already

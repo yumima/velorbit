@@ -1129,6 +1129,7 @@ mod tests {
             rider_mass: None,
             simulated: false,
             assisted: false,
+            speed_from_gears: false,
             trainer: None,
             shifter: None,
             analysis: None,

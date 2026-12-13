@@ -295,6 +295,24 @@ func _run() -> void:
 	var presses: int = top.get("limit_presses", 0)
 	_check(top_number == of and presses == 1, "a press past the hardest gear is counted: %s" % top)
 	_check(cassette.flashing_end() == 1, "and flashes the hardest end")
+	# The chainring (R377): onto the inner ring, then once more with no ring there, which
+	# flashes the easier end the rider headed for, short of the easiest gear.
+	_orqwa.shift_chainring(false)
+	await process_frame
+	var inner: Dictionary = _orqwa.ride_state()["gear"]
+	var inner_ring: int = inner.get("chainring", 0)
+	_check(inner_ring == 34, "the left lever drops to the inner ring: %s" % inner)
+	_orqwa.shift_chainring(false)
+	await process_frame
+	var stuck: Dictionary = _orqwa.ride_state()["gear"]
+	cassette.show_gear(stuck)
+	var stuck_number: int = stuck.get("number", 0)
+	_check(
+		stuck_number > 1 and cassette.flashing_end() == -1,
+		"no ring inside it: the easier end flashes: %s" % stuck
+	)
+	_orqwa.shift_chainring(true)
+	await process_frame
 	cassette.queue_free()
 	for _i: int in range(of - second_gear):
 		_orqwa.shift(-1)
