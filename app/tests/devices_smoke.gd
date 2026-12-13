@@ -513,8 +513,8 @@ func _trainer_calibration() -> void:
 	)
 	# The bike (R379): shown beside the trainer, and asked for once a shifter connects too
 	# while the rider rides the bike made for them.
-	var card: PanelContainer = tab.get("_bike_card")
-	var bike_dialog: BikeDialog = tab.get("_bike_dialog")
+	var card: BikeCard = tab.get("_bike_card")
+	var bike_dialog: BikeDialog = card.get("_dialog")
 	_check(card.visible, "the bike shows beside the connected trainer")
 	_check(not bike_dialog.visible, "no shifter yet, nothing asked")
 	tab._set_state("controller", "connected")
@@ -536,7 +536,8 @@ func _trainer_calibration() -> void:
 ## chosen, a Zwift Ride's paddles as assigned, and its chainring paddles shifting the cassette
 ## on a bike with one chainring.
 func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
-	var drawing: ShifterDrawing = tab.get("_shifter_drawing")
+	var card: BikeCard = tab.get("_bike_card")
+	var drawing: ShifterDrawing = card.get("_shifter_drawing")
 	tab._show_shifter()
 	var keyboard: String = (
 		"↑ shift_up, ↓ shift_down | Page Up chainring_outer, Page Down chainring_inner"
@@ -552,10 +553,10 @@ func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 		_drawn(drawing) == "up chainring_outer, down chainring_inner | up cog_larger, down cog_smaller",
 		"a Zwift Ride shifts the chainring on the left, the cassette on the right: %s" % _drawn(drawing)
 	)
-	var bike: Dictionary = tab._active_bike()
+	var bike: Dictionary = card.active_bike()
 	bike["chainrings"] = PackedInt32Array([42])
 	var id: String = bike.get("id", "")
-	tab._on_bike_confirmed(id, bike)
+	card._on_confirmed(id, bike)
 	_check(
 		_drawn(drawing) == "up cog_smaller, down cog_larger | up cog_larger, down cog_smaller",
 		"one chainring: the left paddles shift the cassette: %s" % _drawn(drawing)

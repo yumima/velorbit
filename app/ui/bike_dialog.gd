@@ -119,7 +119,7 @@ func _ready() -> void:
 	_brand.item_selected.connect(func(_index: int) -> void: _show_own_fields())
 	_own_brand.text_changed.connect(func(_text: String) -> void: _redraw())
 	_kind.item_selected.connect(func(_index: int) -> void: _on_kind_selected())
-	_colour.color_changed.connect(func(_colour_: Color) -> void: _redraw())
+	_colour.color_changed.connect(func(_picked: Color) -> void: _redraw())
 	_mass.value_changed.connect(func(_value: float) -> void: _redraw())
 	_tyre.item_selected.connect(func(_index: int) -> void: _show_own_fields())
 	_circumference.value_changed.connect(func(_value: float) -> void: _redraw())
@@ -139,14 +139,14 @@ func _ready() -> void:
 
 ## Opens the dialog for `bike` (as `OrqwaApp.bikes()` lists them; a new bike if it has no
 ## id), offering `choices` (`OrqwaApp.bike_choices()`), its weight in pounds if `imperial`.
-func edit(bike_: Dictionary, choices: Dictionary, imperial: bool) -> void:
+func edit(given: Dictionary, choices: Dictionary, imperial: bool) -> void:
 	_choices = choices
 	_imperial = imperial
-	_id = bike_.get("id", "")
+	_id = given.get("id", "")
 	title = tr("New bike") if _id.is_empty() else tr("Edit bike")
 	_fill_lists()
-	_name.text = bike_.get("name", "")
-	var brand: String = bike_.get("brand", "")
+	_name.text = given.get("name", "")
+	var brand: String = given.get("brand", "")
 	var brands: PackedStringArray = _choices.get("brands", PackedStringArray())
 	_brand.select(0)
 	_own_brand.text = ""
@@ -156,25 +156,25 @@ func edit(bike_: Dictionary, choices: Dictionary, imperial: bool) -> void:
 		_brand.select(_brand.item_count - 1)
 		_own_brand.text = brand
 	var kinds: Array = _choices.get("kinds", [])
-	var kind: String = bike_.get("kind", "road")
+	var kind: String = given.get("kind", "road")
 	for i: int in range(kinds.size()):
 		var entry: Dictionary = kinds[i]
 		if entry.get("name", "") == kind:
 			_kind.select(i)
-	_colour.color = bike_.get("colour", Color(0.17, 0.42, 0.69))
+	_colour.color = given.get("colour", Color(0.17, 0.42, 0.69))
 	var bounds: PackedFloat64Array = _choices.get("mass_kg", PackedFloat64Array([3.0, 40.0]))
 	var factor: float = 1.0 / KG_PER_LB if imperial else 1.0
 	_mass.min_value = bounds[0] * factor
 	_mass.max_value = bounds[1] * factor
 	_mass.suffix = " lb" if imperial else " kg"
-	var mass: float = bike_.get("mass_kg", 8.0)
+	var mass: float = given.get("mass_kg", 8.0)
 	_mass.set_value_no_signal(mass * factor)
 	var wheel: PackedFloat64Array = _choices.get(
 		"wheel_circumference_m", PackedFloat64Array([1.2, 2.5])
 	)
 	_circumference.min_value = wheel[0] * 1000.0
 	_circumference.max_value = wheel[1] * 1000.0
-	var circumference: float = bike_.get("wheel_circumference_m", 2.105)
+	var circumference: float = given.get("wheel_circumference_m", 2.105)
 	_circumference.set_value_no_signal(roundf(circumference * 1000.0))
 	_tyre.select(_tyre.item_count - 1)
 	var tyres: Array = _choices.get("tyres", [])
@@ -184,12 +184,12 @@ func edit(bike_: Dictionary, choices: Dictionary, imperial: bool) -> void:
 		if absf(tyre_circumference - circumference) < 0.0005:
 			_tyre.select(i)
 	var ring_presets: Array = _choices.get("chainrings", [])
-	var rings: PackedInt32Array = bike_.get("chainrings", PackedInt32Array())
+	var rings: PackedInt32Array = given.get("chainrings", PackedInt32Array())
 	_select_teeth(_chainrings, _own_chainrings, ring_presets, rings, "/")
 	var cassette_presets: Array = _choices.get("cassettes", [])
-	var cogs: PackedInt32Array = bike_.get("cassette", PackedInt32Array())
+	var cogs: PackedInt32Array = given.get("cassette", PackedInt32Array())
 	_select_teeth(_cassette, _own_cassette, cassette_presets, cogs, "-")
-	var position: String = bike_.get("position", "")
+	var position: String = given.get("position", "")
 	_show_positions(position)
 	_show_own_fields()
 	popup_centered()
@@ -198,7 +198,9 @@ func edit(bike_: Dictionary, choices: Dictionary, imperial: bool) -> void:
 ## The bike as the form has it, shaped like `OrqwaApp.bikes()` lists them.
 func bike() -> Dictionary:
 	var kinds: Array = _choices.get("kinds", [])
-	var kind: Dictionary = kinds[_kind.selected] if _kind.selected >= 0 and _kind.selected < kinds.size() else {}
+	var kind: Dictionary = (
+		kinds[_kind.selected] if _kind.selected >= 0 and _kind.selected < kinds.size() else {}
+	)
 	var brands: PackedStringArray = _choices.get("brands", PackedStringArray())
 	var brand: String = ""
 	if _brand.selected == _brand.item_count - 1:
@@ -211,7 +213,9 @@ func bike() -> Dictionary:
 		var tyre: Dictionary = tyres[_tyre.selected]
 		circumference = tyre.get("circumference_m", circumference)
 	var position: String = (
-		_positions[_position.selected] if _position.selected >= 0 and _position.selected < _positions.size() else ""
+		_positions[_position.selected]
+		if _position.selected >= 0 and _position.selected < _positions.size()
+		else ""
 	)
 	var ring_presets: Array = _choices.get("chainrings", [])
 	var cassette_presets: Array = _choices.get("cassettes", [])
@@ -311,9 +315,13 @@ func _teeth(option: OptionButton, own: LineEdit, presets: Array) -> PackedInt32A
 
 func _on_kind_selected() -> void:
 	var kinds: Array = _choices.get("kinds", [])
-	var kind: Dictionary = kinds[_kind.selected] if _kind.selected >= 0 and _kind.selected < kinds.size() else {}
+	var kind: Dictionary = (
+		kinds[_kind.selected] if _kind.selected >= 0 and _kind.selected < kinds.size() else {}
+	)
 	var keep: String = (
-		_positions[_position.selected] if _position.selected >= 0 and _position.selected < _positions.size() else ""
+		_positions[_position.selected]
+		if _position.selected >= 0 and _position.selected < _positions.size()
+		else ""
 	)
 	var positions: PackedStringArray = kind.get("positions", PackedStringArray())
 	var usual: String = kind.get("usual_position", "hoods")
@@ -324,7 +332,9 @@ func _on_kind_selected() -> void:
 ## Lists the positions the chosen kind offers and selects `chosen`, or the kind's usual one.
 func _show_positions(chosen: String) -> void:
 	var kinds: Array = _choices.get("kinds", [])
-	var kind: Dictionary = kinds[_kind.selected] if _kind.selected >= 0 and _kind.selected < kinds.size() else {}
+	var kind: Dictionary = (
+		kinds[_kind.selected] if _kind.selected >= 0 and _kind.selected < kinds.size() else {}
+	)
 	_positions = kind.get("positions", PackedStringArray(["hoods"]))
 	_position.clear()
 	for position: String in _positions:

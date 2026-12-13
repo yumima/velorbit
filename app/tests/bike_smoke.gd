@@ -27,7 +27,9 @@ func _run() -> void:
 func _first_bike(app: OrqwaApp) -> void:
 	var bikes: Array = app.bikes()
 	_check(bikes.size() >= 1, "a rider has a bike: %s" % [bikes])
-	var active: Array = bikes.filter(func(bike: Dictionary) -> bool: return bike.get("active", false) == true)
+	var active: Array = bikes.filter(
+		func(bike: Dictionary) -> bool: return bike.get("active", false) == true
+	)
 	_check(active.size() == 1, "one bike is ridden: %s" % [bikes])
 	var choices: Dictionary = app.bike_choices()
 	var kinds: Array = choices.get("kinds", [])

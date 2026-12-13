@@ -109,17 +109,8 @@ var _calibration_dialog: TrainerCalibrationDialog = TrainerCalibrationDialog.new
 var _calibration_label: Label = Label.new()
 ## The bike the trainer simulates (R379): drawn with its gearing beside the trainer, and asked
 ## for once a trainer and a shifter connect while the rider rides the bike made for them.
-var _bike_card: PanelContainer = PanelContainer.new()
-var _bike_drawing: BikeDrawing = BikeDrawing.new()
-var _bike_name: Label = Label.new()
-var _bike_gearing: Label = Label.new()
-var _bike_hint: Label = Label.new()
-var _bike_edit: Button = Button.new()
-## What the shifter's paddles do on this bike (R381): which buttons shift what depends on both.
-var _shifter_drawing: ShifterDrawing = ShifterDrawing.new()
-var _bike_dialog: BikeDialog = BikeDialog.new()
-## The rider has been asked for their bike since they were chosen; once is enough.
-var _asked_bike: bool = false
+## With what the shifter's paddles do on it (R381).
+var _bike_card: BikeCard = BikeCard.new()
 ## Which shifter each scanned one is, by its index: the core's "di2", "zwift_click",
 ## "zwift_click_v2" or "zwift_ride".
 var _shifter_models: Dictionary[int, String] = {}
@@ -141,18 +132,13 @@ var _reasons: Dictionary[String, String] = {}
 var _readings: Dictionary[String, String] = {}
 var _since_reading: float = 0.0
 var _status: Label = Label.new()
-## The phone remote (#228): on or off, what its buttons do behind its pen, its code behind the
-## button beside it, and how it is doing; its last attempt to start may have failed.
-var _remote: CheckButton = CheckButton.new()
-var _remote_pen: Button = Button.new()
-var _remote_code: Button = Button.new()
-var _remote_state: Label = Label.new()
-var _remote_dialog: RemoteDialog = RemoteDialog.new()
-var _remote_failed: bool = false
+## The phone remote (#228), the last row.
+var _remote: PhoneRemoteRow = PhoneRemoteRow.new()
 
 
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
+	_bike_card.bind(orqwa)
 	_orqwa.devices_found.connect(_on_devices_found)
 	_orqwa.device_connected.connect(_on_device_connected)
 	_orqwa.device_disconnected.connect(_on_device_disconnected)
@@ -164,10 +150,7 @@ func bind(orqwa: OrqwaApp) -> void:
 	_button_dialog.bind(orqwa)
 	_select_cadence_source()
 	_reconnect_remembered()
-	# Texts first: a phone may load the page the moment the remote is back on.
-	_remote_dialog.bind(orqwa)
-	_remote_failed = not _orqwa.resume_phone_remote()
-	_show_remote()
+	_remote.bind(orqwa)
 
 
 ## Makes sure the chosen trainer, power meter, cadence, heart-rate sensor and shifter are
@@ -268,13 +251,14 @@ func _init() -> void:
 		grid.add_child(state)
 		_state_labels[role] = state
 		_states[role] = ""
-	_add_remote_row(grid)
+	_remote.add_cells(grid)
 	add_child(grid)
 	_calibration_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
 	_calibration_label.hide()
 	add_child(_calibration_label)
-	_build_bike_card()
+	_bike_card.bike_changed.connect(bike_changed.emit)
+	add_child(_bike_card)
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: HBoxContainer = HBoxContainer.new()
 	scan_row.add_theme_constant_override("separation", 16)
@@ -303,8 +287,7 @@ func _init() -> void:
 			if is_visible_in_tree():
 				_show_bike()
 			else:
-				# A ride starting hides the tab, but not a window it opened.
-				_bike_dialog.hide()
+				_bike_card.close_dialog()
 	)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
 	_power_meter.tooltip_text = tr(
@@ -332,48 +315,12 @@ func _init() -> void:
 	add_child(_button_dialog)
 	# The rider may have given the paddles something else.
 	_button_dialog.visibility_changed.connect(_show_shifter)
-	add_child(_remote_dialog)
-	add_child(_calibration_dialog)
-	_calibration_dialog.closed.connect(_show_calibration)
-	add_child(_bike_dialog)
-	_bike_dialog.bike_confirmed.connect(_on_bike_confirmed)
-
-
-## The phone remote's row, its cells in the devices' columns.
-func _add_remote_row(grid: GridContainer) -> void:
-	var caption: Label = Label.new()
-	# The core's name, translated as the label shows it.
-	caption.text = OrqwaApp.phone_remote_name()
-	caption.custom_minimum_size = Vector2(RideOptions.CAPTION_WIDTH, 0)
-	grid.add_child(caption)
-	_remote.text = tr("Shift from a phone or tablet")
-	_remote.tooltip_text = tr("A phone or tablet on the same Wi-Fi shifts and controls the ride")
-	_remote.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_remote.toggled.connect(_on_remote_toggled)
-	grid.add_child(_remote)
-	# The rider's buttons, set up whether the remote is on or not.
-	_remote_pen.icon = UiIcons.texture("pencil")
-	_remote_pen.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_remote_pen.tooltip_text = tr("What the buttons do")
-	_remote_pen.custom_minimum_size = Vector2(44, 0)
-	_remote_pen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_remote_pen.pressed.connect(
+	add_child(_remote)
+	_remote.buttons_wanted.connect(
 		func() -> void: _button_dialog.open(ButtonDialog.PHONE_REMOTE, OrqwaApp.phone_remote_name())
 	)
-	grid.add_child(_remote_pen)
-	_remote_code.text = tr("Code")
-	_remote_code.icon = UiIcons.texture("qr")
-	_remote_code.tooltip_text = tr("Code and address for the phone or tablet")
-	_remote_code.custom_minimum_size = Vector2(110, 0)
-	_remote_code.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_remote_code.disabled = true
-	_remote_code.pressed.connect(_remote_dialog.open)
-	grid.add_child(_remote_code)
-	_remote_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_remote_state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_remote_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_remote_state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	grid.add_child(_remote_state)
+	add_child(_calibration_dialog)
+	_calibration_dialog.closed.connect(_show_calibration)
 
 
 func _notification(what: int) -> void:
@@ -386,14 +333,6 @@ func _notification(what: int) -> void:
 		_edit_button.tooltip_text = tr("What the buttons do")
 		for role: String in _states:
 			_render_state(role)
-		_remote.text = tr("Shift from a phone or tablet")
-		_remote.tooltip_text = tr(
-			"A phone or tablet on the same Wi-Fi shifts and controls the ride"
-		)
-		_remote_pen.tooltip_text = tr("What the buttons do")
-		_remote_code.text = tr("Code")
-		_remote_code.tooltip_text = tr("Code and address for the phone or tablet")
-		_show_remote()
 
 
 ## The devices used last reconnect in the background (R41), shown by name until found.
@@ -412,7 +351,7 @@ func _on_profile_changed() -> void:
 	if rider == _rider:
 		return
 	_rider = rider
-	_asked_bike = false
+	_bike_card.forget_asked()
 	_searching = ""
 	_expected.clear()
 	for role: String in _states:
@@ -640,7 +579,7 @@ static func _first_scanned(option: OptionButton) -> int:
 ## the device without waiting for it (connected from elsewhere, e.g. the ride settings) too.
 func _on_device_connected(device_name: String) -> void:
 	if device_name == OrqwaApp.phone_remote_name():
-		_show_remote()
+		_remote.refresh()
 		return
 	var told: bool = false
 	for role: String in _expected:
@@ -669,7 +608,7 @@ func _selected_name(role: String) -> String:
 ## A device dropped; its driver keeps looking for it.
 func _on_device_disconnected(device_name: String) -> void:
 	if device_name == OrqwaApp.phone_remote_name():
-		_show_remote()
+		_remote.refresh()
 		return
 	for role: String in _expected:
 		if _expected[role] == device_name:
@@ -959,111 +898,26 @@ func _show_calibration() -> void:
 	var connected: bool = _orqwa != null and _states[TRAINER] == "connected"
 	_calibrate_button.disabled = not connected
 	_calibration_label.visible = connected
-	if not connected:
-		return
-	var calibration: Dictionary = _orqwa.trainer_calibration()
-	if calibration.is_empty():
-		_calibration_label.text = tr(
-			"Not calibrated: gears follow your profile's drivetrain. The gauge calibrates it."
-		)
-		return
-	var rollout: float = calibration["rollout_m"]
-	var text: String = tr("Trainer calibrated: %.2f m with each pedal turn") % rollout
-	var mass: Variant = calibration.get("mass_kg")
-	if mass != null:
-		var kilograms: float = mass
-		text += " · " + tr("brakes climbs for %d kg") % roundi(kilograms)
-	_calibration_label.text = text
+	if connected:
+		_calibration_label.text = TrainerCalibrationDialog.status_text(_orqwa.trainer_calibration())
 
 
-## The bike card: a small drawing, the bike's name and gearing, and how its gears shift.
-func _build_bike_card() -> void:
-	_bike_card.add_theme_stylebox_override("panel", UiTheme.panel())
-	_bike_card.hide()
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	_bike_drawing.custom_minimum_size = Vector2(150, 90)
-	row.add_child(_bike_drawing)
-	var text: VBoxContainer = VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_bike_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_bike_name.add_theme_font_size_override("font_size", 18)
-	text.add_child(_bike_name)
-	_bike_gearing.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_bike_gearing.add_theme_color_override("font_color", UiTheme.MUTED)
-	text.add_child(_bike_gearing)
-	_bike_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bike_hint.add_theme_color_override("font_color", UiTheme.MUTED)
-	text.add_child(_bike_hint)
-	row.add_child(text)
-	_bike_edit.tooltip_text = tr("Its weight, tires and gears are what the trainer simulates")
-	_bike_edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_bike_edit.pressed.connect(_set_up_bike)
-	row.add_child(_bike_edit)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	column.add_child(row)
-	column.add_child(_shifter_drawing)
-	_bike_card.add_child(column)
-	add_child(_bike_card)
-
-
-## Shows the bike ridden while a trainer is connected, and asks for the rider's own bike the
-## first time a trainer and a shifter are both connected (R379).
+## The bike card shows while a trainer is connected; it asks for the bike once a shifter is too.
 func _show_bike() -> void:
-	var trainer: bool = _orqwa != null and _states[TRAINER] == "connected"
-	_bike_card.visible = trainer
-	if not trainer:
+	if _orqwa == null:
 		return
-	var bike: Dictionary = _active_bike()
-	_bike_drawing.bike = bike
-	_bike_name.text = bike.get("name", "")
-	var chainrings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
-	var cassette: PackedInt32Array = bike.get("cassette", PackedInt32Array())
-	_bike_gearing.text = BikeDialog.gearing_text(chainrings, cassette)
-	var set_up: bool = _orqwa.bikes_set_up()
-	_bike_edit.text = tr("Edit bike…") if set_up else tr("Set up bike…")
-	_bike_hint.text = "" if set_up else tr("Not set up yet: tell Velorbit your bike and its gears.")
-	_bike_hint.visible = not set_up
-	_show_shifter()
-	var shifter: bool = _states[CONTROLLER] == "connected"
-	if not set_up and shifter and not _asked_bike and is_visible_in_tree():
-		_asked_bike = true
-		_set_up_bike.call_deferred()
+	_bike_card.show_shifter(_shifter_model())
+	_bike_card.show_bike(_states[TRAINER] == "connected", _states[CONTROLLER] == "connected")
 
 
-## Draws what the chosen shifter's paddles do on the bike ridden, the keyboard's without one:
-## the bike's chainrings decide whether the left paddles shift anything.
-func _show_shifter() -> void:
-	if _orqwa == null or not _bike_card.visible:
-		return
-	var chainrings: PackedInt32Array = _active_bike().get("chainrings", PackedInt32Array())
+## The chosen shifter's model, "" for none: the keyboard shifts.
+func _shifter_model() -> String:
 	var chosen: int = _chosen(CONTROLLER)
-	var model: String = "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, ButtonDialog.DI2)
-	var buttons: Array = [] if model.is_empty() else _orqwa.button_map(model)
-	_shifter_drawing.show_shifter(model, buttons, chainrings.size())
+	return "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, ButtonDialog.DI2)
 
 
-func _active_bike() -> Dictionary:
-	for entry: Dictionary in _orqwa.bikes():
-		if entry.get("active", false):
-			return entry
-	return {}
-
-
-func _set_up_bike() -> void:
-	var units: String = _orqwa.profile().get("units", "metric")
-	_bike_dialog.edit(_active_bike(), _orqwa.bike_choices(), units == "imperial")
-	if not _orqwa.bikes_set_up():
-		_bike_dialog.title = tr("Your bike")
-
-
-## The bike ridden changes the gears at once, a ride under way's too (R376).
-func _on_bike_confirmed(id: String, bike: Dictionary) -> void:
-	_orqwa.save_bike(id, bike)
-	_show_bike()
-	bike_changed.emit()
+func _show_shifter() -> void:
+	_bike_card.show_shifter(_shifter_model())
 
 
 ## Writes `text` into `label` in the colour of `state`.
@@ -1077,31 +931,6 @@ static func paint_state(label: Label, state: String, text: String) -> void:
 	elif state in ["missing", "failed"]:
 		color = UiTheme.DANGER_TEXT
 	label.add_theme_color_override("font_color", color)
-
-
-## Turns the phone remote on, showing its code to scan at once, or off. Should its port be
-## taken, it stays off and the row says it failed; the notice says why.
-func _on_remote_toggled(on: bool) -> void:
-	_remote_failed = not _orqwa.set_phone_remote(on)
-	_show_remote()
-	if on and not _remote_failed:
-		_remote_dialog.open()
-
-
-## Shows how the phone remote is doing: off, waiting for a phone, connected, or failed.
-func _show_remote() -> void:
-	var remote: Dictionary = _orqwa.phone_remote() if _orqwa != null else {}
-	var on: bool = remote.get("on", false)
-	_remote.set_pressed_no_signal(on)
-	_remote_code.disabled = not on
-	var state: String = ""
-	if _remote_failed and not on:
-		state = "failed"
-	elif on:
-		state = "connected" if remote.get("connected", false) else "waiting"
-	paint_state(_remote_state, state, tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else "")
-	if _remote_dialog.visible:
-		_remote_dialog.refresh()
 
 
 func _label_cadence_sources() -> void:

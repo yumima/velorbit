@@ -80,13 +80,13 @@ func _init() -> void:
 	_drivetrain.add_item(tr("Cassette: shift on the bike"))
 	_drivetrain.add_item(tr("Single cog: virtual gears"))
 	_drivetrain.tooltip_text = tr(
-		"On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
+		"On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
 	)
 	_drivetrain.item_selected.connect(func(_index: int) -> void: _show_teeth())
 	_speed.add_item(tr("From power, as on the road"))
 	_speed.add_item(tr("From cadence and gear"))
 	_speed.tooltip_text = tr(
-		"From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+		"Your legs drive the bike through its gear and coast on the freewheel; no speed records then"
 	)
 	_calorie_age.tooltip_text = tr(
 		"Optional age for heart-rate calories (18–100). Increases each New Year. 0 means not set."
