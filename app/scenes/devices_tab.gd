@@ -115,6 +115,8 @@ var _bike_name: Label = Label.new()
 var _bike_gearing: Label = Label.new()
 var _bike_hint: Label = Label.new()
 var _bike_edit: Button = Button.new()
+## What the shifter's paddles do on this bike (R381): which buttons shift what depends on both.
+var _shifter_drawing: ShifterDrawing = ShifterDrawing.new()
 var _bike_dialog: BikeDialog = BikeDialog.new()
 ## The rider has been asked for their bike since they were chosen; once is enough.
 var _asked_bike: bool = false
@@ -328,6 +330,8 @@ func _init() -> void:
 	move_child(_status, found_scroll.get_index())
 	_reset_options()
 	add_child(_button_dialog)
+	# The rider may have given the paddles something else.
+	_button_dialog.visibility_changed.connect(_show_shifter)
 	add_child(_remote_dialog)
 	add_child(_calibration_dialog)
 	_calibration_dialog.closed.connect(_show_calibration)
@@ -997,7 +1001,11 @@ func _build_bike_card() -> void:
 	_bike_edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_bike_edit.pressed.connect(_set_up_bike)
 	row.add_child(_bike_edit)
-	_bike_card.add_child(row)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.add_child(row)
+	column.add_child(_shifter_drawing)
+	_bike_card.add_child(column)
 	add_child(_bike_card)
 
 
@@ -1016,16 +1024,25 @@ func _show_bike() -> void:
 	_bike_gearing.text = BikeDialog.gearing_text(chainrings, cassette)
 	var set_up: bool = _orqwa.bikes_set_up()
 	_bike_edit.text = tr("Edit bike…") if set_up else tr("Set up bike…")
-	if not set_up:
-		_bike_hint.text = tr("Not set up yet: tell Velorbit your bike and its gears.")
-	elif chainrings.size() > 1:
-		_bike_hint.text = tr("Left shifter: chainring. Right shifter: cassette.")
-	else:
-		_bike_hint.text = tr("Right shifter: cassette.")
+	_bike_hint.text = "" if set_up else tr("Not set up yet: tell Velorbit your bike and its gears.")
+	_bike_hint.visible = not set_up
+	_show_shifter()
 	var shifter: bool = _states[CONTROLLER] == "connected"
 	if not set_up and shifter and not _asked_bike and is_visible_in_tree():
 		_asked_bike = true
 		_set_up_bike.call_deferred()
+
+
+## Draws what the chosen shifter's paddles do on the bike ridden, the keyboard's without one:
+## the bike's chainrings decide whether the left paddles shift anything.
+func _show_shifter() -> void:
+	if _orqwa == null or not _bike_card.visible:
+		return
+	var chainrings: PackedInt32Array = _active_bike().get("chainrings", PackedInt32Array())
+	var chosen: int = _chosen(CONTROLLER)
+	var model: String = "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, ButtonDialog.DI2)
+	var buttons: Array = [] if model.is_empty() else _orqwa.button_map(model)
+	_shifter_drawing.show_shifter(model, buttons, chainrings.size())
 
 
 func _active_bike() -> Dictionary:
@@ -1109,6 +1126,7 @@ func _select_cadence_source() -> void:
 func _show_buttons() -> void:
 	# Built before the options are filled, so there may be nothing chosen yet.
 	_edit_button.disabled = _chosen(CONTROLLER) == NO_SHIFTER
+	_show_shifter()
 
 
 ## Opens what the chosen shifter's buttons do (#139), captioned for the shifter it is.

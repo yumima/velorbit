@@ -2123,6 +2123,18 @@ msgstr ""
 msgid "From GPX…"
 msgstr ""
 
+#: app/ui/profile_form.gd
+msgid "From cadence and gear"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From power, as on the road"
+msgstr ""
+
 #: app/scenes/course_detail.gd
 msgid "From start"
 msgstr ""
@@ -2603,6 +2615,10 @@ msgstr ""
 msgid "Kept worlds"
 msgstr ""
 
+#: app/ui/shifter_drawing.gd
+msgid "Keyboard"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Language"
 msgstr ""
@@ -2643,7 +2659,7 @@ msgstr ""
 msgid "Leave voice"
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Left"
 msgstr ""
 
@@ -2661,10 +2677,6 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Left shift up"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Left shifter: chainring. Right shifter: cassette."
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -3203,7 +3215,7 @@ msgstr ""
 msgid "Not timed until checked."
 msgstr ""
 
-#: app/scenes/button_dialog.gd
+#: app/scenes/button_dialog.gd app/ui/shifter_drawing.gd
 msgid "Nothing"
 msgstr ""
 
@@ -3871,7 +3883,7 @@ msgstr ""
 msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Right"
 msgstr ""
 
@@ -3889,10 +3901,6 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Right shift up"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Right shifter: cassette."
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -4255,8 +4263,16 @@ msgstr ""
 msgid "Speakers"
 msgstr ""
 
-#: core/orqwa-app/src/hud.rs
+#: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Speed"
+msgstr ""
+
+#: app/scenes/history_screen.gd
+msgid "Speed from cadence and gear"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Speed from cadence and gear · speed records excluded"
 msgstr ""
 
 #: core/orqwa-domain/src/season.rs
