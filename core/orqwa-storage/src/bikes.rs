@@ -29,6 +29,9 @@ pub struct Bikes {
     pub bikes: Vec<StoredBike>,
     /// The identifier of the one ridden; always one of `bikes`.
     pub active: String,
+    /// Whether the rider has saved a bike of their own, rather than riding the one made for
+    /// them: until then, Velorbit asks for their bike when they connect a trainer (R379).
+    pub set_up: bool,
 }
 
 impl Bikes {
@@ -47,6 +50,7 @@ impl Bikes {
 #[derive(Debug, Default, Serialize)]
 struct BikesFile {
     active: String,
+    set_up: bool,
     bikes: Vec<BikeFile>,
 }
 
@@ -55,6 +59,8 @@ struct BikesFile {
 #[serde(default)]
 struct ReadBikesFile {
     active: String,
+    /// Absent in files from before it was kept.
+    set_up: Option<bool>,
     bikes: Vec<toml::Value>,
 }
 
@@ -183,7 +189,15 @@ pub fn bikes(data_dir: &Path, id: &str) -> Bikes {
     } else {
         bikes[0].id.clone()
     };
-    Bikes { bikes, active }
+    // A file from before `set_up`: a rider who added or changed a bike has set one up.
+    let set_up = file.set_up.unwrap_or_else(|| {
+        bikes.len() > 1 || bikes[0].bike != first_bike(data_dir, id).bikes[0].bike
+    });
+    Bikes {
+        bikes,
+        active,
+        set_up,
+    }
 }
 
 /// The bike a rider rides before defining one.
@@ -209,6 +223,7 @@ fn first_bike(data_dir: &Path, id: &str) -> Bikes {
             bike,
         }],
         active: id,
+        set_up: false,
     }
 }
 
@@ -242,6 +257,7 @@ fn save_bikes(data_dir: &Path, id: &str, bikes: &Bikes) -> Result<(), ProfileErr
     }
     let file = BikesFile {
         active: bikes.active.clone(),
+        set_up: bikes.set_up,
         bikes: bikes.bikes.iter().map(BikeFile::from).collect(),
     };
     write_atomically(&path, &toml::to_string_pretty(&file)?)
@@ -279,6 +295,21 @@ pub fn save_bike(
     };
     save_bikes(data_dir, id, &bikes)?;
     Ok(kept)
+}
+
+/// Notes that the rider has confirmed their bike in its form (R379), so they are not asked for
+/// it again. Saving a bike alone does not: changing the riding position during a ride saves the
+/// bike made for them without their setting it up.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_up_bikes(data_dir: &Path, id: &str) -> Result<(), ProfileError> {
+    let mut bikes = bikes(data_dir, id);
+    if bikes.set_up {
+        return Ok(());
+    }
+    bikes.set_up = true;
+    save_bikes(data_dir, id, &bikes)
 }
 
 /// Rides the bike `bike_id` from now on; nothing changes if the rider has no such bike.
@@ -361,6 +392,52 @@ mod tests {
                 .contains("bike_mass_kg")
         );
         assert_eq!(bikes(&data, "rider").active().bike.mass, Kilograms(10.5));
+        assert!(
+            !bikes(&data, "rider").set_up,
+            "a bike kept for them is not one they set up"
+        );
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_rider_has_set_up_a_bike_once_they_confirmed_one() {
+        let data = temp_dir("set-up");
+        assert!(!bikes(&data, "rider").set_up);
+        let first = bikes(&data, "rider").active;
+        let drops = Bike {
+            position: RidingPosition::Drops,
+            ..Bike::default()
+        };
+        save_bike(&data, "rider", Some(&first), drops).unwrap();
+        assert!(
+            !bikes(&data, "rider").set_up,
+            "a position changed during a ride sets nothing up"
+        );
+        set_up_bikes(&data, "rider").unwrap();
+        assert!(bikes(&data, "rider").set_up);
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn bikes_kept_before_set_up_was_count_as_set_up_once_changed() {
+        let data = temp_dir("before-set-up");
+        let dir = profile_dir(&data, "rider");
+        std::fs::create_dir_all(&dir).unwrap();
+        let first = bikes(&data, "rider");
+        let mut file = toml::to_string_pretty(&BikesFile {
+            active: first.active.clone(),
+            set_up: false,
+            bikes: first.bikes.iter().map(BikeFile::from).collect(),
+        })
+        .unwrap();
+        file = file.replace("set_up = false\n", "");
+        std::fs::write(dir.join(BIKES_FILE), &file).unwrap();
+        assert!(!bikes(&data, "rider").set_up, "the bike made for them");
+        save_bike(&data, "rider", None, gravel()).unwrap();
+        let mut two = std::fs::read_to_string(dir.join(BIKES_FILE)).unwrap();
+        two = two.replace("set_up = false\n", "");
+        std::fs::write(dir.join(BIKES_FILE), two).unwrap();
+        assert!(bikes(&data, "rider").set_up, "a bike they added");
         std::fs::remove_dir_all(data).unwrap();
     }
 

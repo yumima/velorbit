@@ -278,6 +278,14 @@ pub struct GearTeeth {
     pub cog: u8,
 }
 
+/// Whether FTMS's caps on Crr and Cw keep the trainer from braking as [`trainer_parameters`]
+/// asks for `road`, `ratio` and `mass_scale`: the rider then feels less than the road.
+#[must_use]
+pub fn trainer_limited(road: SimulationParameters, ratio: f64, mass_scale: f64) -> bool {
+    let theta = (road.grade.0 / 100.0).atan();
+    road.crr * ratio * mass_scale * theta.cos() > MAX_CRR || road.cw.0 * ratio.powi(3) > MAX_CW
+}
+
 /// Virtual gears (R9, R376, ADR 0003): the gears of the rider's bike, simulated on a trainer
 /// that turns one real gear. In slope simulation the trainer brakes its flywheel, turning at
 /// the speed of that real gear, as the road would at that speed. A bike's gear that rolls `r`
@@ -294,6 +302,8 @@ pub struct VirtualGears {
     /// Each gear as its chainring and cog index, easiest first.
     order: [(u8, u8); MAX_CHAINRINGS * MAX_COGS],
     count: usize,
+    chainring_count: usize,
+    cog_count: usize,
     wheel: Meters,
     rollout: Meters,
 }
@@ -331,6 +341,8 @@ impl VirtualGears {
             cogs,
             order,
             count: gears.len(),
+            chainring_count: bike.chainrings.len(),
+            cog_count: bike.cassette.len(),
             wheel: bike.wheel_circumference,
             rollout: Meters(rollout.0.max(0.1)),
         }
@@ -340,6 +352,60 @@ impl VirtualGears {
     #[must_use]
     pub fn count(&self) -> usize {
         self.count
+    }
+
+    /// The chainrings' teeth, smallest first.
+    #[must_use]
+    pub fn chainrings(&self) -> &[u8] {
+        &self.chainrings[..self.chainring_count]
+    }
+
+    /// The cogs' teeth, smallest first.
+    #[must_use]
+    pub fn cassette(&self) -> &[u8] {
+        &self.cogs[..self.cog_count]
+    }
+
+    /// Which chainring and which cog `gear` (index from 0, clamped) rides, each counted from
+    /// the smallest.
+    #[must_use]
+    pub fn position(&self, gear: usize) -> (usize, usize) {
+        let (ring, cog) = self.order[gear.min(self.count - 1)];
+        (usize::from(ring), usize::from(cog))
+    }
+
+    /// The gear (index from 0) on `chainring` and `cog`, each counted from the smallest.
+    fn gear_on(&self, chainring: usize, cog: usize) -> Option<usize> {
+        self.order[..self.count]
+            .iter()
+            .position(|&(r, c)| usize::from(r) == chainring && usize::from(c) == cog)
+    }
+
+    /// The gear after shifting the front derailleur from `gear` onto the next chainring
+    /// `outward` (harder) or inward, on the same cog (R377); `None` with no chainring there.
+    /// A bike with one chainring has no front derailleur, so its left lever shifts the
+    /// cassette instead (R381): outward onto a smaller cog, harder, inward a larger, easier.
+    #[must_use]
+    pub fn chainring_shift(&self, gear: usize, outward: bool) -> Option<usize> {
+        if self.chainring_count < 2 {
+            return self.cog_shift(gear, !outward);
+        }
+        let (ring, cog) = self.position(gear);
+        let ring = if outward {
+            ring + 1
+        } else {
+            ring.checked_sub(1)?
+        };
+        self.gear_on(ring, cog)
+    }
+
+    /// The gear after shifting the rear derailleur from `gear` onto the next cog, `larger`
+    /// (easier) or smaller, on the same chainring (R377); `None` with no cog there.
+    #[must_use]
+    pub fn cog_shift(&self, gear: usize, larger: bool) -> Option<usize> {
+        let (ring, cog) = self.position(gear);
+        let cog = if larger { cog + 1 } else { cog.checked_sub(1)? };
+        self.gear_on(ring, cog)
     }
 
     /// The chainring and cog of `gear` (index from 0, clamped).
@@ -395,6 +461,12 @@ impl VirtualGears {
         self.count == other.count
             && self.wheel == other.wheel
             && (0..self.count).all(|gear| self.teeth(gear) == other.teeth(gear))
+    }
+
+    /// Whether the trainer cannot brake `gear` as the road would ([`trainer_limited`]).
+    #[must_use]
+    pub fn limited_in(&self, road: SimulationParameters, gear: usize, mass_scale: f64) -> bool {
+        trainer_limited(road, self.development(gear).0 / self.rollout.0, mass_scale)
     }
 
     /// The road as the trainer must simulate it in `gear`, for a rider `mass_scale` times as
@@ -605,6 +677,62 @@ mod tests {
     }
 
     #[test]
+    fn the_derailleurs_shift_one_chainring_or_one_cog_and_stop_at_the_ends() {
+        let gears = road_gears();
+        let teeth = |gear: Option<usize>| gear.map(|gear| gears.teeth(gear));
+        let on = |chainring, cog| GearTeeth { chainring, cog };
+        let start = (0..24)
+            .find(|&gear| gears.teeth(gear) == on(34, 17))
+            .unwrap();
+
+        assert_eq!(teeth(gears.chainring_shift(start, true)), Some(on(50, 17)));
+        assert_eq!(
+            gears.chainring_shift(start, false),
+            None,
+            "no ring inside 34"
+        );
+        assert_eq!(teeth(gears.cog_shift(start, true)), Some(on(34, 19)));
+        assert_eq!(teeth(gears.cog_shift(start, false)), Some(on(34, 15)));
+        assert_eq!(gears.cog_shift(0, true), None, "no cog beyond 34");
+        assert_eq!(gears.cog_shift(23, false), None, "none smaller than 11");
+        assert_eq!(gears.position(23), (1, 0));
+        assert_eq!(gears.chainrings(), &[34, 50]);
+        assert_eq!(gears.cassette().len(), 12);
+    }
+
+    #[test]
+    fn on_one_chainring_the_left_lever_shifts_the_cassette() {
+        let bike = Bike {
+            chainrings: vec![42],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            ..Bike::default()
+        };
+        let gears = VirtualGears::new(&bike, trainer_rollout(42, 18));
+        let start = 5;
+
+        assert_eq!(
+            gears.chainring_shift(start, true),
+            gears.cog_shift(start, false)
+        );
+        assert_eq!(
+            gears.chainring_shift(start, true),
+            Some(start + 1),
+            "outward: harder"
+        );
+        assert_eq!(
+            gears.chainring_shift(start, false),
+            Some(start - 1),
+            "inward: easier"
+        );
+        assert_eq!(
+            gears.chainring_shift(11, true),
+            None,
+            "none smaller than 10"
+        );
+        assert_eq!(gears.chainring_shift(0, false), None, "none larger than 50");
+    }
+
+    #[test]
     fn a_single_chainring_bike_has_a_gear_per_cog() {
         let bike = Bike {
             chainrings: vec![42],
@@ -709,6 +837,14 @@ mod tests {
             hardest.crr <= MAX_CRR && hardest.cw.0 <= MAX_CW,
             "{hardest:?}"
         );
+        assert!(
+            !gears.limited_in(road, 0, 1.0),
+            "the easiest gear brakes as the road"
+        );
+        // Over a trainer's 34 × 28 the hardest gear is 3.7 times as long: its wind (r³·Cw)
+        // is beyond what FTMS can carry.
+        let low = VirtualGears::new(&Bike::default(), trainer_rollout(34, 28));
+        assert!(low.limited_in(road, low.count() - 1, 1.0));
         assert!(
             hardest.grade.0 > 8.0,
             "the grade itself is the trainer's to limit"

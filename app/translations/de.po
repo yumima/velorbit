@@ -4277,8 +4277,6 @@ msgstr "Neues Fahrrad…"
 msgid "No make"
 msgstr "Keine Marke"
 
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding"
-msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt"
 
 msgid "Other wheel size…"
 msgstr "Andere Radgrösse…"
@@ -4315,3 +4313,58 @@ msgstr "Fahren"
 
 msgid "Bike"
 msgstr "Fahrrad"
+
+
+msgid "Outer chainring (harder)"
+msgstr "Grosses Kettenblatt (schwerer)"
+
+msgid "Inner chainring (easier)"
+msgstr "Kleines Kettenblatt (leichter)"
+
+msgid "Larger cog (easier)"
+msgstr "Grösseres Ritzel (leichter)"
+
+msgid "Smaller cog (harder)"
+msgstr "Kleineres Ritzel (schwerer)"
+
+msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
+msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt, Bild auf und Bild ab das Kettenblatt"
+
+msgid "The trainer can't brake this gear as hard as the road would: it feels lighter"
+msgstr "Der Trainer kann diesen Gang nicht so stark bremsen wie die Strasse: er fühlt sich leichter an"
+
+msgid "gear %d / %d"
+msgstr "Gang %d / %d"
+
+msgid "Set up bike…"
+msgstr "Fahrrad einrichten …"
+
+msgid "Its weight, tires and gears are what the trainer simulates"
+msgstr "Sein Gewicht, seine Reifen und Gänge simuliert der Trainer"
+
+msgid "Not set up yet: tell Velorbit your bike and its gears."
+msgstr "Noch nicht eingerichtet: Sag Velorbit, welches Fahrrad du fährst und welche Gänge es hat."
+
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgid "Your bike"
+msgstr "Dein Fahrrad"
+
+msgid "Edit bike…"
+msgstr "Fahrrad bearbeiten …"
+
+msgid "Speed from cadence and gear · speed records excluded"
+msgstr "Geschwindigkeit aus Trittfrequenz und Gang · keine Geschwindigkeitsrekorde"
+
+msgid "From power, as on the road"
+msgstr "Aus der Leistung, wie auf der Strasse"
+
+msgid "From cadence and gear"
+msgstr "Aus Trittfrequenz und Gang"
+
+msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+msgstr "Aus Trittfrequenz und Gang treiben deine Beine das Fahrrad durch den Gang an, und es rollt im Freilauf; solche Fahrten setzen keine Geschwindigkeitsrekorde"
+
+msgid "Speed from cadence and gear"
+msgstr "Geschwindigkeit aus Trittfrequenz und Gang"

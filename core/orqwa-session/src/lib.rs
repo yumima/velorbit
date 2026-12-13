@@ -40,6 +40,12 @@ const SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
 /// A shifter's button changes the trainer difficulty this much a press (#139): two steps of
 /// the settings' slider, enough to feel at once.
 const DIFFICULTY_STEP: f64 = 10.0;
+/// Below this cadence the rider is not driving the bike, in speed-from-gears rides (R380).
+const MIN_PEDALLING_CADENCE: f64 = 20.0;
+/// The most the legs speed the bike up through its gear, in m/s²: a hard sprint from low
+/// speed, so a shift to a harder gear takes the bike up to its speed over seconds as on the
+/// road (R380).
+const MAX_PEDAL_ACCELERATION: f64 = 2.0;
 
 /// Settings for one ride.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -57,6 +63,10 @@ pub struct RideConfig {
     /// The rider-plus-bike mass the trainer brakes climbs for, as calibrating it measured
     /// (R374); `None` if not calibrated, when it is taken to brake for the rider's.
     pub trainer_mass: Option<Kilograms>,
+    /// Whether, on virtual gears, the speed is the gear's at the rider's cadence (R380): the
+    /// legs drive the bike through its gear and a freewheel, rather than the power over the
+    /// road.
+    pub speed_from_gears: bool,
 }
 
 impl Default for RideConfig {
@@ -70,12 +80,13 @@ impl Default for RideConfig {
             gears: None,
             cadence: CadenceSource::Automatic,
             trainer_mass: None,
+            speed_from_gears: false,
         }
     }
 }
 
 /// The virtual gear ridden.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Gear {
     /// Which, counted from 1.
     pub number: usize,
@@ -87,9 +98,23 @@ pub struct Gear {
     pub chainring: u8,
     /// Its cog's teeth.
     pub cog: u8,
+    /// The bike's chainrings' teeth, smallest first (R376).
+    pub chainrings: Vec<u8>,
+    /// The bike's cogs' teeth, smallest first.
+    pub cassette: Vec<u8>,
+    /// Which of `chainrings` and which of `cassette` the gear rides.
+    pub chainring_index: usize,
+    /// See `chainring_index`.
+    pub cog_index: usize,
+    /// Whether FTMS's limits keep the trainer from braking this gear as the road would, so it
+    /// feels lighter than on the road (R378).
+    pub trainer_limited: bool,
     /// How many shifts so far asked for a gear past the hardest or the easiest, which change
     /// nothing; a new one is the rider pressing against the end of the gears (R363).
     pub limit_presses: u32,
+    /// Whether the last shift past the end was heading for a harder gear; false for an
+    /// easier one, or none yet.
+    pub limit_harder: bool,
     /// Whether a structured workout's target power holds the trainer (ERG): the gear then
     /// changes only the cadence the power is pedalled at, not the effort (R363).
     pub holds_power: bool,
@@ -173,6 +198,10 @@ pub struct Ride {
     gear: usize,
     /// Shifts past the hardest or the easiest gear so far (R363).
     limit_presses: u32,
+    /// Whether the last of those headed for a harder gear.
+    limit_harder: bool,
+    /// Whether the last slope sent was beyond what the trainer can be asked for (R378).
+    trainer_limited: bool,
 }
 
 impl Ride {
@@ -218,6 +247,8 @@ impl Ride {
             last_control: None,
             gear: config.gears.map_or(0, |gears| gears.neutral()),
             limit_presses: 0,
+            limit_harder: false,
+            trainer_limited: false,
         }
     }
 
@@ -302,9 +333,12 @@ impl Ride {
         let grade = self.group_effect.grade(self.road_grade());
         let setup = self.group_effect.setup(self.config.setup);
         let power = self.telemetry.power.unwrap_or(Watts(0.0));
-        let covered = self
-            .motion
-            .step(&setup, power, grade, MetersPerSecond(0.0), dt);
+        let covered = match self.pedal_speed() {
+            Some(pedals) => self.drive_through_gear(&setup, pedals, grade, dt),
+            None => self
+                .motion
+                .step(&setup, power, grade, MetersPerSecond(0.0), dt),
+        };
         self.distance = Meters(self.distance.0 + covered.0);
         if let Some(route) = &self.route {
             self.distance = Meters(self.distance.0.min(route.length().0));
@@ -319,6 +353,67 @@ impl Ride {
             return None;
         }
         self.control_update()
+    }
+
+    /// Whether a structured workout's target power holds the trainer (ERG).
+    fn holds_power(&self) -> bool {
+        self.workout
+            .as_ref()
+            .is_some_and(|workout| !workout.paused() && workout.power().is_some())
+    }
+
+    /// Whether the speed is the gear's at the rider's cadence (R380): chosen, on virtual gears.
+    #[must_use]
+    pub fn speed_from_gears(&self) -> bool {
+        self.config.speed_from_gears && self.config.gears.is_some()
+    }
+
+    /// Chooses whether the speed is the gear's at the rider's cadence (R380), during the ride.
+    pub fn set_speed_from_gears(&mut self, on: bool) {
+        self.config.speed_from_gears = on;
+    }
+
+    /// How fast the bike goes with the rider's legs driving it through the gear ridden, in
+    /// speed-from-gears rides (R380) while they pedal; `None` otherwise, when the power over
+    /// the road decides. A workout holding the power (ERG) leaves the gear only the cadence,
+    /// so its speed stays the power's.
+    fn pedal_speed(&self) -> Option<MetersPerSecond> {
+        // Drafting and keep-together act through the power over the road (R380): a rider the
+        // group assists rides by their power meanwhile.
+        if !self.config.speed_from_gears
+            || self.holds_power()
+            || self.group_effect != GroupEffect::default()
+        {
+            return None;
+        }
+        let gears = self.config.gears?;
+        let cadence = self.telemetry.cadence?.0;
+        // A cadence lingers after the rider stops, a crank counter's for seconds: only power
+        // tells they still push.
+        let pushing = self.telemetry.power.is_some_and(|p| p.0 > 0.0);
+        (cadence >= MIN_PEDALLING_CADENCE && pushing)
+            .then(|| MetersPerSecond(cadence / 60.0 * gears.development(self.gear).0))
+    }
+
+    /// Moves the bike as its gear and freewheel do (R380): the legs can only push, so the
+    /// bike rolls on by gravity and drag when it is faster than the pedals, and follows them
+    /// when they are faster, gaining no quicker than a rider can (a shift does not jump the
+    /// speed). Returns the distance covered.
+    fn drive_through_gear(
+        &mut self,
+        setup: &RiderSetup,
+        pedals: MetersPerSecond,
+        grade: GradePercent,
+        dt: Duration,
+    ) -> Meters {
+        let before = self.motion.speed().0;
+        let mut coasting = self.motion;
+        coasting.step(setup, Watts(0.0), grade, MetersPerSecond(0.0), dt);
+        let rolling = coasting.speed().0;
+        let reachable = before + MAX_PEDAL_ACCELERATION * dt.as_secs_f64();
+        let speed = pedals.0.min(reachable).max(rolling);
+        self.motion = Motion::moving_at(MetersPerSecond(speed));
+        Meters(f64::midpoint(before, speed) * dt.as_secs_f64())
     }
 
     /// Has the trainer told its gradient or power again on the next tick: after a pause it
@@ -408,27 +503,30 @@ impl Ride {
         self.last_control = None;
     }
 
-    /// Shifts the virtual gears (R9); the trainer feels the new gear at once. Without virtual
-    /// gears, and in ERG (where the trainer holds the power in any gear), nothing changes.
+    /// Shifts the virtual gears (R9): a gear up or down, to a gear, or a chainring or a cog as
+    /// the bike's derailleurs do (R377); the trainer feels the new gear at once. Without virtual
+    /// gears nothing changes; a shift with no gear that way counts as pressing against the end.
     pub fn shift(&mut self, shift: Shift) {
-        let Some(count) = self.config.gears.map(|gears| gears.count()) else {
+        let Some(gears) = self.config.gears else {
             return;
         };
-        let past_the_end = match shift {
-            Shift::Up => self.gear + 1 >= count,
-            Shift::Down => self.gear == 0,
-            Shift::To(_) => false,
-        };
-        if past_the_end {
-            self.limit_presses = self.limit_presses.saturating_add(1);
-            return;
-        }
+        let last = gears.count() - 1;
         let gear = match shift {
-            Shift::Up => self.gear + 1,
-            Shift::Down => self.gear.saturating_sub(1),
-            Shift::To(number) => number.saturating_sub(1),
-        }
-        .min(count - 1);
+            Shift::Up => (self.gear < last).then_some(self.gear + 1),
+            Shift::Down => self.gear.checked_sub(1),
+            Shift::To(number) => Some(number.saturating_sub(1).min(last)),
+            Shift::OuterChainring => gears.chainring_shift(self.gear, true),
+            Shift::InnerChainring => gears.chainring_shift(self.gear, false),
+            Shift::LargerCog => gears.cog_shift(self.gear, true),
+            Shift::SmallerCog => gears.cog_shift(self.gear, false),
+        };
+        // No gear that way: the rider presses against the end of the gears (R363).
+        let Some(gear) = gear else {
+            self.limit_presses = self.limit_presses.saturating_add(1);
+            self.limit_harder =
+                matches!(shift, Shift::Up | Shift::OuterChainring | Shift::SmallerCog);
+            return;
+        };
         if gear != self.gear {
             self.gear = gear;
             self.last_control = None;
@@ -561,11 +659,14 @@ impl Ride {
                 ratio: gears.ratio(self.gear),
                 chainring: gears.teeth(self.gear).chainring,
                 cog: gears.teeth(self.gear).cog,
+                chainrings: gears.chainrings().to_vec(),
+                cassette: gears.cassette().to_vec(),
+                chainring_index: gears.position(self.gear).0,
+                cog_index: gears.position(self.gear).1,
+                trainer_limited: self.trainer_limited,
                 limit_presses: self.limit_presses,
-                holds_power: self
-                    .workout
-                    .as_ref()
-                    .is_some_and(|workout| !workout.paused() && workout.power().is_some()),
+                limit_harder: self.limit_harder,
+                holds_power: self.holds_power(),
             }),
         }
     }
@@ -631,6 +732,10 @@ impl Ride {
                 .config
                 .trainer_mass
                 .map_or(1.0, |trainer| setup.mass.0 / trainer.0.max(1.0));
+            self.trainer_limited = self
+                .config
+                .gears
+                .is_some_and(|gears| gears.limited_in(road, self.gear, mass_scale));
             TrainerControl::Simulation(match self.config.gears {
                 Some(gears) => gears.in_gear(road, self.gear, mass_scale),
                 None => trainer_parameters(road, 1.0, mass_scale),
@@ -1617,6 +1722,156 @@ mod tests {
         );
     }
 
+    fn ride_on(ride: &mut Ride, cadence: f64, power: f64, seconds: u32) {
+        for _ in 0..seconds * 10 {
+            ride.on_telemetry(&Telemetry {
+                power: Some(Watts(power)),
+                cadence: Some(Rpm(cadence)),
+                ..Telemetry::default()
+            });
+            ride.tick(Duration::from_millis(100));
+        }
+    }
+
+    #[tokio::test]
+    async fn with_speed_from_gears_the_legs_drive_the_bike_through_its_gear() {
+        let config = RideConfig {
+            speed_from_gears: true,
+            ..geared()
+        };
+        let mut ride = Ride::new(route(&[0.0], 5000.0).await, config);
+        assert!(ride.speed_from_gears());
+        // 50 × 14 at 90 rpm on a 2.105 m wheel rolls 7.52 m a turn: 11.28 m/s.
+        let in_gear = |ride: &Ride| {
+            let gear = ride.state().gear.unwrap();
+            90.0 / 60.0 * f64::from(gear.chainring) / f64::from(gear.cog) * 2.105
+        };
+        ride_on(&mut ride, 90.0, 100.0, 20);
+        let speed = ride.state().speed.0;
+        assert!((speed - in_gear(&ride)).abs() < 1e-9, "{speed}");
+
+        // A harder gear at the same cadence: faster, but no quicker than the legs can.
+        ride.shift(Shift::SmallerCog);
+        ride_on(&mut ride, 90.0, 100.0, 1);
+        let gained = ride.state().speed.0 - speed;
+        assert!(
+            gained > 0.0 && gained <= MAX_PEDAL_ACCELERATION + 1e-9,
+            "{gained}"
+        );
+        ride_on(&mut ride, 90.0, 100.0, 5);
+        assert!((ride.state().speed.0 - in_gear(&ride)).abs() < 1e-9);
+    }
+
+    #[tokio::test]
+    async fn with_speed_from_gears_the_bike_freewheels_faster_than_the_pedals() {
+        let config = RideConfig {
+            speed_from_gears: true,
+            ..geared()
+        };
+        let mut ride = Ride::new(route(&[-8.0], 5000.0).await, config);
+        ride.shift(Shift::To(1));
+        // The easiest gear at 60 rpm: under 3 m/s. Downhill the bike rolls past the pedals.
+        ride_on(&mut ride, 60.0, 80.0, 30);
+        let speed = ride.state().speed.0;
+        assert!(speed > 8.0, "gravity takes it beyond the gear: {speed}");
+        // Stopping the legs leaves the bike rolling as any bike does.
+        ride_on(&mut ride, 0.0, 0.0, 1);
+        assert!(ride.state().speed.0 >= speed);
+    }
+
+    #[tokio::test]
+    async fn a_cadence_without_power_drives_nothing() {
+        let config = RideConfig {
+            speed_from_gears: true,
+            ..geared()
+        };
+        let mut ride = Ride::new(route(&[0.0], 5000.0).await, config);
+        ride.on_telemetry(&Telemetry {
+            cadence: Some(Rpm(90.0)),
+            ..Telemetry::default()
+        });
+        for _ in 0..50 {
+            ride.tick(Duration::from_millis(100));
+        }
+        assert!(
+            ride.state().speed.0 < 1e-9,
+            "a lingering cadence is no push"
+        );
+    }
+
+    #[tokio::test]
+    async fn without_speed_from_gears_or_virtual_gears_the_power_moves_the_bike() {
+        for config in [
+            geared(),
+            RideConfig {
+                speed_from_gears: true,
+                ..RideConfig::default()
+            },
+        ] {
+            let mut ride = Ride::new(route(&[0.0], 5000.0).await, config);
+            assert!(!ride.speed_from_gears());
+            ride_on(&mut ride, 90.0, 200.0, 180);
+            let speed = ride.state().speed.0;
+            let held = config_power(&ride, speed);
+            assert!((held - 200.0).abs() < 5.0, "the power holds it: {held}");
+        }
+    }
+
+    fn config_power(ride: &Ride, speed: f64) -> f64 {
+        ride.config
+            .setup
+            .power_to_hold(MetersPerSecond(speed), GradePercent(0.0))
+            .0
+    }
+
+    #[tokio::test]
+    async fn the_derailleurs_shift_the_bikes_chainrings_and_cogs() {
+        let mut ride = Ride::new(route(&[3.0], 3000.0).await, geared());
+        let teeth = |ride: &Ride| {
+            let gear = ride.state().gear.unwrap();
+            (gear.chainring, gear.cog)
+        };
+        // 50 × 14, as the trainer's real gear.
+        assert_eq!(teeth(&ride), (50, 14));
+
+        ride.shift(Shift::InnerChainring);
+        assert_eq!(
+            teeth(&ride),
+            (34, 14),
+            "the left lever drops to the inner ring"
+        );
+        ride.shift(Shift::LargerCog);
+        assert_eq!(
+            teeth(&ride),
+            (34, 15),
+            "the right lever up: a larger cog, easier"
+        );
+        ride.shift(Shift::SmallerCog);
+        ride.shift(Shift::SmallerCog);
+        assert_eq!(teeth(&ride), (34, 13));
+        let presses = ride.state().gear.unwrap().limit_presses;
+        ride.shift(Shift::InnerChainring);
+        let gear = ride.state().gear.unwrap();
+        assert_eq!(
+            (gear.chainring, gear.cog),
+            (34, 13),
+            "no ring inside the inner one"
+        );
+        assert_eq!(
+            gear.limit_presses,
+            presses + 1,
+            "the rider pressed against the end"
+        );
+        assert!(!gear.limit_harder, "heading for an easier gear");
+        ride.shift(Shift::OuterChainring);
+        assert_eq!(teeth(&ride), (50, 13));
+        ride.shift(Shift::OuterChainring);
+        assert!(
+            ride.state().gear.unwrap().limit_harder,
+            "heading for a harder one"
+        );
+    }
+
     #[tokio::test]
     async fn another_bike_takes_the_gear_nearest_to_the_one_ridden() {
         let mut ride = Ride::new(route(&[0.0], 3000.0).await, geared());
@@ -1635,6 +1890,42 @@ mod tests {
         assert_eq!(now.of, 12);
         let off = (now.ratio / ridden.ratio).ln().abs();
         assert!(off < 0.1, "{ridden:?} → {now:?}");
+    }
+
+    #[tokio::test]
+    async fn on_one_chainring_the_left_lever_shifts_the_cassette() {
+        let one_by = orqwa_domain::bike::Bike {
+            chainrings: vec![42],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            ..orqwa_domain::bike::Bike::default()
+        };
+        let config = RideConfig {
+            gears: Some(VirtualGears::new(
+                &one_by,
+                orqwa_physics::trainer_rollout(42, 18),
+            )),
+            ..RideConfig::default()
+        };
+        let mut ride = Ride::new(route(&[0.0], 3000.0).await, config);
+        let teeth = |ride: &Ride| {
+            let gear = ride.state().gear.unwrap();
+            (gear.chainring, gear.cog)
+        };
+        ride.shift(Shift::To(6));
+        assert_eq!(teeth(&ride), (42, 24));
+
+        ride.shift(Shift::InnerChainring);
+        assert_eq!(teeth(&ride), (42, 28), "inward: a larger cog, easier");
+        ride.shift(Shift::OuterChainring);
+        ride.shift(Shift::OuterChainring);
+        assert_eq!(teeth(&ride), (42, 21), "outward: a smaller cog, harder");
+        ride.shift(Shift::To(12));
+        ride.shift(Shift::OuterChainring);
+        let gear = ride.state().gear.unwrap();
+        assert!(
+            gear.limit_harder && gear.limit_presses == 1,
+            "past the smallest cog: the harder end"
+        );
     }
 
     /// The default bike's gears on a trainer's `chainring` over `cog`.

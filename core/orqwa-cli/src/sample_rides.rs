@@ -99,6 +99,7 @@ pub fn write(args: &SampleRidesArgs) -> Result<()> {
                 rider_mass: Some(profile.rider_mass),
                 simulated: false,
                 assisted: false,
+                speed_from_gears: false,
                 trainer: None,
                 shifter: None,
                 analysis: Some(analyse(&samples)),

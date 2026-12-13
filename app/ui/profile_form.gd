@@ -34,6 +34,9 @@ var _map_style: OptionButton = OptionButton.new()
 ## Elevation profile plain or coloured by gradient (R242), plain unless chosen; a dropdown like
 ## the ride map's, so the rider settings stay alike.
 var _gradient_colours: OptionButton = OptionButton.new()
+## On virtual gears, what sets the speed (R380): the power over the road, or the gear at the
+## cadence.
+var _speed: OptionButton = OptionButton.new()
 var _voice: OptionButton = OptionButton.new()
 ## A cassette, or a single cog with virtual gears (R9): its chainring and cog then.
 var _drivetrain: OptionButton = OptionButton.new()
@@ -77,9 +80,14 @@ func _init() -> void:
 	_drivetrain.add_item(tr("Cassette: shift on the bike"))
 	_drivetrain.add_item(tr("Single cog: virtual gears"))
 	_drivetrain.tooltip_text = tr(
-		"On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding"
+		"On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
 	)
 	_drivetrain.item_selected.connect(func(_index: int) -> void: _show_teeth())
+	_speed.add_item(tr("From power, as on the road"))
+	_speed.add_item(tr("From cadence and gear"))
+	_speed.tooltip_text = tr(
+		"From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+	)
 	_calorie_age.tooltip_text = tr(
 		"Optional age for heart-rate calories (18–100). Increases each New Year. 0 means not set."
 	)
@@ -118,6 +126,7 @@ func _init() -> void:
 		["Drivetrain", _drivetrain],
 		["Chainring", _chainring],
 		["Cog", _cog],
+		["Speed", _speed],
 		["Age", _calorie_age],
 		["Sex", _calorie_sex],
 		["Calories", _calorie_effort],
@@ -133,7 +142,7 @@ func _init() -> void:
 		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_child(caption)
 		add_child(field)
-		if field in [_chainring, _cog]:
+		if field in [_chainring, _cog, _speed]:
 			_teeth_rows.append_array([caption, field])
 		elif field == _difficulty:
 			_difficulty_row.append_array([caption, field])
@@ -179,6 +188,8 @@ func edit(profile: Dictionary) -> void:
 	_calorie_effort.select(maxi(CALORIE_EFFORTS.find(profile.get("calorie_effort", "")), 0))
 	var drivetrain: String = profile.get("drivetrain", "single_cog")
 	_drivetrain.select(maxi(DRIVETRAINS.find(drivetrain), 0))
+	var gear_speed: bool = profile.get("speed_from_gears", false)
+	_speed.select(1 if gear_speed else 0)
 	_show_teeth()
 
 
@@ -199,6 +210,7 @@ func profile() -> Dictionary:
 		"drivetrain": DRIVETRAINS[_drivetrain.selected],
 		"chainring": _chainring.value,
 		"cog": _cog.value,
+		"speed_from_gears": _speed.selected == 1,
 		"calorie_age": roundi(_calorie_age.value),
 		"calorie_age_year": _calorie_age_year,
 		"calorie_sex": CALORIE_SEXES[_calorie_sex.selected],

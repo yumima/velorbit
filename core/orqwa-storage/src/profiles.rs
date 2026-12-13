@@ -78,6 +78,8 @@ pub(crate) struct ProfileFile {
     drivetrain: DrivetrainFile,
     chainring: u8,
     cog: u8,
+    /// Speed from cadence and gear (R380); off in files from before.
+    speed_from_gears: bool,
     /// Upper bounds of the power and heart-rate zones in percent of FTP and of the maximum
     /// heart rate; the standard zones where missing or out of order.
     power_zones_pct: Vec<f64>,
@@ -227,6 +229,7 @@ impl From<&Profile> for ProfileFile {
                 Drivetrain::SingleCog { cog, .. } => cog,
                 Drivetrain::Cassette => DEFAULT_COG,
             },
+            speed_from_gears: p.speed_from_gears,
             power_zones_pct: p.power_zones.iter().map(|b| b * 100.0).collect(),
             heart_rate_zones_pct: p.heart_rate_zones.iter().map(|b| b * 100.0).collect(),
             default_difficulty_pct: p.default_difficulty.0,
@@ -275,6 +278,7 @@ impl ProfileFile {
                     cog: f.cog.max(1),
                 },
             },
+            speed_from_gears: f.speed_from_gears,
             power_zones: Profile::sane_power_zones(&shares(&f.power_zones_pct)),
             heart_rate_zones: Profile::sane_heart_rate_zones(&shares(&f.heart_rate_zones_pct)),
             default_difficulty: Percent(f.default_difficulty_pct.clamp(0.0, 100.0)),
@@ -1744,6 +1748,24 @@ mod tests {
         assert_eq!(trainer_calibration(&data, "rider"), Some(calibrated));
         set_trainer_calibration(&data, "rider", None).unwrap();
         assert_eq!(trainer_calibration(&data, "rider"), None);
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn speed_from_gears_is_kept_and_off_for_riders_from_before() {
+        let data = temp_dir("gear-speed");
+        let rider = Profile {
+            speed_from_gears: true,
+            ..Profile::default()
+        };
+        save(&data, "rider", &rider).unwrap();
+        assert!(load(&data, "rider").unwrap().speed_from_gears);
+        save(&data, "rider", &Profile::default()).unwrap();
+        let text = std::fs::read_to_string(profile_dir(&data, "rider").join("profile.toml"))
+            .unwrap()
+            .replace("speed_from_gears = false\n", "");
+        std::fs::write(profile_dir(&data, "rider").join("profile.toml"), text).unwrap();
+        assert!(!load(&data, "rider").unwrap().speed_from_gears);
         std::fs::remove_dir_all(data).unwrap();
     }
 
