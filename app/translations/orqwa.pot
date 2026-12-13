@@ -4803,11 +4803,11 @@ msgstr ""
 msgid "Trainer difficulty −10 %"
 msgstr ""
 
-#: app/scenes/ride_screen.gd
+#: app/ui/ride_options.gd
 msgid "Trainer difficulty: %d %%"
 msgstr ""
 
-#: app/scenes/ride_screen.gd
+#: app/ui/ride_options.gd
 msgid "Trainer difficulty: %d %%, the whole road while speed comes from cadence and gear"
 msgstr ""
 
