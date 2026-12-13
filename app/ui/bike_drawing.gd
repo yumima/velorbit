@@ -168,7 +168,9 @@ func _draw_bar(kind: String, stem: Vector2, width: float) -> void:
 			var points: PackedVector2Array = PackedVector2Array()
 			for step: int in range(13):
 				var angle: float = PI / 2.0 - PI * step / 12.0
-				var point: Vector2 = stem + Vector2(0.04 + cos(angle) * 0.065, -0.065 + sin(angle) * 0.065)
+				var point: Vector2 = (
+					stem + Vector2(0.04 + cos(angle) * 0.065, -0.065 + sin(angle) * 0.065)
+				)
 				points.append(_at(point))
 			points.append(_at(stem + Vector2(-0.02, -0.13)))
 			draw_line(_at(stem), points[0], PARTS, width, true)

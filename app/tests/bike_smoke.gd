@@ -27,7 +27,9 @@ func _run() -> void:
 func _first_bike(app: OrqwaApp) -> void:
 	var bikes: Array = app.bikes()
 	_check(bikes.size() >= 1, "a rider has a bike: %s" % [bikes])
-	var active: Array = bikes.filter(func(bike: Dictionary) -> bool: return bike.get("active", false) == true)
+	var active: Array = bikes.filter(
+		func(bike: Dictionary) -> bool: return bike.get("active", false) == true
+	)
 	_check(active.size() == 1, "one bike is ridden: %s" % [bikes])
 	var choices: Dictionary = app.bike_choices()
 	var kinds: Array = choices.get("kinds", [])
@@ -44,7 +46,9 @@ func _bike_form(app: OrqwaApp) -> void:
 	var first: Dictionary = app.bikes()[0]
 	dialog.edit(first, choices, false)
 	var shown: Dictionary = dialog.bike()
-	_check(_is(shown, "kind", "road") and _is(shown, "position", "hoods"), "a road bike: %s" % shown)
+	_check(
+		_is(shown, "kind", "road") and _is(shown, "position", "hoods"), "a road bike: %s" % shown
+	)
 	var kind: OptionButton = dialog.get("_kind")
 	var position: OptionButton = dialog.get("_position")
 	kind.select(5)
