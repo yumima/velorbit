@@ -30,8 +30,8 @@ const PROBLEMS: Dictionary[String, String] = {
 	"no_cadence":
 	"No cadence comes from the trainer or a sensor. Connect a cadence sensor or power meter, then try again.",
 	"implausible":
-	"The trainer's speed doesn't match a real gear. Check that the chain is on the cog, then try again.",
 	# i18n-end
+	"The trainer's speed doesn't match a real gear. Check that the chain is on the cog, then try again.",
 }
 
 var _orqwa: OrqwaApp
@@ -115,7 +115,9 @@ func _show(state: Dictionary) -> void:
 			_text.text = (
 				result_text(state)
 				if kept
-				else tr("The result could not be saved. Check that the disk has room, then try again.")
+				else tr(
+					"The result could not be saved. Check that the disk has room, then try again."
+				)
 			)
 			_show_finished(kept)
 		"failed":
@@ -162,8 +164,11 @@ static func status_text(calibration: Dictionary) -> String:
 static func result_text(calibration: Dictionary) -> String:
 	var rollout: float = calibration.get("rollout_m", 0.0)
 	var ratio: float = calibration.get("ratio", 0.0)
-	var rolls: String = TranslationServer.translate(
-		"It rolls %.2f m with each pedal turn, a %.2f : 1 gear on a road wheel. Virtual gears now start from it."
+	var rolls: String = (
+		TranslationServer
+		. translate(
+			"It rolls %.2f m with each pedal turn, a %.2f : 1 gear on a road wheel. Virtual gears now start from it."
+		)
 	)
 	var lines: PackedStringArray = PackedStringArray([rolls % [rollout, ratio]])
 	var mass: Variant = calibration.get("mass_kg")

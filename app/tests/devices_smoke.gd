@@ -509,7 +509,8 @@ func _trainer_calibration() -> void:
 		{"rollout_m": 4.91, "ratio": 2.333, "mass_kg": 75.0}
 	)
 	_check(
-		result.contains("4.91 m") and result.contains("2.33 : 1") and result.contains("75 kg"), result
+		result.contains("4.91 m") and result.contains("2.33 : 1") and result.contains("75 kg"),
+		result
 	)
 	# The bike (R379): shown beside the trainer, and asked for once a shifter connects too
 	# while the rider rides the bike made for them.
@@ -540,7 +541,7 @@ func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	var drawing: ShifterDrawing = card.get("_shifter_drawing")
 	tab._show_shifter()
 	var keyboard: String = (
-		"↑ shift_up, ↓ shift_down | Page Up chainring_outer, Page Down chainring_inner"
+		"↑ shift_up, ↓ shift_down | " + "Page Up chainring_outer, Page Down chainring_inner"
 	)
 	_check(_drawn(drawing) == keyboard, "no shifter: the keyboard: %s" % _drawn(drawing))
 	tab._shifter.add_item("Zwift Ride")
@@ -550,8 +551,14 @@ func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	tab._shifter.select(index)
 	tab._show_buttons()
 	_check(
-		_drawn(drawing) == "up chainring_outer, down chainring_inner | up cog_larger, down cog_smaller",
-		"a Zwift Ride shifts the chainring on the left, the cassette on the right: %s" % _drawn(drawing)
+		(
+			_drawn(drawing)
+			== "up chainring_outer, down chainring_inner | up cog_larger, down cog_smaller"
+		),
+		(
+			"a Zwift Ride shifts the chainring on the left, the cassette on the right: %s"
+			% _drawn(drawing)
+		)
 	)
 	var bike: Dictionary = card.active_bike()
 	bike["chainrings"] = PackedInt32Array([42])

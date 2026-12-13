@@ -244,9 +244,7 @@ static func gearing_text(chainrings: PackedInt32Array, cassette: PackedInt32Arra
 	var count: int = rings.size() * cogs.size()
 	var easiest: String = "%d × %d" % [rings[0], cogs[cogs.size() - 1]]
 	var hardest: String = "%d × %d" % [rings[rings.size() - 1], cogs[0]]
-	var template: String = TranslationServer.translate(
-		"%d gears: %s the easiest, %s the hardest"
-	)
+	var template: String = TranslationServer.translate("%d gears: %s the easiest, %s the hardest")
 	return template % [count, easiest, hardest]
 
 
@@ -280,11 +278,7 @@ func _fill_lists() -> void:
 ## Selects the preset of `presets` with `teeth`, or "Other…" with them written into `own`,
 ## joined by `separator`, largest chainring first as riders write them.
 func _select_teeth(
-	option: OptionButton,
-	own: LineEdit,
-	presets: Array,
-	teeth: PackedInt32Array,
-	separator: String
+	option: OptionButton, own: LineEdit, presets: Array, teeth: PackedInt32Array, separator: String
 ) -> void:
 	option.select(option.item_count - 1)
 	for i: int in range(presets.size()):

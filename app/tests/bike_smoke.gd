@@ -46,7 +46,9 @@ func _bike_form(app: OrqwaApp) -> void:
 	var first: Dictionary = app.bikes()[0]
 	dialog.edit(first, choices, false)
 	var shown: Dictionary = dialog.bike()
-	_check(_is(shown, "kind", "road") and _is(shown, "position", "hoods"), "a road bike: %s" % shown)
+	_check(
+		_is(shown, "kind", "road") and _is(shown, "position", "hoods"), "a road bike: %s" % shown
+	)
 	var kind: OptionButton = dialog.get("_kind")
 	var position: OptionButton = dialog.get("_position")
 	kind.select(5)
