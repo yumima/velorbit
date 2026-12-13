@@ -7,9 +7,9 @@ use crate::battery::Battery;
 /// What a shift input asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shift {
-    /// One gear harder.
+    /// One gear harder, as a synchronized shift makes it (R386).
     Up,
-    /// One gear easier.
+    /// One gear easier, as a synchronized shift makes it (R386).
     Down,
     /// Straight to a gear, counted from 1.
     To(usize),

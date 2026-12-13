@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use orqwa_domain::bike::{Bike, BikeKind, RidingPosition};
+use orqwa_domain::bike::{Bike, BikeKind, FrontShifting, RidingPosition};
 use orqwa_domain::units::{Kilograms, Meters};
 use serde::{Deserialize, Serialize};
 
@@ -78,6 +78,10 @@ struct BikeFile {
     position: String,
     chainrings: Vec<u8>,
     cassette: Vec<u8>,
+    /// Absent in files from before it was kept: the default bike's.
+    crank_length_m: f64,
+    /// Absent in files from before it was kept, or a mode of a later release: synchronized.
+    shifting: String,
 }
 
 impl Default for BikeFile {
@@ -104,6 +108,8 @@ impl From<&StoredBike> for BikeFile {
             position: position_name(bike.position).to_owned(),
             chainrings: bike.chainrings.clone(),
             cassette: bike.cassette.clone(),
+            crank_length_m: bike.crank_length.0,
+            shifting: bike.shifting.name().to_owned(),
         }
     }
 }
@@ -124,6 +130,8 @@ impl BikeFile {
                 position: position(&self.position).unwrap_or_else(|| kind.usual_position()),
                 chainrings: self.chainrings,
                 cassette: self.cassette,
+                crank_length: Meters(self.crank_length_m),
+                shifting: FrontShifting::from_name(&self.shifting).unwrap_or_default(),
             }
             .sane(),
         }
@@ -366,6 +374,8 @@ mod tests {
             position: RidingPosition::Drops,
             chainrings: vec![42],
             cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            crank_length: Meters(0.170),
+            shifting: FrontShifting::Synchronized,
         }
     }
 
@@ -544,6 +554,26 @@ mod tests {
 
         let aside = std::fs::read_to_string(path.with_extension("toml.unreadable")).unwrap();
         assert_eq!(aside, "[[bikes]\nid = ");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_bike_from_before_crank_lengths_keeps_its_gears_on_the_usual_cranks() {
+        let data = temp_dir("cranks");
+        let dir = profile_dir(&data, "rider");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(BIKES_FILE),
+            "active = \"b\"\n[[bikes]]\nid = \"b\"\nkind = \"gravel\"\nchainrings = [40]\n\
+             cassette = [11, 13, 15, 17, 19, 21, 24, 28, 33, 39, 45, 51]\n",
+        )
+        .unwrap();
+
+        let bike = bikes(&data, "rider").active().bike.clone();
+
+        assert_eq!(bike.chainrings, vec![40]);
+        assert_eq!(bike.cassette.last(), Some(&51));
+        assert_eq!(bike.crank_length, Bike::default().crank_length);
         std::fs::remove_dir_all(data).unwrap();
     }
 

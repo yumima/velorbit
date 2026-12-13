@@ -396,6 +396,8 @@ func _courses(orqwa: OrqwaApp, dialog: SettingsDialog) -> void:
 	keep.button_pressed = false
 	_check(not orqwa.keeps_worlds(), "and off again")
 	_check(not worlds.visible, "they are deleted")
+	# As a new computer has it: the cache outlives the test, and the next run expects it on.
+	orqwa.set_keeps_worlds(true)
 
 
 ## How much room the kept worlds may take and how long they stay unridden (R372): 10 GB and for
