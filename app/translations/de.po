@@ -4327,8 +4327,8 @@ msgstr "Grösseres Ritzel (leichter)"
 msgid "Smaller cog (harder)"
 msgstr "Kleineres Ritzel (schwerer)"
 
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
-msgstr "Auf einem einzelnen Ritzel wie dem Zwift Cog schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓ während der Fahrt, Bild auf und Bild ab das Kettenblatt"
+msgid "On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
+msgstr "Auf einem einzelnen Ritzel schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓, Bild auf und Bild ab vorne"
 
 msgid "The trainer can't brake this gear as hard as the road would: it feels lighter"
 msgstr "Der Trainer kann diesen Gang nicht so stark bremsen wie die Strasse: er fühlt sich leichter an"
@@ -4363,8 +4363,8 @@ msgstr "Aus der Leistung, wie auf der Strasse"
 msgid "From cadence and gear"
 msgstr "Aus Trittfrequenz und Gang"
 
-msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
-msgstr "Aus Trittfrequenz und Gang treiben deine Beine das Fahrrad durch den Gang an, und es rollt im Freilauf; solche Fahrten setzen keine Geschwindigkeitsrekorde"
+msgid "Your legs drive the bike through its gear and coast on the freewheel; no speed records then"
+msgstr "Deine Beine treiben das Fahrrad durch seinen Gang an, und es rollt im Freilauf; dann ohne Geschwindigkeitsrekorde"
 
 msgid "Speed from cadence and gear"
 msgstr "Geschwindigkeit aus Trittfrequenz und Gang"

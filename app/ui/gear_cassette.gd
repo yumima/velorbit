@@ -149,9 +149,7 @@ func show_gear(gear: Variant) -> void:
 		)
 		# The chainring and cog ridden, as riders name a gear; the number without the teeth.
 		_number.text = (
-			"%d × %d" % [chainrings[chainring_index], cogs[cog_index]]
-			if has_teeth
-			else str(number)
+			"%d × %d" % [chainrings[chainring_index], cogs[cog_index]] if has_teeth else str(number)
 		)
 		_of.text = tr("gear %d / %d") % [number, of] if has_teeth else "/ %d" % of
 		var harder: int = of - number

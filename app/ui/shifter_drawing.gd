@@ -216,9 +216,11 @@ func _pod_width(font: Font, side: Pod) -> float:
 
 
 func _text_width(font: Font, side: Pod) -> float:
-	var widest: float = font.get_string_size(
-		_caption(side.caption), HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_SIZE
-	).x - _pod_width(font, side) - TEXT_GAP
+	var widest: float = (
+		font.get_string_size(_caption(side.caption), HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_SIZE).x
+		- _pod_width(font, side)
+		- TEXT_GAP
+	)
 	for row: Paddle in side.rows:
 		widest = maxf(
 			widest, font.get_string_size(_label(row), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x

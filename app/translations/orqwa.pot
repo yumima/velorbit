@@ -335,7 +335,7 @@ msgstr ""
 msgid "A ghost rider on the road: your best time, a pacer or a recorded activity"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/phone_remote_row.gd
 msgid "A phone or tablet on the same Wi-Fi shifts and controls the ride"
 msgstr ""
 
@@ -1059,11 +1059,11 @@ msgstr ""
 msgid "Cloudy"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/phone_remote_row.gd
 msgid "Code"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/phone_remote_row.gd
 msgid "Code and address for the phone or tablet"
 msgstr ""
 
@@ -1755,7 +1755,7 @@ msgstr ""
 msgid "Edit bike"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/bike_card.gd
 msgid "Edit bike…"
 msgstr ""
 
@@ -2125,10 +2125,6 @@ msgstr ""
 
 #: app/ui/profile_form.gd
 msgid "From cadence and gear"
-msgstr ""
-
-#: app/ui/profile_form.gd
-msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -2519,7 +2515,7 @@ msgstr ""
 msgid "Its power and cadence count instead of the trainer's"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/bike_card.gd
 msgid "Its weight, tires and gears are what the trainer simulates"
 msgstr ""
 
@@ -3151,7 +3147,7 @@ msgstr ""
 msgid "Not calibrated"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/trainer_calibration_dialog.gd
 msgid "Not calibrated: gears follow your profile's drivetrain. The gauge calibrates it."
 msgstr ""
 
@@ -3207,7 +3203,7 @@ msgstr ""
 msgid "Not set"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/bike_card.gd
 msgid "Not set up yet: tell Velorbit your bike and its gears."
 msgstr ""
 
@@ -3264,7 +3260,7 @@ msgid "On a course, the trainer holds the workout's power while you ride through
 msgstr ""
 
 #: app/ui/profile_form.gd
-msgid "On a single cog such as the Zwift Cog, Velorbit shifts your bike's gears: ↑ and ↓ while riding, Page Up and Page Down the chainring"
+msgid "On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -4123,7 +4119,7 @@ msgstr ""
 msgid "Set a start and an end point for the video on the route."
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/bike_card.gd
 msgid "Set up bike…"
 msgstr ""
 
@@ -4167,7 +4163,7 @@ msgstr ""
 msgid "Shift down two gears"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/phone_remote_row.gd
 msgid "Shift from a phone or tablet"
 msgstr ""
 
@@ -4791,7 +4787,7 @@ msgstr ""
 msgid "Trainer calibrated"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/trainer_calibration_dialog.gd
 msgid "Trainer calibrated: %.2f m with each pedal turn"
 msgstr ""
 
@@ -5243,7 +5239,7 @@ msgstr ""
 msgid "What are we riding?"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/scenes/devices_tab.gd app/ui/phone_remote_row.gd
 msgid "What the buttons do"
 msgstr ""
 
@@ -5447,7 +5443,7 @@ msgstr ""
 msgid "Your best time on this route: %s"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/bike_card.gd
 msgid "Your bike"
 msgstr ""
 
@@ -5485,6 +5481,10 @@ msgstr ""
 
 #: app/scenes/analysis_tab.gd
 msgid "Your last 90 days show an FTP of about %d W: critical power, W′ %.1f kJ. Now %d W."
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "Your legs drive the bike through its gear and coast on the freewheel; no speed records then"
 msgstr ""
 
 #: app/ui/group_next_step.gd
@@ -5575,7 +5575,7 @@ msgstr ""
 msgid "best %s"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/trainer_calibration_dialog.gd
 msgid "brakes climbs for %d kg"
 msgstr ""
 
