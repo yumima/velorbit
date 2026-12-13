@@ -165,6 +165,9 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 40. Untitled rides are uploaded as "Velorbit - route", as Zwift names its own (R371)
 - [x] 41. Rendered worlds are kept by default on computers, 10 GB at most: the limit, deleting
   those not ridden for long and deleting all are in the settings (R372)
+- [x] 42. Wide-range gravel drivetrains on the bike's lists (Shimano 10-45 and 10-51, SunRace
+  11-51, SRAM XPLR 10-44, 43/30, 1× 46/38/36), "Custom…" chainrings and cassette starting from
+  the chosen ones, and the bike's crank length (R384)
 
 ## Needs the rider or the maintainer
 

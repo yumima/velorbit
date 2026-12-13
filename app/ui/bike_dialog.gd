@@ -1,8 +1,9 @@
 class_name BikeDialog
 extends ConfirmationDialog
 ## One of the rider's bikes (R376): name, make, type, colour, weight, tyres, how the rider sits
-## on it and its gearing, with a drawing of it that follows each change. Saving is left to the
-## caller.
+## on it, its gearing and cranks, with a drawing of it that follows each change. Chainrings,
+## cassette and cranks not on the lists are the rider's own, under "Custom…" (R384). Saving is
+## left to the caller.
 
 ## The bike as `OrqwaApp.bikes()` lists them; `id` is empty for a new bike.
 signal bike_confirmed(id: String, bike: Dictionary)
@@ -45,7 +46,13 @@ var _chainrings: OptionButton = OptionButton.new()
 var _own_chainrings: LineEdit = LineEdit.new()
 var _cassette: OptionButton = OptionButton.new()
 var _own_cassette: LineEdit = LineEdit.new()
+var _crank: OptionButton = OptionButton.new()
+var _own_crank: SpinBox = SpinBox.new()
+var _form_scroll: ScrollContainer = ScrollContainer.new()
 var _gears: Label = Label.new()
+## What the chainrings and cassette lists had chosen before, to start "Custom…" from.
+var _last_rings: int = -1
+var _last_cogs: int = -1
 ## The positions `_position` lists, by name, for the kind chosen.
 var _positions: PackedStringArray = []
 
@@ -53,7 +60,7 @@ var _positions: PackedStringArray = []
 func _ready() -> void:
 	theme = UiTheme.build()
 	ok_button_text = tr("Save")
-	min_size = Vector2i(760, 480)
+	min_size = Vector2i(760, 560)
 	var page: HBoxContainer = HBoxContainer.new()
 	page.add_theme_constant_override("separation", 24)
 	var left: VBoxContainer = VBoxContainer.new()
@@ -81,6 +88,8 @@ func _ready() -> void:
 	_mass.step = 0.1
 	_circumference.step = 1.0
 	_circumference.suffix = " mm"
+	_own_crank.step = 0.5
+	_own_crank.suffix = " mm"
 	_colour.edit_alpha = false
 	_colour.custom_minimum_size = Vector2(0, 32)
 	# i18n-begin
@@ -98,6 +107,8 @@ func _ready() -> void:
 		["", _own_chainrings],
 		["Cassette", _cassette],
 		["", _own_cassette],
+		["Cranks", _crank],
+		["", _own_crank],
 	]:
 		# i18n-end
 		var caption: Label = Label.new()
@@ -107,12 +118,18 @@ func _ready() -> void:
 		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		form.add_child(caption)
 		form.add_child(field)
-		# A free-text field shows with its row only when "Other" is chosen above it.
+		# A field of the rider's own shows with its row only when "Other…" or "Custom…" is
+		# chosen above it.
 		if text.is_empty():
 			field.visibility_changed.connect(
 				func() -> void: caption.visible = field.visible, CONNECT_DEFERRED
 			)
-	page.add_child(form)
+	# On a short screen the form scrolls rather than pushing a custom row out of sight.
+	_form_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_form_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_form_scroll.custom_minimum_size = Vector2(380, 0)
+	_form_scroll.add_child(form)
+	page.add_child(_form_scroll)
 	add_child(page)
 
 	_name.text_changed.connect(func(_text: String) -> void: _redraw())
@@ -124,10 +141,18 @@ func _ready() -> void:
 	_tyre.item_selected.connect(func(_index: int) -> void: _show_own_fields())
 	_circumference.value_changed.connect(func(_value: float) -> void: _redraw())
 	_position.item_selected.connect(func(_index: int) -> void: _redraw())
-	_chainrings.item_selected.connect(func(_index: int) -> void: _show_own_fields())
+	_chainrings.item_selected.connect(
+		func(index: int) -> void:
+			_last_rings = _start_custom(_chainrings, _own_chainrings, "chainrings", _last_rings, index, "/")
+	)
 	_own_chainrings.text_changed.connect(func(_text: String) -> void: _redraw())
-	_cassette.item_selected.connect(func(_index: int) -> void: _show_own_fields())
+	_cassette.item_selected.connect(
+		func(index: int) -> void:
+			_last_cogs = _start_custom(_cassette, _own_cassette, "cassettes", _last_cogs, index, "-")
+	)
 	_own_cassette.text_changed.connect(func(_text: String) -> void: _redraw())
+	_crank.item_selected.connect(func(index: int) -> void: _start_custom_crank(index))
+	_own_crank.value_changed.connect(func(_value: float) -> void: _redraw())
 	confirmed.connect(
 		func() -> void:
 			var confirmed_bike: Dictionary = bike()
@@ -189,6 +214,22 @@ func edit(given: Dictionary, choices: Dictionary, imperial: bool) -> void:
 	var cassette_presets: Array = _choices.get("cassettes", [])
 	var cogs: PackedInt32Array = given.get("cassette", PackedInt32Array())
 	_select_teeth(_cassette, _own_cassette, cassette_presets, cogs, "-")
+	_last_rings = _chainrings.selected
+	_last_cogs = _cassette.selected
+	var cranks: PackedFloat64Array = _choices.get(
+		"crank_lengths_m", PackedFloat64Array([0.170, 0.1725, 0.175])
+	)
+	var crank_bounds: PackedFloat64Array = _choices.get(
+		"crank_length_m", PackedFloat64Array([0.110, 0.200])
+	)
+	_own_crank.min_value = crank_bounds[0] * 1000.0
+	_own_crank.max_value = crank_bounds[1] * 1000.0
+	var crank_length: float = given.get("crank_length_m", 0.1725)
+	_own_crank.set_value_no_signal(crank_length * 1000.0)
+	_crank.select(_crank.item_count - 1)
+	for i: int in range(cranks.size()):
+		if absf(cranks[i] - crank_length) < 0.00025:
+			_crank.select(i)
 	var position: String = given.get("position", "")
 	_show_positions(position)
 	_show_own_fields()
@@ -219,6 +260,12 @@ func bike() -> Dictionary:
 	)
 	var ring_presets: Array = _choices.get("chainrings", [])
 	var cassette_presets: Array = _choices.get("cassettes", [])
+	var cranks: PackedFloat64Array = _choices.get("crank_lengths_m", PackedFloat64Array())
+	var crank_length: float = (
+		cranks[_crank.selected]
+		if _crank.selected >= 0 and _crank.selected < cranks.size()
+		else _own_crank.value / 1000.0
+	)
 	return {
 		"id": _id,
 		"name": _name.text.strip_edges(),
@@ -230,6 +277,7 @@ func bike() -> Dictionary:
 		"position": position,
 		"chainrings": _teeth(_chainrings, _own_chainrings, ring_presets),
 		"cassette": _teeth(_cassette, _own_cassette, cassette_presets),
+		"crank_length_m": crank_length,
 	}
 
 
@@ -272,11 +320,59 @@ func _fill_lists() -> void:
 		for preset: Dictionary in _choices.get(pair[1], []):
 			var preset_name: String = preset.get("name", "")
 			option.add_item(preset_name)
-		option.add_item(tr("Other…"))
+		option.add_item(tr("Custom…"))
+	_crank.clear()
+	for length: float in _choices.get("crank_lengths_m", PackedFloat64Array()):
+		_crank.add_item(millimetres(length))
+	_crank.add_item(tr("Custom…"))
 
 
-## Selects the preset of `presets` with `teeth`, or "Other…" with them written into `own`,
-## joined by `separator`, largest chainring first as riders write them.
+## A crank length in millimetres as cranks are sold: "172.5 mm", "170 mm".
+static func millimetres(length_m: float) -> String:
+	var mm: float = snappedf(length_m * 1000.0, 0.5)
+	var number: String = str(int(mm)) if is_equal_approx(mm, roundf(mm)) else "%.1f" % mm
+	return TranslationServer.translate("%s mm") % number
+
+
+## When `index` is "Custom…" on `option`, starts the rider's own teeth from the preset chosen
+## before (`last`), so a cassette one cog away from a listed one is quick to write. Returns
+## the choice to remember.
+func _start_custom(
+	option: OptionButton, own: LineEdit, key: String, last: int, index: int, separator: String
+) -> int:
+	var presets: Array = _choices.get(key, [])
+	if index == option.item_count - 1 and last >= 0 and last < presets.size():
+		var preset: Dictionary = presets[last]
+		_write_teeth(own, preset.get("teeth", PackedInt32Array()), separator)
+	_show_own_fields()
+	if index == option.item_count - 1:
+		_focus.call_deferred(own)
+	return index
+
+
+## When `index` is "Custom…", starts the rider's own length from the length chosen before.
+func _start_custom_crank(index: int) -> void:
+	var cranks: PackedFloat64Array = _choices.get("crank_lengths_m", PackedFloat64Array())
+	if index == _crank.item_count - 1:
+		_focus.call_deferred(_own_crank)
+	elif index >= 0 and index < cranks.size():
+		_own_crank.set_value_no_signal(cranks[index] * 1000.0)
+	_show_own_fields()
+
+
+## Brings the rider's own field into view, ready to type in.
+func _focus(field: Control) -> void:
+	if not is_inside_tree() or not field.is_visible_in_tree():
+		return
+	_form_scroll.ensure_control_visible(field)
+	field.grab_focus()
+	if field is LineEdit:
+		var line: LineEdit = field
+		line.caret_column = line.text.length()
+
+
+## Selects the preset of `presets` with `teeth`, or "Custom…"; either way writes them into
+## `own`, joined by `separator`.
 func _select_teeth(
 	option: OptionButton, own: LineEdit, presets: Array, teeth: PackedInt32Array, separator: String
 ) -> void:
@@ -285,6 +381,11 @@ func _select_teeth(
 		var preset: Dictionary = presets[i]
 		if preset.get("teeth", PackedInt32Array()) == teeth:
 			option.select(i)
+	_write_teeth(own, teeth, separator)
+
+
+## Writes `teeth` into `own` joined by `separator`, largest chainring first as riders write them.
+func _write_teeth(own: LineEdit, teeth: PackedInt32Array, separator: String) -> void:
 	var words: PackedStringArray = []
 	for t: int in teeth:
 		words.append(str(t))
@@ -346,6 +447,7 @@ func _show_own_fields() -> void:
 	_circumference.visible = _tyre.selected == _tyre.item_count - 1
 	_own_chainrings.visible = _chainrings.selected == _chainrings.item_count - 1
 	_own_cassette.visible = _cassette.selected == _cassette.item_count - 1
+	_own_crank.visible = _crank.selected == _crank.item_count - 1
 	_redraw()
 
 

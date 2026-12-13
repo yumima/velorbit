@@ -4371,3 +4371,12 @@ msgstr "Deine Beine treiben das Fahrrad durch seinen Gang an, und es rollt im Fr
 
 msgid "Speed from cadence and gear"
 msgstr "Geschwindigkeit aus Trittfrequenz und Gang"
+
+msgid "Custom…"
+msgstr "Eigene…"
+
+msgid "%s mm"
+msgstr "%s mm"
+
+msgid "Cranks"
+msgstr "Kurbeln"

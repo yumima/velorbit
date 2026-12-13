@@ -131,11 +131,15 @@ pub struct Bike {
     pub chainrings: Vec<u8>,
     /// Its cassette's teeth, smallest first: one to thirteen cogs.
     pub cassette: Vec<u8>,
+    /// Its cranks' length, from the pedal's axle to the bottom bracket's (R384). Kept with the
+    /// bike as the rider set it up; the ride's speed does not depend on it.
+    pub crank_length: Meters,
 }
 
 impl Default for Bike {
-    /// A road bike of 8 kg on 700×25c, a 50/34 compact over an 11–34 twelve-speed cassette: as
-    /// many current road bikes come, and close to ORQWA's speeds before bikes.
+    /// A road bike of 8 kg on 700×25c, a 50/34 compact over an 11–34 twelve-speed cassette on
+    /// 172.5 mm cranks: as many current road bikes come, and close to ORQWA's speeds before
+    /// bikes.
     fn default() -> Self {
         Self {
             name: "My bike".to_owned(),
@@ -147,6 +151,7 @@ impl Default for Bike {
             position: RidingPosition::Hoods,
             chainrings: vec![34, 50],
             cassette: vec![11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34],
+            crank_length: Meters(0.1725),
         }
     }
 }
@@ -159,10 +164,14 @@ pub const COG_TEETH: std::ops::RangeInclusive<u8> = 9..=60;
 pub const WHEEL_CIRCUMFERENCES: std::ops::RangeInclusive<f64> = 1.2..=2.5;
 /// Bike weights, in kilograms.
 pub const BIKE_MASSES: std::ops::RangeInclusive<f64> = 3.0..=40.0;
+/// Crank lengths, in metres, from children's bikes' to the longest made for tall riders.
+pub const CRANK_LENGTHS: std::ops::RangeInclusive<f64> = 0.110..=0.200;
+/// Crank lengths as cranks are sold, in metres, shortest first.
+pub const CRANK_PRESETS: [f64; 8] = [0.160, 0.165, 0.1675, 0.170, 0.1725, 0.175, 0.1775, 0.180];
 
 impl Bike {
     /// The bike made whole: teeth within reach and in order, one to three chainrings and one to
-    /// thirteen cogs, a position its kind offers, a wheel and weight within bounds. What cannot
+    /// thirteen cogs, a position its kind offers, a wheel, weight and cranks within bounds. What cannot
     /// be mended falls back to the default bike's.
     #[must_use]
     pub fn sane(mut self) -> Self {
@@ -179,6 +188,9 @@ impl Bike {
         }
         if !BIKE_MASSES.contains(&self.mass.0) {
             self.mass = defaults.mass;
+        }
+        if !CRANK_LENGTHS.contains(&self.crank_length.0) {
+            self.crank_length = defaults.crank_length;
         }
         if self.name.trim().is_empty() {
             self.name = defaults.name;
@@ -217,7 +229,7 @@ pub struct Preset {
 }
 
 /// Chainrings as bikes come with them, largest gearing first.
-pub const CHAINRINGS: [Preset; 9] = [
+pub const CHAINRINGS: [Preset; 13] = [
     Preset {
         name: "53/39",
         teeth: &[39, 53],
@@ -243,6 +255,14 @@ pub const CHAINRINGS: [Preset; 9] = [
         teeth: &[31, 48],
     },
     Preset {
+        name: "43/30",
+        teeth: &[30, 43],
+    },
+    Preset {
+        name: "1× 46",
+        teeth: &[46],
+    },
+    Preset {
         name: "1× 44",
         teeth: &[44],
     },
@@ -254,10 +274,18 @@ pub const CHAINRINGS: [Preset; 9] = [
         name: "1× 40",
         teeth: &[40],
     },
+    Preset {
+        name: "1× 38",
+        teeth: &[38],
+    },
+    Preset {
+        name: "1× 36",
+        teeth: &[36],
+    },
 ];
 
 /// Cassettes as they are sold, their cogs as the makers list them.
-pub const CASSETTES: [Preset; 12] = [
+pub const CASSETTES: [Preset; 16] = [
     Preset {
         name: "Shimano 11-28, 11-speed",
         teeth: &[11, 12, 13, 14, 15, 17, 19, 21, 23, 25, 28],
@@ -283,6 +311,18 @@ pub const CASSETTES: [Preset; 12] = [
         teeth: &[11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34],
     },
     Preset {
+        name: "Shimano 10-45, 12-speed MTB / GRX",
+        teeth: &[10, 12, 14, 16, 18, 21, 24, 28, 33, 37, 41, 45],
+    },
+    Preset {
+        name: "Shimano 10-51, 12-speed MTB / GRX",
+        teeth: &[10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51],
+    },
+    Preset {
+        name: "SunRace 11-51, 12-speed",
+        teeth: &[11, 13, 15, 17, 19, 21, 24, 28, 33, 39, 45, 51],
+    },
+    Preset {
         name: "SRAM 10-28, 12-speed",
         teeth: &[10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 24, 28],
     },
@@ -293,6 +333,10 @@ pub const CASSETTES: [Preset; 12] = [
     Preset {
         name: "SRAM 10-36, 12-speed",
         teeth: &[10, 11, 12, 13, 15, 17, 19, 21, 24, 28, 32, 36],
+    },
+    Preset {
+        name: "SRAM XPLR 10-44, 12-speed",
+        teeth: &[10, 11, 13, 15, 17, 19, 21, 24, 28, 32, 38, 44],
     },
     Preset {
         name: "SRAM Eagle 10-50",
@@ -448,6 +492,7 @@ mod tests {
             chainrings: vec![50, 0, 34, 34, 50, 80],
             cassette: vec![],
             mass: Kilograms(-2.0),
+            crank_length: Meters(1.725),
             name: "  ".to_owned(),
             ..Bike::default()
         }
@@ -465,6 +510,11 @@ mod tests {
             "a flat bar sits upright"
         );
         assert_eq!(bike.mass, Kilograms(8.0));
+        assert_eq!(
+            bike.crank_length,
+            Meters(0.1725),
+            "a length in millimetres read as metres"
+        );
         assert_eq!(bike.name, "My bike");
     }
 
@@ -477,6 +527,28 @@ mod tests {
         assert_eq!(kept.len(), 13);
         assert_eq!((kept[0], kept[12]), (11, 30));
         assert!(kept.windows(2).all(|w| w[0] < w[1]));
+    }
+
+    #[test]
+    fn every_preset_is_a_bike_as_it_is_sold() {
+        for preset in CHAINRINGS {
+            assert_eq!(teeth(preset.teeth, CHAINRING_TEETH, 3).as_deref(), Some(preset.teeth));
+        }
+        for preset in CASSETTES {
+            assert_eq!(teeth(preset.teeth, COG_TEETH, 13).as_deref(), Some(preset.teeth));
+        }
+        for length in CRANK_PRESETS {
+            assert!(CRANK_LENGTHS.contains(&length));
+        }
+    }
+
+    #[test]
+    fn a_wide_range_gravel_drivetrain_is_on_the_list() {
+        // The Canyon Grizl CF 8 that asked for it (R384): a 40 ring over SunRace's 11-51.
+        assert!(CHAINRINGS.iter().any(|p| p.teeth == [40]));
+        assert!(CASSETTES.iter().any(|p| p.teeth.first() == Some(&11)
+            && p.teeth.last() == Some(&51)
+            && p.teeth.len() == 12));
     }
 
     #[test]

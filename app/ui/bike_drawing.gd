@@ -122,7 +122,8 @@ func _draw() -> void:
 		thin,
 		true
 	)
-	var crank: Vector2 = Vector2(cos(deg_to_rad(-60.0)), sin(deg_to_rad(-60.0))) * 0.17
+	var crank_length: float = bike.get("crank_length_m", 0.1725)
+	var crank: Vector2 = Vector2(cos(deg_to_rad(-60.0)), sin(deg_to_rad(-60.0))) * crank_length
 	draw_line(bb, _at(bottom_bracket + crank), PARTS, line * 0.8, true)
 
 	# Seat post and saddle, bar and stem.

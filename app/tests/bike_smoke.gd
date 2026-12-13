@@ -64,9 +64,15 @@ func _bike_form(app: OrqwaApp) -> void:
 	_check(_is(shown, "position", "aero"), "a time-trial bike on its aero bars: %s" % shown)
 	var cassette: OptionButton = dialog.get("_cassette")
 	var own: LineEdit = dialog.get("_own_cassette")
+	var listed: PackedInt32Array = dialog.bike()["cassette"]
 	cassette.select(cassette.item_count - 1)
 	cassette.item_selected.emit(cassette.item_count - 1)
-	_check(own.visible, "other teeth can be written")
+	_check(own.visible, "custom teeth can be written (R384)")
+	var started: PackedInt32Array = dialog.bike()["cassette"]
+	_check(
+		started == listed,
+		"a custom cassette starts from the one chosen before: %s" % own.text
+	)
 	own.text = "28, 11 13 15-17 19 21 24"
 	own.text_changed.emit(own.text)
 	var teeth: PackedInt32Array = dialog.bike()["cassette"]
@@ -79,6 +85,31 @@ func _bike_form(app: OrqwaApp) -> void:
 	var drawing: BikeDrawing = dialog.get("_drawing")
 	var drawn: Dictionary = drawing.bike
 	_check(_is(drawn, "kind", "time_trial"), "the drawing follows the form")
+	var crank: OptionButton = dialog.get("_crank")
+	var own_crank: SpinBox = dialog.get("_own_crank")
+	var first_crank: float = first.get("crank_length_m", 0.0)
+	var shown_crank: float = dialog.bike()["crank_length_m"]
+	_check(is_equal_approx(shown_crank, first_crank), "the bike's own cranks: %s" % shown_crank)
+	crank.select(crank.item_count - 1)
+	crank.item_selected.emit(crank.item_count - 1)
+	own_crank.value = 168.0
+	shown_crank = dialog.bike()["crank_length_m"]
+	_check(
+		own_crank.visible and is_equal_approx(shown_crank, 0.168),
+		"cranks of the rider's own length (R384): %s" % shown_crank
+	)
+	var grizl: Dictionary = {"name": "Grizl", "kind": "gravel"}
+	grizl["chainrings"] = PackedInt32Array([40])
+	grizl["cassette"] = PackedInt32Array([11, 13, 15, 17, 19, 21, 24, 28, 33, 39, 45, 51])
+	grizl["crank_length_m"] = 0.165
+	dialog.edit(grizl, choices, false)
+	_check(
+		cassette.get_item_text(cassette.selected).begins_with("SunRace 11-51")
+		and crank.get_item_text(crank.selected) == "165 mm",
+		"a Canyon Grizl's 1× 40 over SunRace's 11-51 on 165 mm cranks is on the lists"
+	)
+	cassette.select(cassette.item_count - 1)
+	cassette.item_selected.emit(cassette.item_count - 1)
 	own.text = ""
 	own.text_changed.emit(own.text)
 	_check(dialog.get_ok_button().disabled, "no cassette, nothing to save")
