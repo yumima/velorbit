@@ -4140,7 +4140,7 @@ msgid "Share a route on Ride with GPS with every rider: a form on GitHub, review
 msgstr ""
 
 #: app/ui/ride_options.gd
-msgid "Share of the road gradient you feel on the trainer"
+msgid "Share of the road gradient you feel; all of it when speed comes from cadence and gear"
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -4805,6 +4805,10 @@ msgstr ""
 
 #: app/scenes/ride_screen.gd
 msgid "Trainer difficulty: %d %%"
+msgstr ""
+
+#: app/scenes/ride_screen.gd
+msgid "Trainer difficulty: %d %%, the whole road while speed comes from cadence and gear"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd

@@ -36,3 +36,14 @@ asked for the speed to follow cadence and gear instead (R380).
   for little power, which is why such rides set no speed records.
 - The 2 m/s² bound makes a shift take seconds to reach its speed, where the physics would take
   the time the power needs; it is a kinematic model, not a dynamic one.
+
+## Amendment (2026-12-12): the whole road (R382)
+
+The trainer difficulty (R14) breaks the agreement above. At 50 % the trainer brakes half the
+gradient, so the legs turn faster on a climb and the bike goes with them: ridden in a closed
+loop up Bédoin–Mont Ventoux at 200 W (route grade, trainer power and cadence, shifts through
+the ride), the gear mode reached the top in 1:09 against the power's 1:57. While the legs drive
+the bike, the trainer now brakes the whole road whatever the difficulty
+(`Ride::difficulty_held`); the speed then agrees with the power's within 0.1 % at every
+difficulty. The rider's difficulty comes back as soon as the power decides the speed again
+(ERG, group assistance, the option turned off).

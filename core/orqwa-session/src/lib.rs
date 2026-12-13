@@ -369,8 +369,38 @@ impl Ride {
     }
 
     /// Chooses whether the speed is the gear's at the rider's cadence (R380), during the ride.
+    /// The trainer hears at once, since the legs driving the bike take it to the whole road
+    /// (R382).
     pub fn set_speed_from_gears(&mut self, on: bool) {
         self.config.speed_from_gears = on;
+        self.last_control = None;
+    }
+
+    /// Whether the rider's legs drive the bike through its gear (R380): speed from cadence and
+    /// gear chosen, on virtual gears, and neither a workout holding the power nor the group
+    /// assisting, which act through the power over the road.
+    fn legs_drive(&self) -> bool {
+        self.speed_from_gears()
+            && !self.holds_power()
+            && self.group_effect == GroupEffect::default()
+    }
+
+    /// Whether the trainer brakes the whole road whatever the difficulty (R382): while the legs
+    /// drive the bike, a lighter road would turn them, and so the bike, faster than the road
+    /// lets the rider's power.
+    #[must_use]
+    pub fn difficulty_held(&self) -> bool {
+        self.legs_drive()
+    }
+
+    /// The difficulty the trainer brakes with: the rider's, or the whole road while their
+    /// legs drive the bike (R382).
+    fn trainer_difficulty(&self) -> Percent {
+        if self.difficulty_held() {
+            Percent(100.0)
+        } else {
+            self.config.difficulty
+        }
     }
 
     /// How fast the bike goes with the rider's legs driving it through the gear ridden, in
@@ -380,10 +410,7 @@ impl Ride {
     fn pedal_speed(&self) -> Option<MetersPerSecond> {
         // Drafting and keep-together act through the power over the road (R380): a rider the
         // group assists rides by their power meanwhile.
-        if !self.config.speed_from_gears
-            || self.holds_power()
-            || self.group_effect != GroupEffect::default()
-        {
+        if !self.legs_drive() {
             return None;
         }
         let gears = self.config.gears?;
@@ -724,7 +751,7 @@ impl Ride {
         } else {
             let grade = trainer_grade(
                 self.group_effect.grade(self.road_grade()),
-                self.config.difficulty,
+                self.trainer_difficulty(),
             );
             let setup = self.group_effect.setup(self.config.setup);
             let road = setup.simulation_parameters(grade);
@@ -1777,6 +1804,90 @@ mod tests {
         // Stopping the legs leaves the bike rolling as any bike does.
         ride_on(&mut ride, 0.0, 0.0, 1);
         assert!(ride.state().speed.0 >= speed);
+    }
+
+    /// Rides `config` up a steady 6 % climb at 200 W with a trainer in the loop: it brakes by
+    /// the FTMS law with the parameters the ride sends, and its flywheel settles where it
+    /// absorbs the power, which sets the cadence it reports. Returns the speed after 2 min.
+    async fn climb_with_trainer(config: RideConfig) -> f64 {
+        const POWER: f64 = 200.0;
+        let gears = config.gears.unwrap();
+        let mass = config.setup.mass.0;
+        let mut ride = Ride::new(route(&[6.0], 5000.0).await, config);
+        ride.shift(Shift::To(4));
+        let mut params = None;
+        for _ in 0..1200 {
+            let cadence =
+                params.map_or(70.0, |p: orqwa_domain::telemetry::SimulationParameters| {
+                    let force = |v: f64| {
+                        mass * 9.81 * (p.grade.0 / 100.0 + p.crr)
+                            + p.cw.0 * (v + p.wind_speed.0).powi(2)
+                    };
+                    let (mut lo, mut hi) = (0.0, 50.0);
+                    for _ in 0..80 {
+                        let mid = f64::midpoint(lo, hi);
+                        if force(mid) * mid < POWER * 0.975 {
+                            lo = mid;
+                        } else {
+                            hi = mid;
+                        }
+                    }
+                    lo / gears.rollout().0 * 60.0
+                });
+            ride.on_telemetry(&Telemetry {
+                power: Some(Watts(POWER)),
+                cadence: Some(Rpm(cadence)),
+                ..Telemetry::default()
+            });
+            if let Some(TrainerControl::Simulation(p)) = ride.tick(Duration::from_millis(100)) {
+                params = Some(p);
+            }
+        }
+        ride.state().speed.0
+    }
+
+    #[tokio::test]
+    async fn speed_from_gears_rides_the_power_s_speed_at_any_difficulty() {
+        // R382: at an easier difficulty the trainer would turn the legs, and so the bike,
+        // faster than the rider's power takes them up the road.
+        let by_power = climb_with_trainer(RideConfig {
+            difficulty: Percent(50.0),
+            ..geared()
+        })
+        .await;
+        for difficulty in [100.0, 50.0, 0.0] {
+            let config = RideConfig {
+                speed_from_gears: true,
+                difficulty: Percent(difficulty),
+                ..geared()
+            };
+            let by_gear = climb_with_trainer(config).await;
+            assert!(
+                (by_gear / by_power - 1.0).abs() < 0.005,
+                "{difficulty} %: {by_gear} against {by_power}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn the_difficulty_comes_back_when_the_power_drives_the_bike() {
+        let config = RideConfig {
+            speed_from_gears: true,
+            difficulty: Percent(50.0),
+            ..geared()
+        };
+        let mut ride = Ride::new(route(&[6.0], 5000.0).await, config);
+        assert!(ride.difficulty_held());
+        let held = pedal(&mut ride, 200.0, 2);
+        ride.set_speed_from_gears(false);
+        assert!(!ride.difficulty_held());
+        let eased = pedal(&mut ride, 200.0, 1);
+        let grade = |c: &TrainerControl| match c {
+            TrainerControl::Simulation(p) => p.grade.0,
+            _ => f64::NAN,
+        };
+        let (held, eased) = (grade(held.last().unwrap()), grade(&eased[0]));
+        assert!((eased / held - 0.5).abs() < 0.01, "{held} then {eased}");
     }
 
     #[tokio::test]

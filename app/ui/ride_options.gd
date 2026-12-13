@@ -68,7 +68,9 @@ func _init() -> void:
 	_difficulty.max_value = 100.0
 	_difficulty.step = 5.0
 	_difficulty.value = 50.0
-	_difficulty.tooltip_text = tr("Share of the road gradient you feel on the trainer")
+	_difficulty.tooltip_text = tr(
+		"Share of the road gradient you feel; all of it when speed comes from cadence and gear"
+	)
 	_flat_descents.text = tr("Ride descents like flat roads")
 	# Wrapped rather than widening the options past a small window (R94).
 	_flat_descents.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

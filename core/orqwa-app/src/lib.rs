@@ -4448,6 +4448,15 @@ impl App {
         Some(self.ride.as_mut()?.ride.step_difficulty(steps))
     }
 
+    /// Whether the current ride's trainer brakes the whole road whatever the difficulty, the
+    /// rider's legs driving the bike through its gear (R382).
+    #[must_use]
+    pub fn ride_difficulty_held(&self) -> bool {
+        self.ride
+            .as_ref()
+            .is_some_and(|ride| ride.ride.difficulty_held())
+    }
+
     /// Makes the workout's powers `steps` steps harder (easier if negative), as a shifter's
     /// button asks (#139); the share of the planned powers now asked for, `None` when not in
     /// a workout that can change them.
