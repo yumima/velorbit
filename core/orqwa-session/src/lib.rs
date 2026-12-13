@@ -511,8 +511,9 @@ impl Ride {
 
     /// The rider changed their profile or bike during the ride (R98, R376): their weight
     /// moves them from now on, a structured workout's powers follow the new FTP, and the
-    /// drivetrain shifts at once. Switched to virtual gears, the ride starts from the gear
-    /// nearest the real one; the same gears over another real gear keep the gear they are in;
+    /// drivetrain shifts at once. Switched to virtual gears, the ride starts on the outer
+    /// chainring in the cog nearest the real gear (R385); the same gears over another real gear
+    /// keep the gear they are in;
     /// another bike's gears take the one nearest to the gear ridden. The trainer feels it on
     /// the next tick.
     pub fn change_rider(&mut self, setup: RiderSetup, gears: Option<VirtualGears>, ftp: Watts) {

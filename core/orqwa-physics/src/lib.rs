@@ -437,11 +437,18 @@ impl VirtualGears {
         self.rollout
     }
 
-    /// The gear (index from 0) that rolls nearest to the trainer's real gear: where a ride
-    /// starts, as it feels on the bike.
+    /// Where a ride starts (R385): on the outer chainring, as a rider sets off on the bike, in
+    /// the cog that rolls nearest to the trainer's real gear, so it feels as the trainer does
+    /// on its own. Nearest over every gear could start on the inner ring and a small cog, a
+    /// cross-chained gear no rider picks.
     #[must_use]
     pub fn neutral(&self) -> usize {
-        self.nearest(self.rollout)
+        let outer = self.chainring_count - 1;
+        let off = |gear: usize| (self.development(gear).0 / self.rollout.0).ln().abs();
+        (0..self.cog_count)
+            .filter_map(|cog| self.gear_on(outer, cog))
+            .min_by(|&a, &b| off(a).total_cmp(&off(b)))
+            .unwrap_or_else(|| self.nearest(self.rollout))
     }
 
     /// The gear (index from 0) that rolls nearest to `development` per crank turn.
@@ -815,15 +822,37 @@ mod tests {
     }
 
     #[test]
+    fn a_ride_starts_on_the_outer_chainring_not_cross_chained() {
+        // A 46/33 over Shimano's 11-36 behind a Zwift Ride's 42 over a Zwift Cog's 18 (R385):
+        // 33 × 14 rolls nearest, but on the inner ring and a small cog. 46 × 19 starts.
+        let bike = Bike {
+            chainrings: vec![33, 46],
+            cassette: vec![11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 32, 36],
+            ..Bike::default()
+        };
+        let gears = VirtualGears::new(&bike, trainer_rollout(42, 18));
+
+        assert_eq!(gears.teeth(gears.nearest(gears.rollout())).cog, 14);
+        assert_eq!(
+            gears.teeth(gears.neutral()),
+            GearTeeth {
+                chainring: 46,
+                cog: 19
+            }
+        );
+    }
+
+    #[test]
     fn a_calibrated_trainer_rolls_its_measured_gear() {
         // 42 × 18 on the virtual wheel rolls 4.91 m a crank turn.
         let rollout = Meters(42.0 / 18.0 * WHEEL_CIRCUMFERENCE.0);
 
         let gears = VirtualGears::new(&Bike::default(), rollout);
 
-        // 34 × 15 rolls 4.77 m, 50 × 21 5.01 m: the nearest.
+        // 50 × 21 rolls 5.01 m: the nearest on the outer chainring.
         let neutral = gears.development(gears.neutral()).0;
         assert!((neutral / rollout.0).ln().abs() < 0.05, "{neutral}");
+        assert_eq!(gears.teeth(gears.neutral()).chainring, 50);
     }
 
     #[test]

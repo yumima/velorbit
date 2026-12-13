@@ -240,3 +240,11 @@ chainring with each cog, easiest first, braked against the trainer's real gear.
 R377 adds shifts by derailleur: the next chainring or the next cog from the gear ridden, the other
 derailleur kept (`VirtualGears::chainring_shift`, `cog_shift`). The Zwift Ride's paddles default
 to them: left for the chainring, right for the cassette, up onto a larger cog.
+
+## Amendment 2026-12-12: the start gear on the outer chainring
+
+R385: a ride, or a switch to virtual gears, starts on the outer chainring in the cog that rolls
+nearest to the trainer's real gear (`VirtualGears::neutral`), no longer the nearest gear of all.
+The nearest of all could be cross-chained: a 46/33 over an 11-36 behind 42 × 18 started in
+33 × 14 and now starts in 46 × 19. Another bike chosen during a ride still takes the gear
+nearest to the one ridden, whichever chainring that is.
