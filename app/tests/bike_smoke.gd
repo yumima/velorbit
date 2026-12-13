@@ -114,12 +114,12 @@ func _bike_form(app: OrqwaApp) -> void:
 		"cranks of the rider's own length (R384): %s" % shown_crank
 	)
 	var shifting: OptionButton = dialog.get("_shifting")
-	_check(
-		dialog.bike()["shifting"] == "synchronized", "a bike shifts synchronized unless told (R386)"
-	)
+	var mode: String = dialog.bike()["shifting"]
+	_check(mode == "synchronized", "a bike shifts synchronized unless told (R386): %s" % mode)
 	shifting.select(2)
 	shifting.item_selected.emit(2)
-	_check(dialog.bike()["shifting"] == "manual", "or by hand: %s" % dialog.bike()["shifting"])
+	mode = dialog.bike()["shifting"]
+	_check(mode == "manual", "or by hand: %s" % mode)
 	var grizl: Dictionary = {"name": "Grizl", "kind": "gravel"}
 	grizl["chainrings"] = PackedInt32Array([40])
 	grizl["cassette"] = PackedInt32Array([11, 13, 15, 17, 19, 21, 24, 28, 33, 39, 45, 51])
