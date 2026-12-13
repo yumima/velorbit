@@ -141,7 +141,7 @@ pub(crate) fn format_state(state: &RideState) -> String {
         field(t.heart_rate.map(|h| h.0), "bpm", 0),
     ]
     .join("  ");
-    let readings = match state.gear {
+    let readings = match &state.gear {
         Some(gear) => format!("{readings}  gear {:>2}/{}", gear.number, gear.of),
         None => readings,
     };

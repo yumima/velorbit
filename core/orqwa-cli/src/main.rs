@@ -19,10 +19,11 @@ use anyhow::Result;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use orqwa_app::paths;
 use orqwa_devices::ble::Bluetooth;
+use orqwa_domain::bike::Bike;
 use orqwa_domain::profile::Profile;
 use orqwa_domain::units::{BeatsPerMinute, Kilograms, Percent, Watts};
 use orqwa_domain::workout::Target;
-use orqwa_physics::{DescentMode, RiderSetup, VirtualGears};
+use orqwa_physics::{DescentMode, RiderSetup, VirtualGears, trainer_rollout};
 use orqwa_routes::{ElevationSource, Route};
 use orqwa_session::workout::{HeartRateHold, Workout};
 use orqwa_session::{Ride, RideConfig};
@@ -538,9 +539,9 @@ async fn ride(args: RideArgs) -> Result<()> {
         },
         difficulty: Percent(args.difficulty),
         descent: args.descent.into(),
-        gears: args
-            .gears
-            .map(|(chainring, cog)| VirtualGears::new(chainring, cog)),
+        gears: args.gears.map(|(chainring, cog)| {
+            VirtualGears::new(&Bike::default(), trainer_rollout(chainring, cog))
+        }),
         ..RideConfig::default()
     };
     let result = match (route, workout) {

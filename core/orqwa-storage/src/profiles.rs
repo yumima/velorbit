@@ -12,7 +12,7 @@ use orqwa_domain::profile::{
 };
 use orqwa_domain::shifting::{ButtonAction, ButtonMap, ControllerModel, Press};
 use orqwa_domain::telemetry::CadenceSource;
-use orqwa_domain::units::{BeatsPerMinute, Kilograms, Percent, Watts};
+use orqwa_domain::units::{BeatsPerMinute, Kilograms, Meters, Percent, Watts};
 use serde::{Deserialize, Serialize};
 
 const PROFILES: &str = "profiles";
@@ -52,10 +52,15 @@ pub struct StoredProfile {
 /// added.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(default)]
-struct ProfileFile {
+pub(crate) struct ProfileFile {
     name: String,
     rider_mass_kg: f64,
-    bike_mass_kg: f64,
+    /// The bike's weight before riders had bikes (R376): only read, to make their first bike.
+    #[serde(skip_serializing)]
+    pub(crate) bike_mass_kg: Option<f64>,
+    /// The riding position (R373) before it was the bike's: only read, for the first bike.
+    #[serde(skip_serializing)]
+    pub(crate) position: Option<String>,
     ftp_w: f64,
     max_heart_rate_bpm: f64,
     calories: CalorieFile,
@@ -73,6 +78,8 @@ struct ProfileFile {
     drivetrain: DrivetrainFile,
     chainring: u8,
     cog: u8,
+    /// Speed from cadence and gear (R380); off in files from before.
+    speed_from_gears: bool,
     /// Upper bounds of the power and heart-rate zones in percent of FTP and of the maximum
     /// heart rate; the standard zones where missing or out of order.
     power_zones_pct: Vec<f64>,
@@ -184,7 +191,8 @@ impl From<&Profile> for ProfileFile {
         Self {
             name: p.name.clone(),
             rider_mass_kg: p.rider_mass.0,
-            bike_mass_kg: p.bike_mass.0,
+            bike_mass_kg: None,
+            position: None,
             ftp_w: p.ftp.0,
             max_heart_rate_bpm: p.max_heart_rate.0,
             calories: p.calories.into(),
@@ -221,6 +229,7 @@ impl From<&Profile> for ProfileFile {
                 Drivetrain::SingleCog { cog, .. } => cog,
                 Drivetrain::Cassette => DEFAULT_COG,
             },
+            speed_from_gears: p.speed_from_gears,
             power_zones_pct: p.power_zones.iter().map(|b| b * 100.0).collect(),
             heart_rate_zones_pct: p.heart_rate_zones.iter().map(|b| b * 100.0).collect(),
             default_difficulty_pct: p.default_difficulty.0,
@@ -239,7 +248,6 @@ impl ProfileFile {
         Profile {
             name: f.name,
             rider_mass: Kilograms(f.rider_mass_kg),
-            bike_mass: Kilograms(f.bike_mass_kg),
             ftp: Watts(f.ftp_w),
             max_heart_rate: BeatsPerMinute(f.max_heart_rate_bpm),
             calories: f.calories.into_profile(reference_year),
@@ -270,6 +278,7 @@ impl ProfileFile {
                     cog: f.cog.max(1),
                 },
             },
+            speed_from_gears: f.speed_from_gears,
             power_zones: Profile::sane_power_zones(&shares(&f.power_zones_pct)),
             heart_rate_zones: Profile::sane_heart_rate_zones(&shares(&f.heart_rate_zones_pct)),
             default_difficulty: Percent(f.default_difficulty_pct.clamp(0.0, 100.0)),
@@ -583,6 +592,17 @@ struct DevicesFile {
     /// first two shift until the model's are saved.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     shifter_buttons: BTreeMap<String, ButtonsFile>,
+    /// What calibrating the rider's trainer measured (R374), with the trainer it belongs to.
+    trainer_calibration: Option<CalibrationFile>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct CalibrationFile {
+    id: String,
+    name: String,
+    rollout_m: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mass_kg: Option<f64>,
 }
 
 impl DevicesFile {
@@ -616,6 +636,7 @@ impl Settings {
             cadence_source: self.cadence_source.take(),
             buttons,
             shifter_buttons: BTreeMap::new(),
+            trainer_calibration: None,
         };
         let any = devices.trainer.is_some()
             || devices.heart_rate.is_some()
@@ -670,6 +691,8 @@ pub fn load(data_dir: &Path, id: &str) -> Result<Profile, ProfileError> {
 /// # Errors
 /// On file system errors.
 pub fn save(data_dir: &Path, id: &str, profile: &Profile) -> Result<(), ProfileError> {
+    // The profile no longer keeps the bike's weight: the rider's first bike takes it first.
+    crate::bikes::keep_first_bike(data_dir, id)?;
     let text = toml::to_string_pretty(&ProfileFile::from(profile))?;
     write_atomically(&profile_dir(data_dir, id).join(PROFILE_FILE), &text)
 }
@@ -924,6 +947,54 @@ pub fn set_cadence_source(
 ) -> Result<(), ProfileError> {
     let mut devices = devices(data_dir, id);
     devices.cadence_source = Some(source.name().to_owned());
+    save_devices(data_dir, id, &devices)
+}
+
+/// What calibrating a trainer measured (R374), and which trainer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CalibratedTrainer {
+    /// The trainer calibrated.
+    pub trainer: RememberedDevice,
+    /// How far its simulated wheel rolls per crank turn.
+    pub rollout: Meters,
+    /// The rider-plus-bike mass it brakes climbs for, if the calibration could tell.
+    pub mass: Option<Kilograms>,
+}
+
+/// The rider's calibrated trainer (R374), if they calibrated one.
+#[must_use]
+pub fn trainer_calibration(data_dir: &Path, id: &str) -> Option<CalibratedTrainer> {
+    let file = devices(data_dir, id).trainer_calibration?;
+    (file.rollout_m.is_finite() && file.rollout_m > 0.0).then(|| CalibratedTrainer {
+        trainer: RememberedDevice {
+            id: file.id,
+            name: file.name,
+        },
+        rollout: Meters(file.rollout_m),
+        mass: file
+            .mass_kg
+            .filter(|mass| mass.is_finite() && *mass > 0.0)
+            .map(Kilograms),
+    })
+}
+
+/// Keeps what calibrating the rider's trainer measured (R374), in place of any calibration
+/// before; `None` forgets it.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_trainer_calibration(
+    data_dir: &Path,
+    id: &str,
+    calibration: Option<&CalibratedTrainer>,
+) -> Result<(), ProfileError> {
+    let mut devices = devices(data_dir, id);
+    devices.trainer_calibration = calibration.map(|c| CalibrationFile {
+        id: c.trainer.id.clone(),
+        name: c.trainer.name.clone(),
+        rollout_m: c.rollout.0,
+        mass_kg: c.mass.map(|mass| mass.0),
+    });
     save_devices(data_dir, id, &devices)
 }
 
@@ -1656,6 +1727,45 @@ mod tests {
             },
             "a shifter shifts virtual gears from the first ride (R98)"
         );
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_trainer_calibration_is_kept_with_its_trainer() {
+        let data = temp_dir("calibration");
+        assert_eq!(trainer_calibration(&data, "rider"), None);
+        let calibrated = CalibratedTrainer {
+            trainer: RememberedDevice {
+                id: "C0:31".to_owned(),
+                name: "SUITO".to_owned(),
+            },
+            rollout: Meters(4.91),
+            mass: Some(Kilograms(75.0)),
+        };
+
+        set_trainer_calibration(&data, "rider", Some(&calibrated)).unwrap();
+
+        assert_eq!(trainer_calibration(&data, "rider"), Some(calibrated));
+        set_trainer_calibration(&data, "rider", None).unwrap();
+        assert_eq!(trainer_calibration(&data, "rider"), None);
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn speed_from_gears_is_kept_and_off_for_riders_from_before() {
+        let data = temp_dir("gear-speed");
+        let rider = Profile {
+            speed_from_gears: true,
+            ..Profile::default()
+        };
+        save(&data, "rider", &rider).unwrap();
+        assert!(load(&data, "rider").unwrap().speed_from_gears);
+        save(&data, "rider", &Profile::default()).unwrap();
+        let text = std::fs::read_to_string(profile_dir(&data, "rider").join("profile.toml"))
+            .unwrap()
+            .replace("speed_from_gears = false\n", "");
+        std::fs::write(profile_dir(&data, "rider").join("profile.toml"), text).unwrap();
+        assert!(!load(&data, "rider").unwrap().speed_from_gears);
         std::fs::remove_dir_all(data).unwrap();
     }
 
