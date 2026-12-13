@@ -240,3 +240,23 @@ chainring with each cog, easiest first, braked against the trainer's real gear.
 R377 adds shifts by derailleur: the next chainring or the next cog from the gear ridden, the other
 derailleur kept (`VirtualGears::chainring_shift`, `cog_shift`). The Zwift Ride's paddles default
 to them: left for the chainring, right for the cassette, up onto a larger cog.
+
+## Amendment 2026-12-12: the start gear on the outer chainring
+
+R385: a ride, or a switch to virtual gears, starts on the outer chainring in the cog that rolls
+nearest to the trainer's real gear (`VirtualGears::neutral`), no longer the nearest gear of all.
+The nearest of all could be cross-chained: a 46/33 over an 11-36 behind 42 × 18 started in
+33 × 14 and now starts in 46 × 19. Another bike chosen during a ride still takes the gear
+nearest to the one ridden, whichever chainring that is.
+
+## Amendment 2026-12-12: synchronized shifting
+
+R386: a bike's `FrontShifting` is `Synchronized` (default), `Compensating` or `Manual`, as
+Shimano Di2 (synchronized, semi-synchronized) and SRAM AXS (sequential, compensating) offer.
+`VirtualGears::synchronized_shift` moves one cog until a shift point a quarter of the cassette
+from its end, then changes chainring and moves the rear `COMPENSATION` (two) cogs the other way;
+`front_shift` compensates the same way unless by hand; `rear_shift` is synchronized on a
+synchronized bike. `Shift::Up` and `Shift::Down` always shift synchronized: single-button
+shifters have no front shifter. Fixed shift points and two cogs follow Shimano's defaults; Di2
+lets riders move both, which a later change could offer. The gear numbers stay the ratio order;
+a shift may skip numbers that belong to the other ring.

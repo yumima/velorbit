@@ -4,7 +4,7 @@ use godot::prelude::*;
 use orqwa_app::StoredBike;
 use orqwa_domain::bike::{
     BIKE_MASSES, BRANDS, Bike, BikeKind, CASSETTES, CHAINRING_TEETH, CHAINRINGS, COG_TEETH,
-    RidingPosition, TYRES, WHEEL_CIRCUMFERENCES,
+    CRANK_LENGTHS, CRANK_PRESETS, FrontShifting, RidingPosition, TYRES, WHEEL_CIRCUMFERENCES,
 };
 use orqwa_domain::units::{Kilograms, Meters};
 
@@ -35,7 +35,8 @@ fn teeth_array(teeth: &[u8]) -> PackedInt32Array {
 
 /// A bike as `bikes()` lists it: `id`, `name`, `brand`, `kind`, `colour`, `mass_kg`,
 /// `wheel_circumference_m`, `position`, `chainrings` and `cassette` (teeth, smallest first),
-/// `gears` (how many) and `active`.
+/// `crank_length_m`, `shifting` (`manual`, `compensating` or `synchronized`), `gears` (how
+/// many) and `active`.
 pub(crate) fn bike_dict(stored: &StoredBike, active: bool) -> VarDictionary {
     let bike = &stored.bike;
     let [r, g, b] = bike.colour;
@@ -50,6 +51,8 @@ pub(crate) fn bike_dict(stored: &StoredBike, active: bool) -> VarDictionary {
         "position" => position_name(bike.position),
         "chainrings" => &teeth_array(&bike.chainrings),
         "cassette" => &teeth_array(&bike.cassette),
+        "crank_length_m" => bike.crank_length.0,
+        "shifting" => bike.shifting.name(),
         "gears" => i64::try_from(bike.chainrings.len() * bike.cassette.len()).unwrap_or(0),
         "active" => active,
     }
@@ -107,14 +110,20 @@ pub(crate) fn bike_from(data: &VarDictionary) -> Bike {
             .unwrap_or_else(|| kind.usual_position()),
         chainrings: teeth_of(data, "chainrings"),
         cassette: teeth_of(data, "cassette"),
+        crank_length: Meters(number("crank_length_m", defaults.crank_length.0)),
+        shifting: text("shifting")
+            .as_deref()
+            .and_then(FrontShifting::from_name)
+            .unwrap_or(defaults.shifting),
     }
     .sane()
 }
 
 /// What a bike can be made of, for the bike form: `brands`; `kinds`, each with `name`,
 /// `positions` and `usual_position`; `chainrings` and `cassettes`, each with `name` and
-/// `teeth`; `tyres` with `name` and `circumference_m`; and the bounds `chainring_teeth`,
-/// `cog_teeth`, `mass_kg` and `wheel_circumference_m` as `[least, most]`.
+/// `teeth`; `tyres` with `name` and `circumference_m`; `crank_lengths_m` as cranks are sold;
+/// and the bounds `chainring_teeth`, `cog_teeth`, `mass_kg`, `wheel_circumference_m` and
+/// `crank_length_m` as `[least, most]`.
 pub(crate) fn choices() -> VarDictionary {
     let kinds: VarArray = BikeKind::ALL
         .iter()
@@ -172,5 +181,7 @@ pub(crate) fn choices() -> VarDictionary {
             *WHEEL_CIRCUMFERENCES.start(),
             *WHEEL_CIRCUMFERENCES.end(),
         ),
+        "crank_lengths_m" => &PackedFloat64Array::from(&CRANK_PRESETS),
+        "crank_length_m" => &bounds(*CRANK_LENGTHS.start(), *CRANK_LENGTHS.end()),
     }
 }

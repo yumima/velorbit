@@ -3890,7 +3890,8 @@ impl OrqwaApp {
 
     /// The rider's bikes (R376), in the order they added them, at least one: dictionaries with
     /// `id`, `name`, `brand`, `kind`, `colour`, `mass_kg`, `wheel_circumference_m`, `position`,
-    /// `chainrings` and `cassette` (teeth, smallest first), `gears` and `active`.
+    /// `chainrings` and `cassette` (teeth, smallest first), `crank_length_m`, `shifting`,
+    /// `gears` and `active`.
     #[func]
     fn bikes(&self) -> VarArray {
         let Some(app) = self.app.as_ref() else {

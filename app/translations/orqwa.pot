@@ -195,6 +195,10 @@ msgstr ""
 msgid "%s m"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "%s mm"
+msgstr ""
+
 #: app/ui/upload_menu.gd core/orqwa-app/src/failure.rs
 msgid "%s no longer accepts the account: connect it again."
 msgstr ""
@@ -571,6 +575,10 @@ msgstr ""
 msgid "Are back in the group."
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "As electronic groupsets shift: the rear moves two cogs when the front shifts"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "As organizer, friends without IPv6 internet might not reach you."
 msgstr ""
@@ -769,6 +777,10 @@ msgstr ""
 
 #: app/ui/profile_form.gd
 msgid "By gradient: green down, yellow flat, red up"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "By hand: front and rear each on their own"
 msgstr ""
 
 #: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_devices.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
@@ -1097,6 +1109,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "Communication with the power meter failed."
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Compensating: you shift the front, the rear follows"
 msgstr ""
 
 #: app/scenes/account_dialog.gd app/ui/found_devices.gd
@@ -1439,6 +1455,10 @@ msgstr ""
 msgid "Courses"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Cranks"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Create a ride"
 msgstr ""
@@ -1453,6 +1473,10 @@ msgstr ""
 
 #: app/scenes/profile_tab.gd
 msgid "Custom"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Custom…"
 msgstr ""
 
 #: app/ui/bike_dialog.gd
@@ -2147,6 +2171,10 @@ msgstr ""
 msgid "Front right"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Front shifting"
+msgstr ""
+
 #: app/ui/graphics_settings.gd app/ui/ride_bar.gd
 msgid "Full screen (F11)"
 msgstr ""
@@ -2679,7 +2707,7 @@ msgstr ""
 msgid "Left side button"
 msgstr ""
 
-#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/course_card.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/bike_dialog.gd app/ui/course_card.gd
 msgid "Length"
 msgstr ""
 
@@ -4407,6 +4435,10 @@ msgstr ""
 msgid "Sync points"
 msgstr ""
 
+#: app/ui/bike_dialog.gd
+msgid "Synchronized: the right shifter alone, the front follows"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/translations/extra-msgids.txt
 msgid "System language"
 msgstr ""
@@ -4421,6 +4453,10 @@ msgstr ""
 
 #: app/ui/failure_details.gd
 msgid "Technical details"
+msgstr ""
+
+#: app/ui/bike_dialog.gd
+msgid "Teeth"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd

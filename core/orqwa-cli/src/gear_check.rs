@@ -276,19 +276,10 @@ impl Average {
     }
 }
 
-/// The gear after `shift` from `gear`, staying where it is with no gear that way.
+/// The gear after `shift` from `gear`, as the ride shifts it, staying where it is with no gear
+/// that way.
 fn shifted(gears: &VirtualGears, gear: usize, shift: Shift) -> usize {
-    let last = gears.count() - 1;
-    match shift {
-        Shift::Up => Some((gear + 1).min(last)),
-        Shift::Down => Some(gear.saturating_sub(1)),
-        Shift::To(number) => Some(number.saturating_sub(1).min(last)),
-        Shift::OuterChainring => gears.chainring_shift(gear, true),
-        Shift::InnerChainring => gears.chainring_shift(gear, false),
-        Shift::LargerCog => gears.cog_shift(gear, true),
-        Shift::SmallerCog => gears.cog_shift(gear, false),
-    }
-    .unwrap_or(gear)
+    gears.shift(gear, shift).unwrap_or(gear)
 }
 
 #[derive(Debug, PartialEq)]
@@ -463,7 +454,31 @@ mod tests {
         assert_eq!(shifted(&gears, 23, Shift::Up), 23);
         assert_eq!(shifted(&gears, 0, Shift::Down), 0);
         assert_eq!(shifted(&gears, 3, Shift::To(1)), 0);
-        assert_eq!(shifted(&gears, 3, Shift::Up), 4);
         assert_eq!(shifted(&gears, 23, Shift::OuterChainring), 23);
+    }
+
+    #[test]
+    fn the_gear_check_shifts_as_the_ride_does() {
+        // R386 on the default 50/34 × 11-34, synchronized: one gear easier from 50 × 15 is
+        // 50 × 17, not the cross-chained 34 × 11 next in ratio order.
+        let gears = check().gears;
+        let at = |chainring, cog| {
+            (0..gears.count())
+                .find(|&g| {
+                    let t = gears.teeth(g);
+                    t.chainring == chainring && t.cog == cog
+                })
+                .unwrap()
+        };
+        let teeth = |g| {
+            let t = gears.teeth(g);
+            (t.chainring, t.cog)
+        };
+
+        assert_eq!(teeth(shifted(&gears, at(50, 15), Shift::Down)), (50, 17));
+        assert_eq!(
+            teeth(shifted(&gears, at(50, 24), Shift::LargerCog)),
+            (34, 19)
+        );
     }
 }

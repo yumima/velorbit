@@ -7,7 +7,8 @@
 
 use std::time::Duration;
 
-use orqwa_domain::bike::{Bike, RidingPosition};
+use orqwa_domain::bike::{Bike, COMPENSATION, FrontShifting, RidingPosition};
+use orqwa_domain::shifting::Shift;
 use orqwa_domain::telemetry::SimulationParameters;
 use orqwa_domain::units::{
     GradePercent, KilogramSquareMeters, Kilograms, KilogramsPerCubicMeter, KilogramsPerMeter,
@@ -306,6 +307,7 @@ pub struct VirtualGears {
     cog_count: usize,
     wheel: Meters,
     rollout: Meters,
+    shifting: FrontShifting,
 }
 
 impl VirtualGears {
@@ -345,6 +347,7 @@ impl VirtualGears {
             cog_count: bike.cassette.len(),
             wheel: bike.wheel_circumference,
             rollout: Meters(rollout.0.max(0.1)),
+            shifting: bike.shifting,
         }
     }
 
@@ -408,6 +411,103 @@ impl VirtualGears {
         self.gear_on(ring, cog)
     }
 
+    /// The gear `shift` takes `gear` to, as the bike's levers and its [`FrontShifting`] have it
+    /// (R9, R377, R386); `None` with no gear that way. The ride and the gear check both shift
+    /// through it, so they cannot disagree.
+    #[must_use]
+    pub fn shift(&self, gear: usize, shift: Shift) -> Option<usize> {
+        match shift {
+            Shift::Up => self.synchronized_shift(gear, true),
+            Shift::Down => self.synchronized_shift(gear, false),
+            Shift::To(number) => Some(number.saturating_sub(1).min(self.count - 1)),
+            Shift::OuterChainring => self.front_shift(gear, true),
+            Shift::InnerChainring => self.front_shift(gear, false),
+            Shift::LargerCog => self.rear_shift(gear, true),
+            Shift::SmallerCog => self.rear_shift(gear, false),
+        }
+    }
+
+    /// The front shifter's shift from `gear`, `outward` (harder) or inward, as the bike's
+    /// [`FrontShifting`] has it (R386): by hand only the chainring changes (R377); compensating
+    /// or synchronized, the rear moves [`COMPENSATION`] cogs the other way with it.
+    #[must_use]
+    pub fn front_shift(&self, gear: usize, outward: bool) -> Option<usize> {
+        match self.shifting {
+            FrontShifting::Manual => self.chainring_shift(gear, outward),
+            FrontShifting::Compensating | FrontShifting::Synchronized => {
+                if self.chainring_count < 2 {
+                    return self.chainring_shift(gear, outward);
+                }
+                let (ring, _) = self.position(gear);
+                let ring = if outward {
+                    (ring + 1 < self.chainring_count).then_some(ring + 1)?
+                } else {
+                    ring.checked_sub(1)?
+                };
+                self.compensated(gear, ring, outward)
+            }
+        }
+    }
+
+    /// The rear shifter's shift from `gear` onto a `larger` cog (easier) or a smaller one: one
+    /// cog on the chainring ridden, or on a synchronized bike (R386) the shift of
+    /// [`Self::synchronized_shift`].
+    #[must_use]
+    pub fn rear_shift(&self, gear: usize, larger: bool) -> Option<usize> {
+        if self.shifting == FrontShifting::Synchronized {
+            self.synchronized_shift(gear, !larger)
+        } else {
+            self.cog_shift(gear, larger)
+        }
+    }
+
+    /// One gear `harder` or easier from `gear` as a synchronized shift makes it (R386), as
+    /// Shimano's synchronized shift and SRAM's sequential mode do: one cog on the chainring
+    /// ridden, until the shift point. Shifting harder from the smaller chainring's shift point,
+    /// the quarter of the cassette's smallest cogs ahead, or easier from the larger
+    /// chainring's, the quarter of its largest ahead, the front changes chainring and the rear
+    /// moves [`COMPENSATION`] cogs the other way. The two points differ, so a rider shifting to
+    /// and fro by one gear does not change chainring each time, and no gear is cross-chained.
+    /// `None` past the hardest or the easiest gear.
+    #[must_use]
+    pub fn synchronized_shift(&self, gear: usize, harder: bool) -> Option<usize> {
+        let (ring, cog) = self.position(gear);
+        let quarter = self.cog_count / 4;
+        if harder
+            && ring + 1 < self.chainring_count
+            && cog <= quarter
+            && let Some(next) = self.compensated(gear, ring + 1, true)
+        {
+            return Some(next);
+        }
+        if !harder
+            && ring > 0
+            && cog + 1 + quarter >= self.cog_count
+            && let Some(next) = self.compensated(gear, ring - 1, false)
+        {
+            return Some(next);
+        }
+        self.cog_shift(gear, !harder)
+    }
+
+    /// `gear` with the front on `ring`, `harder` than it, and the rear moved up to
+    /// [`COMPENSATION`] cogs the other way: fewer where the cassette ends or the chainrings
+    /// are too close for the gear to change the way asked.
+    fn compensated(&self, gear: usize, ring: usize, harder: bool) -> Option<usize> {
+        let (_, cog) = self.position(gear);
+        let ratio = self.ratio(gear);
+        (0..=COMPENSATION).rev().find_map(|cogs| {
+            let cog = if harder {
+                (cog + cogs).min(self.cog_count - 1)
+            } else {
+                cog.saturating_sub(cogs)
+            };
+            let next = self.gear_on(ring, cog)?;
+            let r = self.ratio(next);
+            (if harder { r > ratio } else { r < ratio }).then_some(next)
+        })
+    }
+
     /// The chainring and cog of `gear` (index from 0, clamped).
     #[must_use]
     pub fn teeth(&self, gear: usize) -> GearTeeth {
@@ -437,11 +537,18 @@ impl VirtualGears {
         self.rollout
     }
 
-    /// The gear (index from 0) that rolls nearest to the trainer's real gear: where a ride
-    /// starts, as it feels on the bike.
+    /// Where a ride starts (R385): on the outer chainring, as a rider sets off on the bike, in
+    /// the cog that rolls nearest to the trainer's real gear, so it feels as the trainer does
+    /// on its own. Nearest over every gear could start on the inner ring and a small cog, a
+    /// cross-chained gear no rider picks.
     #[must_use]
     pub fn neutral(&self) -> usize {
-        self.nearest(self.rollout)
+        let outer = self.chainring_count - 1;
+        let off = |gear: usize| (self.development(gear).0 / self.rollout.0).ln().abs();
+        (0..self.cog_count)
+            .filter_map(|cog| self.gear_on(outer, cog))
+            .min_by(|&a, &b| off(a).total_cmp(&off(b)))
+            .unwrap_or_else(|| self.nearest(self.rollout))
     }
 
     /// The gear (index from 0) that rolls nearest to `development` per crank turn.
@@ -814,6 +921,114 @@ mod tests {
         assert!((trainer - expected).abs() < 1e-9, "{trainer} vs {expected}");
     }
 
+    /// A 50/34 over Shimano's 11-34 twelve-speed, its front shifting as `shifting` has it.
+    fn compact(shifting: FrontShifting) -> VirtualGears {
+        let bike = Bike {
+            shifting,
+            ..Bike::default()
+        };
+        VirtualGears::new(&bike, trainer_rollout(42, 18))
+    }
+
+    fn gear(gears: &VirtualGears, chainring: u8, cog: u8) -> usize {
+        (0..gears.count())
+            .find(|&g| gears.teeth(g) == GearTeeth { chainring, cog })
+            .unwrap()
+    }
+
+    fn teeth(chainring: u8, cog: u8) -> GearTeeth {
+        GearTeeth { chainring, cog }
+    }
+
+    #[test]
+    fn a_synchronized_shift_changes_chainring_at_its_shift_points_and_compensates() {
+        // R386, as Di2's synchronized shift: one real cog at a time (50 × 15 easier is 50 × 17,
+        // the cassette has no 16); harder from the small ring's shift point, the 14, the front
+        // goes up and the rear two cogs larger; easier from the big ring's, the 24, the front
+        // goes down and the rear two cogs smaller.
+        let gears = compact(FrontShifting::Synchronized);
+        let shift = |chainring, cog, harder| {
+            gears
+                .synchronized_shift(gear(&gears, chainring, cog), harder)
+                .map(|g| gears.teeth(g))
+        };
+
+        assert_eq!(shift(50, 15, false), Some(teeth(50, 17)));
+        assert_eq!(shift(50, 21, false), Some(teeth(50, 24)));
+        assert_eq!(shift(50, 24, false), Some(teeth(34, 19)));
+        assert_eq!(shift(34, 15, true), Some(teeth(34, 14)));
+        assert_eq!(shift(34, 14, true), Some(teeth(50, 17)));
+        assert_eq!(shift(50, 11, true), None);
+        assert_eq!(shift(34, 34, false), None);
+    }
+
+    #[test]
+    fn synchronized_shifts_run_every_gear_one_way_without_crossing() {
+        let gears = compact(FrontShifting::Synchronized);
+        for (from, harder, to) in [((34, 34), true, (50, 11)), ((50, 11), false, (34, 34))] {
+            let mut ridden = gear(&gears, from.0, from.1);
+            let mut front_changes = 0;
+            while let Some(next) = gears.synchronized_shift(ridden, harder) {
+                assert_eq!(
+                    gears.ratio(next) > gears.ratio(ridden),
+                    harder,
+                    "each the way asked"
+                );
+                let (ring, cog) = gears.position(next);
+                let crossed = if ring == 0 { cog < 3 } else { cog > 8 };
+                assert!(!crossed, "{:?} is cross-chained", gears.teeth(next));
+                front_changes += usize::from(gears.position(ridden).0 != ring);
+                ridden = next;
+            }
+            assert_eq!(gears.teeth(ridden), teeth(to.0, to.1));
+            assert_eq!(front_changes, 1, "the front changes once each way");
+        }
+    }
+
+    #[test]
+    fn each_mode_shifts_the_front_and_rear_as_its_groupset_does() {
+        let front = |mode| {
+            let gears = compact(mode);
+            gears
+                .front_shift(gear(&gears, 50, 17), false)
+                .map(|g| gears.teeth(g))
+        };
+        let rear = |mode| {
+            let gears = compact(mode);
+            gears
+                .rear_shift(gear(&gears, 50, 24), true)
+                .map(|g| gears.teeth(g))
+        };
+
+        assert_eq!(front(FrontShifting::Manual), Some(teeth(34, 17)));
+        assert_eq!(front(FrontShifting::Compensating), Some(teeth(34, 14)));
+        assert_eq!(front(FrontShifting::Synchronized), Some(teeth(34, 14)));
+        assert_eq!(rear(FrontShifting::Manual), Some(teeth(50, 27)));
+        assert_eq!(rear(FrontShifting::Compensating), Some(teeth(50, 27)));
+        assert_eq!(rear(FrontShifting::Synchronized), Some(teeth(34, 19)));
+    }
+
+    #[test]
+    fn a_ride_starts_on_the_outer_chainring_not_cross_chained() {
+        // A 46/33 over Shimano's 11-36 behind a Zwift Ride's 42 over a Zwift Cog's 18 (R385):
+        // 33 × 14 rolls nearest, but on the inner ring and a small cog. 46 × 19 starts.
+        let bike = Bike {
+            chainrings: vec![33, 46],
+            cassette: vec![11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 32, 36],
+            ..Bike::default()
+        };
+        let gears = VirtualGears::new(&bike, trainer_rollout(42, 18));
+
+        assert_eq!(gears.teeth(gears.nearest(gears.rollout())).cog, 14);
+        assert_eq!(
+            gears.teeth(gears.neutral()),
+            GearTeeth {
+                chainring: 46,
+                cog: 19
+            }
+        );
+    }
+
     #[test]
     fn a_calibrated_trainer_rolls_its_measured_gear() {
         // 42 × 18 on the virtual wheel rolls 4.91 m a crank turn.
@@ -821,9 +1036,10 @@ mod tests {
 
         let gears = VirtualGears::new(&Bike::default(), rollout);
 
-        // 34 × 15 rolls 4.77 m, 50 × 21 5.01 m: the nearest.
+        // 50 × 21 rolls 5.01 m: the nearest on the outer chainring.
         let neutral = gears.development(gears.neutral()).0;
         assert!((neutral / rollout.0).ln().abs() < 0.05, "{neutral}");
+        assert_eq!(gears.teeth(gears.neutral()).chainring, 50);
     }
 
     #[test]
