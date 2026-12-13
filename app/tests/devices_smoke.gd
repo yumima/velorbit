@@ -19,6 +19,7 @@ func _run() -> void:
 	_found_devices()
 	await _rider_devices()
 	await _phone_remote()
+	await _trainer_calibration()
 	if not _failed:
 		print("DEVICES SMOKE TEST PASSED")
 	quit(1 if _failed else 0)
@@ -473,6 +474,109 @@ static func _shown(labels: Array[Node], text: String) -> bool:
 		if label.visible and label.text == text:
 			return true
 	return false
+
+
+## Calibrating the trainer (R374): the gauge beside it works while it is connected, opens the
+## calibration on the flat, and closing it early keeps nothing; a result reads in words.
+func _trainer_calibration() -> void:
+	var orqwa: OrqwaApp = OrqwaApp.new()
+	root.add_child(orqwa)
+	await process_frame
+	var tab: DevicesTab = DevicesTab.new()
+	root.add_child(tab)
+	tab.bind(orqwa)
+	var gauge: Button = tab.get("_calibrate_button")
+	_check(gauge.disabled, "no trainer, nothing to calibrate")
+	orqwa.connect_fake_trainer(150.0, 85.0)
+	for _frame: int in range(30):
+		await process_frame
+		if orqwa.trainer_connected():
+			break
+	tab._set_state("trainer", "connected")
+	_check(not gauge.disabled, "the gauge calibrates the connected trainer")
+	var dialog: TrainerCalibrationDialog = tab.get("_calibration_dialog")
+	gauge.pressed.emit()
+	var state: Dictionary = orqwa.trainer_calibration_state()
+	var step: String = state.get("step", "")
+	_check(step == "flat", "it starts on the flat: %s" % state)
+	dialog._process(0.0)
+	var heading: Label = dialog.get("_heading")
+	_check(heading.text == "Step 1 of 2: on the flat", "the dialog says where: %s" % heading.text)
+	dialog.get_ok_button().pressed.emit()
+	_check(orqwa.trainer_calibration_state().is_empty(), "closing ends it")
+	_check(orqwa.trainer_calibration().is_empty(), "an unfinished calibration keeps nothing")
+	var result: String = TrainerCalibrationDialog.result_text(
+		{"rollout_m": 4.91, "ratio": 2.333, "mass_kg": 75.0}
+	)
+	_check(
+		result.contains("4.91 m") and result.contains("2.33 : 1") and result.contains("75 kg"), result
+	)
+	# The bike (R379): shown beside the trainer, and asked for once a shifter connects too
+	# while the rider rides the bike made for them.
+	var card: PanelContainer = tab.get("_bike_card")
+	var bike_dialog: BikeDialog = tab.get("_bike_dialog")
+	_check(card.visible, "the bike shows beside the connected trainer")
+	_check(not bike_dialog.visible, "no shifter yet, nothing asked")
+	tab._set_state("controller", "connected")
+	await process_frame
+	_check(bike_dialog.visible, "trainer and shifter connected: the bike is asked for")
+	bike_dialog.get_ok_button().pressed.emit()
+	await process_frame
+	_check(orqwa.bikes_set_up(), "saving it sets the bike up")
+	_shifter_drawing(tab, orqwa)
+	tab._set_state("controller", "")
+	tab._set_state("controller", "connected")
+	await process_frame
+	_check(not bike_dialog.visible, "a set-up bike is not asked for again")
+	tab.free()
+	orqwa.free()
+
+
+## What the paddles do is drawn with the bike (R381): the keyboard's keys with no shifter
+## chosen, a Zwift Ride's paddles as assigned, and its chainring paddles shifting the cassette
+## on a bike with one chainring.
+func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
+	var drawing: ShifterDrawing = tab.get("_shifter_drawing")
+	tab._show_shifter()
+	var keyboard: String = (
+		"↑ shift_up, ↓ shift_down | Page Up chainring_outer, Page Down chainring_inner"
+	)
+	_check(_drawn(drawing) == keyboard, "no shifter: the keyboard: %s" % _drawn(drawing))
+	tab._shifter.add_item("Zwift Ride")
+	var index: int = tab._shifter.item_count - 1
+	tab._shifter.set_item_metadata(index, 7)
+	tab._shifter_models[7] = ButtonDialog.ZWIFT_RIDE
+	tab._shifter.select(index)
+	tab._show_buttons()
+	_check(
+		_drawn(drawing) == "up chainring_outer, down chainring_inner | up cog_larger, down cog_smaller",
+		"a Zwift Ride shifts the chainring on the left, the cassette on the right: %s" % _drawn(drawing)
+	)
+	var bike: Dictionary = tab._active_bike()
+	bike["chainrings"] = PackedInt32Array([42])
+	var id: String = bike.get("id", "")
+	tab._on_bike_confirmed(id, bike)
+	_check(
+		_drawn(drawing) == "up cog_smaller, down cog_larger | up cog_larger, down cog_smaller",
+		"one chainring: the left paddles shift the cassette: %s" % _drawn(drawing)
+	)
+	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 2, 0, "shift_up")
+	tab._button_dialog.visibility_changed.emit()
+	_check(
+		_drawn(drawing).begins_with("up shift_up, down cog_larger"),
+		"a paddle given something else shows it: %s" % _drawn(drawing)
+	)
+
+
+## The drawing's sides as "mark action, …", sides apart by " | ", "-" for a paddle doing nothing.
+func _drawn(drawing: ShifterDrawing) -> String:
+	var sides: PackedStringArray = []
+	for side: ShifterDrawing.Pod in drawing.get("_sides"):
+		var rows: PackedStringArray = []
+		for row: ShifterDrawing.Paddle in side.rows:
+			rows.append("%s %s" % [row.mark, row.action if row.works else "-"])
+		sides.append(", ".join(rows))
+	return " | ".join(sides)
 
 
 func _check(condition: bool, what: String) -> void:

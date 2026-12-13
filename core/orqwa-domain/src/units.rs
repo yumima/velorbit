@@ -28,6 +28,10 @@ quantity!(
     SquareMeters
 );
 quantity!(
+    /// Moment of inertia in kilogram square metres, e.g. of a bicycle's wheels.
+    KilogramSquareMeters
+);
+quantity!(
     /// Density in kilograms per cubic metre, e.g. air density.
     KilogramsPerCubicMeter
 );

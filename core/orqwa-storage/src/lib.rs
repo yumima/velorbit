@@ -4,6 +4,7 @@
 //! spares reading every ride's metadata (R79) and the 3D worlds a computer keeps (R101).
 
 pub mod accounts;
+pub mod bikes;
 pub mod computer;
 pub mod continuation;
 pub mod course;

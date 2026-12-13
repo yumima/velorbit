@@ -13,6 +13,14 @@ pub enum Shift {
     Down,
     /// Straight to a gear, counted from 1.
     To(usize),
+    /// Onto the next larger chainring: harder, as the front derailleur's outward shift (R377).
+    OuterChainring,
+    /// Onto the next smaller chainring: easier.
+    InnerChainring,
+    /// Onto the next larger cog: easier, as the rear derailleur's inward shift (R377).
+    LargerCog,
+    /// Onto the next smaller cog: harder.
+    SmallerCog,
 }
 
 /// A ride control besides shifting that a button can be given (#139); the front end carries
@@ -113,17 +121,29 @@ pub enum ButtonAction {
     ShiftUpTwo,
     /// Two gears easier.
     ShiftDownTwo,
+    /// Onto the larger chainring (R377).
+    ChainringOuter,
+    /// Onto the smaller chainring.
+    ChainringInner,
+    /// Onto a larger cog: easier.
+    CogLarger,
+    /// Onto a smaller cog: harder.
+    CogSmaller,
     /// A control besides shifting.
     Control(Control),
 }
 
 impl ButtonAction {
     /// Every action a button can be given, in the order to offer them.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 24] = [
         Self::ShiftUp,
         Self::ShiftDown,
         Self::ShiftUpTwo,
         Self::ShiftDownTwo,
+        Self::ChainringOuter,
+        Self::ChainringInner,
+        Self::CogLarger,
+        Self::CogSmaller,
         Self::Control(Control::NextCamera),
         Self::Control(Control::CameraLeft),
         Self::Control(Control::CameraRight),
@@ -150,6 +170,10 @@ impl ButtonAction {
             Self::ShiftDown => "shift_down",
             Self::ShiftUpTwo => "shift_up_two",
             Self::ShiftDownTwo => "shift_down_two",
+            Self::ChainringOuter => "chainring_outer",
+            Self::ChainringInner => "chainring_inner",
+            Self::CogLarger => "cog_larger",
+            Self::CogSmaller => "cog_smaller",
             Self::Control(Control::NextCamera) => "next_camera",
             Self::Control(Control::CameraLeft) => "camera_left",
             Self::Control(Control::CameraRight) => "camera_right",
@@ -183,6 +207,10 @@ impl ButtonAction {
             Self::ShiftDown => &[Shift::Down],
             Self::ShiftUpTwo => &[Shift::Up, Shift::Up],
             Self::ShiftDownTwo => &[Shift::Down, Shift::Down],
+            Self::ChainringOuter => &[Shift::OuterChainring],
+            Self::ChainringInner => &[Shift::InnerChainring],
+            Self::CogLarger => &[Shift::LargerCog],
+            Self::CogSmaller => &[Shift::SmallerCog],
             Self::Control(_) => &[],
         }
     }
@@ -272,8 +300,10 @@ impl ControllerModel {
     }
 
     /// What its buttons do until the rider gives them something else: a shifter's first two
-    /// shift, the Zwift Ride's paddles a gear on the right and two on the left; the phone
-    /// remote's big ones shift and the others work the ride.
+    /// shift; the Zwift Ride's shift as a bike's levers do (R377), the left ones the chainring
+    /// (up the outer, down the inner) and the right ones the cassette (up a larger cog, easier;
+    /// down a smaller one, harder); the phone remote's big ones shift and the others work the
+    /// ride.
     #[must_use]
     pub fn default_buttons(self) -> ButtonMap {
         match self {
@@ -296,12 +326,13 @@ impl ControllerModel {
                 map
             }
             Self::ZwiftRide => {
-                // The right paddles shift a gear up and down, the left ones two, as a front
-                // chainring would.
-                let mut map = ButtonMap::shifting(1, 11);
+                // Buttons 1 and 11 are the right shift up and down, 2 and 12 the left (R337).
+                let mut map = ButtonMap::NONE;
                 for (button, action) in [
-                    (2, ButtonAction::ShiftUpTwo),
-                    (12, ButtonAction::ShiftDownTwo),
+                    (1, ButtonAction::CogLarger),
+                    (11, ButtonAction::CogSmaller),
+                    (2, ButtonAction::ChainringOuter),
+                    (12, ButtonAction::ChainringInner),
                 ] {
                     map.assign(button, Press::Short, Some(action));
                     map.assign(button, Press::Long, Some(action));
@@ -526,14 +557,14 @@ mod tests {
     }
 
     #[test]
-    fn the_zwift_rides_right_paddles_shift_a_gear_and_its_left_ones_two() {
+    fn the_zwift_rides_left_paddles_shift_the_chainring_and_its_right_ones_the_cassette() {
         // R337: buttons 1 and 11 are the right shift up and down, 2 and 12 the left.
         let map = ControllerModel::ZwiftRide.default_buttons();
         for press in [Press::Short, Press::Long] {
-            assert_eq!(map.action(1, press), Some(ButtonAction::ShiftUp));
-            assert_eq!(map.action(11, press), Some(ButtonAction::ShiftDown));
-            assert_eq!(map.action(2, press), Some(ButtonAction::ShiftUpTwo));
-            assert_eq!(map.action(12, press), Some(ButtonAction::ShiftDownTwo));
+            assert_eq!(map.action(1, press), Some(ButtonAction::CogLarger));
+            assert_eq!(map.action(11, press), Some(ButtonAction::CogSmaller));
+            assert_eq!(map.action(2, press), Some(ButtonAction::ChainringOuter));
+            assert_eq!(map.action(12, press), Some(ButtonAction::ChainringInner));
         }
         assert_eq!(map.action(13, Press::Short), None);
         assert_eq!(

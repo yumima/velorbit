@@ -513,6 +513,7 @@ mod tests {
                 rider_mass: mass.map(Kilograms),
                 simulated: false,
                 assisted: false,
+                speed_from_gears: false,
                 trainer: None,
                 shifter: None,
                 uploads: std::collections::BTreeMap::new(),

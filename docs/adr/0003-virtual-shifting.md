@@ -223,3 +223,20 @@ knows: `limit_presses`, the shifts that asked for a gear past either end (the ca
 that end, where the press would otherwise show nothing), and `holds_power`, whether a workout's
 target power holds the trainer (ERG), when the gear changes only the cadence.
 
+
+## Amendment 2026-12-12: calibrated, exact scaling
+
+ADR 0105 replaces the linear scaling with the exact one and measures the real gear and the
+trainer's own mass by riding (R374). The drivetrain's teeth remain the fallback until a trainer
+is calibrated.
+
+## Amendment 2026-12-12: the bike's own gears
+
+ADR 0106 replaces the fixed 24-gear table with the gears of the rider's bike (R376): each
+chainring with each cog, easiest first, braked against the trainer's real gear.
+
+## Amendment 2026-12-12: front and rear
+
+R377 adds shifts by derailleur: the next chainring or the next cog from the gear ridden, the other
+derailleur kept (`VirtualGears::chainring_shift`, `cog_shift`). The Zwift Ride's paddles default
+to them: left for the chainring, right for the cassette, up onto a larger cog.
