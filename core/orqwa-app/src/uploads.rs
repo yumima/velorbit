@@ -771,7 +771,8 @@ pub const VELORBIT_LINE: &str =
     "Velorbit, free open-source indoor cycling: https://yumima.github.io/velorbit/";
 
 /// The ride `fit` to upload as `title`, the rider's own name for it. Without one it goes up as
-/// Velorbit and its route, "Velorbit - Furka" (R371): the platform shows the date itself.
+/// the app's name and its route, "velo^orbit - Furka" (R371, R383): the platform shows the date
+/// itself.
 fn activity(fit: &Path, title: &str) -> Result<Activity, AppError> {
     let bytes = std::fs::read(fit)
         .map_err(|e| AppError::Reported(Failure::new(Kind::ReadFile, e).arg(fit.display())))?;
@@ -822,11 +823,15 @@ fn description(trainer: Option<&str>, shifter: Option<&str>) -> String {
     }
 }
 
-/// The name of a ride the rider did not name: Velorbit and its route, or the workout.
+/// Velorbit as an uploaded ride's title writes it, with a bicycle for its "o" as the wordmark
+/// draws it: plain characters, so every platform's feed shows it (R383).
+const UPLOAD_NAME: &str = "velo^orbit";
+
+/// The name of a ride the rider did not name: the app's name and its route, or the workout.
 fn untitled(route: Option<&str>) -> String {
     match route.map(str::trim) {
-        Some(route) if !route.is_empty() => format!("Velorbit - {route}"),
-        _ => "Velorbit ride".to_owned(),
+        Some(route) if !route.is_empty() => format!("{UPLOAD_NAME} - {route}"),
+        _ => format!("{UPLOAD_NAME} ride"),
     }
 }
 
@@ -1358,13 +1363,13 @@ mod tests {
         upload(&mut app, &fit, "");
 
         let sent = &fake.received()[0];
-        // No date: the platform shows when it was ridden (R371).
-        assert_eq!(sent.name, "Velorbit - Gurten");
+        // No date: the platform shows when it was ridden (R371); the bicycle for the "o" (R383).
+        assert_eq!(sent.name, "velo^orbit - Gurten");
         assert_eq!(
             sent.description, VELORBIT_LINE,
             "no devices known: the link alone"
         );
-        assert_eq!(untitled(Some("  ")), "Velorbit ride");
+        assert_eq!(untitled(Some("  ")), "velo^orbit ride");
         let _ = std::fs::remove_dir_all(dir);
     }
 
