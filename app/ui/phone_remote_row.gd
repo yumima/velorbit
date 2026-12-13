@@ -35,10 +35,10 @@ func _init() -> void:
 	_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_label()
-	add_child(_dialog)
 
 
-## Puts the row's cells into `grid`, after its caption.
+## Puts the row's cells into `grid`, after its caption, and its dialog under the grid too: a
+## window takes its theme from the Control it hangs from, which this row is not.
 func add_cells(grid: GridContainer) -> void:
 	var caption: Label = Label.new()
 	# The core's name, translated as the label shows it.
@@ -47,6 +47,7 @@ func add_cells(grid: GridContainer) -> void:
 	grid.add_child(caption)
 	for cell: Control in [_switch, _pen, _code, _state]:
 		grid.add_child(cell)
+	grid.add_child(_dialog)
 
 
 func bind(orqwa: OrqwaApp) -> void:
