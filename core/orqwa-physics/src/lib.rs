@@ -383,8 +383,13 @@ impl VirtualGears {
 
     /// The gear after shifting the front derailleur from `gear` onto the next chainring
     /// `outward` (harder) or inward, on the same cog (R377); `None` with no chainring there.
+    /// A bike with one chainring has no front derailleur, so its left lever shifts the
+    /// cassette instead (R381): outward onto a smaller cog, harder, inward a larger, easier.
     #[must_use]
     pub fn chainring_shift(&self, gear: usize, outward: bool) -> Option<usize> {
+        if self.chainring_count < 2 {
+            return self.cog_shift(gear, !outward);
+        }
         let (ring, cog) = self.position(gear);
         let ring = if outward {
             ring + 1
@@ -693,6 +698,38 @@ mod tests {
         assert_eq!(gears.position(23), (1, 0));
         assert_eq!(gears.chainrings(), &[34, 50]);
         assert_eq!(gears.cassette().len(), 12);
+    }
+
+    #[test]
+    fn on_one_chainring_the_left_lever_shifts_the_cassette() {
+        let bike = Bike {
+            chainrings: vec![42],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            ..Bike::default()
+        };
+        let gears = VirtualGears::new(&bike, trainer_rollout(42, 18));
+        let start = 5;
+
+        assert_eq!(
+            gears.chainring_shift(start, true),
+            gears.cog_shift(start, false)
+        );
+        assert_eq!(
+            gears.chainring_shift(start, true),
+            Some(start + 1),
+            "outward: harder"
+        );
+        assert_eq!(
+            gears.chainring_shift(start, false),
+            Some(start - 1),
+            "inward: easier"
+        );
+        assert_eq!(
+            gears.chainring_shift(11, true),
+            None,
+            "none smaller than 10"
+        );
+        assert_eq!(gears.chainring_shift(0, false), None, "none larger than 50");
     }
 
     #[test]

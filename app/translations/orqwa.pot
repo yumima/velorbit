@@ -1755,6 +1755,10 @@ msgstr ""
 msgid "Edit bike"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Edit bike…"
+msgstr ""
+
 #: app/scenes/course_edit_dialog.gd
 msgid "Edit course"
 msgstr ""
@@ -2117,6 +2121,18 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "From GPX…"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From cadence and gear"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From cadence and gear, your legs drive the bike through the gear and coast on its freewheel; such rides set no speed records"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "From power, as on the road"
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -2503,6 +2519,10 @@ msgstr ""
 msgid "Its power and cadence count instead of the trainer's"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Its weight, tires and gears are what the trainer simulates"
+msgstr ""
+
 #: app/ui/ui_theme.gd
 msgid "Jan"
 msgstr ""
@@ -2595,6 +2615,10 @@ msgstr ""
 msgid "Kept worlds"
 msgstr ""
 
+#: app/ui/shifter_drawing.gd
+msgid "Keyboard"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Language"
 msgstr ""
@@ -2635,7 +2659,7 @@ msgstr ""
 msgid "Leave voice"
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Left"
 msgstr ""
 
@@ -3183,11 +3207,15 @@ msgstr ""
 msgid "Not set"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Not set up yet: tell Velorbit your bike and its gears."
+msgstr ""
+
 #: app/ui/segment_list.gd
 msgid "Not timed until checked."
 msgstr ""
 
-#: app/scenes/button_dialog.gd
+#: app/scenes/button_dialog.gd app/ui/shifter_drawing.gd
 msgid "Nothing"
 msgstr ""
 
@@ -3855,7 +3883,7 @@ msgstr ""
 msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Right"
 msgstr ""
 
@@ -4095,6 +4123,10 @@ msgstr ""
 msgid "Set a start and an end point for the video on the route."
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Set up bike…"
+msgstr ""
+
 #: app/scenes/settings_dialog.gd app/scenes/start_page.gd
 msgid "Settings"
 msgstr ""
@@ -4231,8 +4263,16 @@ msgstr ""
 msgid "Speakers"
 msgstr ""
 
-#: core/orqwa-app/src/hud.rs
+#: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Speed"
+msgstr ""
+
+#: app/scenes/history_screen.gd
+msgid "Speed from cadence and gear"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Speed from cadence and gear · speed records excluded"
 msgstr ""
 
 #: core/orqwa-domain/src/season.rs
@@ -5405,6 +5445,10 @@ msgstr ""
 
 #: app/scenes/course_detail.gd
 msgid "Your best time on this route: %s"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Your bike"
 msgstr ""
 
 #: app/ui/course_settings.gd

@@ -149,6 +149,9 @@ pub struct Profile {
     pub rides_per_week: Option<u8>,
     /// What the rider shifts with.
     pub drivetrain: Drivetrain,
+    /// Whether, on virtual gears, the speed is the gear's at the rider's cadence rather than
+    /// what their power makes of the road (R380).
+    pub speed_from_gears: bool,
     /// Upper bounds of power zones 1–6 as a share of FTP (zone 7 is open), each above the one
     /// before; [`POWER_ZONES`] unless the rider sets their own.
     pub power_zones: [f64; 6],
@@ -175,6 +178,7 @@ impl Default for Profile {
             gradient_colours: true,
             rides_per_week: None,
             drivetrain: Drivetrain::default(),
+            speed_from_gears: false,
             power_zones: POWER_ZONES,
             heart_rate_zones: HEART_RATE_ZONES,
             default_difficulty: Percent(50.0),
