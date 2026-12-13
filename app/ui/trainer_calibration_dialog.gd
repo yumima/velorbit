@@ -30,9 +30,9 @@ const PROBLEMS: Dictionary[String, String] = {
 	"no_cadence":
 	"No cadence comes from the trainer or a sensor. Connect a cadence sensor or power meter, then try again.",
 	"implausible":
-	# i18n-end
 	"The trainer's speed doesn't match a real gear. Check that the chain is on the cog, then try again.",
 }
+# i18n-end
 
 var _orqwa: OrqwaApp
 var _heading: Label = Label.new()
@@ -164,12 +164,10 @@ static func status_text(calibration: Dictionary) -> String:
 static func result_text(calibration: Dictionary) -> String:
 	var rollout: float = calibration.get("rollout_m", 0.0)
 	var ratio: float = calibration.get("ratio", 0.0)
-	var rolls: String = (
-		TranslationServer
-		. translate(
-			"It rolls %.2f m with each pedal turn, a %.2f : 1 gear on a road wheel. Virtual gears now start from it."
-		)
-	)
+	# i18n-begin
+	var rolls_text: String = "It rolls %.2f m with each pedal turn, a %.2f : 1 gear on a road wheel. Virtual gears now start from it."
+	# i18n-end
+	var rolls: String = TranslationServer.translate(rolls_text)
 	var lines: PackedStringArray = PackedStringArray([rolls % [rollout, ratio]])
 	var mass: Variant = calibration.get("mass_kg")
 	if mass == null:
