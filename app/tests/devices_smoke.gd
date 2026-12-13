@@ -533,8 +533,8 @@ func _trainer_calibration() -> void:
 
 
 ## What the paddles do is drawn with the bike (R381): the keyboard's keys with no shifter
-## chosen, a Zwift Ride's paddles as assigned, and its chainring paddles doing nothing on a bike
-## with one chainring.
+## chosen, a Zwift Ride's paddles as assigned, and its chainring paddles shifting the cassette
+## on a bike with one chainring.
 func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	var drawing: ShifterDrawing = tab.get("_shifter_drawing")
 	tab._show_shifter()
@@ -557,13 +557,13 @@ func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	var id: String = bike.get("id", "")
 	tab._on_bike_confirmed(id, bike)
 	_check(
-		_drawn(drawing) == "up -, down - | up cog_larger, down cog_smaller",
-		"one chainring: the left paddles do nothing: %s" % _drawn(drawing)
+		_drawn(drawing) == "up cog_smaller, down cog_larger | up cog_larger, down cog_smaller",
+		"one chainring: the left paddles shift the cassette: %s" % _drawn(drawing)
 	)
 	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 2, 0, "shift_up")
 	tab._button_dialog.visibility_changed.emit()
 	_check(
-		_drawn(drawing).begins_with("up shift_up, down -"),
+		_drawn(drawing).begins_with("up shift_up, down cog_larger"),
 		"a paddle given something else shows it: %s" % _drawn(drawing)
 	)
 

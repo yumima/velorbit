@@ -3227,10 +3227,6 @@ msgstr ""
 msgid "Nothing recorded."
 msgstr ""
 
-#: app/ui/shifter_drawing.gd
-msgid "Nothing: one chainring"
-msgstr ""
-
 #: app/ui/ui_theme.gd
 msgid "Nov"
 msgstr ""

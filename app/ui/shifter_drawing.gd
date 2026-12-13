@@ -1,12 +1,12 @@
 class_name ShifterDrawing
 extends Control
 ## What the shifter's paddles do on the bike ridden (R381): each side's paddles drawn as on the
-## controller, beside what a press of each does. The bike decides as much as the buttons: a
-## chainring paddle does nothing on a bike with one chainring.
+## controller, beside what a press of each does. The bike decides as much as the buttons: on a
+## bike with one chainring the chainring paddles shift the cassette.
 
 
-## A paddle or button: its mark, the action it is given (the core's name, "" for none) and
-## whether that shifts anything on this bike.
+## A paddle or button: its mark, what it does on this bike (the core's action name, "" for
+## nothing) and whether it does anything.
 class Paddle:
 	var mark: String
 	var action: String
@@ -47,6 +47,12 @@ const KEYBOARD: Array = [
 const CAPTIONS: Array[String] = ["Left", "Right", "Keyboard"]
 # i18n-end
 const CHAINRING_ACTIONS: Array[String] = ["chainring_outer", "chainring_inner"]
+## What a chainring shift does on a bike with one chainring: the cassette, the same way harder
+## or easier (R381).
+const ONE_CHAINRING: Dictionary[String, String] = {
+	"chainring_outer": "cog_smaller",
+	"chainring_inner": "cog_larger",
+}
 const COG_ACTIONS: Array[String] = ["cog_larger", "cog_smaller"]
 ## The chainring's paddles in orange, the cassette's in the accent the HUD gives the cog in use.
 const CHAINRING_COLOR: Color = Color(0.98, 0.55, 0.2)
@@ -97,8 +103,8 @@ func show_shifter(model: String, buttons: Array, chainrings: int) -> void:
 
 
 func _row(mark: String, action: String, chainrings: int) -> Paddle:
-	var works: bool = not action.is_empty() and not (action in CHAINRING_ACTIONS and chainrings < 2)
-	return Paddle.new(mark, action, works)
+	var done: String = ONE_CHAINRING.get(action, action) if chainrings < 2 else action
+	return Paddle.new(mark, done, not done.is_empty())
 
 
 func _notification(what: int) -> void:
@@ -145,12 +151,10 @@ func _caption(caption: String) -> String:
 	return tr(caption) if caption in CAPTIONS else caption
 
 
-## What a press does, in words; "nothing" too, and why where the bike is the reason.
+## What a press does, in words.
 func _label(row: Paddle) -> String:
-	if row.action.is_empty():
-		return tr("Nothing")
 	if not row.works:
-		return tr("Nothing: one chainring")
+		return tr("Nothing")
 	var label: String = ButtonDialog.ACTION_LABELS.get(row.action, row.action)
 	return tr(label)
 

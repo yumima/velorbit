@@ -1892,6 +1892,42 @@ mod tests {
         assert!(off < 0.1, "{ridden:?} → {now:?}");
     }
 
+    #[tokio::test]
+    async fn on_one_chainring_the_left_lever_shifts_the_cassette() {
+        let one_by = orqwa_domain::bike::Bike {
+            chainrings: vec![42],
+            cassette: vec![10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50],
+            ..orqwa_domain::bike::Bike::default()
+        };
+        let config = RideConfig {
+            gears: Some(VirtualGears::new(
+                &one_by,
+                orqwa_physics::trainer_rollout(42, 18),
+            )),
+            ..RideConfig::default()
+        };
+        let mut ride = Ride::new(route(&[0.0], 3000.0).await, config);
+        let teeth = |ride: &Ride| {
+            let gear = ride.state().gear.unwrap();
+            (gear.chainring, gear.cog)
+        };
+        ride.shift(Shift::To(6));
+        assert_eq!(teeth(&ride), (42, 24));
+
+        ride.shift(Shift::InnerChainring);
+        assert_eq!(teeth(&ride), (42, 28), "inward: a larger cog, easier");
+        ride.shift(Shift::OuterChainring);
+        ride.shift(Shift::OuterChainring);
+        assert_eq!(teeth(&ride), (42, 21), "outward: a smaller cog, harder");
+        ride.shift(Shift::To(12));
+        ride.shift(Shift::OuterChainring);
+        let gear = ride.state().gear.unwrap();
+        assert!(
+            gear.limit_harder && gear.limit_presses == 1,
+            "past the smallest cog: the harder end"
+        );
+    }
+
     /// The default bike's gears on a trainer's `chainring` over `cog`.
     fn road_gears(chainring: u8, cog: u8) -> VirtualGears {
         VirtualGears::new(
