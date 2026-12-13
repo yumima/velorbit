@@ -2615,6 +2615,10 @@ msgstr ""
 msgid "Kept worlds"
 msgstr ""
 
+#: app/ui/shifter_drawing.gd
+msgid "Keyboard"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Language"
 msgstr ""
@@ -2655,7 +2659,7 @@ msgstr ""
 msgid "Leave voice"
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Left"
 msgstr ""
 
@@ -2673,10 +2677,6 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Left shift up"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Left shifter: chainring. Right shifter: cassette."
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -3215,7 +3215,7 @@ msgstr ""
 msgid "Not timed until checked."
 msgstr ""
 
-#: app/scenes/button_dialog.gd
+#: app/scenes/button_dialog.gd app/ui/shifter_drawing.gd
 msgid "Nothing"
 msgstr ""
 
@@ -3883,7 +3883,7 @@ msgstr ""
 msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
 msgstr ""
 
-#: app/scenes/ride_camera.gd
+#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
 msgid "Right"
 msgstr ""
 
@@ -3901,10 +3901,6 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Right shift up"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Right shifter: cassette."
 msgstr ""
 
 #: app/scenes/button_dialog.gd

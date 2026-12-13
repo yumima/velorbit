@@ -4345,11 +4345,8 @@ msgstr "Sein Gewicht, seine Reifen und Gänge simuliert der Trainer"
 msgid "Not set up yet: tell Velorbit your bike and its gears."
 msgstr "Noch nicht eingerichtet: Sag Velorbit, welches Fahrrad du fährst und welche Gänge es hat."
 
-msgid "Left shifter: chainring. Right shifter: cassette."
-msgstr "Linker Schalter: Kettenblatt. Rechter Schalter: Kassette."
-
-msgid "Right shifter: cassette."
-msgstr "Rechter Schalter: Kassette."
+msgid "Keyboard"
+msgstr "Tastatur"
 
 msgid "Your bike"
 msgstr "Dein Fahrrad"
