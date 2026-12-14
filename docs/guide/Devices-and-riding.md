@@ -131,7 +131,8 @@ what it does on the bike you ride: orange for the chainring, blue for the casset
 or tap a button to see its action.
 
 If the left paddles do nothing, the left controller was asleep when velo^orbit connected: press
-any button on it. velo^orbit adds it within about ten seconds, without dropping the right one.
+any button on it. In the first two minutes after connecting, velo^orbit adds it within about
+ten seconds, without dropping the right one. Later, press **Scan for devices** too.
 The shifter shows an **L** and an **R** battery gauge once both controllers are connected.
 
 Zwift Play is not supported.

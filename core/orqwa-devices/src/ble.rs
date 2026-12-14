@@ -42,7 +42,11 @@ const RECONNECT_DELAY_MAX: Duration = Duration::from_secs(30);
 const HALF_LOOK: Duration = Duration::from_secs(5);
 /// How long a left half that just advertised may take to join: the right half's buttons wait
 /// meanwhile, so far less than a first connection's [`CONNECT_TIMEOUT`].
-const HALF_JOIN_TIMEOUT: Duration = Duration::from_secs(8);
+/// The right half's keepalive waits too; a pod sleeps only after about a minute without one.
+const HALF_JOIN_TIMEOUT: Duration = Duration::from_secs(6);
+/// How long after connecting the look keeps a scan of its own going: the rider wakes the left
+/// half at the start. Later, a half another scan sees (the rider's search) still joins.
+const HALF_SCAN_FOR: Duration = Duration::from_secs(120);
 /// The pause after a left half advertised but did not join, before it is tried again; doubled
 /// after each failure in a row, up to [`HALF_REST_MAX`].
 const HALF_REST: Duration = Duration::from_secs(60);
@@ -216,6 +220,7 @@ impl Bluetooth {
         let controllable = device.kind == DeviceKind::Trainer;
         let adapter = self.adapter.clone();
         let scans = self.scans.clone();
+        let half_known = device.partner.as_ref().map(|pod| pod.peripheral.id());
         DeviceHandle::spawn(device.name.clone(), controllable, move |channels| {
             Driver {
                 connected: false,
@@ -236,6 +241,8 @@ impl Bluetooth {
                 halves_seen: HashSet::new(),
                 half_rest_until: None,
                 half_failures: 0,
+                half_scan_until: None,
+                half_known,
                 answered: Vec::new(),
                 battery: Battery::default(),
                 cadence: cycling_power::Cadence::default(),
@@ -375,6 +382,10 @@ struct Driver {
     half_rest_until: Option<Instant>,
     /// Joins failed in a row: each rest is longer.
     half_failures: u32,
+    /// Until when the look keeps a scan of its own.
+    half_scan_until: Option<Instant>,
+    /// The left half this right half was found or joined with: once known, no other joins.
+    half_known: Option<PeripheralId>,
     /// A power meter's or cadence sensor's cadence, from its crank counter.
     cadence: cycling_power::Cadence,
 }
@@ -470,17 +481,20 @@ impl Driver {
         &mut self,
         notifications: Notifications,
     ) -> (Notifications, Option<Pod>) {
-        if self
-            .half_rest_until
-            .is_some_and(|until| Instant::now() < until)
-        {
+        let now = Instant::now();
+        if self.resting(now) {
+            self.half_scan = None;
             return (notifications, None);
         }
-        if self.half_scan.is_none() {
+        let own_scan = self.half_scan_until.is_some_and(|until| now < until);
+        if !own_scan {
+            self.half_scan = None;
+        } else if self.half_scan.is_none() {
             match self.scans.start(&self.adapter).await {
                 Ok(scan) => self.half_scan = Some(scan),
                 Err(error) => {
                     debug!(device = %self.device.name, %error, "cannot scan for the other half");
+                    self.rest_from_half();
                 }
             }
             self.halves_seen.clear();
@@ -505,11 +519,10 @@ impl Driver {
             .await;
         if !joined {
             self.device.partner = None;
-            let rest = HALF_REST * 2u32.pow(self.half_failures.min(4));
-            self.half_failures += 1;
-            self.half_rest_until = Some(Instant::now() + rest.min(HALF_REST_MAX));
+            self.rest_from_half();
             return (notifications, None);
         }
+        self.half_known = Some(pod.peripheral.id());
         self.half_scan = None;
         self.half_failures = 0;
         info!(device = %self.device.name, halves = 2, "connected");
@@ -524,14 +537,45 @@ impl Driver {
         (notifications, Some(pod))
     }
 
-    /// Counts an advertisement from a near left half of the pair, while one is looked for
-    /// (R397). Every way the stacks tell of one counts: `BlueZ` tells a device seen anew as
-    /// discovered, and tells of its data only when that changes.
-    async fn note_half(&mut self, id: PeripheralId) {
+    /// Whether the look rests after a failed join; what it saw meanwhile is let go, as it may
+    /// have passed by long ago.
+    fn resting(&mut self, now: Instant) -> bool {
+        let resting = self.half_rest_until.is_some_and(|until| now < until);
+        if resting {
+            self.halves_seen.clear();
+        }
+        resting
+    }
+
+    /// Rests the look after a failed join or scan: a minute, doubled after each failure in a
+    /// row, up to [`HALF_REST_MAX`].
+    fn rest_from_half(&mut self) {
+        let rest = HALF_REST * 2u32.pow(self.half_failures.min(4));
+        self.half_failures += 1;
+        self.half_rest_until = Some(Instant::now() + rest.min(HALF_REST_MAX));
+        self.half_scan = None;
+    }
+
+    /// Counts an advertisement from a near left half of the pair, from whichever scan saw it
+    /// (R397). `BlueZ` tells a device seen anew as discovered, without its data: it is read
+    /// then. An advertisement that tells its data is judged by it, with no call to the stack
+    /// unless it is a left half of the pair. Only while the left half is `missing`.
+    async fn note_half(
+        &mut self,
+        id: PeripheralId,
+        data: Option<HashMap<u16, Vec<u8>>>,
+        missing: bool,
+    ) {
         let Some(model) = self.device.model else {
             return;
         };
-        if self.half_scan.is_none() || id == self.device.peripheral.id() {
+        if !missing
+            || !self.pairs()
+            || self.resting(Instant::now())
+            || id == self.device.peripheral.id()
+            || self.half_known.as_ref().is_some_and(|known| *known != id)
+            || data.as_ref().is_some_and(|data| !is_left_half(model, data))
+        {
             return;
         }
         let Ok(peripheral) = self.adapter.peripheral(&id).await else {
@@ -587,6 +631,7 @@ impl Driver {
     ) -> Result<(Notifications, Option<Characteristic>, Option<Pod>), DeviceError> {
         self.halves_seen.clear();
         self.half_rest_until = None;
+        self.half_scan_until = Some(Instant::now() + HALF_SCAN_FOR);
         let set_up = timeout(CONNECT_TIMEOUT, self.set_up(peripheral)).await;
         let (notifications, control_point) = match set_up {
             Ok(Ok(set_up)) => set_up,
@@ -663,11 +708,10 @@ impl Driver {
                     {
                         return Ok(SessionEnd::Disconnected);
                     }
-                    Some(
-                        CentralEvent::ManufacturerDataAdvertisement { id, .. }
-                        | CentralEvent::DeviceDiscovered(id)
-                        | CentralEvent::DeviceUpdated(id),
-                    ) => self.note_half(id).await,
+                    Some(CentralEvent::ManufacturerDataAdvertisement { id, manufacturer_data }) => {
+                        self.note_half(id, Some(manufacturer_data), partner.is_none()).await;
+                    }
+                    Some(CentralEvent::DeviceDiscovered(id)) => self.note_half(id, None, partner.is_none()).await,
                     Some(_) => {}
                     None => return Ok(SessionEnd::Disconnected),
                 },
