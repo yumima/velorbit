@@ -12,7 +12,7 @@ in words when it isn't, and a battery gauge when the device reports its battery 
 the two sides of a Zwift Ride or Click v2). The gauge turns amber below 50 % and red below
 20 %. Press one to see its details: its settings on top, then a sketch of the device. Hover
 over or tap a marked part or button in the sketch to see what it is or does; the battery mark
-shows which cell the device takes and where. The trainer's **Calibrate** button is amber
+shows which cell the device takes and where, with its level under it. The trainer's **Calibrate** button is amber
 until you calibrate and reads **Calibrated** in green after; calibrating takes a minute of
 steady pedalling. On a small screen, and in **Ride settings**, the
 details open over the list; press **Done** to go back.

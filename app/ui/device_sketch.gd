@@ -3,9 +3,9 @@ extends VBoxContainer
 ## A device drawn as a line sketch in its details under Devices (R394), in the bike drawing's
 ## style: the trainer by its type with the bike's cassette to its teeth, each shifter with its
 ## buttons where they sit, the strap, the crank's power meter or cadence sensor, the phone
-## remote's screen; each battery where it sits, filled to its level (R395). Marked spots say
-## what each part is or does: hovered, or tapped on a touch screen, in a framed note beside
-## them. A shifter's buttons are coloured by what they do on the
+## remote's screen; each battery where it sits, filled to its level, its percentage under it
+## (R395). Marked spots say what each part is or does: hovered, or tapped on a touch screen,
+## in a framed note beside them. A shifter's buttons are coloured by what they do on the
 ## bike ridden: the chainring's orange, the cassette's the accent.
 
 
@@ -665,6 +665,21 @@ func _draw_spot(spot: Spot, lit: bool) -> void:
 		var cell: Vector2 = BatteryGauge.CELL * _scale()
 		var level: int = _levels.get(spot.action, -1)
 		BatteryGauge.paint(_canvas, Rect2(center - cell / 2.0, cell), level)
+		if level >= 0:
+			# The level under the cell, read at a glance without hovering it.
+			var font: Font = get_theme_default_font()
+			var size_px: int = roundi(11.0 * _scale())
+			var text: String = "%d %%" % level
+			var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+			_canvas.draw_string(
+				font,
+				center + Vector2(-width / 2.0, cell.y / 2.0 + size_px * 1.1),
+				text,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				size_px,
+				UiTheme.MUTED
+			)
 		if lit:
 			_canvas.draw_arc(
 				center, radius * 1.3, 0.0, TAU, 32, UiTheme.ACCENT, 2.0 * _scale(), true

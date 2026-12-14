@@ -213,3 +213,4 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   then, macOS asks to open the app with right-click → Open, and Windows SmartScreen warns once.
 4. [x] The HUD's gear figure shows a green or red dot under the chainrings and the cassette for whether the shifter's left and right buttons work (R399).
 5. [x] A trainer's power moves the bike without losing the chain's share twice; calibration uses the values as sent; the log notes the trainer's asked and measured figures (R400).
+6. [x] Each battery on a device's sketch shows its level in percent under it (R401).
