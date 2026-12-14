@@ -86,7 +86,7 @@ pub(crate) async fn run(args: &GearCheckArgs, devices: &mut Devices) -> Result<(
                     DeviceEvent::Battery(battery) => {
                         println!("{}: battery {battery}", devices.trainer.name());
                     }
-                    DeviceEvent::Buttons(_) => {}
+                    DeviceEvent::Buttons(_) | DeviceEvent::Sides { .. } => {}
                 }
             }
             event = next_event(devices.controller.as_mut()) => {
@@ -102,7 +102,7 @@ pub(crate) async fn run(args: &GearCheckArgs, devices: &mut Devices) -> Result<(
                     (name, DeviceEvent::Disconnected) => println!("{name}: disconnected"),
                     (name, DeviceEvent::Failed(reason)) => println!("{name}: {reason}, trying again"),
                     (name, DeviceEvent::Battery(battery)) => println!("{name}: battery {battery}"),
-                    (_, DeviceEvent::Telemetry(_)) => {}
+                    (_, DeviceEvent::Telemetry(_) | DeviceEvent::Sides { .. }) => {}
                 }
             }
             _ = ticker.tick() => {

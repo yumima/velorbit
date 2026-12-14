@@ -3,9 +3,9 @@ extends VBoxContainer
 ## A device drawn as a line sketch in its details under Devices (R394), in the bike drawing's
 ## style: the trainer by its type with the bike's cassette to its teeth, each shifter with its
 ## buttons where they sit, the strap, the crank's power meter or cadence sensor, the phone
-## remote's screen; each battery where it sits, filled to its level (R395). Marked spots say
-## what each part is or does: hovered, or tapped on a touch screen, in a framed note beside
-## them. A shifter's buttons are coloured by what they do on the
+## remote's screen; each battery where it sits, filled to its level, its percentage under it
+## (R395). Marked spots say what each part is or does: hovered, or tapped on a touch screen,
+## in a framed note beside them. A shifter's buttons are coloured by what they do on the
 ## bike ridden: the chainring's orange, the cassette's the accent.
 
 
@@ -129,6 +129,10 @@ const CELLS: Dictionary[String, Array] = {
 	"cadence": [["battery", Vector2(258, 160), "cell_sensor"]],
 	"power_meter": [["battery", Vector2(214, 152), "cell_meter"]],
 }
+## Sketches whose battery level is written beside the cell, a button or the crank arm lying
+## under it: how far right of the cell's centre it starts, in [constant BOX] units (the Click's
+## clear of its pod).
+const LEVEL_BESIDE: Dictionary[String, float] = {"zwift_click": 38.0, "power_meter": 16.0}
 ## A Click's two buttons are big; the phone's first two are, its grid's are not.
 ## The devices of a left and a right side, each with its own legend.
 const TWO_SIDED: Array[String] = ["zwift_ride", "zwift_click_v2", "di2", "keyboard"]
@@ -665,6 +669,24 @@ func _draw_spot(spot: Spot, lit: bool) -> void:
 		var cell: Vector2 = BatteryGauge.CELL * _scale()
 		var level: int = _levels.get(spot.action, -1)
 		BatteryGauge.paint(_canvas, Rect2(center - cell / 2.0, cell), level)
+		if level >= 0:
+			# The level under the cell, read at a glance without hovering it.
+			var font: Font = get_theme_default_font()
+			var size_px: int = roundi(11.0 * _scale())
+			var text: String = "%d %%" % level
+			var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+			var under: Vector2 = Vector2(-width / 2.0, cell.y / 2.0 + size_px * 1.1)
+			var right: float = LEVEL_BESIDE.get(_kind, 0.0)
+			var beside: Vector2 = Vector2(right * _scale(), size_px * 0.35)
+			_canvas.draw_string(
+				font,
+				center + (beside if _kind in LEVEL_BESIDE else under),
+				text,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				size_px,
+				UiTheme.MUTED
+			)
 		if lit:
 			_canvas.draw_arc(
 				center, radius * 1.3, 0.0, TAU, 32, UiTheme.ACCENT, 2.0 * _scale(), true

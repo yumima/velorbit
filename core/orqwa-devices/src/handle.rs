@@ -28,6 +28,14 @@ pub enum DeviceEvent {
     /// How full the device's batteries are now, told when connected and whenever a level
     /// changes (R97).
     Battery(Battery),
+    /// Which halves of a pair of controllers (a Zwift Ride's, a Click v2's pods) work now:
+    /// told when connected and when a half joins (R399).
+    Sides {
+        /// The left half's buttons work.
+        left: bool,
+        /// The right half's buttons work.
+        right: bool,
+    },
 }
 
 /// Errors of device drivers.

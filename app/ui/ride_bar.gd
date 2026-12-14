@@ -188,6 +188,11 @@ func show_pause(shown: bool) -> void:
 
 
 ## Shows the ride as paused (Resume to go on) or as going (Pause).
+## Whether the bar shows the ride paused.
+func is_paused() -> bool:
+	return _paused
+
+
 func show_paused(paused: bool) -> void:
 	_paused = paused
 	_pause.icon = UiIcons.texture("play" if paused else "pause", ICON)

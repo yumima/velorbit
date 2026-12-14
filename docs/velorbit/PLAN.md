@@ -194,6 +194,10 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 54. Battery gauges in the list and the details; the guide's Devices pictures (R395)
 - [x] 55. Android keeps built worlds by default, within 5 GB, so a ride on a tablet starts at
   once instead of building its world every time (R396)
+- [x] 56. A Zwift Ride's or Click v2's half asleep at connect joins once it wakes, so both sides
+  shift (R397)
+- [x] 57. A device back after a drop reconnects at once; the ride pauses when the rider stops
+  pedalling and goes on as they pedal (R398)
 
 ## Needs the rider or the maintainer
 
@@ -207,3 +211,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   `velorbit.log` from that attempt, for task 31.
 - Code signing: an Apple Developer account for macOS, SignPath or similar for Windows. Until
   then, macOS asks to open the app with right-click → Open, and Windows SmartScreen warns once.
+4. [x] The HUD's gear figure shows a green or red dot under the chainrings and the cassette for whether the shifter's left and right buttons work (R399).
+5. [x] A trainer's power moves the bike without losing the chain's share twice; calibration uses the values as sent; the log notes the trainer's asked and measured figures (R400).
+6. [x] Each battery on a device's sketch shows its level in percent under it (R401).
+7. [x] An uncalibrated trainer's rollout is learned from its speed and cadence while riding (R402).

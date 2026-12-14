@@ -207,7 +207,7 @@ async fn ride_loop(
                     DeviceEvent::Telemetry(telemetry) => ride.on_telemetry(&telemetry),
                     DeviceEvent::Failed(reason) => println!("Trainer: {reason}; trying again"),
                     DeviceEvent::Battery(battery) => println!("Trainer battery {battery}"),
-                    DeviceEvent::Buttons(_) => {},
+                    DeviceEvent::Buttons(_) | DeviceEvent::Sides { .. } => {},
                 },
                 event = next_event(devices.sensor.as_mut()) => match event.context("heart-rate driver stopped")? {
                     (_, DeviceEvent::Telemetry(telemetry)) => ride.on_telemetry(&telemetry),

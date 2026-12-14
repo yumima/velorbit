@@ -160,7 +160,8 @@ mod tests {
         let estimated = estimate(&route, 0.0, 0.0, 220.0).unwrap();
 
         let mut ride = Ride::new(route, RideConfig::default());
-        ride.on_telemetry(&Telemetry {
+        // The estimate is of the power at the pedals, as a power meter measures it.
+        ride.on_power_meter(&Telemetry {
             power: Some(Watts(220.0)),
             ..Telemetry::default()
         });

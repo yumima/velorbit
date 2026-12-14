@@ -4425,3 +4425,12 @@ msgstr "Ladestand noch nicht gemeldet."
 
 msgid "Right battery"
 msgstr "Rechte Batterie"
+
+msgid "When you stop pedalling"
+msgstr "Wenn du aufhörst zu treten"
+
+msgid "Only when you pause"
+msgstr "Nur wenn du pausierst"
+
+msgid "Pauses a few seconds after you stop pedalling, not on descents, and rides on as you pedal"
+msgstr "Pausiert einige Sekunden, nachdem du aufhörst zu treten, nicht in Abfahrten, und fährt weiter, sobald du trittst"

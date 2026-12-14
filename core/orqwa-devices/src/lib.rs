@@ -15,6 +15,7 @@ pub mod fake;
 pub mod ftms;
 mod handle;
 pub mod heart_rate;
+mod scans;
 pub mod shift;
 pub mod speed_cadence;
 pub mod tacx;
