@@ -699,6 +699,10 @@ msgstr ""
 msgid "Back to the whole ride screen (O or Esc)"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "Battery"
+msgstr ""
+
 #: app/scenes/ride_camera.gd
 msgid "Behind"
 msgstr ""
@@ -785,6 +789,22 @@ msgstr ""
 
 #: app/ui/bike_dialog.gd
 msgid "By hand: front and rear each on their own"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "CR2032 coin cell behind the pod's cover."
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "CR2032 coin cell inside the controller."
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "CR2032 coin cell inside the pod."
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "CR2032 coin cell inside the sensor."
 msgstr ""
 
 #: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
@@ -1109,6 +1129,10 @@ msgstr ""
 
 #: app/ui/zones_editor.gd
 msgid "Coggan's power zones and the usual heart-rate zones"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Coin cell or rechargeable, by model: in the crank arm, spider or pedal."
 msgstr ""
 
 #: app/scenes/course_labels.gd
@@ -2699,6 +2723,10 @@ msgstr ""
 msgid "Left (left)"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "Left battery"
+msgstr ""
+
 #: app/scenes/button_dialog.gd
 msgid "Left shift down"
 msgstr ""
@@ -2717,6 +2745,10 @@ msgstr ""
 
 #: app/scenes/ride_camera.gd
 msgid "Level"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Level not reported yet."
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -3933,6 +3965,10 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Right (left)"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Right battery"
 msgstr ""
 
 #: app/scenes/button_dialog.gd

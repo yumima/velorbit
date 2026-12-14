@@ -136,10 +136,10 @@ var _status: Label = Label.new()
 var _list_column: VBoxContainer = VBoxContainer.new()
 var _items: Dictionary[String, DeviceItem] = {}
 var _details: DeviceDetails = DeviceDetails.new()
-## Each device's battery as last told, for its entry in the list (R97).
+## Each device's batteries as last told, for its entry and its sketch (R97, R395).
 ## Power and cadence the trainer gives with no device of their own (R357): shown connected.
 var _from_trainer: Dictionary[String, bool] = {}
-var _batteries: Dictionary[String, String] = {}
+var _batteries: Dictionary[String, Dictionary] = {}
 ## The phone remote (#228), the last row.
 var _remote: PhoneRemoteRow = PhoneRemoteRow.new()
 
@@ -231,7 +231,7 @@ func _init() -> void:
 	_remote.refreshed.connect(
 		func(state: String, text: String) -> void:
 			var on: bool = state in ["connected", "waiting"]
-			_items[REMOTE].show_device(tr("On") if on else tr("Off"), on, state, "", text)
+			_items[REMOTE].show_device(tr("On") if on else tr("Off"), on, state, {}, text)
 	)
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: VBoxContainer = VBoxContainer.new()
@@ -621,13 +621,11 @@ func _show_reading(role: String, reading: Dictionary) -> void:
 	if role == HEART_RATE and reading.get("heart_rate") != null:
 		var heart_rate: float = reading["heart_rate"]
 		parts.append(tr("%d bpm") % roundi(heart_rate))
-	var battery: String = _items[role].battery_text(reading)
-	if not battery.is_empty():
-		parts.append(battery)
-	_batteries[role] = battery
 	var text: String = " · ".join(parts)
-	if _readings.get(role, "") == text:
+	var batteries: Dictionary = DeviceItem.battery_levels(reading)
+	if _readings.get(role, "") == text and _batteries.get(role, {}) == batteries:
 		return
+	_batteries[role] = batteries
 	if text.is_empty():
 		_readings.erase(role)
 	else:
@@ -899,11 +897,13 @@ func _show_item(role: String) -> void:
 	# "None" entries are no device, except the fake trainer and the cadence's sources; a device
 	# used last, shown by name until found, is one.
 	var device: bool = role in [TRAINER, CADENCE] or meta >= 0 or meta == REMEMBERED
-	var battery: String = _batteries.get(role, "")
+	var batteries: Dictionary = _batteries.get(role, {})
 	var state: String = _states[role]
 	if state.is_empty() and _from_trainer.get(role, false):
 		state = "connected"
-	_items[role].show_device(chosen, device, state, battery, _state_labels[role].text)
+	_items[role].show_device(chosen, device, state, batteries, _state_labels[role].text)
+	if _sketches.has(role):
+		_sketches[role].show_batteries(batteries)
 
 
 ## Every device's entry in the list, as its choice and state are now.

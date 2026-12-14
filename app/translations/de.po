@@ -4398,3 +4398,30 @@ msgstr "Kalibrieren"
 
 msgid "Calibrated"
 msgstr "Kalibriert"
+
+msgid "Battery"
+msgstr "Batterie"
+
+msgid "CR2032 coin cell behind the pod's cover."
+msgstr "Knopfzelle CR2032 hinter dem Deckel des Senders."
+
+msgid "CR2032 coin cell inside the controller."
+msgstr "Knopfzelle CR2032 im Controller."
+
+msgid "CR2032 coin cell inside the pod."
+msgstr "Knopfzelle CR2032 im Gehäuse."
+
+msgid "CR2032 coin cell inside the sensor."
+msgstr "Knopfzelle CR2032 im Sensor."
+
+msgid "Coin cell or rechargeable, by model: in the crank arm, spider or pedal."
+msgstr "Knopfzelle oder Akku, je nach Modell: im Kurbelarm, Spider oder Pedal."
+
+msgid "Left battery"
+msgstr "Linke Batterie"
+
+msgid "Level not reported yet."
+msgstr "Ladestand noch nicht gemeldet."
+
+msgid "Right battery"
+msgstr "Rechte Batterie"

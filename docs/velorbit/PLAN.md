@@ -191,7 +191,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   tab; the bike under Profile only (R393)
 - [x] 53. Line drawings of each kind of device in its details, with marked spots explaining
   the trainer's calibration and gears and each Zwift Ride, Click and Click v2 button (R394)
-- [ ] 54. Battery gauges in the list and the details; the guide's Devices pictures (R393)
+- [x] 54. Battery gauges in the list and the details; the guide's Devices pictures (R395)
 
 ## Needs the rider or the maintainer
 
