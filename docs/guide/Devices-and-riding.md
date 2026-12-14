@@ -10,8 +10,9 @@ velo^orbit remembers your devices for each rider and reconnects them automatical
 to disconnect one. Battery levels appear when available.
 
 If a device is **Not found** or **Failed**, wake it, close other apps connected to it and
-search again. **Scan for all devices** searches every type; **Found … device(s)** shows the
-results. To try a ride without hardware, enable **Fake trainer**.
+press **Look for devices**: it reconnects your devices, then looks for others nearby. Devices
+it finds that you're not using are listed under it; **Connect** or **Use instead** switches to
+one. To try a ride without hardware, choose **Fake trainer**.
 
 ![Connecting devices](../images/app/devices.png)
 

@@ -133,8 +133,8 @@ msgstr "Modelle und Daten"
 msgid "No trainer connected. Choose one under Devices."
 msgstr "Kein Trainer verbunden — wähle einen unter Geräte."
 
-msgid "Not found: %s. Wake the devices, then scan again."
-msgstr "Nicht gefunden: %s. Wecke die Geräte auf und suche erneut."
+msgid "Wake the devices not found, then look for them again."
+msgstr "Wecke die nicht gefundenen Geräte auf und suche dann erneut."
 
 msgid "%s was not found. It holds the course's slopes: put it next to the RLV file."
 msgstr "%s nicht gefunden. Sie enthält die Steigungen der Route: Lege sie neben die RLV-Datei."

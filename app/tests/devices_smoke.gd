@@ -243,10 +243,10 @@ func _missed_devices() -> void:
 	tab.free()
 
 
-## A scan lists what it found under it (R107, R342): one device a line, in the rows' order and
-## the nearest first within a kind, with what kind of device it is, its name, how well it is
-## heard, how it is doing and a button to connect it or let it go; a device connected but no
-## longer advertising stays listed.
+## A scan lists what it found under it (R107, R342, R392): one device a line, in the rows' order
+## and the nearest first within a kind, with what kind of device it is, its name, how well it is
+## heard and a button to connect it. A device in use shows in its row only, never again in the
+## list, nor does one its row is looking for.
 func _found_devices() -> void:
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
@@ -281,61 +281,43 @@ func _found_devices() -> void:
 	_check(list.visible, "and lists them")
 	var expected: PackedStringArray = PackedStringArray(
 		[
-			"Smart trainer | KICKR CORE | Strong signal |  | Connect",
-			"Smart trainer | Tacx Neo 2T |  |  | Connect",
-			"Heart-rate monitor | Polar H9 | Good signal |  | Connect",
-			"Shifter | Zwift Click | Strong signal |  | Connect",
+			"Smart trainer | KICKR CORE | Strong signal | Connect",
+			"Smart trainer | Tacx Neo 2T |  | Connect",
+			"Heart-rate monitor | Polar H9 | Good signal | Connect",
+			"Shifter | Zwift Click | Strong signal | Connect",
 		]
 	)
 	_check(_lines(list) == expected, "what was found: %s" % _lines(list))
-	# The strap connects: its line says so and offers to let it go.
+	# The strap connects: its row says so, and it leaves the list.
 	tab._expected[DevicesTab.HEART_RATE] = "Polar H9"
 	tab._set_state(DevicesTab.HEART_RATE, "connected")
-	_check(
-		_lines(list)[2] == "Heart-rate monitor | Polar H9 | Good signal | Connected | Disconnect",
-		"a connected device: %s" % _lines(list)[2]
-	)
-	# With the near trainer in use, the other one switches to it in one click; a trainer that
-	# measures power says when the pedals' power counts instead.
+	_check(not "\n".join(_lines(list)).contains("Polar H9"), "a device in use: %s" % _lines(list))
+	# With the near trainer in use, the other one switches to it in one click; the trainer's row
+	# says when the pedals' power counts instead of its own.
 	tab._expected[DevicesTab.TRAINER] = "KICKR CORE"
 	tab._set_state(DevicesTab.TRAINER, "connected")
 	tab._set_state(DevicesTab.POWER_METER, "connected")
 	_check(
 		(
-			_lines(list).slice(0, 2)
-			== PackedStringArray(
-				[
-					(
-						"Smart trainer | KICKR CORE | Strong signal"
-						+ " | Connected · power from the power meter | Disconnect"
-					),
-					"Smart trainer | Tacx Neo 2T |  |  | Use instead",
-				]
-			)
+			_lines(list).slice(0, 1)
+			== PackedStringArray(["Smart trainer | Tacx Neo 2T |  | Use instead"])
 		),
-		"switching trainers: %s" % _lines(list).slice(0, 2)
+		"switching trainers: %s" % _lines(list).slice(0, 1)
+	)
+	var trainer_state: String = tab._state_labels[DevicesTab.TRAINER].text
+	_check(
+		trainer_state == "Connected · power from the power meter",
+		"the row says where the power comes from: %s" % trainer_state
 	)
 	tab._set_state(DevicesTab.POWER_METER, "")
-	# One that did not connect is tried again from its line.
-	tab._set_state(DevicesTab.TRAINER, "failed")
-	_check(_lines(list)[0].ends_with("| Try again"), "a failed trainer: %s" % _lines(list)[0])
-	tab._expected.erase(DevicesTab.TRAINER)
-	tab._set_state(DevicesTab.TRAINER, "")
-	# Connected, it stops advertising: the next scan misses it, the list keeps it.
-	tab._on_devices_found([near_trainer])
+	# Not found, the row says so; the list does not repeat it.
+	tab._set_state(DevicesTab.TRAINER, "missing")
 	_check(
-		(
-			_lines(list)
-			== PackedStringArray(
-				[
-					"Smart trainer | KICKR CORE | Strong signal |  | Connect",
-					"Heart-rate monitor | Polar H9 |  | Connected | Disconnect",
-				]
-			)
-		),
-		"what is connected stays listed: %s" % _lines(list)
+		not "\n".join(_lines(list)).contains("KICKR CORE"), "a missing trainer: %s" % _lines(list)
 	)
+	tab._expected.erase(DevicesTab.TRAINER)
 	tab._expected.erase(DevicesTab.HEART_RATE)
+	tab._set_state(DevicesTab.TRAINER, "")
 	tab._set_state(DevicesTab.HEART_RATE, "")
 	tab._on_devices_found([])
 	_check(not list.visible, "nothing to list when nothing was found")

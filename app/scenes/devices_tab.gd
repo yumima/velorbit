@@ -279,8 +279,6 @@ func _init() -> void:
 	add_child(scan_row)
 	_found_list.hide()
 	_found_list.connect_wanted.connect(_on_connect_wanted)
-	_found_list.disconnect_wanted.connect(_on_disconnect_wanted)
-	_found_list.retry_wanted.connect(_on_scan_pressed)
 	# The start page scrolls the whole tab (R94): with the bike card under the devices it is
 	# taller than a small window, and a list scrolling on its own would get no room at all.
 	add_child(_found_list)
@@ -492,40 +490,25 @@ func _scan_when_shown() -> void:
 func _show_found() -> void:
 	var entries: Array[Dictionary] = []
 	for role: String in KINDS:
-		var kind: String = tr(KINDS[role])
-		var held: String = _expected.get(role, "") if _states[role] != "" else ""
-		var listed: bool = false
+		# The row shows its own device and how it is doing: the list has only the others.
+		var held: String = _expected.get(role, "")
 		for device: Dictionary in _found:
-			if device["kind"] != READING_KINDS[role]:
-				continue
-			var device_name: String = device["name"]
-			var index: int = device["index"]
-			listed = listed or device_name == held
-			entries.append(_entry(role, kind, device_name, device["rssi"], index, held))
-		if not held.is_empty() and not listed and held != FAKE_TRAINER_NAME:
-			entries.append(_entry(role, kind, held, null, -1, held))
+			if device["kind"] == READING_KINDS[role] and device["name"] != held:
+				(
+					entries
+					. append(
+						{
+							"role": role,
+							"kind": tr(KINDS[role]),
+							"name": device["name"],
+							"rssi": device["rssi"],
+							"index": device["index"],
+							"switch": not held.is_empty(),
+						}
+					)
+				)
 	_found_list.show_devices(entries)
 	_scan_button.text = tr("Try again") if _scanned_at > 0 else tr("Look for devices")
-
-
-func _entry(
-	role: String, kind: String, device_name: String, rssi: Variant, index: int, held: String
-) -> Dictionary:
-	var state: String = _states[role] if device_name == held else ""
-	var label: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
-	# Where the ride's power comes from, when the trainer measures it too but the pedals count.
-	if role == TRAINER and state == "connected" and _states[POWER_METER] == "connected":
-		label += " · " + tr("power from the power meter")
-	return {
-		"role": role,
-		"kind": kind,
-		"name": device_name,
-		"rssi": rssi,
-		"index": index,
-		"state": state,
-		"label": label,
-		"switch": device_name != held and not held.is_empty(),
-	}
 
 
 ## Connects a device from the list as its row's choice, as choosing it in the row does.
@@ -542,24 +525,6 @@ func _on_connect_wanted(role: String, index: int) -> void:
 
 ## Lets a device from the list go: the trainer only for now, so another app may use it (the
 ## next ride connects it again); any other as choosing none in its row does.
-func _on_disconnect_wanted(role: String) -> void:
-	match role:
-		TRAINER:
-			_orqwa.release_trainer()
-		CADENCE:
-			_cadence.select(0)
-			_orqwa.disconnect_cadence_sensor()
-			_select_cadence_source()
-		_:
-			_options[role].select(0)
-			_choose(role)
-			if role == CONTROLLER:
-				_show_buttons()
-			return
-	_expected.erase(role)
-	_set_state(role, "")
-
-
 ## Whether the scan listed `device_name` among the role's choices.
 func _lists(role: String, device_name: String) -> bool:
 	var option: OptionButton = _options[role]
@@ -718,7 +683,7 @@ func _on_remembered_missing(names: PackedStringArray) -> void:
 		if names.has(expected):
 			_set_state(role, "missing")
 			_show_placeholder(role, expected)
-	_status.text = tr("Not found: %s. Wake the devices, then scan again.") % ", ".join(names)
+	_status.text = tr("Wake the devices not found, then look for them again.")
 
 
 ## While the devices used last reconnect at start, their rows show their names and that
@@ -876,6 +841,8 @@ func _set_state(role: String, state: String) -> void:
 	if state != "connected":
 		_readings.erase(role)
 	_render_state(role)
+	if role == POWER_METER:
+		_render_state(TRAINER)
 	_show_found()
 
 
@@ -894,6 +861,9 @@ func _render_state(role: String) -> void:
 		text += ": " + tr(_reasons[role])
 	elif state == "connected" and _readings.has(role):
 		text += "  " + _readings[role]
+	# Where the ride's power comes from, when the trainer measures it too but the pedals count.
+	if role == TRAINER and state == "connected" and _states[POWER_METER] == "connected":
+		text += " · " + tr("power from the power meter")
 	paint_state(label, state, text)
 
 

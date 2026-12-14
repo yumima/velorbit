@@ -1627,7 +1627,7 @@ msgstr ""
 msgid "Discard ride?"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/found_devices.gd
+#: app/scenes/profile_tab.gd
 msgid "Disconnect"
 msgstr ""
 
@@ -3173,10 +3173,6 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Not found"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Not found: %s. Wake the devices, then scan again."
 msgstr ""
 
 #: app/scenes/course_labels.gd
@@ -4839,7 +4835,7 @@ msgstr ""
 msgid "Tree density"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/found_devices.gd app/ui/trainer_calibration_dialog.gd
+#: app/scenes/devices_tab.gd app/ui/trainer_calibration_dialog.gd
 msgid "Try again"
 msgstr ""
 
@@ -5221,6 +5217,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Wake the devices first."
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Wake the devices not found, then look for them again."
 msgstr ""
 
 #: app/ui/workout_panel.gd

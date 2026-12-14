@@ -185,6 +185,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   of pushing the tabs off the screen (R390)
 - [x] 50. velo^orbit's own usage guides in the repository (`docs/guide/`), from the wiki at the
   fork, saying what comes from ORQWA; each release links its own (R391, ADR 0108)
+- [x] 51. Each device once on the Devices tab: the list under the scan has only the other
+  devices found, the rows say how theirs are doing (R392)
 
 ## Needs the rider or the maintainer
 
