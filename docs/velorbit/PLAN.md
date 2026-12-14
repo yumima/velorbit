@@ -192,6 +192,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 53. Line drawings of each kind of device in its details, with marked spots explaining
   the trainer's calibration and gears and each Zwift Ride, Click and Click v2 button (R394)
 - [x] 54. Battery gauges in the list and the details; the guide's Devices pictures (R395)
+- [x] 55. Android keeps built worlds by default, within 5 GB, so a ride on a tablet starts at
+  once instead of building its world every time (R396)
 
 ## Needs the rider or the maintainer
 
@@ -201,7 +203,6 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - A ride on the rider's Mac (0.9.9) that never moves: trainer and shifter connected, the clock
   runs, no watts and no movement; other Macs ride. Needs `velorbit.log` from that run, the
   trainer model, and what Devices showed before Ride.
-- Whether Android keeps built worlds by default (R372 has it off there to save storage).
 - The Zwift Ride that failed to connect: its firmware version (Zwift Companion) and
   `velorbit.log` from that attempt, for task 31.
 - Code signing: an Apple Developer account for macOS, SignPath or similar for Windows. Until

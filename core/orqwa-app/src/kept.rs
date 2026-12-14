@@ -173,8 +173,8 @@ pub(crate) fn library_fingerprints(library: &Path) -> HashSet<String> {
 }
 
 impl App {
-    /// Whether this computer keeps the courses' worlds once built (R101); yes until turned off,
-    /// on Android no until turned on (R372).
+    /// Whether this computer keeps the courses' worlds once built (R101); yes until turned off
+    /// (R372, R396).
     #[must_use]
     pub fn keeps_worlds(&self) -> bool {
         computer::keep_worlds(&self.computer)
