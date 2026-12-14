@@ -494,6 +494,10 @@ func _list_and_details() -> void:
 		texts == PackedStringArray(["Heart rate", "None", "battery 80 %"]),
 		"the strap's entry: %s" % texts
 	)
+	# Let go, the strap's battery goes with it.
+	tab._set_state(DevicesTab.HEART_RATE, "")
+	var battery: Label = items[DevicesTab.HEART_RATE].get("_battery")
+	_check(not battery.visible, "no battery once disconnected: %s" % battery.text)
 	tab._set_state(DevicesTab.TRAINER, "missing")
 	_check(
 		items[DevicesTab.TRAINER].tooltip_text == "Not found",
@@ -513,6 +517,19 @@ func _list_and_details() -> void:
 	_press_on(items[DevicesTab.CONTROLLER])
 	await process_frame
 	_check(details.shown() == DevicesTab.CONTROLLER, "another one pressed")
+	# Over the list, the pen still opens what the shifter's buttons do.
+	var pen: Button = tab.get("_edit_button")
+	pen.disabled = false
+	# The pen is in the sheet's own window: pressed there, not clicked at the root's coordinates.
+	pen.pressed.emit()
+	await process_frame
+	var buttons_dialog: ButtonDialog = tab.get("_button_dialog")
+	_check(buttons_dialog.visible, "the pen opens its dialog over the details")
+	# An exclusive sheet would keep the window from the dialogs opened from it: Godot lets one
+	# exclusive child own a window, and the pen's dialog would show without taking input.
+	var sheet: AcceptDialog = details.get("_sheet")
+	_check(not sheet.exclusive, "the sheet leaves the window to the dialogs it opens")
+	buttons_dialog.hide()
 	details.close()
 	tab.size = Vector2(1200, 700)
 	await process_frame

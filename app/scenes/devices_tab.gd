@@ -806,6 +806,7 @@ func _set_state(role: String, state: String) -> void:
 		_reasons.erase(role)
 	if state != "connected":
 		_readings.erase(role)
+		_batteries.erase(role)
 	_render_state(role)
 	if role == POWER_METER:
 		_render_state(TRAINER)
