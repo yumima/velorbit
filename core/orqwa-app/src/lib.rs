@@ -4416,6 +4416,11 @@ impl App {
             return false;
         };
         if active.finished || active.paused == paused {
+            // Asked to pause a ride that already is (the finish, a dialog): the pause is no
+            // longer the rule's, and pedalling does not end it (R398).
+            if paused {
+                active.auto_pause = auto_pause::AutoPause::default();
+            }
             return active.paused;
         }
         active.paused = paused;
@@ -4450,12 +4455,9 @@ impl App {
         {
             return;
         }
-        let state = active.ride.state();
-        let grade = state.position.map(|position| position.grade);
-        match active
-            .auto_pause
-            .step(dt, &state.telemetry, grade, active.paused)
-        {
+        let grade = active.ride.state().position.map(|position| position.grade);
+        let effort = auto_pause::fresh_effort(self.readings.values());
+        match active.auto_pause.step(dt, &effort, grade, active.paused) {
             Some(auto_pause::Turn::Pause) => {
                 self.set_paused(true);
             }

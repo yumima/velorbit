@@ -1764,14 +1764,20 @@ mod tests {
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(text.contains("auto_pause = true\n"));
         std::fs::write(&file, text.replace("auto_pause = true\n", "")).unwrap();
-        assert!(load(&data, "rider").unwrap().auto_pause, "R398: on until turned off");
+        assert!(
+            load(&data, "rider").unwrap().auto_pause,
+            "R398: on until turned off"
+        );
 
         let off = Profile {
             auto_pause: false,
             ..Profile::default()
         };
         save(&data, "rider", &off).unwrap();
-        assert!(!load(&data, "rider").unwrap().auto_pause, "the rider's choice stays");
+        assert!(
+            !load(&data, "rider").unwrap().auto_pause,
+            "the rider's choice stays"
+        );
         std::fs::remove_dir_all(data).unwrap();
     }
 

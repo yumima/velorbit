@@ -432,6 +432,8 @@ impl Driver {
             if std::mem::take(&mut self.connected) {
                 failures = 0;
             }
+            // Not found: tried again as soon as it advertises.
+            let missing = matches!(end, Err(DeviceError::NotFound));
             let failure = match end {
                 Ok(SessionEnd::HandleDropped) => break,
                 Ok(SessionEnd::Disconnected) => {
@@ -471,7 +473,8 @@ impl Driver {
             }
             tokio::select! {
                 () = sleep(reconnect_delay(failures)) => {}
-                () = self.until_advertised(), if failures > 0 => {}
+                // A device that is there but fails waits its turn, not hammered at each advert.
+                () = self.until_advertised(), if missing => {}
                 () = self.channels.events.closed() => break,
             }
         }
@@ -601,7 +604,10 @@ impl Driver {
         {
             return false;
         }
-        if data.as_ref().is_some_and(|data| !is_left_half(model, data)) {
+        if let Some(data) = &data
+            && !data.is_empty()
+            && !is_left_half(model, data)
+        {
             self.not_halves.insert(id.clone());
             return false;
         }
@@ -612,7 +618,11 @@ impl Driver {
             return false;
         };
         if !is_left_half(model, &properties.manufacturer_data) {
-            self.not_halves.insert(id.clone());
+            // A device seen anew may not have told its data yet: only data that says
+            // otherwise rules it out.
+            if !properties.manufacturer_data.is_empty() {
+                self.not_halves.insert(id.clone());
+            }
             return false;
         }
         self.half_known.is_some() || properties.rssi.is_some_and(|rssi| rssi >= HALF_NEAR_DBM)

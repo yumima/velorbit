@@ -1,6 +1,6 @@
 //! Pausing a ride when the rider stops pedalling, and going on when they pedal again (R398).
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use orqwa_domain::telemetry::Telemetry;
 use orqwa_domain::units::GradePercent;
@@ -13,6 +13,9 @@ pub(crate) const GO_AFTER: Duration = Duration::from_secs(1);
 /// Cadence or power at or above these is pedalling; a flywheel running down tells less.
 const PEDALLING_RPM: f64 = 15.0;
 const PEDALLING_W: f64 = 25.0;
+/// Readings older than this tell nothing of now: a power meter may fall silent as the cranks
+/// stop, its last watts kept.
+const FRESH: Duration = Duration::from_secs(3);
 /// Coasting down a slope steeper than this is riding, not a stop.
 const DOWNHILL: GradePercent = GradePercent(-2.0);
 
@@ -76,6 +79,27 @@ impl AutoPause {
         self.idle = Duration::ZERO;
         self.paused_it = true;
         Some(Turn::Pause)
+    }
+}
+
+/// The highest power and cadence the devices told in the last few seconds: what the rider
+/// does now, whichever device tells it.
+pub(crate) fn fresh_effort<'a>(
+    readings: impl Iterator<Item = &'a (Telemetry, Instant)>,
+) -> Telemetry {
+    let mut effort = Telemetry::default();
+    for (telemetry, _) in readings.filter(|(_, at)| at.elapsed() < FRESH) {
+        effort.power = max_of(effort.power, telemetry.power);
+        effort.cadence = max_of(effort.cadence, telemetry.cadence);
+    }
+    effort
+}
+
+/// The larger of two readings, either missing.
+fn max_of<T: PartialOrd>(a: Option<T>, b: Option<T>) -> Option<T> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(if b > a { b } else { a }),
+        (a, b) => a.or(b),
     }
 }
 
@@ -220,6 +244,26 @@ mod tests {
             ),
             Some(Turn::Resume),
             "power alone, without a cadence, is pedalling too"
+        );
+    }
+
+    #[test]
+    fn readings_gone_stale_tell_no_pedalling() {
+        let now = Instant::now();
+        let meter = (
+            riding(90.0, 180.0),
+            now.checked_sub(Duration::from_secs(10)).unwrap(),
+        );
+        let trainer = (riding(0.0, 0.0), now);
+        let effort = fresh_effort([&meter, &trainer].into_iter());
+        assert!(
+            !pedals(&effort),
+            "a power meter fallen silent keeps its last watts"
+        );
+        let fresh = (riding(70.0, 0.0), now);
+        assert!(
+            pedals(&fresh_effort([&meter, &fresh].into_iter())),
+            "the cadence of now"
         );
     }
 
