@@ -298,16 +298,15 @@ pub fn set_auto_update(file: &Path, on: bool) -> Result<(), ProfileError> {
 }
 
 /// Whether this computer keeps the worlds of its courses once built (R101): yes until turned
-/// off, within [`kept_worlds_gb`]; on Android, where storage is short, no until turned on (R372).
+/// off, within [`kept_worlds_gb`], on every platform (R372, R396).
 #[must_use]
 pub fn keep_worlds(file: &Path) -> bool {
-    read(file)
-        .keep_worlds
-        .unwrap_or(!cfg!(target_os = "android"))
+    read(file).keep_worlds.unwrap_or(true)
 }
 
-/// The gigabytes the kept worlds may take on a computer where nobody chose (R372).
-pub const KEPT_WORLDS_GB: u32 = 10;
+/// The gigabytes the kept worlds may take on a computer where nobody chose (R372): less on
+/// Android, where storage is shorter, enough there for a few courses (R396).
+pub const KEPT_WORLDS_GB: u32 = if cfg!(target_os = "android") { 5 } else { 10 };
 
 /// How many gigabytes (of 1000³ bytes) the kept worlds may take; `None` for no limit (R372).
 #[must_use]
@@ -531,7 +530,7 @@ mod tests {
     #[test]
     fn kept_worlds_take_ten_gigabytes_until_the_rider_chooses() {
         let file = temp_file("kept-worlds-limits");
-        assert_eq!(kept_worlds_gb(&file), Some(10), "R372");
+        assert_eq!(kept_worlds_gb(&file), Some(KEPT_WORLDS_GB), "R372, R396");
         assert_eq!(kept_worlds_days(&file), None, "none goes for its age");
 
         set_kept_worlds_gb(&file, Some(50)).unwrap();
