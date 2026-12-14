@@ -4363,8 +4363,8 @@ msgstr "Von Hand: vorn und hinten jeweils für sich"
 msgid "As electronic groupsets shift: the rear moves two cogs when the front shifts"
 msgstr "Wie elektronische Schaltgruppen: hinten wechselt zwei Ritzel, wenn vorn geschaltet wird"
 
-msgid "%s, %d cogs: the gears of the bike ridden (Profile)."
-msgstr "%s, %d Ritzel: die Gänge des gefahrenen Rads (Profil)."
+msgid "%s teeth: the gears of the bike ridden (Profile)."
+msgstr "%s Zähne: die Gänge des gefahrenen Rads (Profil)."
 
 msgid "Calibration"
 msgstr "Kalibrierung"

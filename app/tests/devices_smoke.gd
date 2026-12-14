@@ -705,7 +705,7 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	tab._show_sketches()
 	var trainer: DeviceSketch = sketches[DevicesTab.TRAINER]
 	var cassette: String = trainer.spots()[0]["text"]
-	_check(cassette.begins_with("11-34, 12 cogs"), "the trainer's cassette: %s" % cassette)
+	_check(cassette.begins_with("11-34 teeth"), "the trainer's cassette: %s" % cassette)
 	_check(trainer.caption() == "Hover or tap a marked part.", "a hint until a part is picked")
 	trainer.choose(0)
 	_check(trainer.caption().begins_with("Cassette: 11-34"), "picked: %s" % trainer.caption())
@@ -715,7 +715,17 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	var german: String = trainer.spots()[0]["text"]
 	TranslationServer.set_locale(locale)
 	trainer.notification(Node.NOTIFICATION_TRANSLATION_CHANGED)
-	_check(german.begins_with("11-34, 12 Ritzel"), "redrawn in the language chosen: %s" % german)
+	_check(german.begins_with("11-34 Zähne"), "redrawn in the language chosen: %s" % german)
+	trainer.show_trainer(PackedInt32Array([16]))
+	var single: String = trainer.spots()[0]["text"]
+	_check(single.begins_with("16 teeth"), "a single cog: its own teeth: %s" % single)
+	# A part picked stays picked while the tab draws the same sketch again, as it does
+	# whenever the shifter's state or battery changes.
+	tab._show_sketches()
+	trainer.choose(1)
+	var picked: String = trainer.caption()
+	tab._render_state(DevicesTab.CONTROLLER)
+	_check(trainer.caption() == picked, "a part picked stays: %s" % trainer.caption())
 	var keyboard: String = (
 		"↑ shift_up, ↓ shift_down, " + "Page Up chainring_outer, Page Down chainring_inner"
 	)
@@ -764,6 +774,19 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	_check(
 		_drawn(drawing, paddles).begins_with("Left shift up shift_up"),
 		"a paddle given something else shows it: %s" % _drawn(drawing, paddles)
+	)
+	# Y (button 3) given an action on a hold only: drawn in it, the hold named.
+	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 3, 0, "")
+	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 3, 1, "next_camera")
+	tab._button_dialog.visibility_changed.emit()
+	var held: Dictionary = {}
+	for spot: Dictionary in drawing.spots():
+		held = spot if spot["name"] == "Y (right)" else held
+	var held_action: String = held.get("action", "")
+	var held_text: String = held.get("text", "")
+	_check(
+		held_action == "next_camera" and held_text == "Hold: Next camera",
+		"a button given a hold only shows it: %s" % held
 	)
 
 

@@ -207,6 +207,10 @@ msgstr ""
 msgid "%s not found"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "%s teeth: the gears of the bike ridden (Profile)."
+msgstr ""
+
 #: core/orqwa-app/src/failure.rs
 msgid "%s was not found. It holds the course's slopes: put it next to the RLV file."
 msgstr ""
@@ -229,10 +233,6 @@ msgstr ""
 
 #: app/ui/group_away_reply.gd
 msgid "%s's new reply"
-msgstr ""
-
-#: app/ui/device_sketch.gd
-msgid "%s, %d cogs: the gears of the bike ridden (Profile)."
 msgstr ""
 
 #: app/ui/region_picker.gd

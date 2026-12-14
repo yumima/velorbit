@@ -126,7 +126,7 @@ const BUTTON_NAMES: Dictionary[String, Array] = {
 const TEXTS: Dictionary[String, String] = {
 	"hint": "Hover or tap a marked part.",
 	"cassette": "Cassette",
-	"cassette_text": "%s, %d cogs: the gears of the bike ridden (Profile).",
+	"cassette_text": "%s teeth: the gears of the bike ridden (Profile).",
 	"unit": "Resistance unit",
 	"unit_text": "Measures power and cadence; sets resistance from grade or ERG target.",
 	"calibration": "Calibration",
@@ -149,7 +149,7 @@ var _spots: Array[Spot] = []
 var _hovered: int = -1
 var _chosen: int = -1
 ## The trainer's cassette, smallest cog first, drawn to its teeth.
-var _cassette: PackedInt32Array = PackedInt32Array([11, 34])
+var _cassette: PackedInt32Array = PackedInt32Array()
 var _canvas: Control = Control.new()
 var _caption: Label = Label.new()
 ## Draws the sketch shown again, its texts in the language now chosen.
@@ -174,21 +174,18 @@ func _init() -> void:
 func show_trainer(cassette: PackedInt32Array) -> void:
 	_kind = "trainer"
 	_redraw = show_trainer.bind(cassette)
-	if cassette.size() >= 2:
-		_cassette = cassette
-	var smallest: int = _cassette[0]
-	var largest: int = _cassette[_cassette.size() - 1]
-	_set_spots(
-		[
-			Spot.new(
-				Vector2(104, 64),
-				TEXTS["cassette"],
-				tr(TEXTS["cassette_text"]) % ["%d-%d" % [smallest, largest], _cassette.size()]
-			),
-			Spot.new(Vector2(262, 166), TEXTS["unit"], tr(TEXTS["unit_text"])),
-			Spot.new(Vector2(220, 26), TEXTS["calibration"], tr(TEXTS["calibration_text"])),
-		]
-	)
+	_cassette = cassette
+	var spots: Array[Spot] = [
+		Spot.new(Vector2(262, 166), TEXTS["unit"], tr(TEXTS["unit_text"])),
+		Spot.new(Vector2(220, 26), TEXTS["calibration"], tr(TEXTS["calibration_text"])),
+	]
+	if not cassette.is_empty():
+		var teeth: String = str(cassette[0])
+		if cassette.size() > 1:
+			teeth += "-%d" % cassette[cassette.size() - 1]
+		var text: String = tr(TEXTS["cassette_text"]) % teeth
+		spots.push_front(Spot.new(Vector2(104, 64), TEXTS["cassette"], text))
+	_set_spots(spots)
 
 
 ## Draws a sensor of `kind` (the Devices tab's role: "power_meter", "cadence", "heart_rate").
@@ -207,8 +204,8 @@ func show_sensor(kind: String) -> void:
 
 
 ## Draws the shifter `model` ("" for none: the keyboard, "phone_remote" for the phone remote)
-## with what each button's press does, from its button map as [method OrqwaApp.button_map]
-## gives it, on a bike of `chainrings` chainrings.
+## with what each button's press, hold and double press do, from its button map as
+## [method OrqwaApp.button_map] gives it, on a bike of `chainrings` chainrings.
 func show_buttons(model: String, buttons: Array, chainrings: int) -> void:
 	_kind = model if not model.is_empty() else "keyboard"
 	_redraw = show_buttons.bind(model, buttons, chainrings)
@@ -227,8 +224,17 @@ func show_buttons(model: String, buttons: Array, chainrings: int) -> void:
 			var presses: PackedStringArray = (
 				buttons[number - 1] if number <= buttons.size() else PackedStringArray()
 			)
-			var first: String = presses[0] if not presses.is_empty() else ""
-			var action: String = _on_bike(first, chainrings)
+			var action: String = ""
+			var done: PackedStringArray = []
+			for kind: int in range(presses.size()):
+				if presses[kind].is_empty():
+					continue
+				var given: String = _on_bike(presses[kind], chainrings)
+				action = given if action.is_empty() else action
+				var label: String = _label(given)
+				done.append(
+					label if kind == 0 else "%s: %s" % [tr(ButtonDialog.PRESSES[kind]), label]
+				)
 			var button_name: String = (
 				names[number - 1] if number <= names.size() else tr(TEXTS["channel"]) % number
 			)
@@ -237,7 +243,8 @@ func show_buttons(model: String, buttons: Array, chainrings: int) -> void:
 			var radius: float = BUTTON_RADIUS.get(model, 8.0)
 			if model == "phone_remote" and number <= 2:
 				radius = 14.0
-			spots.append(Spot.new(place, button_name, _label(action), action, mark, radius))
+			var text: String = " · ".join(done) if not done.is_empty() else _label("")
+			spots.append(Spot.new(place, button_name, text, action, mark, radius))
 	_set_spots(spots)
 
 
@@ -260,12 +267,23 @@ func choose(index: int) -> void:
 	_show_caption()
 
 
+## Shows `given`; a part hovered or picked stays so when the spots are the same as before.
 func _set_spots(given: Array[Spot]) -> void:
+	if not _same(given):
+		_hovered = -1
+		_chosen = -1
 	_spots = given
-	_hovered = -1
-	_chosen = -1
 	_show_caption()
 	_canvas.queue_redraw()
+
+
+func _same(given: Array[Spot]) -> bool:
+	if given.size() != _spots.size():
+		return false
+	for i: int in range(given.size()):
+		if given[i].name != _spots[i].name or given[i].at != _spots[i].at:
+			return false
+	return true
 
 
 func _notification(what: int) -> void:
