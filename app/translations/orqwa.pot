@@ -207,6 +207,10 @@ msgstr ""
 msgid "%s not found"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "%s teeth: the gears of the bike ridden (Profile)."
+msgstr ""
+
 #: core/orqwa-app/src/failure.rs
 msgid "%s was not found. It holds the course's slopes: put it next to the RLV file."
 msgstr ""
@@ -787,8 +791,12 @@ msgstr ""
 msgid "Cadence"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/scenes/devices_tab.gd app/ui/device_sketch.gd
 msgid "Cadence sensor"
+msgstr ""
+
+#: app/ui/device_details.gd
+msgid "Calibrate"
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
@@ -799,8 +807,20 @@ msgstr ""
 msgid "Calibrate: 1 min steady pedalling measures rollout and climb braking"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "Calibrate: 1 min steady pedalling measures rollout and climb braking."
+msgstr ""
+
+#: app/ui/device_details.gd
+msgid "Calibrated"
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "Calibrated: %.2f m rollout per crank revolution"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Calibration"
 msgstr ""
 
 #: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
@@ -871,7 +891,7 @@ msgstr ""
 msgid "Cannot connect."
 msgstr ""
 
-#: app/ui/bike_dialog.gd
+#: app/ui/bike_dialog.gd app/ui/device_sketch.gd
 msgid "Cassette"
 msgstr ""
 
@@ -903,7 +923,7 @@ msgstr ""
 msgid "Chain, freewheel and gear shift volume; 0 mutes them"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/device_sketch.gd app/ui/profile_form.gd
 msgid "Chainring"
 msgstr ""
 
@@ -1487,7 +1507,7 @@ msgstr ""
 msgid "Cyclocross"
 msgstr ""
 
-#: app/scenes/button_dialog.gd
+#: app/scenes/button_dialog.gd app/ui/device_sketch.gd
 msgid "D-Fly channel %d"
 msgstr ""
 
@@ -2319,6 +2339,10 @@ msgstr ""
 msgid "Heart-rate monitor"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "Heart-rate strap"
+msgstr ""
+
 #: app/ui/workout_options.gd core/orqwa-app/src/hud.rs
 msgid "Heart-rate zone"
 msgstr ""
@@ -2373,6 +2397,10 @@ msgstr ""
 
 #: app/scenes/remote_dialog.gd
 msgid "Hold to finish"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Hover or tap a marked part."
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -2619,10 +2647,6 @@ msgstr ""
 msgid "Kept worlds"
 msgstr ""
 
-#: app/ui/shifter_drawing.gd
-msgid "Keyboard"
-msgstr ""
-
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
 msgid "Language"
 msgstr ""
@@ -2663,7 +2687,7 @@ msgstr ""
 msgid "Leave voice"
 msgstr ""
 
-#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
+#: app/scenes/ride_camera.gd
 msgid "Left"
 msgstr ""
 
@@ -2813,6 +2837,10 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "May"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Measures power and cadence; sets resistance from grade or ERG target."
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -3195,7 +3223,7 @@ msgstr ""
 msgid "Not timed until checked."
 msgstr ""
 
-#: app/scenes/button_dialog.gd app/ui/shifter_drawing.gd
+#: app/scenes/button_dialog.gd app/ui/device_sketch.gd
 msgid "Nothing"
 msgstr ""
 
@@ -3249,6 +3277,10 @@ msgstr ""
 
 #: app/scenes/workouts_tab.gd
 msgid "On its own (HUD only)"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "On the crank arm: one pulse per revolution."
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -3407,6 +3439,10 @@ msgstr ""
 msgid "Pedal or crank power meter; replaces trainer power and cadence"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "Pedal or crank power meter; replaces trainer power and cadence."
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "Pedal steadily at your usual cadence and don't shift. The trainer measures how far it rolls with each pedal turn."
 msgstr ""
@@ -3519,7 +3555,7 @@ msgstr ""
 msgid "Power curve"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/scenes/devices_tab.gd app/ui/device_sketch.gd
 msgid "Power meter"
 msgstr ""
 
@@ -3731,6 +3767,10 @@ msgstr ""
 msgid "Reset progress"
 msgstr ""
 
+#: app/ui/device_sketch.gd
+msgid "Resistance unit"
+msgstr ""
+
 #: app/ui/graphics_settings.gd app/ui/update_dialog.gd
 msgid "Restart now"
 msgstr ""
@@ -3883,7 +3923,7 @@ msgstr ""
 msgid "Riding this course needs %s of free storage for its 3D world; %s is free. Free up some storage, then ride again."
 msgstr ""
 
-#: app/scenes/ride_camera.gd app/ui/shifter_drawing.gd
+#: app/scenes/ride_camera.gd
 msgid "Right"
 msgstr ""
 
@@ -5245,6 +5285,10 @@ msgstr ""
 
 #: app/scenes/profile_tab.gd app/ui/bike_dialog.gd app/ui/profile_form.gd
 msgid "Weight"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Wet the electrodes; pod centred on the chest."
 msgstr ""
 
 #: app/ui/group_activity_picker.gd

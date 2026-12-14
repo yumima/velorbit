@@ -655,6 +655,10 @@ func _trainer_calibration() -> void:
 	tab.bind(orqwa)
 	var gauge: Button = tab.get("_calibrate_button")
 	_check(gauge.disabled, "no trainer, nothing to calibrate")
+	var sketches: Dictionary[String, DeviceSketch] = tab.get("_sketches")
+	_check(
+		not sketches[DevicesTab.TRAINER].spots().is_empty(), "the trainer drawn as the tab binds"
+	)
 	orqwa.connect_fake_trainer(150.0, 85.0)
 	for _frame: int in range(30):
 		await process_frame
@@ -662,6 +666,18 @@ func _trainer_calibration() -> void:
 			break
 	tab._set_state("trainer", "connected")
 	_check(not gauge.disabled, "the gauge calibrates the connected trainer")
+	# Whether the trainer is calibrated shows on the button itself.
+	_check(
+		gauge.text == "Calibrate" and gauge.get_theme_color("font_color") == UiTheme.WARNING_TEXT,
+		"not calibrated: an amber Calibrate: %s" % gauge.text
+	)
+	var shown: Button = Button.new()
+	DeviceDetails.show_calibrated(shown, true, true)
+	_check(
+		shown.text == "Calibrated" and shown.get_theme_color("font_color") == UiTheme.SUCCESS_TEXT,
+		"calibrated: a green Calibrated"
+	)
+	shown.free()
 	var dialog: TrainerCalibrationDialog = tab.get("_calibration_dialog")
 	gauge.pressed.emit()
 	var state: Dictionary = orqwa.trainer_calibration_state()
@@ -687,35 +703,76 @@ func _trainer_calibration() -> void:
 		tab.find_children("*", "BikeDrawing", true, false).is_empty(), "no bike drawn under Devices"
 	)
 	_check(tab.find_children("*", "BikeDialog", true, false).is_empty(), "nor asked for there")
-	_shifter_drawing(tab, orqwa)
+	_device_sketches(tab, orqwa)
 	tab.free()
 	orqwa.free()
 
 
-## What the paddles do on the bike ridden is drawn in the shifter's details (R381, R393): the
-## keyboard's keys with no shifter chosen, a Zwift Ride's paddles as assigned, and its chainring
-## paddles shifting the cassette on a bike with one chainring.
-func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
-	var drawing: ShifterDrawing = tab.get("_shifter_drawing")
-	tab._show_shifter()
+## Each device is drawn in its details (R394): the trainer with the bike's cassette, the sensors,
+## and each shifter's buttons where they sit with what they do on the bike ridden (R381): the
+## keyboard's keys with no shifter chosen, a Zwift Ride's paddles as assigned, its chainring
+## paddles shifting the cassette on a bike with one chainring. A spot tapped says what it is.
+func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
+	var sketches: Dictionary[String, DeviceSketch] = tab.get("_sketches")
+	_check(sketches.keys().size() == DevicesTab.ICONS.size(), "every device drawn")
+	for role: String in [DevicesTab.POWER_METER, DevicesTab.CADENCE, DevicesTab.HEART_RATE]:
+		_check(not sketches[role].spots().is_empty(), "%s drawn with its parts" % role)
+	var drawing: DeviceSketch = sketches[DevicesTab.CONTROLLER]
+	for role: String in sketches:
+		var page: Node = sketches[role].get_parent()
+		_check(
+			sketches[role].get_index() == page.get_child_count() - 1,
+			"%s: the sketch under its controls and state" % role
+		)
+	tab._show_sketches()
+	var trainer: DeviceSketch = sketches[DevicesTab.TRAINER]
+	var cassette: String = trainer.spots()[0]["text"]
+	_check(cassette.begins_with("11-34 teeth"), "the trainer's cassette: %s" % cassette)
+	_check(trainer.caption() == "Hover or tap a marked part.", "a hint until a part is picked")
+	trainer.choose(0)
+	_check(trainer.caption().begins_with("Cassette: 11-34"), "picked: %s" % trainer.caption())
+	var locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("de")
+	trainer.notification(Node.NOTIFICATION_TRANSLATION_CHANGED)
+	var german: String = trainer.spots()[0]["text"]
+	TranslationServer.set_locale(locale)
+	trainer.notification(Node.NOTIFICATION_TRANSLATION_CHANGED)
+	_check(german.begins_with("11-34 Zähne"), "redrawn in the language chosen: %s" % german)
+	trainer.show_trainer(PackedInt32Array([16]))
+	var single: String = trainer.spots()[0]["text"]
+	_check(single.begins_with("16 teeth"), "a single cog: its own teeth: %s" % single)
+	# A part picked stays picked while the tab draws the same sketch again, as it does
+	# whenever the shifter's state or battery changes.
+	tab._show_sketches()
+	trainer.choose(1)
+	var picked: String = trainer.caption()
+	tab._render_state(DevicesTab.CONTROLLER)
+	_check(trainer.caption() == picked, "a part picked stays: %s" % trainer.caption())
 	var keyboard: String = (
-		"↑ shift_up, ↓ shift_down | " + "Page Up chainring_outer, Page Down chainring_inner"
+		"↑ shift_up, ↓ shift_down, " + "Page Up chainring_outer, Page Down chainring_inner"
 	)
-	_check(_drawn(drawing) == keyboard, "no shifter: the keyboard: %s" % _drawn(drawing))
+	_check(_drawn(drawing, []) == keyboard, "no shifter: the keyboard: %s" % _drawn(drawing, []))
 	tab._shifter.add_item("Zwift Ride")
 	var index: int = tab._shifter.item_count - 1
 	tab._shifter.set_item_metadata(index, 7)
 	tab._shifter_models[7] = ButtonDialog.ZWIFT_RIDE
 	tab._shifter.select(index)
 	tab._show_buttons()
+	var paddles: Array[String] = [
+		"Left shift up", "Left shift down", "Right shift up", "Right shift down"
+	]
+	_check(drawing.spots().size() == 14, "a Zwift Ride's fourteen buttons drawn")
 	_check(
 		(
-			_drawn(drawing)
-			== "up chainring_outer, down chainring_inner | up cog_larger, down cog_smaller"
+			_drawn(drawing, paddles)
+			== (
+				"Left shift up chainring_outer, Left shift down chainring_inner,"
+				+ " Right shift up cog_larger, Right shift down cog_smaller"
+			)
 		),
 		(
 			"a Zwift Ride shifts the chainring on the left, the cassette on the right: %s"
-			% _drawn(drawing)
+			% _drawn(drawing, paddles)
 		)
 	)
 	var bike: Dictionary = {}
@@ -729,26 +786,55 @@ func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	tab.hide()
 	tab.show()
 	_check(
-		_drawn(drawing) == "up cog_smaller, down cog_larger | up cog_larger, down cog_smaller",
-		"one chainring: the left paddles shift the cassette: %s" % _drawn(drawing)
+		_drawn(drawing, paddles).begins_with(
+			"Left shift up cog_smaller, Left shift down cog_larger"
+		),
+		"one chainring: the left paddles shift the cassette: %s" % _drawn(drawing, paddles)
 	)
 	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 2, 0, "shift_up")
 	tab._button_dialog.visibility_changed.emit()
 	_check(
-		_drawn(drawing).begins_with("up shift_up, down cog_larger"),
-		"a paddle given something else shows it: %s" % _drawn(drawing)
+		_drawn(drawing, paddles).begins_with("Left shift up shift_up"),
+		"a paddle given something else shows it: %s" % _drawn(drawing, paddles)
+	)
+	# A Click tells presses and holds apart, not double presses: its notes name no double press,
+	# whatever its button map keeps for one.
+	drawing.show_buttons(ButtonDialog.ZWIFT_CLICK, orqwa.button_map(ButtonDialog.ZWIFT_CLICK), 2)
+	for spot: Dictionary in drawing.spots():
+		var said: String = spot["text"]
+		_check(not said.contains("Double press"), "a Click has no double press: %s" % said)
+	# The page scrolls on, with the pointer or a finger over a sketch.
+	var canvas: Control = drawing.get_child(0)
+	_check(canvas.mouse_filter == Control.MOUSE_FILTER_PASS, "a sketch passes the wheel on")
+	tab._show_buttons()
+	# Y (button 3) given an action on a hold only: drawn in it, the hold named.
+	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 3, 0, "")
+	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 3, 1, "next_camera")
+	tab._button_dialog.visibility_changed.emit()
+	var held: Dictionary = {}
+	for spot: Dictionary in drawing.spots():
+		held = spot if spot["name"] == "Y (right)" else held
+	var held_action: String = held.get("action", "")
+	var held_text: String = held.get("text", "")
+	_check(
+		held_action == "next_camera" and held_text == "Hold: Next camera",
+		"a button given a hold only shows it: %s" % held
 	)
 
 
-## The drawing's sides as "mark action, …", sides apart by " | ", "-" for a paddle doing nothing.
-func _drawn(drawing: ShifterDrawing) -> String:
-	var sides: PackedStringArray = []
-	for side: ShifterDrawing.Pod in drawing.get("_sides"):
-		var rows: PackedStringArray = []
-		for row: ShifterDrawing.Paddle in side.rows:
-			rows.append("%s %s" % [row.mark, row.action if row.works else "-"])
-		sides.append(", ".join(rows))
-	return " | ".join(sides)
+## The sketch's spots named in `names` (all for none) as "name action", in `names`' order.
+func _drawn(drawing: DeviceSketch, names: Array[String]) -> String:
+	var shown: PackedStringArray = []
+	var spots: Array[Dictionary] = drawing.spots()
+	if names.is_empty():
+		for spot: Dictionary in spots:
+			shown.append("%s %s" % [spot["name"], spot["action"]])
+		return ", ".join(shown)
+	for wanted: String in names:
+		for spot: Dictionary in spots:
+			if spot["name"] == wanted:
+				shown.append("%s %s" % [wanted, spot["action"]])
+	return ", ".join(shown)
 
 
 func _check(condition: bool, what: String) -> void:
