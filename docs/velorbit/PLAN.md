@@ -194,6 +194,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
 - [x] 54. Battery gauges in the list and the details; the guide's Devices pictures (R395)
 - [x] 55. Android keeps built worlds by default, within 5 GB, so a ride on a tablet starts at
   once instead of building its world every time (R396)
+- [x] 56. A Zwift Ride's or Click v2's half asleep at connect joins once it wakes, so both sides
+  shift (R397)
 
 ## Needs the rider or the maintainer
 

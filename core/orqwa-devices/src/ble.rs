@@ -35,6 +35,10 @@ const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 /// often enough to find it soon after it wakes, rarely enough not to keep the adapter busy for
 /// the devices that are there.
 const RECONNECT_DELAY_MAX: Duration = Duration::from_secs(30);
+/// While a pair runs on one half, how long each look for the other lasts, and the pause
+/// between looks (R397): the half that was asleep or out of reach when the pair was found
+/// joins soon after it wakes, without scanning all ride long.
+const HALF_LOOK: Duration = Duration::from_secs(5);
 
 /// The wait before the next attempt after `failures` failed in a row: doubling from
 /// [`RECONNECT_DELAY`] up to [`RECONNECT_DELAY_MAX`].
@@ -211,6 +215,8 @@ impl Bluetooth {
                 click: zwift_click::Buttons::default(),
                 click_v2: zwift_click_v2::Buttons::default(),
                 keepalive: Vec::new(),
+                looking_for_half: false,
+                half_rest: 0,
                 answered: Vec::new(),
                 battery: Battery::default(),
                 cadence: cycling_power::Cadence::default(),
@@ -244,6 +250,16 @@ fn zwift_model(
             || name == zwift_click::NAME)
             .then_some((ControllerModel::ZwiftClick, None)),
     }
+}
+
+/// Whether a device a scan found, as [`zwift_model`] tells it, is the other half of the pair
+/// whose `side` half of `model` is connected (R397).
+fn completes(
+    model: ControllerModel,
+    side: Side,
+    found: Option<(ControllerModel, Option<Side>)>,
+) -> bool {
+    found == Some((model, Some(side.other())))
 }
 
 /// Joins the two halves of a Click v2, and of a Zwift Ride's controllers (R337), each found as
@@ -324,6 +340,10 @@ struct Driver {
     answered: Vec<Side>,
     /// What the device told of its batteries since connecting (R97).
     battery: Battery,
+    /// Scanning for a pair's missing half (R397): stopped when the session ends.
+    looking_for_half: bool,
+    /// Looks for the missing half skipped after it was found but would not join.
+    half_rest: u32,
     /// A power meter's or cadence sensor's cadence, from its crank counter.
     cadence: cycling_power::Cadence,
 }
@@ -339,7 +359,9 @@ impl Driver {
                 if !std::mem::take(&mut first) {
                     self.find_again().await?;
                 }
-                self.session().await
+                let end = self.session().await;
+                self.stop_looking_for_half().await;
+                end
             };
             let end = tokio::select! {
                 end = attempt => end,
@@ -396,6 +418,87 @@ impl Driver {
         self.disconnect_partner().await;
     }
 
+    /// Whether the device is one half of a pair (a Click v2's pods, a Zwift Ride's
+    /// controllers), whose other half may join it (R397).
+    fn pairs(&self) -> bool {
+        self.device.side.is_some()
+            && matches!(
+                self.device.model,
+                Some(ControllerModel::ZwiftClickV2 | ControllerModel::ZwiftRide)
+            )
+    }
+
+    /// One step of looking for a pair's missing half while the other is connected (R397): a
+    /// short scan, then whether it saw the other half, which joins at once if so. Returns the
+    /// half that joined.
+    async fn look_for_half(
+        &mut self,
+        notifications: Notifications,
+    ) -> (Notifications, Option<Pod>) {
+        if self.half_rest > 0 {
+            self.half_rest -= 1;
+            return (notifications, None);
+        }
+        if !self.looking_for_half {
+            self.looking_for_half = self.adapter.start_scan(ScanFilter::default()).await.is_ok();
+            return (notifications, None);
+        }
+        let found = self.find_other_half().await;
+        self.stop_looking_for_half().await;
+        let Some(pod) = found else {
+            return (notifications, None);
+        };
+        info!(device = %self.device.name, pod = pod.side.name(), "other half in reach");
+        let (notifications, joined) = self.set_up_partner(&pod, notifications).await;
+        if !joined {
+            self.half_rest = 6;
+            return (notifications, None);
+        }
+        self.device.partner = Some(pod.clone());
+        info!(device = %self.device.name, halves = 2, "connected");
+        // A closed channel ends the session at its next turn.
+        if self.battery.is_known() {
+            let _ = self
+                .channels
+                .events
+                .send(DeviceEvent::Battery(self.battery))
+                .await;
+        }
+        (notifications, Some(pod))
+    }
+
+    /// The other half of the pair this half is, if a scan under way sees it (R397).
+    async fn find_other_half(&self) -> Option<Pod> {
+        let (model, side) = (self.device.model?, self.device.side?);
+        let id = self.device.peripheral.id();
+        for peripheral in self.adapter.peripherals().await.ok()? {
+            if peripheral.id() == id {
+                continue;
+            }
+            let Ok(Some(properties)) = peripheral.properties().await else {
+                continue;
+            };
+            let name = properties.local_name.clone().unwrap_or_default();
+            // Seen by this scan: a half remembered from long ago would only time out.
+            if properties.rssi.is_some() && completes(model, side, zwift_model(&properties, &name))
+            {
+                return Some(Pod {
+                    side: side.other(),
+                    peripheral,
+                });
+            }
+        }
+        None
+    }
+
+    async fn stop_looking_for_half(&mut self) {
+        if std::mem::take(&mut self.looking_for_half)
+            && let Err(error) = self.adapter.stop_scan().await
+        {
+            debug!(device = %self.device.name, %error, "stopping the scan failed");
+        }
+    }
+
     /// Drops a Click v2's other pod with the first: the two are connected again together.
     async fn disconnect_partner(&self) {
         if let Some(partner) = &self.device.partner
@@ -424,11 +527,34 @@ impl Driver {
         Ok(())
     }
 
+    /// Connects the device and a pair's other half, if it has one; returns their notifications,
+    /// a trainer's control point and the other half if it joined.
+    async fn connect_halves(
+        &mut self,
+        peripheral: &Peripheral,
+    ) -> Result<(Notifications, Option<Characteristic>, Option<Pod>), DeviceError> {
+        let set_up = timeout(CONNECT_TIMEOUT, self.set_up(peripheral)).await;
+        let (notifications, control_point) = match set_up {
+            Ok(Ok(set_up)) => set_up,
+            Ok(Err(error)) => return Err(error),
+            Err(_) => {
+                // Otherwise the pending connection may complete later, with no one listening.
+                // Bounded: not every stack confirms cancelling a connection never made.
+                let _ = timeout(RECONNECT_DELAY, peripheral.disconnect()).await;
+                return Err(DeviceError::Timeout);
+            }
+        };
+        let Some(pod) = self.device.partner.clone() else {
+            return Ok((notifications, control_point, None));
+        };
+        let (notifications, joined) = self.set_up_partner(&pod, notifications).await;
+        Ok((notifications, control_point, joined.then_some(pod)))
+    }
+
     /// One connection, from connecting until it drops or the handle goes away; a Click v2's
     /// two pods are one connection here, dropped and made again together.
     async fn session(&mut self) -> Result<SessionEnd, DeviceError> {
         let peripheral = self.device.peripheral.clone();
-        let partner = self.device.partner.clone();
         let mut central_events = self.adapter.events().await?;
         // A separate sender, so waiting for closure does not borrow `channels` during `next_control`.
         let events = self.channels.events.clone();
@@ -439,24 +565,16 @@ impl Driver {
         self.battery = Battery::default();
         self.tacx_controls = tacx::Controls::default();
         self.tacx_readings = tacx::Readings::default();
-        let set_up = timeout(CONNECT_TIMEOUT, self.set_up(&peripheral)).await;
-        let (mut notifications, control_point) = match set_up {
-            Ok(Ok(set_up)) => set_up,
-            Ok(Err(error)) => return Err(error),
-            Err(_) => {
-                // Otherwise the pending connection may complete later, with no one listening.
-                // Bounded: not every stack confirms cancelling a connection never made.
-                let _ = timeout(RECONNECT_DELAY, peripheral.disconnect()).await;
-                return Err(DeviceError::Timeout);
-            }
-        };
-        if let Some(partner) = &partner {
-            notifications = self.set_up_partner(partner, notifications).await;
-        }
+        let (mut notifications, control_point, mut partner) =
+            self.connect_halves(&peripheral).await?;
+        let mut half_look = tokio::time::interval(HALF_LOOK);
+        half_look.tick().await;
+        self.half_rest = 0;
         if self.device.kind == DeviceKind::Trainer {
             self.read_identity(&peripheral).await;
         }
-        info!(device = %self.device.name, "connected");
+        let halves = if partner.is_some() { 2 } else { 1 };
+        info!(device = %self.device.name, halves, "connected");
         self.connected = true;
         if events.send(DeviceEvent::Connected).await.is_err()
             || (self.battery.is_known()
@@ -522,6 +640,11 @@ impl Driver {
                         peripheral.write(control_point, command, write_type).await?;
                     }
                 }
+                _ = half_look.tick(), if partner.is_none() && self.pairs() => {
+                    let joined;
+                    (notifications, joined) = self.look_for_half(notifications).await;
+                    partner = partner.or(joined);
+                }
                 _ = keepalive.tick(), if !self.keepalive.is_empty() => {
                     for (pod, control) in &self.keepalive {
                         pod.write(control, zwift_click::HANDSHAKE, WriteType::WithoutResponse).await?;
@@ -539,7 +662,7 @@ impl Driver {
         &mut self,
         partner: &Pod,
         notifications: Notifications,
-    ) -> Notifications {
+    ) -> (Notifications, bool) {
         let name = self.device.name.clone();
         let pod = partner.side.name();
         let set_up = timeout(CONNECT_TIMEOUT, async {
@@ -556,19 +679,20 @@ impl Driver {
         match set_up {
             Ok(Ok(more)) => {
                 let side = Some(partner.side);
-                Box::pin(futures::stream::select(
+                let joined: Notifications = Box::pin(futures::stream::select(
                     notifications,
                     more.map(move |notification| (side, notification)),
-                ))
+                ));
+                (joined, true)
             }
             Ok(Err(error)) => {
                 warn!(device = %name, pod, %error, "pod not connected");
-                notifications
+                (notifications, false)
             }
             Err(_) => {
                 warn!(device = %name, pod, "connecting the pod timed out");
                 let _ = timeout(RECONNECT_DELAY, partner.peripheral.disconnect()).await;
-                notifications
+                (notifications, false)
             }
         }
     }
@@ -1086,6 +1210,41 @@ mod tests {
     use btleplug::api::CharPropFlags;
 
     use super::*;
+
+    #[test]
+    fn a_pair_running_on_one_half_is_completed_by_its_other_half_only() {
+        use ControllerModel::{ZwiftClick, ZwiftClickV2, ZwiftRide};
+        // The Ride's right controller found alone, as on the rider's start (R397).
+        assert!(completes(
+            ZwiftRide,
+            Side::Right,
+            Some((ZwiftRide, Some(Side::Left)))
+        ));
+        assert!(completes(
+            ZwiftRide,
+            Side::Left,
+            Some((ZwiftRide, Some(Side::Right)))
+        ));
+        assert!(completes(
+            ZwiftClickV2,
+            Side::Right,
+            Some((ZwiftClickV2, Some(Side::Left)))
+        ));
+        assert!(
+            !completes(ZwiftRide, Side::Right, Some((ZwiftRide, Some(Side::Right)))),
+            "a second right half is another rider's"
+        );
+        assert!(
+            !completes(
+                ZwiftRide,
+                Side::Right,
+                Some((ZwiftClickV2, Some(Side::Left)))
+            ),
+            "a Click v2 pod does not complete a Ride"
+        );
+        assert!(!completes(ZwiftRide, Side::Right, Some((ZwiftClick, None))));
+        assert!(!completes(ZwiftRide, Side::Right, None));
+    }
 
     #[test]
     fn a_device_that_keeps_failing_is_tried_less_often_up_to_every_half_minute() {
