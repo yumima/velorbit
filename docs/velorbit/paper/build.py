@@ -611,8 +611,9 @@ Table&nbsp;7 drives the application's <code>RolloutLearner</code> with the simul
 at most {LN['max_readings']} readings. With speed noise up to 1&nbsp;% it learns in every run, after a median of {min(learn_fine):.0f} to {max(learn_fine):.0f} readings, and comes within
 {learn_1pct['err_p95']:.1f}&nbsp;% in 95&nbsp;% of runs. Noisier speeds hold it back, as the cadence must wander twice as much as the ratio: at {learn_2pct['speed_noise']*100:.0f}&nbsp;% it learns
 in {learn_2pct['learned']} of {learn_2pct['runs']} runs, where a calibration still succeeds in {mc_2pct['done']}. A rider holding the cadence still teaches nothing, nor does a trainer whose speed does
-not follow the cadence: the profile's gear then stays. On a real Elite Suito, with the rollout learned, the trainer was asked to brake 179&nbsp;W and
-measured 179&nbsp;W at 89&nbsp;rpm and 26.1&nbsp;km/h, {26.1 / 3.6 / (89 / 60):.2f}&nbsp;m a turn.</p>
+not follow the cadence: the profile's gear then stays. A ride on a real, uncalibrated Elite Suito, logged before 0.10.2, shows why it matters:
+the trainer braked what it was asked, 179&nbsp;W asked and 179&nbsp;W measured at 89&nbsp;rpm and 26.1&nbsp;km/h, yet it rolled
+{26.1 / 3.6 / (89 / 60):.2f}&nbsp;m a turn where the rider's profile named 50&nbsp;×&nbsp;14, 7.52&nbsp;m: every virtual gear braked about two thirds as hard as it should.</p>
 {table(["Rider's cadence", "Speed σ", "Learned", "Readings, median (95th)", "Rollout mean err.", "Rollout 95th"], learn_rows,
        f"The rollout learned while riding, {learn_runs} simulated runs per row, true rollout {LN['truth']:.1f} m. Cadence as in the calibration study (random walk, σ 0.5 rpm a reading); held still: σ 0.1 rpm.", "compact")}
 """)
