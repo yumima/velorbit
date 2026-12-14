@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use btleplug::api::bleuuid::uuid_from_u16;
 use btleplug::api::{
     Central, CentralEvent, CharPropFlags, Characteristic, Manager as _, Peripheral as _,
-    PeripheralProperties, RetrievePeripheralsOptions, ScanFilter, ValueNotification, WriteType,
+    PeripheralProperties, RetrievePeripheralsOptions, ValueNotification, WriteType,
 };
 use btleplug::platform::{Adapter, Manager, Peripheral, PeripheralId};
 use futures::StreamExt;
@@ -24,6 +24,7 @@ use crate::di2;
 use crate::ftms::{self, ControlResult, ResistanceRange};
 use crate::handle::{DeviceError, DeviceEvent, DeviceHandle, DriverChannels, Identity};
 use crate::heart_rate;
+use crate::scans::{Scan, Scans};
 use crate::speed_cadence;
 use crate::tacx;
 use crate::trainer::TrainerDriver;
@@ -42,8 +43,13 @@ const HALF_LOOK: Duration = Duration::from_secs(5);
 /// How long a left half that just advertised may take to join: the right half's buttons wait
 /// meanwhile, so far less than a first connection's [`CONNECT_TIMEOUT`].
 const HALF_JOIN_TIMEOUT: Duration = Duration::from_secs(8);
-/// The pause after a left half advertised but did not join, before it is tried again.
+/// The pause after a left half advertised but did not join, before it is tried again; doubled
+/// after each failure in a row, up to [`HALF_REST_MAX`].
 const HALF_REST: Duration = Duration::from_secs(60);
+const HALF_REST_MAX: Duration = Duration::from_secs(600);
+/// The weakest signal a left half may join with: it sits on the rider's own handlebar, a
+/// neighbour's a few metres away is weaker (R397).
+const HALF_NEAR_DBM: i16 = -70;
 
 /// The wait before the next attempt after `failures` failed in a row: doubling from
 /// [`RECONNECT_DELAY`] up to [`RECONNECT_DELAY_MAX`].
@@ -116,6 +122,7 @@ impl DiscoveredDevice {
 #[derive(Clone)]
 pub struct Bluetooth {
     adapter: Adapter,
+    scans: Scans,
 }
 
 impl Bluetooth {
@@ -131,7 +138,10 @@ impl Bluetooth {
             .into_iter()
             .next()
             .ok_or(DeviceError::NoAdapter)?;
-        Ok(Self { adapter })
+        Ok(Self {
+            adapter,
+            scans: Scans::default(),
+        })
     }
 
     /// Scans for trainers, power meters, cadence and heart-rate sensors and controllers for
@@ -141,9 +151,9 @@ impl Bluetooth {
     /// Returns the Bluetooth stack's error.
     pub async fn scan(&self, duration: Duration) -> Result<Vec<DiscoveredDevice>, DeviceError> {
         // Unfiltered: Di2 units do not always advertise their service (see `kind_of`).
-        self.adapter.start_scan(ScanFilter::default()).await?;
+        let scan = self.scans.start(&self.adapter).await?;
         sleep(duration).await;
-        self.adapter.stop_scan().await?;
+        drop(scan);
 
         let mut devices = Vec::new();
         for peripheral in self.adapter.peripherals().await? {
@@ -205,10 +215,12 @@ impl Bluetooth {
     pub fn connect(&self, device: DiscoveredDevice) -> DeviceHandle {
         let controllable = device.kind == DeviceKind::Trainer;
         let adapter = self.adapter.clone();
+        let scans = self.scans.clone();
         DeviceHandle::spawn(device.name.clone(), controllable, move |channels| {
             Driver {
                 connected: false,
                 adapter,
+                scans,
                 device,
                 channels,
                 last_control: None,
@@ -220,9 +232,10 @@ impl Bluetooth {
                 click: zwift_click::Buttons::default(),
                 click_v2: zwift_click_v2::Buttons::default(),
                 keepalive: Vec::new(),
-                looking_for_half: false,
+                half_scan: None,
                 halves_seen: HashSet::new(),
                 half_rest_until: None,
+                half_failures: 0,
                 answered: Vec::new(),
                 battery: Battery::default(),
                 cadence: cycling_power::Cadence::default(),
@@ -256,6 +269,13 @@ fn zwift_model(
             || name == zwift_click::NAME)
             .then_some((ControllerModel::ZwiftClick, None)),
     }
+}
+
+/// A timer whose ticks missed while the session was busy come once, not as a burst.
+fn steady(period: Duration) -> tokio::time::Interval {
+    let mut interval = tokio::time::interval(period);
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    interval
 }
 
 /// Whether an advertisement's manufacturer data is a left half of `model`'s pair (R397).
@@ -324,6 +344,7 @@ struct Driver {
     /// at once, not one more failed attempt (R365).
     connected: bool,
     adapter: Adapter,
+    scans: Scans,
     device: DiscoveredDevice,
     channels: DriverChannels,
     last_control: Option<TrainerControl>,
@@ -345,12 +366,15 @@ struct Driver {
     answered: Vec<Side>,
     /// What the device told of its batteries since connecting (R97).
     battery: Battery,
-    /// Scanning for a pair's missing half (R397): stopped when it joins or the session ends.
-    looking_for_half: bool,
+    /// The scan kept while a pair's left half is missing (R397): let go when it joins or the
+    /// session ends.
+    half_scan: Option<Scan>,
     /// The left halves of the pair's model that advertised since the last look.
     halves_seen: HashSet<PeripheralId>,
     /// No join tried before then, after one failed.
     half_rest_until: Option<Instant>,
+    /// Joins failed in a row: each rest is longer.
+    half_failures: u32,
     /// A power meter's or cadence sensor's cadence, from its crank counter.
     cadence: cycling_power::Cadence,
 }
@@ -367,7 +391,7 @@ impl Driver {
                     self.find_again().await?;
                 }
                 let end = self.session().await;
-                self.stop_looking_for_half().await;
+                self.half_scan = None;
                 end
             };
             let end = tokio::select! {
@@ -420,7 +444,7 @@ impl Driver {
             }
         }
         // The session may have been dropped mid-look, its scan still on.
-        self.stop_looking_for_half().await;
+        self.half_scan = None;
         if let Err(error) = self.device.peripheral.disconnect().await {
             debug!(device = %self.device.name, %error, "disconnect failed");
         }
@@ -439,9 +463,9 @@ impl Driver {
     }
 
     /// One step of looking for a pair's missing left half while the right is connected (R397):
-    /// keeps a scan going, and joins the left half once exactly one advertised since the last
-    /// step. Two or more in reach are another rider's too: none is taken. Returns the half that
-    /// joined.
+    /// keeps the shared scan, and joins the left half once exactly one near one advertised
+    /// since the last step. Two or more in reach are another rider's too: none is taken.
+    /// Returns the half that joined.
     async fn look_for_half(
         &mut self,
         notifications: Notifications,
@@ -452,37 +476,42 @@ impl Driver {
         {
             return (notifications, None);
         }
-        // Started again at each step: another scan ending stops this one too.
-        let scanning = self.adapter.start_scan(ScanFilter::default()).await;
-        if !std::mem::replace(&mut self.looking_for_half, true) {
-            if let Err(error) = scanning {
-                debug!(device = %self.device.name, %error, "cannot scan for the other half");
+        if self.half_scan.is_none() {
+            match self.scans.start(&self.adapter).await {
+                Ok(scan) => self.half_scan = Some(scan),
+                Err(error) => {
+                    debug!(device = %self.device.name, %error, "cannot scan for the other half");
+                }
             }
             self.halves_seen.clear();
             return (notifications, None);
         }
-        let seen = std::mem::take(&mut self.halves_seen);
-        let mut seen = seen.into_iter();
+        let mut seen = std::mem::take(&mut self.halves_seen).into_iter();
         let (Some(id), None) = (seen.next(), seen.next()) else {
             return (notifications, None);
         };
         let Ok(peripheral) = self.adapter.peripheral(&id).await else {
             return (notifications, None);
         };
-        self.stop_looking_for_half().await;
         let pod = Pod {
             side: Side::Left,
             peripheral,
         };
         info!(device = %self.device.name, pod = pod.side.name(), "other half in reach");
+        // Known before connecting, so that letting the device go mid-join disconnects it too.
+        self.device.partner = Some(pod.clone());
         let (notifications, joined) = self
             .set_up_partner(&pod, notifications, HALF_JOIN_TIMEOUT)
             .await;
         if !joined {
-            self.half_rest_until = Some(Instant::now() + HALF_REST);
+            self.device.partner = None;
+            let rest = HALF_REST * 2u32.pow(self.half_failures.min(4));
+            self.half_failures += 1;
+            self.half_rest_until = Some(Instant::now() + rest.min(HALF_REST_MAX));
             return (notifications, None);
         }
-        self.device.partner = Some(pod.clone());
+        self.half_scan = None;
+        self.half_failures = 0;
         info!(device = %self.device.name, halves = 2, "connected");
         // A closed channel ends the session at its next turn.
         if self.battery.is_known() {
@@ -495,24 +524,24 @@ impl Driver {
         (notifications, Some(pod))
     }
 
-    /// Counts an advertisement from a left half of the pair, while one is looked for (R397).
-    fn note_half(&mut self, id: &PeripheralId, manufacturer_data: &HashMap<u16, Vec<u8>>) {
-        if self.looking_for_half
-            && *id != self.device.peripheral.id()
-            && self
-                .device
-                .model
-                .is_some_and(|model| is_left_half(model, manufacturer_data))
-        {
-            self.halves_seen.insert(id.clone());
+    /// Counts an advertisement from a near left half of the pair, while one is looked for
+    /// (R397). Every way the stacks tell of one counts: `BlueZ` tells a device seen anew as
+    /// discovered, and tells of its data only when that changes.
+    async fn note_half(&mut self, id: PeripheralId) {
+        let Some(model) = self.device.model else {
+            return;
+        };
+        if self.half_scan.is_none() || id == self.device.peripheral.id() {
+            return;
         }
-    }
-
-    async fn stop_looking_for_half(&mut self) {
-        if std::mem::take(&mut self.looking_for_half)
-            && let Err(error) = self.adapter.stop_scan().await
+        let Ok(peripheral) = self.adapter.peripheral(&id).await else {
+            return;
+        };
+        if let Ok(Some(properties)) = peripheral.properties().await
+            && properties.rssi.is_some_and(|rssi| rssi >= HALF_NEAR_DBM)
+            && is_left_half(model, &properties.manufacturer_data)
         {
-            debug!(device = %self.device.name, %error, "stopping the scan failed");
+            self.halves_seen.insert(id);
         }
     }
 
@@ -531,10 +560,16 @@ impl Driver {
     /// the next time.
     async fn find_again(&mut self) -> Result<(), DeviceError> {
         let name = self.device.name.clone();
-        self.device.peripheral =
-            find_peripheral(&self.adapter, self.device.peripheral.id(), &name).await?;
+        self.device.peripheral = find_peripheral(
+            &self.adapter,
+            &self.scans,
+            self.device.peripheral.id(),
+            &name,
+        )
+        .await?;
         if let Some(partner) = &mut self.device.partner {
-            match find_peripheral(&self.adapter, partner.peripheral.id(), &name).await {
+            match find_peripheral(&self.adapter, &self.scans, partner.peripheral.id(), &name).await
+            {
                 Ok(peripheral) => partner.peripheral = peripheral,
                 Err(error) => {
                     warn!(device = %name, pod = partner.side.name(), %error, "pod not found");
@@ -588,8 +623,7 @@ impl Driver {
         self.tacx_readings = tacx::Readings::default();
         let (mut notifications, control_point, mut partner) =
             self.connect_halves(&peripheral).await?;
-        let mut half_look = tokio::time::interval(HALF_LOOK);
-        half_look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let mut half_look = steady(HALF_LOOK);
         if self.device.kind == DeviceKind::Trainer {
             self.read_identity(&peripheral).await;
         }
@@ -606,11 +640,10 @@ impl Driver {
             return Ok(SessionEnd::HandleDropped);
         }
 
-        let mut keepalive = tokio::time::interval(zwift_click_v2::KEEPALIVE);
+        let mut keepalive = steady(zwift_click_v2::KEEPALIVE);
         // The first tick is at once, and the handshake was just written.
         keepalive.tick().await;
-        let mut trainer_tick = tokio::time::interval(tacx::CONTROL_INTERVAL);
-        trainer_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let mut trainer_tick = steady(tacx::CONTROL_INTERVAL);
         loop {
             tokio::select! {
                 notification = notifications.next() => {
@@ -630,9 +663,11 @@ impl Driver {
                     {
                         return Ok(SessionEnd::Disconnected);
                     }
-                    Some(CentralEvent::ManufacturerDataAdvertisement { id, manufacturer_data }) => {
-                        self.note_half(&id, &manufacturer_data);
-                    }
+                    Some(
+                        CentralEvent::ManufacturerDataAdvertisement { id, .. }
+                        | CentralEvent::DeviceDiscovered(id)
+                        | CentralEvent::DeviceUpdated(id),
+                    ) => self.note_half(id).await,
                     Some(_) => {}
                     None => return Ok(SessionEnd::Disconnected),
                 },
@@ -1181,6 +1216,7 @@ fn is_trainer(properties: &PeripheralProperties) -> bool {
 /// forever: ask the system for it by identifier, else scan for it.
 async fn find_peripheral(
     adapter: &Adapter,
+    scans: &Scans,
     id: btleplug::platform::PeripheralId,
     name: &str,
 ) -> Result<Peripheral, DeviceError> {
@@ -1203,9 +1239,9 @@ async fn find_peripheral(
         return Ok(peripheral);
     }
     debug!(device = %name, "scanning for the device");
-    adapter.start_scan(ScanFilter::default()).await?;
+    let scan = scans.start(adapter).await?;
     sleep(RECONNECT_SCAN).await;
-    adapter.stop_scan().await?;
+    drop(scan);
     adapter
         .peripheral(&id)
         .await
