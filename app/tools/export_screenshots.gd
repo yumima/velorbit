@@ -1,5 +1,5 @@
 extends SceneTree
-## Publish reviewed capture outputs at the stable filenames used by the wiki and README.
+## Publish reviewed capture outputs at the stable filenames used by the guides and README.
 ## Run after the app, details and route batches, with REFRESH_ROOT pointing at their folder.
 
 const SHOTS: Dictionary[String, String] = {

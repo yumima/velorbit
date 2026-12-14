@@ -19,7 +19,7 @@ docker build -q -t orqwa-dev -f "$root/.devcontainer/Dockerfile" "$root" >/dev/n
 # the mounted checkout, so the build inside cannot ask Git itself.
 commit="$(git -C "$root" rev-parse --short=7 HEAD 2>/dev/null || true)"
 branch="$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-# Linked worktrees point outside the mounted checkout. Wiki/link checks need to read that
+# Linked worktrees point outside the mounted checkout. The guide and link checks read that
 # index too; expose only the shared Git metadata, never write it from container tooling.
 git_common_dir="$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)"
 if command -v cygpath >/dev/null 2>&1; then

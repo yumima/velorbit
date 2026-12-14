@@ -13,7 +13,7 @@ signal cancelled
 signal renewed
 
 const BUTTON_SIZE: Vector2 = Vector2(140, 40)
-const TROUBLESHOOTING: String = "https://github.com/ORQWA/ORQWA/wiki/Group-rides#connection-troubleshooting-and-privacy"
+const TROUBLESHOOTING: String = "https://github.com/yumima/velorbit/blob/main/docs/guide/Group-rides.md#connection-troubleshooting-and-privacy"
 
 var _title: Label = Label.new()
 var _where: Label = Label.new()
