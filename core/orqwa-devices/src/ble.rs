@@ -168,7 +168,9 @@ impl Bluetooth {
 
         let mut devices = Vec::new();
         for peripheral in self.adapter.peripherals().await? {
-            let Some(properties) = peripheral.properties().await? else {
+            // A device gone while the list is read (the scan may run on for a driver) is
+            // skipped: one of them must not fail the whole search.
+            let Ok(Some(properties)) = peripheral.properties().await else {
                 continue;
             };
             let name = properties
