@@ -19,6 +19,14 @@ version="${1:?Usage: scripts/release/release.sh <version>, such as 0.9.1}"
     echo "\"$version\" is not a release version such as 0.9.1" >&2
     exit 1
 }
+# Each part runs 0 to 10, then rolls over into the next: 0.9.10, 0.10.0, … 0.10.10, 1.0.0.
+IFS=. read -r major minor patch <<<"$version"
+for part in "$major" "$minor" "$patch"; do
+    [ "$((10#$part))" -le 10 ] || {
+        echo "\"$version\": each part of a version runs from 0 to 10 (after 0.9.10 comes 0.10.0)" >&2
+        exit 1
+    }
+done
 tag="v$version"
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
