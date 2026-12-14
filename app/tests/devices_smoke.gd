@@ -797,6 +797,16 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 		_drawn(drawing, paddles).begins_with("Left shift up shift_up"),
 		"a paddle given something else shows it: %s" % _drawn(drawing, paddles)
 	)
+	# A Click tells presses and holds apart, not double presses: its notes name no double press,
+	# whatever its button map keeps for one.
+	drawing.show_buttons(ButtonDialog.ZWIFT_CLICK, orqwa.button_map(ButtonDialog.ZWIFT_CLICK), 2)
+	for spot: Dictionary in drawing.spots():
+		var said: String = spot["text"]
+		_check(not said.contains("Double press"), "a Click has no double press: %s" % said)
+	# The page scrolls on, with the pointer or a finger over a sketch.
+	var canvas: Control = drawing.get_child(0)
+	_check(canvas.mouse_filter == Control.MOUSE_FILTER_PASS, "a sketch passes the wheel on")
+	tab._show_buttons()
 	# Y (button 3) given an action on a hold only: drawn in it, the hold named.
 	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 3, 0, "")
 	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 3, 1, "next_camera")

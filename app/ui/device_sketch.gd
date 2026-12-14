@@ -110,6 +110,8 @@ const BUTTONS: Dictionary[String, Array] = {
 	],
 }
 ## A Click's two buttons are big; the phone's first two are, its grid's are not.
+## The devices of a left and a right side, each with its own legend.
+const TWO_SIDED: Array[String] = ["zwift_ride", "zwift_click_v2", "di2", "keyboard"]
 ## Where the Ride's and a Di2's hoods stand, left and right, on the handlebar.
 const HOODS: Vector2 = Vector2(44, 316)
 const BUTTON_RADIUS: Dictionary[String, float] = {"zwift_click": 16.0, "phone_remote": 9.0}
@@ -175,7 +177,8 @@ func _init() -> void:
 	_canvas.custom_minimum_size = Vector2(0, HEIGHT)
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_canvas.clip_contents = true
-	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Hover and taps reach the canvas; the wheel and drags go on to scroll the page.
+	_canvas.mouse_filter = Control.MOUSE_FILTER_PASS
 	_canvas.draw.connect(_draw_sketch)
 	_canvas.gui_input.connect(_on_input)
 	_canvas.mouse_exited.connect(func() -> void: _hover(-1))
@@ -233,6 +236,15 @@ func show_buttons(model: String, buttons: Array, chainrings: int) -> void:
 			spots.append(Spot.new(place, label, _label(action), action, label, 16.0))
 	else:
 		var names: Array = BUTTON_NAMES.get(model, [])
+		# Only the kinds of press the device tells apart, as its button mapping offers them.
+		var kinds: int = ButtonDialog.PRESSES.size()
+		if (
+			model
+			in [ButtonDialog.ZWIFT_CLICK, ButtonDialog.ZWIFT_CLICK_V2, ButtonDialog.ZWIFT_RIDE]
+		):
+			kinds = ButtonDialog.CLICK_PRESSES
+		elif model == ButtonDialog.PHONE_REMOTE:
+			kinds = 1
 		for button: Array in BUTTONS.get(model, []):
 			var number: int = button[0]
 			var presses: PackedStringArray = (
@@ -240,7 +252,7 @@ func show_buttons(model: String, buttons: Array, chainrings: int) -> void:
 			)
 			var action: String = ""
 			var done: PackedStringArray = []
-			for kind: int in range(presses.size()):
+			for kind: int in range(mini(presses.size(), kinds)):
 				if presses[kind].is_empty():
 					continue
 				var given: String = _on_bike(presses[kind], chainrings)
@@ -662,11 +674,15 @@ func _draw_legend() -> void:
 		[CHAINRING_COLOR, TEXTS["legend_chainring"], CHAINRING_ACTIONS],
 		[UiTheme.ACCENT, TEXTS["legend_cassette"], COG_ACTIONS],
 	]
-	for left: bool in [true, false]:
+	# A device of two sides has a legend under each; one of a single body, under it.
+	var sides: Array[bool] = [true]
+	if _kind in TWO_SIDED:
+		sides.append(false)
+	for left: bool in sides:
 		var entries: Array = []
 		var xs: Array[float] = []
 		for spot: Spot in _spots:
-			if (spot.at.x < BOX.x / 2.0) != left:
+			if sides.size() > 1 and (spot.at.x < BOX.x / 2.0) != left:
 				continue
 			if spot.action in CHAINRING_ACTIONS or spot.action in COG_ACTIONS:
 				xs.append(spot.at.x)
