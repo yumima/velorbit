@@ -56,20 +56,20 @@ const PARTS: Color = BikeDrawing.PARTS
 const BUTTONS: Dictionary[String, Array] = {
 	"zwift_ride":
 	[
-		[7, "↑", Vector2(80, 34)],
-		[9, "←", Vector2(62, 52)],
-		[10, "→", Vector2(98, 52)],
-		[8, "↓", Vector2(80, 70)],
-		[14, "", Vector2(46, 88)],
-		[2, "up", Vector2(80, 128)],
-		[12, "down", Vector2(80, 164)],
-		[3, "Y", Vector2(280, 34)],
-		[4, "Z", Vector2(262, 52)],
-		[5, "A", Vector2(298, 52)],
-		[6, "B", Vector2(280, 70)],
-		[13, "", Vector2(314, 88)],
-		[1, "up", Vector2(280, 128)],
-		[11, "down", Vector2(280, 164)],
+		[7, "↑", Vector2(44, 34)],
+		[9, "←", Vector2(26, 52)],
+		[10, "→", Vector2(62, 52)],
+		[8, "↓", Vector2(44, 70)],
+		[14, "", Vector2(10, 88)],
+		[2, "up", Vector2(44, 128)],
+		[12, "down", Vector2(44, 164)],
+		[3, "Y", Vector2(316, 34)],
+		[4, "Z", Vector2(298, 52)],
+		[5, "A", Vector2(334, 52)],
+		[6, "B", Vector2(316, 70)],
+		[13, "", Vector2(350, 88)],
+		[1, "up", Vector2(316, 128)],
+		[11, "down", Vector2(316, 164)],
 	],
 	"zwift_click_v2":
 	[
@@ -87,10 +87,10 @@ const BUTTONS: Dictionary[String, Array] = {
 	"zwift_click": [[1, "+", Vector2(180, 82)], [2, "−", Vector2(180, 138)]],
 	"di2":
 	[
-		[1, "1", Vector2(80, 40)],
-		[2, "2", Vector2(80, 74)],
-		[3, "3", Vector2(280, 40)],
-		[4, "4", Vector2(280, 74)],
+		[1, "1", Vector2(44, 40)],
+		[2, "2", Vector2(44, 74)],
+		[3, "3", Vector2(316, 40)],
+		[4, "4", Vector2(316, 74)],
 	],
 	"phone_remote":
 	[
@@ -108,7 +108,7 @@ const BUTTONS: Dictionary[String, Array] = {
 }
 ## A Click's two buttons are big; the phone's first two are, its grid's are not.
 ## Where the Ride's and a Di2's hoods stand, left and right, on the handlebar.
-const HOODS: Vector2 = Vector2(80, 280)
+const HOODS: Vector2 = Vector2(44, 316)
 const BUTTON_RADIUS: Dictionary[String, float] = {"zwift_click": 16.0, "phone_remote": 9.0}
 ## What a chainring shift does on a bike with one chainring: the cassette, the same way harder
 ## or easier (R381).
