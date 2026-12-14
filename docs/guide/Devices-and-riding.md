@@ -9,8 +9,11 @@
 
 The list on the left shows each device at a glance: a green dot when it's connected, its state
 in words when it isn't, and its battery when the device reports one. Press one to see its
-details. On a small screen, and in **Ride settings**, the details open over the list; press
-**Done** to go back.
+details: its settings on top, then a sketch of the device. Hover over or tap a marked part or
+button in the sketch to see what it is or does. The trainer's **Calibrate** button is amber
+until you calibrate and reads **Calibrated** in green after; calibrating takes a minute of
+steady pedalling. On a small screen, and in **Ride settings**, the
+details open over the list; press **Done** to go back.
 
 velo^orbit remembers your devices for each rider and reconnects them automatically. Choose **None**
 to disconnect one.
@@ -121,8 +124,9 @@ bike:
 | Right up | Larger cog (easier) | Larger cog (easier) |
 | Right down | Smaller cog (harder) | Smaller cog (harder) |
 
-Press **Shifter** under **Devices** to see what each paddle does with the bike you ride and
-your own button assignments.
+Press **Shifter** under **Devices** to see your shifter with each button in the colour of
+what it does on the bike you ride: orange for the chainring, blue for the cassette. Hover over
+or tap a button to see its action.
 
 Zwift Play is not supported.
 

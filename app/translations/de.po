@@ -4324,9 +4324,6 @@ msgstr "Der Trainer kann diesen Gang nicht so stark bremsen wie die Strasse: er 
 msgid "gear %d / %d"
 msgstr "Gang %d / %d"
 
-msgid "Keyboard"
-msgstr "Tastatur"
-
 msgid "Speed from cadence and gear · speed records excluded"
 msgstr "Geschwindigkeit aus Trittfrequenz und Gang · keine Geschwindigkeitsrekorde"
 
@@ -4365,3 +4362,39 @@ msgstr "Von Hand: vorn und hinten jeweils für sich"
 
 msgid "As electronic groupsets shift: the rear moves two cogs when the front shifts"
 msgstr "Wie elektronische Schaltgruppen: hinten wechselt zwei Ritzel, wenn vorn geschaltet wird"
+
+msgid "%s teeth: the gears of the bike ridden (Profile)."
+msgstr "%s Zähne: die Gänge des gefahrenen Rads (Profil)."
+
+msgid "Calibration"
+msgstr "Kalibrierung"
+
+msgid "Heart-rate strap"
+msgstr "Herzfrequenzgurt"
+
+msgid "Hover or tap a marked part."
+msgstr "Markiertes Teil überfahren oder antippen."
+
+msgid "Measures power and cadence; sets resistance from grade or ERG target."
+msgstr "Misst Leistung und Trittfrequenz; stellt den Widerstand nach Steigung oder ERG-Ziel ein."
+
+msgid "On the crank arm: one pulse per revolution."
+msgstr "Am Kurbelarm: ein Impuls pro Umdrehung."
+
+msgid "Pedal or crank power meter; replaces trainer power and cadence."
+msgstr "Pedal- oder Kurbel-Powermeter; ersetzt Leistung und Trittfrequenz des Trainers."
+
+msgid "Resistance unit"
+msgstr "Widerstandseinheit"
+
+msgid "Calibrate: 1 min steady pedalling measures rollout and climb braking."
+msgstr "Kalibrieren: 1 min gleichmässig treten misst Abrollweg und Steigungsbremse."
+
+msgid "Wet the electrodes; pod centred on the chest."
+msgstr "Elektroden befeuchten; Sender mittig auf der Brust."
+
+msgid "Calibrate"
+msgstr "Kalibrieren"
+
+msgid "Calibrated"
+msgstr "Kalibriert"
