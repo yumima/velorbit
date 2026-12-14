@@ -275,6 +275,67 @@ impl Calibration {
     }
 }
 
+/// Learns how far an uncalibrated trainer rolls per crank turn from its own speed and cadence
+/// while the rider pedals (R402), as calibrating measures it on the flat: virtual gears are
+/// felt against that rollout, and the gear the rider's profile names may not be the one the
+/// trainer turns, or the trainer may count its speed on another wheel.
+#[derive(Debug, Default)]
+pub struct RolloutLearner {
+    /// The trainer's readings merged: some send the speed and the cadence in turns.
+    latest: Telemetry,
+    /// Per reading with a speed: the rollout it tells, and the cadence it was ridden at.
+    samples: Vec<(f64, f64)>,
+    learned: bool,
+}
+
+/// Readings a learned rollout rests on.
+const LEARN_FROM: usize = 40;
+/// How much the cadence must wander over the readings for the rollout to tell the speed
+/// follows it, as a share of the median.
+const LEARN_CADENCE_SPREAD: f64 = 0.04;
+/// Cadences steady pedalling lies within; below, a trainer's cadence is mostly a guess.
+const LEARN_CADENCES: std::ops::RangeInclusive<f64> = 50.0..=130.0;
+
+impl RolloutLearner {
+    /// One reading of the trainer's own: its rollout once learned, once only; `None` before,
+    /// after, and for a trainer whose speed does not follow its flywheel (spread too wide).
+    pub fn learn(&mut self, telemetry: &Telemetry) -> Option<Meters> {
+        if self.learned {
+            return None;
+        }
+        self.latest.merge(telemetry);
+        // One sample a speed told, so a reading split in two counts once.
+        let (Some(speed), Some(cadence)) = (telemetry.speed, self.latest.cadence) else {
+            return None;
+        };
+        if !LEARN_CADENCES.contains(&cadence.0) || speed.0 <= 0.0 {
+            return None;
+        }
+        self.samples.push((speed.0 / (cadence.0 / 60.0), cadence.0));
+        if self.samples.len() < LEARN_FROM {
+            return None;
+        }
+        let mut rollouts: Vec<f64> = self.samples.iter().map(|s| s.0).collect();
+        let mut cadences: Vec<f64> = self.samples.iter().map(|s| s.1).collect();
+        let rollout = median_and_spread(&mut rollouts)
+            .zip(median_and_spread(&mut cadences))
+            // The speed must follow the cadence: as the cadence wanders, the rollout holds
+            // where a speed of the trainer's own physics would wander with it.
+            .filter(|&((median, spread), (_, cadence_spread))| {
+                spread <= MAX_SPREAD
+                    && cadence_spread >= LEARN_CADENCE_SPREAD
+                    && cadence_spread >= 2.0 * spread
+                    && ROLLOUTS.contains(&median)
+            })
+            .map(|((median, _), _)| Meters(median));
+        // Not told yet (the rider shifted the bike, sprinted, or held the cadence too still):
+        // the oldest reading goes.
+        self.samples.remove(0);
+        self.learned = rollout.is_some();
+        rollout
+    }
+}
+
 /// The median of `values` and how far their middle 80 % spreads, as a share of it; `None` with
 /// too few to tell (under 10).
 fn median_and_spread(values: &mut [f64]) -> Option<(f64, f64)> {
@@ -342,6 +403,56 @@ mod tests {
     fn steady(rpm: f64) -> impl Fn(usize) -> f64 {
         // A real rider's cadence wobbles a little.
         move |tick| rpm + if tick % 2 == 0 { 1.0 } else { -1.0 }
+    }
+
+    fn rolling(speed: f64, cadence: f64) -> Telemetry {
+        Telemetry {
+            speed: Some(MetersPerSecond(speed)),
+            cadence: Some(Rpm(cadence)),
+            ..Telemetry::default()
+        }
+    }
+
+    #[test]
+    fn a_trainer_s_rollout_is_learned_once_from_steady_pedalling() {
+        let mut learner = RolloutLearner::default();
+        // 4.9 m a crank turn, at cadences that wander as a rider's do: a 34 × 15 on the
+        // rider's 50 × 14. Some trainers tell the cadence and the speed in turns.
+        let rollout = (0..120)
+            .find_map(|i| {
+                let cadence = 85.0 + f64::from(i % 9);
+                learner.learn(&rolling_cadence(cadence));
+                learner.learn(&rolling_speed(4.9 * cadence / 60.0))
+            })
+            .expect("learned");
+        assert!((rollout.0 - 4.9).abs() < 0.01, "{rollout:?}");
+        assert_eq!(learner.learn(&rolling(7.0, 90.0)), None, "once only");
+    }
+
+    #[test]
+    fn coasting_and_a_speed_that_does_not_follow_the_flywheel_teach_nothing() {
+        let mut learner = RolloutLearner::default();
+        for i in 0..400 {
+            // Speed from the trainer's own physics, steady as the rider's power: it does not
+            // follow the cadence, held at 88 to 92 rpm.
+            let cadence = 88.0 + f64::from(i % 5);
+            assert_eq!(learner.learn(&rolling(8.0, cadence)), None);
+            assert_eq!(learner.learn(&rolling(8.0, 0.0)), None, "coasting");
+        }
+    }
+
+    fn rolling_speed(speed: f64) -> Telemetry {
+        Telemetry {
+            speed: Some(MetersPerSecond(speed)),
+            ..Telemetry::default()
+        }
+    }
+
+    fn rolling_cadence(cadence: f64) -> Telemetry {
+        Telemetry {
+            cadence: Some(Rpm(cadence)),
+            ..Telemetry::default()
+        }
     }
 
     #[test]

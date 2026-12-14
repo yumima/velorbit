@@ -14,7 +14,8 @@ the two sides of a Zwift Ride or Click v2). The gauge turns amber below 50 % and
 over or tap a marked part or button in the sketch to see what it is or does; the battery mark
 shows which cell the device takes and where, with its level under it. The trainer's **Calibrate** button is amber
 until you calibrate and reads **Calibrated** in green after; calibrating takes a minute of
-steady pedalling. On a small screen, and in **Ride settings**, the
+steady pedalling. Until you calibrate, velo^orbit learns how far your trainer rolls per pedal
+turn in your first minute of steady pedalling, so the virtual gears feel right. On a small screen, and in **Ride settings**, the
 details open over the list; press **Done** to go back.
 
 velo^orbit remembers your devices for each rider and reconnects them automatically. Choose **None**

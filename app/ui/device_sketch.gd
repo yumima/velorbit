@@ -129,6 +129,10 @@ const CELLS: Dictionary[String, Array] = {
 	"cadence": [["battery", Vector2(258, 160), "cell_sensor"]],
 	"power_meter": [["battery", Vector2(214, 152), "cell_meter"]],
 }
+## Sketches whose battery level is written beside the cell, a button or the crank arm lying
+## under it: how far right of the cell's centre it starts, in [constant BOX] units (the Click's
+## clear of its pod).
+const LEVEL_BESIDE: Dictionary[String, float] = {"zwift_click": 38.0, "power_meter": 16.0}
 ## A Click's two buttons are big; the phone's first two are, its grid's are not.
 ## The devices of a left and a right side, each with its own legend.
 const TWO_SIDED: Array[String] = ["zwift_ride", "zwift_click_v2", "di2", "keyboard"]
@@ -671,9 +675,12 @@ func _draw_spot(spot: Spot, lit: bool) -> void:
 			var size_px: int = roundi(11.0 * _scale())
 			var text: String = "%d %%" % level
 			var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+			var under: Vector2 = Vector2(-width / 2.0, cell.y / 2.0 + size_px * 1.1)
+			var right: float = LEVEL_BESIDE.get(_kind, 0.0)
+			var beside: Vector2 = Vector2(right * _scale(), size_px * 0.35)
 			_canvas.draw_string(
 				font,
-				center + Vector2(-width / 2.0, cell.y / 2.0 + size_px * 1.1),
+				center + (beside if _kind in LEVEL_BESIDE else under),
 				text,
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
