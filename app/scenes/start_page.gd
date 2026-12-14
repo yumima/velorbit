@@ -32,7 +32,7 @@ var _history: HistoryScreen = (
 var _analysis: AnalysisTab = AnalysisTab.new()
 var _profile: ProfileTab = ProfileTab.new()
 var _devices: DevicesTab = DevicesTab.new()
-## The Devices tab scrolls: with a trainer connected its bike card makes it taller than the
+## The Devices tab scrolls: with what a scan found under the list it can be taller than the
 ## window, and a page that tall pushed the tabs off the screen.
 var _devices_page: ScrollContainer = UiTheme.scrolling(_devices)
 var _group: GroupRidesTab = GroupRidesTab.new()
@@ -154,13 +154,6 @@ func _ready() -> void:
 	UiTheme.scroll_down_only(_group_page)
 	_group_page.add_child(_group)
 	_profile.profile_changed.connect(_refresh_courses)
-	# During a ride the tab is in the ride settings (R390): the page refreshes on its return.
-	_devices.bike_changed.connect(
-		func() -> void:
-			if is_visible_in_tree():
-				_profile.refresh()
-				_refresh_courses()
-	)
 	visibility_changed.connect(_take_back_devices)
 	_tabs.tab_changed.connect(_on_tab_changed)
 	_tab_bar.tab_changed.connect(func(tab: int) -> void: _tabs.current_tab = tab)

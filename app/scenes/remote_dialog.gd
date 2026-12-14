@@ -75,11 +75,9 @@ func _init() -> void:
 	rows.add_theme_constant_override("separation", 12)
 	var note: Label = Label.new()
 	note.text = (
-		tr(
-			"Scan the code with a phone or tablet on the same Wi-Fi, or open the address in its browser."
-		)
+		tr("Same Wi-Fi: scan the code or open the address on the phone or tablet.")
 		+ " "
-		+ tr("Keep its screen on while you ride.")
+		+ tr("Keep its screen on.")
 	)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(480, 0)

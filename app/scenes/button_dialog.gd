@@ -118,9 +118,9 @@ func open(model: String, device_name: String) -> void:
 	_model = model
 	# A shifter by its own name; the remote is ORQWA's.
 	title = (
-		tr("What the remote's buttons do")
+		tr("Remote: button mapping")
 		if model == PHONE_REMOTE
-		else tr("What the buttons of %s do") % device_name
+		else tr("%s: button mapping") % device_name
 	)
 	_layout()
 	if _orqwa != null:
@@ -141,9 +141,7 @@ func _init() -> void:
 	var rows: VBoxContainer = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 12)
 	var note: Label = Label.new()
-	note.text = tr(
-		"Each press shifts, changes the view, controls music or the workout, or does nothing."
-	)
+	note.text = tr("One action per press: shifting, view, music, workout or nothing.")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", UiTheme.MUTED)
 	rows.add_child(note)
