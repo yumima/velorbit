@@ -243,6 +243,7 @@ impl Bluetooth {
                 half_failures: 0,
                 half_scan_until: None,
                 half_known,
+                not_halves: HashSet::new(),
                 answered: Vec::new(),
                 battery: Battery::default(),
                 cadence: cycling_power::Cadence::default(),
@@ -386,6 +387,8 @@ struct Driver {
     half_scan_until: Option<Instant>,
     /// The left half this right half was found or joined with: once known, no other joins.
     half_known: Option<PeripheralId>,
+    /// Devices already found not to be a left half of the pair: each is asked of once.
+    not_halves: HashSet<PeripheralId>,
     /// A power meter's or cadence sensor's cadence, from its crank counter.
     cadence: cycling_power::Cadence,
 }
@@ -480,11 +483,15 @@ impl Driver {
     async fn look_for_half(
         &mut self,
         notifications: Notifications,
-    ) -> (Notifications, Option<Pod>) {
+    ) -> Option<(Notifications, Option<Pod>)> {
+        // The adapter's events can be lost in a crowd of advertisements, a disconnection too.
+        if !self.device.peripheral.is_connected().await.unwrap_or(true) {
+            return None;
+        }
         let now = Instant::now();
         if self.resting(now) {
             self.half_scan = None;
-            return (notifications, None);
+            return Some((notifications, None));
         }
         let own_scan = self.half_scan_until.is_some_and(|until| now < until);
         if !own_scan {
@@ -498,14 +505,14 @@ impl Driver {
                 }
             }
             self.halves_seen.clear();
-            return (notifications, None);
+            return Some((notifications, None));
         }
         let mut seen = std::mem::take(&mut self.halves_seen).into_iter();
         let (Some(id), None) = (seen.next(), seen.next()) else {
-            return (notifications, None);
+            return Some((notifications, None));
         };
         let Ok(peripheral) = self.adapter.peripheral(&id).await else {
-            return (notifications, None);
+            return Some((notifications, None));
         };
         let pod = Pod {
             side: Side::Left,
@@ -513,14 +520,15 @@ impl Driver {
         };
         info!(device = %self.device.name, pod = pod.side.name(), "other half in reach");
         // Known before connecting, so that letting the device go mid-join disconnects it too.
-        self.device.partner = Some(pod.clone());
+        let before = self.device.partner.replace(pod.clone());
         let (notifications, joined) = self
             .set_up_partner(&pod, notifications, HALF_JOIN_TIMEOUT)
             .await;
         if !joined {
-            self.device.partner = None;
+            // The half found with this one stays its partner, tried again at each reconnect.
+            self.device.partner = before;
             self.rest_from_half();
-            return (notifications, None);
+            return Some((notifications, None));
         }
         self.half_known = Some(pod.peripheral.id());
         self.half_scan = None;
@@ -534,7 +542,37 @@ impl Driver {
                 .send(DeviceEvent::Battery(self.battery))
                 .await;
         }
-        (notifications, Some(pod))
+        Some((notifications, Some(pod)))
+    }
+
+    /// Takes one of the adapter's events: whether it ends the session, as this device's or
+    /// its partner's disconnection does, or the end of the events. A left half's advertisement
+    /// is noted while the pair misses it (R397).
+    async fn ends_session(&mut self, event: Option<CentralEvent>, partner: Option<&Pod>) -> bool {
+        match event {
+            Some(CentralEvent::DeviceDisconnected(id)) => {
+                id == self.device.peripheral.id()
+                    || partner.is_some_and(|p| p.peripheral.id() == id)
+            }
+            Some(CentralEvent::ManufacturerDataAdvertisement {
+                id,
+                manufacturer_data,
+            }) => {
+                self.note_half(id, Some(manufacturer_data), partner.is_none())
+                    .await;
+                false
+            }
+            Some(
+                CentralEvent::DeviceDiscovered(id)
+                | CentralEvent::DeviceUpdated(id)
+                | CentralEvent::RssiUpdate { id, .. },
+            ) => {
+                self.note_half(id, None, partner.is_none()).await;
+                false
+            }
+            Some(_) => false,
+            None => true,
+        }
     }
 
     /// Whether the look rests after a failed join; what it saw meanwhile is let go, as it may
@@ -571,20 +609,26 @@ impl Driver {
         };
         if !missing
             || !self.pairs()
+            || self.not_halves.contains(&id)
             || self.resting(Instant::now())
             || id == self.device.peripheral.id()
             || self.half_known.as_ref().is_some_and(|known| *known != id)
-            || data.as_ref().is_some_and(|data| !is_left_half(model, data))
         {
+            return;
+        }
+        if data.as_ref().is_some_and(|data| !is_left_half(model, data)) {
+            self.not_halves.insert(id);
             return;
         }
         let Ok(peripheral) = self.adapter.peripheral(&id).await else {
             return;
         };
-        if let Ok(Some(properties)) = peripheral.properties().await
-            && properties.rssi.is_some_and(|rssi| rssi >= HALF_NEAR_DBM)
-            && is_left_half(model, &properties.manufacturer_data)
-        {
+        let Ok(Some(properties)) = peripheral.properties().await else {
+            return;
+        };
+        if !is_left_half(model, &properties.manufacturer_data) {
+            self.not_halves.insert(id);
+        } else if properties.rssi.is_some_and(|rssi| rssi >= HALF_NEAR_DBM) {
             self.halves_seen.insert(id);
         }
     }
@@ -701,20 +745,11 @@ impl Driver {
                         return Ok(SessionEnd::HandleDropped);
                     }
                 }
-                event = central_events.next() => match event {
-                    Some(CentralEvent::DeviceDisconnected(id))
-                        if id == peripheral.id()
-                            || partner.as_ref().is_some_and(|p| p.peripheral.id() == id) =>
-                    {
+                event = central_events.next() => {
+                    if self.ends_session(event, partner.as_ref()).await {
                         return Ok(SessionEnd::Disconnected);
                     }
-                    Some(CentralEvent::ManufacturerDataAdvertisement { id, manufacturer_data }) => {
-                        self.note_half(id, Some(manufacturer_data), partner.is_none()).await;
-                    }
-                    Some(CentralEvent::DeviceDiscovered(id)) => self.note_half(id, None, partner.is_none()).await,
-                    Some(_) => {}
-                    None => return Ok(SessionEnd::Disconnected),
-                },
+                }
                 control = self.channels.next_control() => {
                     let Some(control) = control else {
                         return Ok(SessionEnd::HandleDropped);
@@ -743,9 +778,10 @@ impl Driver {
                     }
                 }
                 _ = half_look.tick(), if partner.is_none() && self.pairs() => {
-                    let joined;
-                    (notifications, joined) = self.look_for_half(notifications).await;
-                    partner = partner.or(joined);
+                    let Some((more, joined)) = self.look_for_half(notifications).await else {
+                        return Ok(SessionEnd::Disconnected);
+                    };
+                    (notifications, partner) = (more, partner.or(joined));
                 }
                 _ = keepalive.tick(), if !self.keepalive.is_empty() => {
                     for (pod, control) in &self.keepalive {

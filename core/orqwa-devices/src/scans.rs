@@ -43,12 +43,11 @@ impl Scans {
     /// The Bluetooth stack's, if the scan cannot start.
     pub(crate) async fn start(&self, adapter: &Adapter) -> Result<Scan, btleplug::Error> {
         let mut users = self.0.lock().await;
-        if users.join()
-            && let Err(error) = adapter.start_scan(ScanFilter::default()).await
-        {
-            users.leave();
-            return Err(error);
+        // Counted once started: cancelled mid-start, the count stays as it was.
+        if users.0 == 0 {
+            adapter.start_scan(ScanFilter::default()).await?;
         }
+        users.join();
         Ok(Scan {
             scans: self.clone(),
             adapter: adapter.clone(),
