@@ -919,6 +919,8 @@ impl Driver {
         match read {
             Ok(Ok(value)) => {
                 if let Some(level) = battery::parse_level(&value) {
+                    // In the log, so a device that drops can be told from a flat battery.
+                    info!(device = %name, pod = ?side, level, "battery level");
                     battery::note(&mut self.battery, side, level);
                 }
             }
@@ -931,7 +933,7 @@ impl Driver {
     /// changed them (R97).
     fn battery_told(&mut self, side: Option<Side>, level: u8) -> Option<DeviceEvent> {
         let battery = battery::note(&mut self.battery, side, level)?;
-        debug!(device = %self.device.name, pod = ?side, level, "battery level");
+        info!(device = %self.device.name, pod = ?side, level, "battery level");
         Some(DeviceEvent::Battery(battery))
     }
 
