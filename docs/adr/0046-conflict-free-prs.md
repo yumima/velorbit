@@ -50,3 +50,8 @@ forks.
 - A wiki branch name serves one change: the PR check refuses a name a merged PR used, since
   `main` would publish it while it exists.
 - Open PRs at the cut moved their requirements into files and dropped their pointers.
+
+## Amendment 2026-12-13: the guides live in the repository
+
+The wiki pointer is gone with the wiki ([ADR 0108](0108-guides-in-the-repository.md)): guides
+are files in `docs/guide/`, merged like any other file.

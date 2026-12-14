@@ -1,6 +1,6 @@
 ---
 name: orqwa-showcase
-description: Re-render ORQWA's showcase pictures (docs/images/showcase — the gallery, README and wiki home page) on the Mac's GPU from the rider's saved courses, add or change showcase shots, and review and publish them. Use when asked to refresh, extend or re-run the showcase or "the nice screenshots", after a visible change to riders, scenery, seasons or the HUD that the showcase shows, or when preparing website pictures.
+description: Re-render ORQWA's showcase pictures (docs/images/showcase — the gallery, README and the guides' home page) on the Mac's GPU from the rider's saved courses, add or change showcase shots, and review and publish them. Use when asked to refresh, extend or re-run the showcase or "the nice screenshots", after a visible change to riders, scenery, seasons or the HUD that the showcase shows, or when preparing website pictures.
 ---
 
 # Showcase pictures
@@ -8,7 +8,7 @@ description: Re-render ORQWA's showcase pictures (docs/images/showcase — the g
 The showcase is ORQWA at its best: saved real-world courses at the **Ultra** preset, rendered
 on a real GPU in a 3200 × 1800 window, exported as 1600 × 900 JPEGs to `docs/images/showcase/`.
 They appear in [docs/screenshots.md#showcase](../../../docs/screenshots.md#showcase), the
-README (`fuji-lake-spring`, `alpenbrevet-furka-group-climb`) and the wiki home page
+README (`fuji-lake-spring`, `alpenbrevet-furka-group-climb`) and the guides' home page
 (`saimaa-ridge-group-evening`). App and route screenshots are a different job, done in the dev
 container (`orqwa-render-review`).
 

@@ -135,6 +135,13 @@ if args[1] == "view":
                     f"releases/download/v0.5.2/{versioned(name, '0.5.2')})", notes
                 )
 
+    def test_release_notes_link_the_guide_as_released(self):
+        # Riders read the guide of the version they download, not of main (R391).
+        self.env["RELEASE_TAG"] = "v0.5.2"
+        self.assertEqual(self.publish().returncode, 0)
+        notes = (self.root / "dist" / "release-notes.md").read_text()
+        self.assertIn("/blob/v0.5.2/docs/guide/README.md)", notes)
+
     def test_a_versions_highlights_come_first_with_pictures_from_the_released_commit(self):
         self.env["RELEASE_TAG"] = "v0.5.2"
         (self.root / "docs" / "releases").mkdir(parents=True)

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Captures the gear (R363, R378) at the foot of the HUD as a ride shows it, in dark and light:
 ## the bike's chainrings and cassette with a gear mid-range, a press flashing the hardest end, a
-## gear the trainer cannot brake as the road would, and ERG. For review images and the wiki.
+## gear the trainer cannot brake as the road would, and ERG. For review images and the guides.
 ## Run (software Vulkan on a virtual display):
 ## xvfb-run godot --path app --rendering-driver vulkan -s res://tests/gear_cassette_screenshots.gd
 

@@ -44,3 +44,9 @@ Pinned pointers made every two PRs with usage changes conflict. An application P
 prepared wiki branch in its description (`Wiki: docs/<change>`) and leaves the pointer alone;
 the Wiki workflow checks that branch on the PR and publishes it after the merge. The pointer
 moves only through the reconciliation PR. See [ADR 0046](0046-conflict-free-prs.md).
+
+## Amendment 2026-12-13: the guides live in the repository
+
+Superseded for Velorbit by [ADR 0108](0108-guides-in-the-repository.md): the guides are
+Markdown files in `docs/guide/`, changed in the same PR as their code and linked from each
+release. There is no wiki submodule or publish workflow.

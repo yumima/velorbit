@@ -54,3 +54,9 @@ The app is **Velorbit**, velo and orbit (R338):
   are resolved to Velorbit.
 - Velorbit's release files differ in name from ORQWA's, so neither app's updater picks up the
   other's releases.
+
+## Amendment 2026-12-13: the guides live in the repository
+
+Help links no longer go to ORQWA's wiki: Velorbit's own guides are in `docs/guide/`
+([ADR 0108](0108-guides-in-the-repository.md)), written with the brand name velo^orbit, and say
+what comes from ORQWA without change.

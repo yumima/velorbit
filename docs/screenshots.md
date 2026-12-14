@@ -2,7 +2,7 @@
 
 Current app screens and generated scenery, captured from the application with a simulated
 trainer and sample ride history. Open an image for its full size. The phone-remote browser
-screens remain in the [remote guide](https://github.com/ORQWA/ORQWA/wiki/Devices-and-riding#remote).
+screens remain in the [remote guide](https://github.com/yumima/velorbit/blob/main/docs/guide/Devices-and-riding.md#remote).
 
 ## Showcase
 
@@ -189,7 +189,7 @@ During a ride, the organizer can end the course for everyone from Group Rides.
 ## Cities and woodland
 
 The same woodland view on Low and Ultra graphics.
-Change quality in [Settings](https://github.com/ORQWA/ORQWA/wiki/Settings#graphics-and-full-screen).
+Change quality in [Settings](https://github.com/yumima/velorbit/blob/main/docs/guide/Settings.md#graphics-and-full-screen).
 
 | Low | Ultra |
 |---|---|
