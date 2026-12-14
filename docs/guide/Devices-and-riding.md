@@ -155,9 +155,11 @@ or paused. Change the camera, difficulty, weather, season, workout or
 [HUD](Ride-HUD.md). Changes apply as you make them.
 Choose **Back to ride** to close settings. A paused ride stays paused until you resume.
 
-Use **Profile** to change rider settings during a ride. Use **Devices → Reconnect devices**
-to look for a missing trainer or sensor. Choose **Finish & save** in Ride settings to end
-the ride and open the summary. If you stop a solo course early, velo^orbit first asks whether
+Use **Profile** to change rider settings during a ride. **Devices** has everything the start
+page's Devices tab has: choose or search for a trainer, sensor or shifter, set up the shifter's
+buttons or your bike, and see each device's state. A device you choose connects at once and
+serves the ride under way. **Look for devices** reconnects any that dropped, then looks for
+others. Choose **Finish & save** in Ride settings to end the ride and open the summary. If you stop a solo course early, velo^orbit first asks whether
 you'd like to [continue another day](Courses.md#continue-another-day).
 To end without saving, choose **Abort without saving** in Ride settings, then confirm.
 

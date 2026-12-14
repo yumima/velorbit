@@ -16,6 +16,8 @@ extends VBoxContainer
 ## tab's bikes.
 signal bike_changed
 
+## The one Devices tab, for the ride settings to show during a ride (R390).
+const GROUP: StringName = &"devices_tab"
 const FAKE_TRAINER: int = -1
 const NO_HEART_RATE: int = -1
 const NO_POWER_METER: int = -1
@@ -169,6 +171,7 @@ func state_of(role: String) -> String:
 
 
 func _init() -> void:
+	add_to_group(GROUP)
 	add_theme_constant_override("separation", 16)
 	var heading: Label = Label.new()
 	heading.text = tr("Devices")
@@ -181,8 +184,9 @@ func _init() -> void:
 	note.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(note)
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 24)
+	# A device's state under its name: the tab then fits the ride settings too (R390, R94).
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 20)
 	grid.add_theme_constant_override("v_separation", 10)
 	for row: Array in [
 		[TRAINER, _trainer],
@@ -202,18 +206,20 @@ func _init() -> void:
 		# Long names are cut rather than widening the page past a small window (R94).
 		option.custom_minimum_size = Vector2(300, 0)
 		UiTheme.narrowable(option)
-		# A reason that wraps makes the row taller; the controls keep their height.
-		option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grid.add_child(option)
+		DevicesTab.beside(caption, option)
+		var device: VBoxContainer = VBoxContainer.new()
+		device.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		device.add_child(option)
+		grid.add_child(device)
 		_options[role] = option
 		# A pen opens what there is to set up on the device: a shifter's buttons (#271). The
-		# other rows keep the column, so Search and the states line up.
+		# other rows keep the column, so Search lines up.
 		if role == CONTROLLER:
 			_edit_button.icon = UiIcons.texture("pencil")
 			_edit_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_edit_button.tooltip_text = tr("What the buttons do")
 			_edit_button.custom_minimum_size = Vector2(44, 0)
-			_edit_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_edit_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			_edit_button.disabled = true
 			_edit_button.pressed.connect(_on_edit_pressed)
 			grid.add_child(_edit_button)
@@ -224,7 +230,7 @@ func _init() -> void:
 				"Calibrate: a minute's steady pedalling measures the trainer's gear and climbs"
 			)
 			_calibrate_button.custom_minimum_size = Vector2(44, 0)
-			_calibrate_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_calibrate_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			_calibrate_button.disabled = true
 			_calibrate_button.pressed.connect(func() -> void: _calibration_dialog.calibrate(_orqwa))
 			grid.add_child(_calibrate_button)
@@ -236,19 +242,16 @@ func _init() -> void:
 		var search: Button = Button.new()
 		search.text = tr("Search")
 		search.custom_minimum_size = Vector2(110, 0)
-		search.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		search.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		search.pressed.connect(func() -> void: _on_search(role))
 		grid.add_child(search)
 		_search_buttons[role] = search
 		var state: Label = Label.new()
 		state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		# Room for a reading, or a reason: the rest of the row's width, then it wraps rather
-		# than widens the page (a German reason or a Bluetooth stack's message runs long).
-		state.custom_minimum_size = Vector2(180, 0)
-		state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# A reading, or a reason that wraps rather than widens the page (a German reason or a
+		# Bluetooth stack's message runs long).
 		state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grid.add_child(state)
+		device.add_child(state)
 		_state_labels[role] = state
 		_states[role] = ""
 	_remote.add_cells(grid)
@@ -278,12 +281,9 @@ func _init() -> void:
 	_found_list.connect_wanted.connect(_on_connect_wanted)
 	_found_list.disconnect_wanted.connect(_on_disconnect_wanted)
 	_found_list.retry_wanted.connect(_on_scan_pressed)
-	# However many devices are around, the page keeps to the window: the list scrolls (R94).
-	var found_scroll: ScrollContainer = ScrollContainer.new()
-	found_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	found_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	found_scroll.add_child(_found_list)
-	add_child(found_scroll)
+	# The start page scrolls the whole tab (R94): with the bike card under the devices it is
+	# taller than a small window, and a list scrolling on its own would get no room at all.
+	add_child(_found_list)
 	visibility_changed.connect(_scan_when_shown)
 	# Devices connect at start, before the tab shows: the bike is asked for when it does.
 	visibility_changed.connect(
@@ -314,7 +314,7 @@ func _init() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
 	add_child(_status)
-	move_child(_status, found_scroll.get_index())
+	move_child(_status, _found_list.get_index())
 	_reset_options()
 	add_child(_button_dialog)
 	# The rider may have given the paddles something else.
@@ -922,6 +922,13 @@ func _shifter_model() -> String:
 
 func _show_shifter() -> void:
 	_bike_card.show_shifter(_shifter_model())
+
+
+## Keeps a row's `caption` on its `control`'s line when the state below makes the row taller.
+static func beside(caption: Label, control: Control) -> void:
+	caption.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	control.resized.connect(func() -> void: caption.custom_minimum_size.y = control.size.y)
 
 
 ## Writes `text` into `label` in the colour of `state`.
