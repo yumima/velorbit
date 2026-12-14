@@ -37,6 +37,25 @@ const PATHS: Dictionary[String, String] = {
 		+ '<rect x="12" y="9" width="7" height="7" rx="1.5" fill="COLOR" stroke="none"/>'
 	),
 	"flag": '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+	# The kinds of device under Devices (R393).
+	"trainer":
+	(
+		'<rect x="5" y="5" width="14" height="10" rx="5"/><path d="M12 10h.01"/>'
+		+ '<path d="M8.5 15l-3 5M15.5 15l3 5M3 20h18"/>'
+	),
+	"power": '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+	"cadence":
+	(
+		'<circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="1.2" fill="COLOR"/>'
+		+ '<path d="M12 9v11M8.5 20h7"/>'
+	),
+	"heart":
+	(
+		'<path d="M12 20s-7.5-4.6-7.5-10.2A4.1 4.1 0 0 1 12 7.6'
+		+ 'a4.1 4.1 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"/>'
+	),
+	"shifter": '<path d="M7 3h4a5 5 0 0 1 5 5v2l3 10h-4l-3-7H7z"/><path d="M11 13l2 8"/>',
+	"phone": '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
 	"fullscreen": '<path d="M9 3H3v6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>',
 	"windowed": '<path d="M3 9h6V3M15 3v6h6M21 15h-6v6M9 21v-6H3"/>',
 	# The chevron is cut out of the disc, so whatever lies behind shows through in any colour.

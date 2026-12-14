@@ -3,11 +3,17 @@
 ## Devices
 
 1. Wake your trainer by pedaling. Put on your heart-rate strap if you use one.
-2. Open **Devices**, press **Search** beside the trainer, sensor or shifter, and select it.
-3. Wait for green **Connected** and check that readings appear.
+2. Open **Devices** and press **Trainer** (or the sensor or shifter) in the list.
+3. Press **Search**, or choose it from the list beside **Search**.
+4. Wait for **Connected** and check that readings appear.
+
+The list on the left shows each device at a glance: a green dot when it's connected, its state
+in words when it isn't, and its battery when the device reports one. Press one to see its
+details. On a small screen, and in **Ride settings**, the details open over the list; press
+**Done** to go back.
 
 velo^orbit remembers your devices for each rider and reconnects them automatically. Choose **None**
-to disconnect one. Battery levels appear when available.
+to disconnect one.
 
 If a device is **Not found** or **Failed**, wake it, close other apps connected to it and
 press **Look for devices**: it reconnects your devices, then looks for others nearby. Devices
@@ -58,7 +64,7 @@ target power in any gear.
 
 ### Your bike's gears
 
-Set up your bike under **Devices** or **Profile**: its chainrings, cassette and cranks. Pick
+Set up your bike under **Profile**: its chainrings, cassette and cranks. Pick
 them from the lists. If yours aren't listed, choose **Custom…** at the bottom of the list and
 type them in the box beside it, such as `53/39` for chainrings,
 `11-13-15-17-19-21-24-28-33-39-45-51` for a cassette, or `168` for crank length in mm.
@@ -115,8 +121,8 @@ bike:
 | Right up | Larger cog (easier) | Larger cog (easier) |
 | Right down | Smaller cog (harder) | Smaller cog (harder) |
 
-Your bike's card under **Devices** shows what each paddle does with the bike you ride and your
-own button assignments.
+Press **Shifter** under **Devices** to see what each paddle does with the bike you ride and
+your own button assignments.
 
 Zwift Play is not supported.
 
@@ -158,7 +164,7 @@ Choose **Back to ride** to close settings. A paused ride stays paused until you 
 
 Use **Profile** to change rider settings during a ride. **Devices** has everything the start
 page's Devices tab has: choose or search for a trainer, sensor or shifter, set up the shifter's
-buttons or your bike, and see each device's state. A device you choose connects at once and
+buttons, and see each device's state. A device you choose connects at once and
 serves the ride under way. **Look for devices** reconnects any that dropped, then looks for
 others. Choose **Finish & save** in Ride settings to end the ride and open the summary. If you stop a solo course early, velo^orbit first asks whether
 you'd like to [continue another day](Courses.md#continue-another-day).

@@ -64,7 +64,7 @@ uninstalling deletes velo^orbit's data on the tablet.
 ## Your first ride
 
 1. Turn on Bluetooth. Wake your trainer by pedaling and close other apps connected to it.
-2. Open **Devices**, press **Search** beside the trainer and wait for **Connected**.
+2. Open **Devices**, press **Trainer**, then **Search**, and wait for **Connected**.
    Connect your heart-rate strap or shifter the same way, if you use one.
 3. Open **Profile** and press the pencil. Enter your weight, FTP and maximum heart rate.
    Under **Drivetrain**, choose **Cassette: shift on the bike** or **Single cog: virtual gears**

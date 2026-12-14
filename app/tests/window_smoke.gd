@@ -358,7 +358,7 @@ func _small_window(locale: String, ride: String) -> void:
 	var unfolded: Dictionary[String, bool] = profile.get("_unfolded")
 	unfolded[rider_id] = true
 	profile.refresh()
-	# A trainer connected: the bike it simulates shows under the devices (R379).
+	# A trainer connected: its details, beside the list, show how it is doing (R393).
 	var devices: DevicesTab = start.get("_devices")
 	devices.call("_set_state", DevicesTab.TRAINER, "connected")
 	var tabs: TabContainer = start.get("_tabs")
@@ -435,8 +435,8 @@ func _small_window(locale: String, ride: String) -> void:
 	var ride_settings: RideSettingsDialog = (
 		ride_screen.find_children("*", "RideSettingsDialog", true, false)[0]
 	)
-	# The start page's Devices tab, its bike card showing, in the ride settings (R390): the
-	# dialog's tabs are all opened, its Devices tab too.
+	# The start page's Devices tab in the ride settings (R390), the list alone there with the
+	# details over it (R393): the dialog's tabs are all opened, its Devices tab too.
 	await _dialog_fits(ride_settings, room, locale)
 	_check(ride_settings.is_ancestor_of(devices), "%s, the ride settings show Devices" % locale)
 	var scanned: int = devices.get("_scanned_at")

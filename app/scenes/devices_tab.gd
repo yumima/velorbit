@@ -1,20 +1,10 @@
 class_name DevicesTab
 extends VBoxContainer
-## Trainer, power meter, cadence, heart-rate sensor and shifter — a Shimano Di2 or a Zwift
-## Click (R5, R7, R41, R71, R72, R75, R76): scanning (its result lists what it found, R107),
-## choosing, what the shifter's buttons do
-## (#139, in a dialog behind the pen beside its row), and the devices used last reconnecting
-## at start. A device connects the moment it
-## is chosen, and each row says how its device is doing: connecting, connected, reconnecting
-## after a drop, not found, or failed. Beside a connected device stands what it reports, and
-## beside a failed one why it failed (R80). All of it is the active rider's (R82): switching
-## riders brings their own devices. The last row is the phone remote (#228), on or off for
-## this computer: turned on, it shows its code to scan, and it says when a phone has it open;
-## what its buttons do is the rider's, behind its pen like a shifter's.
-
-## The rider saved their bike here: its weight and gears change course times and the Profile
-## tab's bikes.
-signal bike_changed
+## Trainer, power meter, cadence, heart-rate sensor, shifter and phone remote (R5, R7, R41,
+## R71, R72, R75, R76, #228), listed with how each is doing; the one pressed in full beside the
+## list or over it (R393): its choice, search, state, reading or why it failed (R80), and what
+## there is to set up. A device connects the moment it is chosen; the devices used last
+## reconnect at start. All of it is the active rider's (R82).
 
 ## The one Devices tab, for the ride settings to show during a ride (R390).
 const GROUP: StringName = &"devices_tab"
@@ -79,6 +69,19 @@ const STATE_LABELS: Dictionary[String, String] = {
 	"waiting": "Waiting for a phone or tablet…",
 }
 # i18n-end
+## The phone remote's entry in the list (#228).
+const REMOTE: String = "remote"
+## Each entry's icon in the list (R393), in the list's order.
+const ICONS: Dictionary[String, String] = {
+	TRAINER: "trainer",
+	POWER_METER: "power",
+	CADENCE: "cadence",
+	HEART_RATE: "heart",
+	CONTROLLER: "shifter",
+	REMOTE: "phone",
+}
+## How wide the list is beside the details (R393), in interface units.
+const LIST_WIDTH: float = 340.0
 ## The core's name for the fake trainer, as its connection is reported.
 const FAKE_TRAINER_NAME: String = "Fake trainer"
 
@@ -109,10 +112,9 @@ var _edit_button: Button = Button.new()
 var _calibrate_button: Button = Button.new()
 var _calibration_dialog: TrainerCalibrationDialog = TrainerCalibrationDialog.new()
 var _calibration_label: Label = Label.new()
-## The bike the trainer simulates (R379): drawn with its gearing beside the trainer, and asked
-## for once a trainer and a shifter connect while the rider rides the bike made for them.
-## With what the shifter's paddles do on it (R381).
-var _bike_card: BikeCard = BikeCard.new()
+## What the shifter's paddles do on the bike ridden (R381), in the shifter's details; the
+## bike itself is the rider's, under Profile (R393).
+var _shifter_drawing: ShifterDrawing = ShifterDrawing.new()
 ## Which shifter each scanned one is, by its index: the core's "di2", "zwift_click",
 ## "zwift_click_v2" or "zwift_ride".
 var _shifter_models: Dictionary[int, String] = {}
@@ -134,13 +136,19 @@ var _reasons: Dictionary[String, String] = {}
 var _readings: Dictionary[String, String] = {}
 var _since_reading: float = 0.0
 var _status: Label = Label.new()
+## The list of devices, one entry each, with the scan under it; the details of the one pressed
+## beside it or over it (R393).
+var _list_column: VBoxContainer = VBoxContainer.new()
+var _items: Dictionary[String, DeviceItem] = {}
+var _details: DeviceDetails = DeviceDetails.new()
+## Each device's battery as last told, for its entry in the list (R97).
+var _batteries: Dictionary[String, String] = {}
 ## The phone remote (#228), the last row.
 var _remote: PhoneRemoteRow = PhoneRemoteRow.new()
 
 
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
-	_bike_card.bind(orqwa)
 	_orqwa.devices_found.connect(_on_devices_found)
 	_orqwa.device_connected.connect(_on_device_connected)
 	_orqwa.device_disconnected.connect(_on_device_disconnected)
@@ -183,113 +191,91 @@ func _init() -> void:
 	)
 	note.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(note)
-	var grid: GridContainer = GridContainer.new()
-	# A device's state under its name: the tab then fits the ride settings too (R390, R94).
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 20)
-	grid.add_theme_constant_override("v_separation", 10)
-	for row: Array in [
-		[TRAINER, _trainer],
-		[POWER_METER, _power_meter],
-		[CADENCE, _cadence],
-		[HEART_RATE, _heart_rate],
-		[CONTROLLER, _shifter],
-	]:
-		var role: String = row[0]
-		var caption: Label = Label.new()
-		caption.text = CAPTIONS[role]
-		caption.custom_minimum_size = Vector2(RideOptions.CAPTION_WIDTH, 0)
-		grid.add_child(caption)
-		var option: OptionButton = row[1]
-		# Device names are never translated; the fixed entries are, in code.
-		option.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		# Long names are cut rather than widening the page past a small window (R94).
-		option.custom_minimum_size = Vector2(300, 0)
-		UiTheme.narrowable(option)
-		DevicesTab.beside(caption, option)
-		var device: VBoxContainer = VBoxContainer.new()
-		device.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		device.add_child(option)
-		grid.add_child(device)
+	var split: HBoxContainer = HBoxContainer.new()
+	split.add_theme_constant_override("separation", 20)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list_column.add_theme_constant_override("separation", 8)
+	split.add_child(_list_column)
+	add_child(split)
+	for role: String in ICONS:
+		var item: DeviceItem = DeviceItem.new(ICONS[role], _caption(role))
+		item.pressed.connect(func() -> void: _show_details(role, true))
+		_list_column.add_child(item)
+		_items[role] = item
+	for role: String in CAPTIONS:
+		var option: OptionButton = _options_by_role()[role]
 		_options[role] = option
-		# A pen opens what there is to set up on the device: a shifter's buttons (#271). The
-		# other rows keep the column, so Search lines up.
+		# A pen opens what there is to set up on a shifter, its buttons (#271); the gauge
+		# calibrates the trainer (R374).
+		var tool: Button = null
 		if role == CONTROLLER:
-			_edit_button.icon = UiIcons.texture("pencil")
-			_edit_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_edit_button.tooltip_text = tr("What the buttons do")
-			_edit_button.custom_minimum_size = Vector2(44, 0)
-			_edit_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			_edit_button.disabled = true
+			tool = DeviceDetails.tool_button(_edit_button, "pencil", tr("What the buttons do"))
 			_edit_button.pressed.connect(_on_edit_pressed)
-			grid.add_child(_edit_button)
 		elif role == TRAINER:
-			_calibrate_button.icon = UiIcons.texture("gauge")
-			_calibrate_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_calibrate_button.tooltip_text = tr(
-				"Calibrate: a minute's steady pedalling measures the trainer's gear and climbs"
+			tool = DeviceDetails.tool_button(
+				_calibrate_button,
+				"gauge",
+				tr("Calibrate: a minute's steady pedalling measures the trainer's gear and climbs")
 			)
-			_calibrate_button.custom_minimum_size = Vector2(44, 0)
-			_calibrate_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			_calibrate_button.disabled = true
 			_calibrate_button.pressed.connect(func() -> void: _calibration_dialog.calibrate(_orqwa))
-			grid.add_child(_calibrate_button)
-		else:
-			var gap: Control = Control.new()
-			gap.custom_minimum_size = Vector2(44, 0)
-			grid.add_child(gap)
 		# Looks for this kind of device alone and connects the nearest one found (R76).
 		var search: Button = Button.new()
 		search.text = tr("Search")
-		search.custom_minimum_size = Vector2(110, 0)
-		search.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		search.pressed.connect(func() -> void: _on_search(role))
-		grid.add_child(search)
 		_search_buttons[role] = search
 		var state: Label = Label.new()
-		state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		# A reading, or a reason that wraps rather than widens the page (a German reason or a
-		# Bluetooth stack's message runs long).
-		state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		device.add_child(state)
 		_state_labels[role] = state
 		_states[role] = ""
-	_remote.add_cells(grid)
-	add_child(grid)
-	_calibration_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
-	_calibration_label.hide()
-	add_child(_calibration_label)
-	_bike_card.bike_changed.connect(
-		func() -> void:
-			_show_bike()
-			bike_changed.emit()
+		var page: VBoxContainer = DeviceDetails.controls(option, tool, search, state)
+		if role == TRAINER:
+			_calibration_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
+			_calibration_label.hide()
+			page.add_child(_calibration_label)
+		if role == CONTROLLER:
+			page.add_child(_shifter_drawing)
+		_details.add_page(role, CAPTIONS[role], page)
+	_details.add_page(REMOTE, _caption(REMOTE), _remote.page())
+	_remote.refreshed.connect(
+		func(state: String, text: String) -> void:
+			var on: bool = state in ["connected", "waiting"]
+			_items[REMOTE].show_device(tr("On") if on else tr("Off"), on, state, "", text)
 	)
-	add_child(_bike_card)
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
-	var scan_row: HBoxContainer = HBoxContainer.new()
-	scan_row.add_theme_constant_override("separation", 16)
+	var scan_row: VBoxContainer = VBoxContainer.new()
+	scan_row.add_theme_constant_override("separation", 8)
 	_scan_button.text = tr("Look for devices")
-	_scan_button.custom_minimum_size = Vector2(220, 44)
+	_scan_button.custom_minimum_size = Vector2(0, 44)
 	_scan_button.pressed.connect(_on_scan_pressed)
 	scan_row.add_child(_scan_button)
 	_scan_label.text = tr("Wake the devices first.")
 	_scan_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_scan_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scan_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scan_row.add_child(_scan_label)
-	add_child(scan_row)
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(0, 6)
+	_list_column.add_child(gap)
+	_list_column.add_child(scan_row)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
+	_list_column.add_child(_status)
 	_found_list.hide()
 	_found_list.connect_wanted.connect(_on_connect_wanted)
-	# The start page scrolls the whole tab (R94): with the bike card under the devices it is
-	# taller than a small window, and a list scrolling on its own would get no room at all.
-	add_child(_found_list)
+	# The start page scrolls the whole tab (R94): the list scrolling on its own would get no
+	# room in a small window.
+	_list_column.add_child(_found_list)
+	_details.fit(0.0, split, self)
+	resized.connect(func() -> void: _fit(split))
+	_show_details(TRAINER, false)
 	visibility_changed.connect(_scan_when_shown)
-	# Devices connect at start, before the tab shows: the bike is asked for when it does.
+	# The bike ridden may have changed under Profile meanwhile.
 	visibility_changed.connect(
 		func() -> void:
 			if is_visible_in_tree():
-				_show_bike()
+				_show_shifter()
 			else:
-				_bike_card.close_dialog()
+				_details.close()
 	)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
 	_power_meter.tooltip_text = tr(
@@ -309,15 +295,11 @@ func _init() -> void:
 			_choose_shifter()
 			_show_buttons()
 	)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
-	add_child(_status)
-	move_child(_status, _found_list.get_index())
 	_reset_options()
 	add_child(_button_dialog)
 	# The rider may have given the paddles something else.
 	_button_dialog.visibility_changed.connect(_show_shifter)
-	add_child(_remote)
+	_list_column.add_child(_remote)
 	_remote.buttons_wanted.connect(
 		func() -> void: _button_dialog.open(ButtonDialog.PHONE_REMOTE, OrqwaApp.phone_remote_name())
 	)
@@ -353,7 +335,6 @@ func _on_profile_changed() -> void:
 	if rider == _rider:
 		return
 	_rider = rider
-	_bike_card.forget_asked()
 	_searching = ""
 	_expected.clear()
 	for role: String in _states:
@@ -508,6 +489,8 @@ func _show_found() -> void:
 					)
 				)
 	_found_list.show_devices(entries)
+	for role: String in _options:
+		_show_item(role)
 	_scan_button.text = tr("Try again") if _scanned_at > 0 else tr("Look for devices")
 
 
@@ -644,9 +627,10 @@ func _show_reading(role: String, reading: Dictionary) -> void:
 	if role == HEART_RATE and reading.get("heart_rate") != null:
 		var heart_rate: float = reading["heart_rate"]
 		parts.append(tr("%d bpm") % roundi(heart_rate))
-	var battery: String = _battery_text(reading)
+	var battery: String = _items[role].battery_text(reading)
 	if not battery.is_empty():
 		parts.append(battery)
+	_batteries[role] = battery
 	var text: String = " · ".join(parts)
 	if _readings.get(role, "") == text:
 		return
@@ -655,24 +639,6 @@ func _show_reading(role: String, reading: Dictionary) -> void:
 	else:
 		_readings[role] = text
 	_render_state(role)
-
-
-## A device's batteries as it told them (R97): its own, or a pair's left and right as far as
-## known (a Zwift Click v2's pods); empty while it told none.
-func _battery_text(reading: Dictionary) -> String:
-	if reading.get("battery") != null:
-		var level: int = reading["battery"]
-		return tr("battery %d %%") % level
-	var sides: PackedStringArray = PackedStringArray()
-	if reading.get("battery_left") != null:
-		var left: int = reading["battery_left"]
-		sides.append(tr("left %d %%") % left)
-	if reading.get("battery_right") != null:
-		var right: int = reading["battery_right"]
-		sides.append(tr("right %d %%") % right)
-	if sides.is_empty():
-		return ""
-	return tr("battery %s") % ", ".join(sides)
 
 
 ## The reconnect at start missed some devices (R41): their rows say so, by name, and
@@ -851,8 +817,8 @@ func _set_state(role: String, state: String) -> void:
 func _render_state(role: String) -> void:
 	if role == TRAINER:
 		_show_calibration()
-	if role in [TRAINER, CONTROLLER]:
-		_show_bike()
+	if role == CONTROLLER:
+		_show_shifter()
 	var label: Label = _state_labels[role]
 	var state: String = _states[role]
 	var text: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
@@ -865,6 +831,7 @@ func _render_state(role: String) -> void:
 	if role == TRAINER and state == "connected" and _states[POWER_METER] == "connected":
 		text += " · " + tr("power from the power meter")
 	paint_state(label, state, text)
+	_show_item(role)
 
 
 ## Whether the connected trainer is calibrated, and what it measured (R374).
@@ -876,29 +843,25 @@ func _show_calibration() -> void:
 		_calibration_label.text = TrainerCalibrationDialog.status_text(_orqwa.trainer_calibration())
 
 
-## The bike card shows while a trainer is connected; it asks for the bike once a shifter is too.
-func _show_bike() -> void:
-	if _orqwa == null:
-		return
-	_bike_card.show_shifter(_shifter_model())
-	_bike_card.show_bike(_states[TRAINER] == "connected", _states[CONTROLLER] == "connected")
-
-
 ## The chosen shifter's model, "" for none: the keyboard shifts.
 func _shifter_model() -> String:
 	var chosen: int = _chosen(CONTROLLER)
 	return "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, ButtonDialog.DI2)
 
 
+## Draws what the chosen shifter's paddles ("" for none: the keyboard's keys) do on the bike
+## ridden, as the rider assigned them.
 func _show_shifter() -> void:
-	_bike_card.show_shifter(_shifter_model())
-
-
-## Keeps a row's `caption` on its `control`'s line when the state below makes the row taller.
-static func beside(caption: Label, control: Control) -> void:
-	caption.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	control.resized.connect(func() -> void: caption.custom_minimum_size.y = control.size.y)
+	if _orqwa == null:
+		return
+	var model: String = _shifter_model()
+	var chainrings: int = 0
+	for bike: Dictionary in _orqwa.bikes():
+		if bike.get("active", false):
+			var rings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
+			chainrings = rings.size()
+	var buttons: Array = [] if model.is_empty() else _orqwa.button_map(model)
+	_shifter_drawing.show_shifter(model, buttons, chainrings)
 
 
 ## Writes `text` into `label` in the colour of `state`.
@@ -912,6 +875,52 @@ static func paint_state(label: Label, state: String, text: String) -> void:
 	elif state in ["missing", "failed"]:
 		color = UiTheme.DANGER_TEXT
 	label.add_theme_color_override("font_color", color)
+
+
+## The role's entry in the list: the device chosen, how it is doing and its battery.
+func _show_item(role: String) -> void:
+	var option: OptionButton = _options[role]
+	var chosen: String = ""
+	var meta: int = -1
+	if option.selected >= 0:
+		chosen = option.get_item_text(option.selected)
+		meta = option.get_item_metadata(option.selected)
+	# "None" entries are no device, except the fake trainer and the cadence's sources.
+	var device: bool = role in [TRAINER, CADENCE] or meta >= 0
+	var battery: String = _batteries.get(role, "")
+	_items[role].show_device(chosen, device, _states[role], battery, _state_labels[role].text)
+
+
+## Shows the role's details: beside the list, or in the sheet over it when `open`.
+func _show_details(role: String, open: bool) -> void:
+	# Marked while its details stand beside the list; over it, each press opens them, the same
+	# device's again too.
+	for key: String in _items:
+		_items[key].set_pressed_no_signal(key == role and _details.beside())
+	_details.show_page(role, open)
+
+
+func _fit(split: HBoxContainer) -> void:
+	_details.fit(size.x, split, self)
+	var beside: bool = _details.beside()
+	for key: String in _items:
+		_items[key].set_pressed_no_signal(beside and key == _details.shown())
+	_list_column.custom_minimum_size.x = LIST_WIDTH if beside else 0.0
+	_list_column.size_flags_horizontal = (Control.SIZE_FILL if beside else Control.SIZE_EXPAND_FILL)
+
+
+func _caption(role: String) -> String:
+	return OrqwaApp.phone_remote_name() if role == REMOTE else CAPTIONS[role]
+
+
+func _options_by_role() -> Dictionary[String, OptionButton]:
+	return {
+		TRAINER: _trainer,
+		POWER_METER: _power_meter,
+		CADENCE: _cadence,
+		HEART_RATE: _heart_rate,
+		CONTROLLER: _shifter,
+	}
 
 
 func _label_cadence_sources() -> void:
