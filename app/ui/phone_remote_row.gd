@@ -17,23 +17,20 @@ var _failed: bool = false
 
 
 func _init() -> void:
-	_switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_switch.toggled.connect(_on_toggled)
 	# The rider's buttons, set up whether the remote is on or not.
 	_pen.icon = UiIcons.texture("pencil")
 	_pen.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pen.custom_minimum_size = Vector2(44, 0)
-	_pen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pen.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_pen.pressed.connect(buttons_wanted.emit)
 	_code.icon = UiIcons.texture("qr")
 	_code.custom_minimum_size = Vector2(110, 0)
-	_code.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_code.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_code.disabled = true
 	_code.pressed.connect(_dialog.open)
 	_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_label()
 
 
@@ -44,8 +41,15 @@ func add_cells(grid: GridContainer) -> void:
 	# The core's name, translated as the label shows it.
 	caption.text = OrqwaApp.phone_remote_name()
 	caption.custom_minimum_size = Vector2(RideOptions.CAPTION_WIDTH, 0)
+	DevicesTab.beside(caption, _switch)
 	grid.add_child(caption)
-	for cell: Control in [_switch, _pen, _code, _state]:
+	# How it is doing under the switch, as a device's under its name.
+	var remote: VBoxContainer = VBoxContainer.new()
+	remote.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	remote.add_child(_switch)
+	remote.add_child(_state)
+	grid.add_child(remote)
+	for cell: Control in [_pen, _code]:
 		grid.add_child(cell)
 	grid.add_child(_dialog)
 

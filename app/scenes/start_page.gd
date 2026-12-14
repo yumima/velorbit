@@ -32,6 +32,9 @@ var _history: HistoryScreen = (
 var _analysis: AnalysisTab = AnalysisTab.new()
 var _profile: ProfileTab = ProfileTab.new()
 var _devices: DevicesTab = DevicesTab.new()
+## The Devices tab scrolls: with a trainer connected its bike card makes it taller than the
+## window, and a page that tall pushed the tabs off the screen.
+var _devices_page: ScrollContainer = UiTheme.scrolling(_devices)
 var _group: GroupRidesTab = GroupRidesTab.new()
 var _group_page: ScrollContainer = ScrollContainer.new()
 ## This computer's graphics and the About tab (R83), behind [member _settings_button].
@@ -118,7 +121,7 @@ func _ready() -> void:
 		[_history, "History"],
 		[_analysis, "Analysis"],
 		[_profile, "Profile"],
-		[_devices, "Devices"],
+		[_devices_page, "Devices"],
 	]:
 		# i18n-end
 		var node: Control = page[0]
@@ -151,11 +154,14 @@ func _ready() -> void:
 	UiTheme.scroll_down_only(_group_page)
 	_group_page.add_child(_group)
 	_profile.profile_changed.connect(_refresh_courses)
+	# During a ride the tab is in the ride settings (R390): the page refreshes on its return.
 	_devices.bike_changed.connect(
 		func() -> void:
-			_profile.refresh()
-			_refresh_courses()
+			if is_visible_in_tree():
+				_profile.refresh()
+				_refresh_courses()
 	)
+	visibility_changed.connect(_take_back_devices)
 	_tabs.tab_changed.connect(_on_tab_changed)
 	_tab_bar.tab_changed.connect(func(tab: int) -> void: _tabs.current_tab = tab)
 	# The course page sits over the gallery in its tab: a click on the Courses tab, already
@@ -181,6 +187,12 @@ func _align_brand() -> void:
 	letters *= wordmark.texture.get_height()
 	# Drawn at the top of a taller rect (keep aspect), so the space below lifts the letters.
 	wordmark.custom_minimum_size.y = letters + maxf(0, baseline - WORDMARK_DESCENT * letters)
+
+
+## The ride settings show the Devices tab during a ride (R390); it comes back with the page.
+func _take_back_devices() -> void:
+	if visible and _devices.get_parent() != _devices_page:
+		_devices.reparent(_devices_page, false)
 
 
 func _on_tab_clicked(tab: int) -> void:

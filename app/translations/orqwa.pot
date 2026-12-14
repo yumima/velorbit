@@ -203,10 +203,6 @@ msgstr ""
 msgid "%s not found"
 msgstr ""
 
-#: app/ui/ride_devices.gd
-msgid "%s not found. Wake it, then reconnect."
-msgstr ""
-
 #: core/orqwa-app/src/failure.rs
 msgid "%s was not found. It holds the course's slopes: put it next to the RLV file."
 msgstr ""
@@ -779,7 +775,7 @@ msgstr ""
 msgid "By hand: front and rear each on their own"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_devices.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
+#: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
 msgid "Cadence"
 msgstr ""
 
@@ -1151,7 +1147,7 @@ msgstr ""
 msgid "Connect your trainer first"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/ride_devices.gd
+#: app/scenes/devices_tab.gd
 msgid "Connected"
 msgstr ""
 
@@ -1171,7 +1167,7 @@ msgstr ""
 msgid "Connecting to your friends…"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/group_admissions.gd app/ui/ride_devices.gd
+#: app/scenes/devices_tab.gd app/ui/group_admissions.gd
 msgid "Connecting…"
 msgstr ""
 
@@ -1939,7 +1935,7 @@ msgstr ""
 msgid "FXAA"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/ride_devices.gd
+#: app/scenes/devices_tab.gd
 msgid "Failed"
 msgstr ""
 
@@ -2315,7 +2311,7 @@ msgstr ""
 msgid "Headphones"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_devices.gd app/ui/workout_options.gd app/ui/workout_panel.gd core/orqwa-app/src/hud.rs
+#: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/workout_options.gd app/ui/workout_panel.gd core/orqwa-app/src/hud.rs
 msgid "Heart rate"
 msgstr ""
 
@@ -2767,10 +2763,6 @@ msgstr ""
 msgid "Looking for updates…"
 msgstr ""
 
-#: app/ui/ride_devices.gd
-msgid "Looking for your devices… wake them by pedalling or putting on the strap."
-msgstr ""
-
 #: app/scenes/workouts_tab.gd
 msgid "Looking up today's plan…"
 msgstr ""
@@ -3067,10 +3059,6 @@ msgstr ""
 msgid "No courses yet. Paste a Ride with GPS link or import a route file or video."
 msgstr ""
 
-#: app/ui/ride_devices.gd
-msgid "No devices connected yet: connect them under Devices on the start page."
-msgstr ""
-
 #: app/ui/profile_form.gd
 msgid "No estimate"
 msgstr ""
@@ -3183,7 +3171,7 @@ msgstr ""
 msgid "Not connected"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/ride_devices.gd
+#: app/scenes/devices_tab.gd
 msgid "Not found"
 msgstr ""
 
@@ -3547,7 +3535,7 @@ msgstr ""
 msgid "Power curve"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/ride_devices.gd
+#: app/scenes/devices_tab.gd
 msgid "Power meter"
 msgstr ""
 
@@ -3661,10 +3649,6 @@ msgstr ""
 
 #: app/ui/group_voice_dialog.gd
 msgid "Recommended"
-msgstr ""
-
-#: app/ui/ride_devices.gd
-msgid "Reconnect devices"
 msgstr ""
 
 #: app/ui/group_next_step.gd
@@ -4203,7 +4187,7 @@ msgstr ""
 msgid "Shift up two gears"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/ride_devices.gd
+#: app/scenes/devices_tab.gd
 msgid "Shifter"
 msgstr ""
 
@@ -4811,7 +4795,7 @@ msgstr ""
 msgid "Total distance"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/ride_devices.gd
+#: app/scenes/devices_tab.gd
 msgid "Trainer"
 msgstr ""
 

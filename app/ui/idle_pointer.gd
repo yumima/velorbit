@@ -53,7 +53,9 @@ func _watch_window(node: Node) -> void:
 	_restart()
 
 
+## A window can come back, e.g. the dialogs of the Devices tab the ride settings show (R390).
 func _forget_window(window: Window) -> void:
+	window.visibility_changed.disconnect(_restart)
 	_subwindows.erase(window)
 	_restart()
 
