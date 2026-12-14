@@ -840,13 +840,13 @@ func _found_devices(devices_tab: DevicesTab, out_dir: String) -> void:
 	devices_tab._scanned_at = Time.get_ticks_msec()
 	devices_tab._expected[DevicesTab.HEART_RATE] = "Polar H9 A1B2C3D4"
 	devices_tab._states[DevicesTab.HEART_RATE] = "connected"
-	devices_tab._show_scan(tr("Found %d device(s)") % found.size(), found)
+	devices_tab._show_scan(tr("%d found") % found.size(), found)
 	await create_timer(0.5).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("start-devices-found.png"))
 	devices_tab._expected.erase(DevicesTab.HEART_RATE)
 	devices_tab._states[DevicesTab.HEART_RATE] = ""
 	devices_tab._found = []
-	devices_tab._show_scan(tr("Wake the devices first."))
+	devices_tab._show_scan(tr("Wake devices before scanning."))
 
 
 static func _scanned(device_name: String, kind: String, rssi: int) -> Dictionary:

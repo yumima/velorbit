@@ -17,6 +17,7 @@ func _run() -> void:
 	_device_states()
 	_missed_devices()
 	_found_devices()
+	await _list_and_details()
 	await _rider_devices()
 	await _phone_remote()
 	await _trainer_calibration()
@@ -47,7 +48,7 @@ func _shifter_buttons() -> void:
 	# one on the phone remote's (#228).
 	var pens: Array[Button] = []
 	for button: Button in tab.find_children("*", "Button", true, false):
-		if button.tooltip_text == "What the buttons do":
+		if button.tooltip_text == "Button mapping":
 			pens.append(button)
 	_check(pens.size() == 2, "a pen beside the shifter and the phone: %d" % pens.size())
 	var pen: Button = pens[0]
@@ -131,8 +132,7 @@ static func _shown_choices(grid: GridContainer) -> int:
 func _device_states() -> void:
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
-	var choices: Array[Node] = tab.find_children("*", "OptionButton", true, false)
-	var shifter: OptionButton = choices[4]
+	var shifter: OptionButton = tab._options[DevicesTab.CONTROLLER]
 	var states: Array[Node] = tab.find_children("*", "Label", true, false)
 	_check(tab.state_of("controller") == "", "nothing chosen, nothing said")
 	# A search per row looks for that kind alone: nothing of the kind found says so, and the
@@ -190,12 +190,24 @@ func _device_states() -> void:
 	var power_state: Label = tab._state_labels["power_meter"]
 	var cadence_state: Label = tab._state_labels["cadence"]
 	_check(
-		(
-			power_state.text == "Measured by the trainer  200 W"
-			and cadence_state.text == "Measured by the trainer  90 rpm"
-		),
+		power_state.text == "From trainer  200 W" and cadence_state.text == "From trainer  90 rpm",
 		"the trainer's power and cadence: %s / %s" % [power_state.text, cadence_state.text]
 	)
+	# Their entries show them connected, as their data comes in (R393).
+	for role: String in [DevicesTab.POWER_METER, DevicesTab.CADENCE]:
+		var dot: Panel = tab._items[role].get("_dot")
+		var paint: StyleBoxFlat = dot.get_theme_stylebox("panel")
+		_check(
+			paint.bg_color == UiTheme.SUCCESS_TEXT,
+			"%s from the trainer: a green dot (%s)" % [role, paint.bg_color]
+		)
+	tab._show_trainer_measures({})
+	tab._set_state("trainer", "")
+	tab._show_trainer_measures({})
+	var power_dot: Panel = tab._items[DevicesTab.POWER_METER].get("_dot")
+	var none: StyleBoxFlat = power_dot.get_theme_stylebox("panel")
+	_check(none.bg_color.a == 0.0, "no trainer, no dot: %s" % none.bg_color)
+	tab._set_state("trainer", "connected")
 	tab._show_reading("trainer", {})
 	_check(trainer_state.text == "Connected", "nothing beside a quiet trainer")
 	tab._on_device_disconnected("KICKR CORE")
@@ -217,8 +229,7 @@ func _device_states() -> void:
 func _missed_devices() -> void:
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
-	var choices: Array[Node] = tab.find_children("*", "OptionButton", true, false)
-	var heart_rate: OptionButton = choices[3]
+	var heart_rate: OptionButton = tab._options[DevicesTab.HEART_RATE]
 	tab._expected["heart_rate"] = "Polar H9"
 	tab._set_state("heart_rate", "connecting")
 	var others_strap: Dictionary = {
@@ -243,10 +254,10 @@ func _missed_devices() -> void:
 	tab.free()
 
 
-## A scan lists what it found under it (R107, R342): one device a line, in the rows' order and
-## the nearest first within a kind, with what kind of device it is, its name, how well it is
-## heard, how it is doing and a button to connect it or let it go; a device connected but no
-## longer advertising stays listed.
+## A scan lists what it found under it (R107, R342, R392): one device a line, in the rows' order
+## and the nearest first within a kind, with what kind of device it is, its name, how well it is
+## heard and a button to connect it. A device in use shows in its row only, never again in the
+## list, nor does one its row is looking for.
 func _found_devices() -> void:
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
@@ -277,69 +288,51 @@ func _found_devices() -> void:
 		"remembered": false,
 	}
 	tab._on_devices_found([_click(), near_trainer, strap, far_trainer])
-	_check(tab._scan_label.text == "Found 4 device(s)", "says so: %s" % tab._scan_label.text)
+	_check(tab._scan_label.text == "4 found", "says so: %s" % tab._scan_label.text)
 	_check(list.visible, "and lists them")
 	var expected: PackedStringArray = PackedStringArray(
 		[
-			"Smart trainer | KICKR CORE | Strong signal |  | Connect",
-			"Smart trainer | Tacx Neo 2T |  |  | Connect",
-			"Heart-rate monitor | Polar H9 | Good signal |  | Connect",
-			"Shifter | Zwift Click | Strong signal |  | Connect",
+			"Smart trainer | KICKR CORE | Strong signal | Connect",
+			"Smart trainer | Tacx Neo 2T |  | Connect",
+			"Heart-rate monitor | Polar H9 | Good signal | Connect",
+			"Shifter | Zwift Click | Strong signal | Connect",
 		]
 	)
 	_check(_lines(list) == expected, "what was found: %s" % _lines(list))
-	# The strap connects: its line says so and offers to let it go.
+	# The strap connects: its row says so, and it leaves the list.
 	tab._expected[DevicesTab.HEART_RATE] = "Polar H9"
 	tab._set_state(DevicesTab.HEART_RATE, "connected")
-	_check(
-		_lines(list)[2] == "Heart-rate monitor | Polar H9 | Good signal | Connected | Disconnect",
-		"a connected device: %s" % _lines(list)[2]
-	)
-	# With the near trainer in use, the other one switches to it in one click; a trainer that
-	# measures power says when the pedals' power counts instead.
+	_check(not "\n".join(_lines(list)).contains("Polar H9"), "a device in use: %s" % _lines(list))
+	# With the near trainer in use, the other one switches to it in one click; the trainer's row
+	# says when the pedals' power counts instead of its own.
 	tab._expected[DevicesTab.TRAINER] = "KICKR CORE"
 	tab._set_state(DevicesTab.TRAINER, "connected")
 	tab._set_state(DevicesTab.POWER_METER, "connected")
 	_check(
 		(
-			_lines(list).slice(0, 2)
-			== PackedStringArray(
-				[
-					(
-						"Smart trainer | KICKR CORE | Strong signal"
-						+ " | Connected · power from the power meter | Disconnect"
-					),
-					"Smart trainer | Tacx Neo 2T |  |  | Use instead",
-				]
-			)
+			_lines(list).slice(0, 1)
+			== PackedStringArray(["Smart trainer | Tacx Neo 2T |  | Use instead"])
 		),
-		"switching trainers: %s" % _lines(list).slice(0, 2)
+		"switching trainers: %s" % _lines(list).slice(0, 1)
+	)
+	var trainer_state: String = tab._state_labels[DevicesTab.TRAINER].text
+	_check(
+		trainer_state == "Connected · power: power meter",
+		"the row says where the power comes from: %s" % trainer_state
 	)
 	tab._set_state(DevicesTab.POWER_METER, "")
-	# One that did not connect is tried again from its line.
-	tab._set_state(DevicesTab.TRAINER, "failed")
-	_check(_lines(list)[0].ends_with("| Try again"), "a failed trainer: %s" % _lines(list)[0])
-	tab._expected.erase(DevicesTab.TRAINER)
-	tab._set_state(DevicesTab.TRAINER, "")
-	# Connected, it stops advertising: the next scan misses it, the list keeps it.
-	tab._on_devices_found([near_trainer])
+	# Not found, the row says so; the list does not repeat it.
+	tab._set_state(DevicesTab.TRAINER, "missing")
 	_check(
-		(
-			_lines(list)
-			== PackedStringArray(
-				[
-					"Smart trainer | KICKR CORE | Strong signal |  | Connect",
-					"Heart-rate monitor | Polar H9 |  | Connected | Disconnect",
-				]
-			)
-		),
-		"what is connected stays listed: %s" % _lines(list)
+		not "\n".join(_lines(list)).contains("KICKR CORE"), "a missing trainer: %s" % _lines(list)
 	)
+	tab._expected.erase(DevicesTab.TRAINER)
 	tab._expected.erase(DevicesTab.HEART_RATE)
+	tab._set_state(DevicesTab.TRAINER, "")
 	tab._set_state(DevicesTab.HEART_RATE, "")
 	tab._on_devices_found([])
 	_check(not list.visible, "nothing to list when nothing was found")
-	_check(tab._scan_label.text == "Found 0 device(s)", "says so: %s" % tab._scan_label.text)
+	_check(tab._scan_label.text == "0 found", "says so: %s" % tab._scan_label.text)
 	tab.free()
 
 
@@ -366,7 +359,7 @@ func _rider_devices() -> void:
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
 	tab.bind(orqwa)
-	var cadence: OptionButton = tab.find_children("*", "OptionButton", true, false)[2]
+	var cadence: OptionButton = tab._options[DevicesTab.CADENCE]
 	var first: Dictionary = orqwa.profile()
 	var first_id: String = first["id"]
 	var before: String = orqwa.cadence_source()
@@ -476,6 +469,179 @@ static func _shown(labels: Array[Node], text: String) -> bool:
 	return false
 
 
+## The devices listed with how each is doing, the one pressed in full (R393): beside the list
+## where the tab is wide enough, else in a sheet over it, opened by pressing the device.
+func _list_and_details() -> void:
+	var tab: DevicesTab = DevicesTab.new()
+	root.add_child(tab)
+	var details: DeviceDetails = tab.get("_details")
+	var items: Dictionary[String, DeviceItem] = tab.get("_items")
+	_check(items.keys() == DevicesTab.ICONS.keys(), "every device listed: %s" % [items.keys()])
+	# Room in the window for the clicks to land.
+	var window_size: Vector2i = root.size
+	root.size = Vector2i(1300, 800)
+	tab.size = Vector2(1200, 700)
+	await process_frame
+	_check(details.beside() and details.is_visible_in_tree(), "wide: the details beside the list")
+	_check(details.shown() == DevicesTab.TRAINER, "the trainer's first")
+	_check(_marked(items[DevicesTab.TRAINER], "trainer"), "its entry marked, its icon too")
+	# What a scan found that is not in use lists under the list without widening the tab past
+	# the start page in the smallest window (R94): the details stay beside it.
+	var trainer: Dictionary = {
+		"index": 2,
+		"name": "KICKR CORE",
+		"kind": "trainer",
+		"model": null,
+		"rssi": -48,
+		"remembered": false,
+	}
+	tab._on_devices_found([_click(), trainer])
+	tab.size = Vector2(920, 700)
+	await process_frame
+	_check(
+		details.beside() and tab.size.x <= 920.0,
+		"devices found listed, the tab still fits: %d" % tab.size.x
+	)
+	tab.size = Vector2(1200, 700)
+	await process_frame
+	_press_on(items[DevicesTab.HEART_RATE])
+	_check(details.shown() == DevicesTab.HEART_RATE, "pressed, a device shows in full")
+	_check(
+		(
+			tab._options[DevicesTab.HEART_RATE].is_visible_in_tree()
+			and not tab._options[DevicesTab.TRAINER].is_visible_in_tree()
+		),
+		"its choice alone"
+	)
+	_check(items[DevicesTab.HEART_RATE].button_pressed, "its entry is marked")
+	_check(
+		(
+			_marked(items[DevicesTab.HEART_RATE], "heart")
+			and not _marked(items[DevicesTab.TRAINER], "trainer")
+		),
+		"the icon of the entry marked alone in the accent"
+	)
+	_press_on(items[DevicesTab.HEART_RATE])
+	_check(_marked(items[DevicesTab.HEART_RATE], "heart"), "pressed again, it stays marked")
+	# A connected strap with its battery: its entry says so at a glance.
+	tab._set_state(DevicesTab.HEART_RATE, "connected")
+	tab._show_reading(DevicesTab.HEART_RATE, {"heart_rate": 120.0, "battery": 80})
+	var texts: PackedStringArray = PackedStringArray()
+	for label: Label in items[DevicesTab.HEART_RATE].find_children("*", "Label", true, false):
+		if label.visible:
+			texts.append(label.text)
+	_check(
+		texts == PackedStringArray(["Heart rate", "None", "battery 80 %"]),
+		"the strap's entry: %s" % texts
+	)
+	# Let go, the strap's battery goes with it.
+	tab._set_state(DevicesTab.HEART_RATE, "")
+	var battery: Label = items[DevicesTab.HEART_RATE].get("_battery")
+	_check(not battery.visible, "no battery once disconnected: %s" % battery.text)
+	# A long battery or state, such as a Click v2's pods in German, is cut short in its entry
+	# rather than running into its edge (R94).
+	var shifter_item: DeviceItem = items[DevicesTab.CONTROLLER]
+	shifter_item.show_device(
+		"Zwift Click v2", true, "connected", "Batterie links 100 %, rechts 100 %", ""
+	)
+	await process_frame
+	var row: Control = shifter_item.get_child(0)
+	_check(
+		row.get_global_rect().end.x <= shifter_item.get_global_rect().end.x - DeviceItem.PADDING,
+		(
+			"the entry holds its battery: %s in %s"
+			% [row.get_global_rect(), shifter_item.get_global_rect()]
+		)
+	)
+	# A connected shifter stops advertising: the next scan keeps it by name, and so does its
+	# entry, not dimmed as no shifter.
+	tab._expected[DevicesTab.CONTROLLER] = "Zwift Click"
+	tab._set_state(DevicesTab.CONTROLLER, "connected")
+	tab._on_devices_found([trainer])
+	var shifter_name: Label = shifter_item.get("_name")
+	_check(
+		(
+			shifter_name.text == "Zwift Click"
+			and shifter_name.get_theme_color("font_color") == UiTheme.TEXT
+		),
+		"a shifter kept by name: %s" % shifter_name.text
+	)
+	tab._expected.erase(DevicesTab.CONTROLLER)
+	tab._set_state(DevicesTab.CONTROLLER, "")
+	tab._reset_options()
+	tab._set_state(DevicesTab.TRAINER, "missing")
+	_check(
+		items[DevicesTab.TRAINER].tooltip_text == "Not found",
+		"a device not found says so: %s" % items[DevicesTab.TRAINER].tooltip_text
+	)
+	tab.size = Vector2(700, 700)
+	await process_frame
+	_check(not details.beside(), "narrow: the list alone")
+	_check(not details.is_visible_in_tree(), "the details closed")
+	_check(not items[DevicesTab.HEART_RATE].button_pressed, "no entry marked over the list")
+	# Over the list, an entry as wide as the tab shows a long battery whole.
+	shifter_item.show_device(
+		"Zwift Click v2", true, "connected", "Batterie links 100 %, rechts 100 %", ""
+	)
+	var pods: Label = shifter_item.get("_battery")
+	_check(
+		pods.custom_minimum_size.x > DeviceItem.SIDE_WIDTH,
+		"a long battery whole in a wide entry: %d" % pods.custom_minimum_size.x
+	)
+	tab._show_item(DevicesTab.CONTROLLER)
+	# The device shown last opens again too: a click, not a change of choice.
+	_press_on(items[DevicesTab.HEART_RATE])
+	await process_frame
+	_check(details.is_visible_in_tree(), "pressed, a device opens over the list")
+	_check(details.shown() == DevicesTab.HEART_RATE, "the one pressed")
+	details.close()
+	_press_on(items[DevicesTab.CONTROLLER])
+	await process_frame
+	_check(details.shown() == DevicesTab.CONTROLLER, "another one pressed")
+	# Over the list, the pen still opens what the shifter's buttons do.
+	var pen: Button = tab.get("_edit_button")
+	pen.disabled = false
+	# The pen is in the sheet's own window: pressed there, not clicked at the root's coordinates.
+	pen.pressed.emit()
+	await process_frame
+	var buttons_dialog: ButtonDialog = tab.get("_button_dialog")
+	_check(buttons_dialog.visible, "the pen opens its dialog over the details")
+	# An exclusive sheet would keep the window from the dialogs opened from it: Godot lets one
+	# exclusive child own a window, and the pen's dialog would show without taking input.
+	var sheet: AcceptDialog = details.get("_sheet")
+	_check(not sheet.exclusive, "the sheet leaves the window to the dialogs it opens")
+	# The phone remote's code as well: held by the sheet alone, the ride settings under it could
+	# be closed with the code still showing over the ride.
+	var remote_dialog: RemoteDialog = tab.find_children("*", "RemoteDialog", true, false)[0]
+	_check(not sheet.is_ancestor_of(remote_dialog), "the remote's code hangs from the tab")
+	buttons_dialog.hide()
+	details.close()
+	tab.size = Vector2(1200, 700)
+	await process_frame
+	_check(details.beside() and details.is_visible_in_tree(), "wide again: beside the list")
+	tab.free()
+	root.size = window_size
+
+
+## Whether `item` is marked and its icon, `icon`, drawn in the accent as a marked one's is.
+static func _marked(item: DeviceItem, icon: String) -> bool:
+	var drawn: TextureRect = item.get("_icon")
+	return item.button_pressed and drawn.texture == UiIcons.texture(icon, 26, UiTheme.ACCENT_TEXT)
+
+
+## A real click on `control`, as the rider's: the engine's button handling included.
+func _press_on(control: Control) -> void:
+	var press: InputEventMouseButton = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = control.get_global_rect().get_center()
+	press.global_position = press.position
+	press.pressed = true
+	root.push_input(press, true)
+	var release: InputEventMouseButton = press.duplicate()
+	release.pressed = false
+	root.push_input(release, true)
+
+
 ## Calibrating the trainer (R374): the gauge beside it works while it is connected, opens the
 ## calibration on the flat, and closing it early keeps nothing; a result reads in words.
 func _trainer_calibration() -> void:
@@ -484,6 +650,8 @@ func _trainer_calibration() -> void:
 	await process_frame
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
+	# As wide as the start page: the trainer's details beside the list, with its bike.
+	tab.size = Vector2(1200, 700)
 	tab.bind(orqwa)
 	var gauge: Button = tab.get("_calibrate_button")
 	_check(gauge.disabled, "no trainer, nothing to calibrate")
@@ -512,33 +680,23 @@ func _trainer_calibration() -> void:
 		result.contains("4.91 m") and result.contains("2.33 : 1") and result.contains("75 kg"),
 		result
 	)
-	# The bike (R379): shown beside the trainer, and asked for once a shifter connects too
-	# while the rider rides the bike made for them.
-	var card: BikeCard = tab.get("_bike_card")
-	var bike_dialog: BikeDialog = card.get("_dialog")
-	_check(card.visible, "the bike shows beside the connected trainer")
-	_check(not bike_dialog.visible, "no shifter yet, nothing asked")
+	# The bike is the rider's, under Profile alone (R393): Devices neither shows nor asks for it.
 	tab._set_state("controller", "connected")
 	await process_frame
-	_check(bike_dialog.visible, "trainer and shifter connected: the bike is asked for")
-	bike_dialog.get_ok_button().pressed.emit()
-	await process_frame
-	_check(orqwa.bikes_set_up(), "saving it sets the bike up")
+	_check(
+		tab.find_children("*", "BikeDrawing", true, false).is_empty(), "no bike drawn under Devices"
+	)
+	_check(tab.find_children("*", "BikeDialog", true, false).is_empty(), "nor asked for there")
 	_shifter_drawing(tab, orqwa)
-	tab._set_state("controller", "")
-	tab._set_state("controller", "connected")
-	await process_frame
-	_check(not bike_dialog.visible, "a set-up bike is not asked for again")
 	tab.free()
 	orqwa.free()
 
 
-## What the paddles do is drawn with the bike (R381): the keyboard's keys with no shifter
-## chosen, a Zwift Ride's paddles as assigned, and its chainring paddles shifting the cassette
-## on a bike with one chainring.
+## What the paddles do on the bike ridden is drawn in the shifter's details (R381, R393): the
+## keyboard's keys with no shifter chosen, a Zwift Ride's paddles as assigned, and its chainring
+## paddles shifting the cassette on a bike with one chainring.
 func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
-	var card: BikeCard = tab.get("_bike_card")
-	var drawing: ShifterDrawing = card.get("_shifter_drawing")
+	var drawing: ShifterDrawing = tab.get("_shifter_drawing")
 	tab._show_shifter()
 	var keyboard: String = (
 		"↑ shift_up, ↓ shift_down | " + "Page Up chainring_outer, Page Down chainring_inner"
@@ -560,10 +718,16 @@ func _shifter_drawing(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 			% _drawn(drawing)
 		)
 	)
-	var bike: Dictionary = card.active_bike()
+	var bike: Dictionary = {}
+	for entry: Dictionary in orqwa.bikes():
+		if entry.get("active", false):
+			bike = entry
 	bike["chainrings"] = PackedInt32Array([42])
 	var id: String = bike.get("id", "")
-	card._on_confirmed(id, bike)
+	orqwa.save_bike(id, bike)
+	# The bike changed under Profile: the paddles follow when Devices shows again.
+	tab.hide()
+	tab.show()
 	_check(
 		_drawn(drawing) == "up cog_smaller, down cog_larger | up cog_larger, down cog_smaller",
 		"one chainring: the left paddles shift the cassette: %s" % _drawn(drawing)

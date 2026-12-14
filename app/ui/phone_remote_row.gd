@@ -1,11 +1,13 @@
 class_name PhoneRemoteRow
 extends Node
-## The phone remote's row under Devices (#228): on or off, what its buttons do behind its pen,
-## its code behind the button beside it, and how it is doing; its last attempt to start may
-## have failed. Its cells sit in the devices' columns.
+## The phone remote under Devices (#228): on or off, what its buttons do behind its pen, its
+## code behind the button beside it, and how it is doing; its last attempt to start may have
+## failed.
 
 ## The rider wants to give the phone's buttons something to do.
 signal buttons_wanted
+## How it is doing changed: `state` as the Devices tab has it, `text` in words.
+signal refreshed(state: String, text: String)
 
 var _orqwa: OrqwaApp
 var _switch: CheckButton = CheckButton.new()
@@ -34,24 +36,26 @@ func _init() -> void:
 	_label()
 
 
-## Puts the row's cells into `grid`, after its caption, and its dialog under the grid too: a
-## window takes its theme from the Control it hangs from, which this row is not.
-func add_cells(grid: GridContainer) -> void:
-	var caption: Label = Label.new()
-	# The core's name, translated as the label shows it.
-	caption.text = OrqwaApp.phone_remote_name()
-	caption.custom_minimum_size = Vector2(RideOptions.CAPTION_WIDTH, 0)
-	DevicesTab.beside(caption, _switch)
-	grid.add_child(caption)
-	# How it is doing under the switch, as a device's under its name.
-	var remote: VBoxContainer = VBoxContainer.new()
-	remote.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	remote.add_child(_switch)
-	remote.add_child(_state)
-	grid.add_child(remote)
-	for cell: Control in [_pen, _code]:
-		grid.add_child(cell)
-	grid.add_child(_dialog)
+## Its details under Devices (R393): the switch with its pen and code, and how it is doing
+## under them.
+func page() -> VBoxContainer:
+	var page_box: VBoxContainer = VBoxContainer.new()
+	page_box.add_theme_constant_override("separation", 10)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_switch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for cell: Control in [_switch, _pen, _code]:
+		row.add_child(cell)
+	page_box.add_child(row)
+	page_box.add_child(_state)
+	return page_box
+
+
+## Hangs its dialog from `holder`, whose theme it takes. Not from the details: over a narrow
+## list they are a sheet of their own, and the code would then hold that sheet alone, leaving
+## the window under it to be closed with the code still showing.
+func hang_dialog(holder: Control) -> void:
+	holder.add_child(_dialog)
 
 
 func bind(orqwa: OrqwaApp) -> void:
@@ -69,11 +73,11 @@ func _notification(what: int) -> void:
 
 
 func _label() -> void:
-	_switch.text = tr("Shift from a phone or tablet")
-	_switch.tooltip_text = tr("A phone or tablet on the same Wi-Fi shifts and controls the ride")
-	_pen.tooltip_text = tr("What the buttons do")
+	_switch.text = tr("Phone or tablet")
+	_switch.tooltip_text = tr("Phone or tablet on the same Wi-Fi: shifting and ride control")
+	_pen.tooltip_text = tr("Button mapping")
 	_code.text = tr("Code")
-	_code.tooltip_text = tr("Code and address for the phone or tablet")
+	_code.tooltip_text = tr("QR code and address")
 
 
 ## Turns the phone remote on, showing its code to scan at once, or off. Should its port be
@@ -98,5 +102,6 @@ func refresh() -> void:
 		state = "connected" if remote.get("connected", false) else "waiting"
 	var label: String = DevicesTab.STATE_LABELS.get(state, "")
 	DevicesTab.paint_state(_state, state, tr(label) if not label.is_empty() else "")
+	refreshed.emit(state, _state.text)
 	if _dialog.visible:
 		_dialog.refresh()
