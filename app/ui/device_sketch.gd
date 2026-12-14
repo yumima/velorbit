@@ -52,24 +52,24 @@ const NOTE_FONT: int = 13
 const PARTS: Color = BikeDrawing.PARTS
 ## Where a shifter's buttons sit, per model: the core's button number (1–14), its printed mark
 ## ("up" and "down" for a paddle) and its place in [constant BOX] units. The Ride's left hood
-## carries the arrows, the right one the letters, as on the controllers; side buttons inboard.
+## carries the arrows, the right one the letters, as on the controllers; side buttons outboard.
 const BUTTONS: Dictionary[String, Array] = {
 	"zwift_ride":
 	[
-		[7, "↑", Vector2(110, 34)],
-		[9, "←", Vector2(92, 52)],
-		[10, "→", Vector2(128, 52)],
-		[8, "↓", Vector2(110, 70)],
-		[14, "", Vector2(144, 88)],
-		[2, "up", Vector2(110, 128)],
-		[12, "down", Vector2(110, 164)],
-		[3, "Y", Vector2(250, 34)],
-		[4, "Z", Vector2(232, 52)],
-		[5, "A", Vector2(268, 52)],
-		[6, "B", Vector2(250, 70)],
-		[13, "", Vector2(216, 88)],
-		[1, "up", Vector2(250, 128)],
-		[11, "down", Vector2(250, 164)],
+		[7, "↑", Vector2(80, 34)],
+		[9, "←", Vector2(62, 52)],
+		[10, "→", Vector2(98, 52)],
+		[8, "↓", Vector2(80, 70)],
+		[14, "", Vector2(46, 88)],
+		[2, "up", Vector2(80, 128)],
+		[12, "down", Vector2(80, 164)],
+		[3, "Y", Vector2(280, 34)],
+		[4, "Z", Vector2(262, 52)],
+		[5, "A", Vector2(298, 52)],
+		[6, "B", Vector2(280, 70)],
+		[13, "", Vector2(314, 88)],
+		[1, "up", Vector2(280, 128)],
+		[11, "down", Vector2(280, 164)],
 	],
 	"zwift_click_v2":
 	[
@@ -87,10 +87,10 @@ const BUTTONS: Dictionary[String, Array] = {
 	"zwift_click": [[1, "+", Vector2(180, 82)], [2, "−", Vector2(180, 138)]],
 	"di2":
 	[
-		[1, "1", Vector2(110, 40)],
-		[2, "2", Vector2(110, 74)],
-		[3, "3", Vector2(250, 40)],
-		[4, "4", Vector2(250, 74)],
+		[1, "1", Vector2(80, 40)],
+		[2, "2", Vector2(80, 74)],
+		[3, "3", Vector2(280, 40)],
+		[4, "4", Vector2(280, 74)],
 	],
 	"phone_remote":
 	[
@@ -107,6 +107,8 @@ const BUTTONS: Dictionary[String, Array] = {
 	],
 }
 ## A Click's two buttons are big; the phone's first two are, its grid's are not.
+## Where the Ride's and a Di2's hoods stand, left and right, on the handlebar.
+const HOODS: Vector2 = Vector2(80, 280)
 const BUTTON_RADIUS: Dictionary[String, float] = {"zwift_click": 16.0, "phone_remote": 9.0}
 ## What a chainring shift does on a bike with one chainring: the cassette, the same way harder
 ## or easier (R381).
@@ -416,8 +418,9 @@ func _draw_sketch() -> void:
 		"power_meter", "cadence":
 			_draw_crank(_kind == "cadence")
 		"zwift_ride", "di2":
-			_draw_hood(110.0, false)
-			_draw_hood(250.0, true)
+			_draw_bar()
+			_draw_hood(HOODS.x)
+			_draw_hood(HOODS.y)
 		"zwift_click_v2":
 			_draw_pod(Rect2(66, 36, 88, 140))
 			_draw_pod(Rect2(206, 36, 88, 140))
@@ -532,10 +535,25 @@ func _draw_crank(cadence: bool) -> void:
 		_canvas.draw_circle(_at(pod), 7.0 * _scale(), Color(UiTheme.INK, 0.08))
 
 
-## A shifter's hood as the rider sees it, centred on `x`; `right` mirrors it. Its body with
-## the buttons on top, the lever below with the paddles; the side button inboard.
-func _draw_hood(x: float, right: bool) -> void:
-	var inboard: float = -1.0 if right else 1.0
+## The handlebar between the hoods, as the rider sees it, its stem clamp in the middle.
+func _draw_bar() -> void:
+	var bar: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in [
+		Vector2(HOODS.x + 30, 20),
+		Vector2(HOODS.x + 48, 10),
+		Vector2(HOODS.y - 48, 10),
+		Vector2(HOODS.y - 30, 20),
+	]:
+		bar.append(_at(point))
+	_canvas.draw_polyline(bar, PARTS, LINE * 2.4 * _scale(), true)
+	var clamp: Rect2 = Rect2(_at(Vector2(168, 2)), Vector2(24, 16) * _scale())
+	_canvas.draw_rect(clamp, Color(UiTheme.INK, 0.04))
+	_canvas.draw_rect(clamp, PARTS, false, LINE * _scale())
+
+
+## A shifter's hood as the rider sees it, centred on `x`: its body with the buttons on top,
+## the lever below with the paddles.
+func _draw_hood(x: float) -> void:
 	var outline: PackedVector2Array = PackedVector2Array()
 	for point: Vector2 in [
 		Vector2(-30, 22),
@@ -551,7 +569,7 @@ func _draw_hood(x: float, right: bool) -> void:
 		Vector2(-34, 96),
 		Vector2(-30, 22),
 	]:
-		outline.append(_at(Vector2(x + point.x * inboard, point.y)))
+		outline.append(_at(Vector2(x + point.x, point.y)))
 	_canvas.draw_colored_polygon(outline.slice(0, outline.size() - 1), Color(UiTheme.INK, 0.04))
 	_canvas.draw_polyline(outline, PARTS, LINE * _scale(), true)
 
