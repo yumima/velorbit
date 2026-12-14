@@ -25,7 +25,7 @@ ORQWA — offline-first, open-source (GPL-3.0) indoor cycling app. Read before w
 Project skills live in `.claude/skills/` (see its README): the art direction (`orqwa-look`),
 the Blender pipeline (`orqwa-art-pipeline`), render review (`orqwa-render-review`) and imported
 Blender references. Use them for any visual or model work. The imported `humanizer` skill edits
-prose: use it on docs, the wiki and UI strings.
+prose: use it on docs, the usage guides and UI strings.
 
 ## Architecture boundary
 
@@ -84,41 +84,35 @@ prose: use it on docs, the wiki and UI strings.
 - Comments explain *why*, never narrate *what*.
 - Rustdoc on all public items.
 - Significant decisions get an ADR in `docs/adr/`.
-- User-facing guides live in the `wiki/` Git submodule, published on the GitHub wiki.
-- **Keep the wiki focused on usage guides:** setup, controls, settings, rider workflows and
+- User-facing guides live in `docs/guide/` (ADR 0108), written for riders, with the brand
+  name written **velo^orbit**. Each release's page links to them as of that release.
+- **Keep the guides focused on usage:** setup, controls, settings, rider workflows and
   troubleshooting. Update affected guides in the same session and PR when those user tasks
   change, including navigation and screenshots where needed. Do not add implementation
   explanations, scenery feature descriptions, rendering or map-data limitations, visual bug-fix
   notes, per-PR summaries or scenery regeneration notices. Visual feature additions and internal
-  changes do not require wiki edits. Road surfaces, estimated widths and scenery generation
+  changes do not require guide edits. Road surfaces, estimated widths and scenery generation
   belong in repository documentation and the PR, together with technical details, validation
   and review images. Do not invent a usage-guide section to satisfy a general docs-update rule.
-  When editing the wiki:
-  Run `make wiki-init` before reading or editing guides. Preserve local changes; never reset
-  a dirty wiki checkout or edit on a detached HEAD: create/resume a documentation branch, a new
-  one per change, from the published wiki (`origin/HEAD`). Run
-  `make wiki-prepare BRANCH=docs/<change>`, then put `Wiki: docs/<change>` on a line of its own
-  in the application PR's description, with the wiki comparison link. Never commit the `wiki`
-  pointer (ADR 0046). Never push to the published wiki branch: the workflow publishes the named
-  branch only after the application change reaches `main`.
-  See [the wiki workflow](docs/development.md#usage-wiki) for setup and recovery.
+  Guides link each other and their pictures by relative paths, so a release's guide shows that
+  release; see [the usage guides](docs/development.md#usage-guides).
 - **Update affected docs with the change, in the same PR.** Update only the documents whose
-  subject changed; the wiki is affected only when rider usage instructions change, as scoped
+  subject changed; the guides are affected only when rider usage instructions change, as scoped
   above. A change is not done until every affected doc says what the code now does: the usage
-  wiki (`wiki/*.md`, only for usage changes), README,
+  guides (`docs/guide/*.md`, only for usage changes), README,
   `docs/PLAN.md`, requirements (append-only; new ones each a file
   `docs/requirements/R<n>.md`, ID from `scripts/next-requirement.sh`, never added to
   `docs/REQUIREMENTS.md`), ADR amendments, `docs/CREDITS.md`,
   `docs/OPEN-QUESTIONS.md` (remove what is settled), `art/README.md` and the skills in
   `.claude/skills/`.
-- **Every server ORQWA contacts is listed** in the wiki's
-  [When ORQWA needs the internet](https://github.com/ORQWA/ORQWA/wiki/Getting-started#when-orqwa-needs-the-internet)
+- **Every server velo^orbit contacts is listed** in the guide's
+  [When velo^orbit needs the internet](docs/guide/Getting-started.md#when-veloorbit-needs-the-internet)
   section, which riders use for privacy and firewall rules. Adding, changing or removing a
   network call updates that list in the same PR.
 - **Images in docs stay current too.** Re-render those a change affects: app screenshots with
   `scripts/screenshots.sh`, the model galleries with `GALLERY=docs/images/models` and
-  `scripts/render-models.sh` / `scripts/render-riders.sh`. Check wiki links as well as repository
-  docs before deleting unused images. Wiki screenshots use absolute raw URLs to this repository.
+  `scripts/render-models.sh` / `scripts/render-riders.sh`. Check the guides' links as well as
+  other docs before deleting unused images (`make guide-check` finds broken ones).
   PR review images are committed under `docs/images/` and linked from the PR by commit
   (`raw.githubusercontent.com/<owner>/ORQWA/<commit>/…`), so pruning them breaks no PR.
 
@@ -134,6 +128,6 @@ prose: use it on docs, the wiki and UI strings.
   run checks and GPU renders at the same time.
 - Before declaring done, run in the container: `cargo fmt --check`,
   `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo deny check`, and `gdlint`
-  (`scripts/check.sh` runs them all), run `make wiki-check`, and update the docs and their images
-  (see Documentation). Check both repository statuses before declaring preparation complete.
+  (`scripts/check.sh` runs them all, the guide check too), and update the docs and their
+  images (see Documentation).
 - Keep the checkboxes in `docs/PLAN.md` up to date.

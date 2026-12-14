@@ -54,8 +54,8 @@ EOF_BUILT
 (cd dist && for file in "$@"; do sha256sum "${file#dist/}"; done) >dist/SHA256SUMS.txt
 set -- "$@" dist/SHA256SUMS.txt
 
-# The release body: the version's highlights if it has any, one row per package, then GitHub's
-# generated list of changes. Highlights (docs/releases/<version>.md) show what riders notice;
+# The release body: the version's highlights if it has any, one row per package, the guide as
+# of this release (R391), then GitHub's generated list of changes. Highlights (docs/releases/<version>.md) show what riders notice;
 # their pictures name {{repo}} and {{commit}}, so they link to the files as released.
 base="https://github.com/$GH_REPO/releases/download/$RELEASE_TAG"
 : >dist/release-notes.md
@@ -84,6 +84,8 @@ cat >>dist/release-notes.md <<EOF_NOTES
 
 \`SHA256SUMS.txt\`: checksums of all files. \`orqwa-cli-*\`: command-line tool for trainer diagnostics.
 Existing installs update in place (Windows, Linux, Android) or link here (macOS); user data is kept.
+
+How to install, ride and set it up: [the guide to velo^orbit $version](https://github.com/$GH_REPO/blob/$RELEASE_TAG/docs/guide/README.md).
 
 EOF_NOTES
 

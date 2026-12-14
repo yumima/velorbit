@@ -164,7 +164,7 @@ The London cycleway review fixture (`core/fixtures/london-cycleway.gpx`) is extr
 the prepared OpenFreeMap transportation data, © OpenStreetMap contributors (ODbL 1.0).
 
 Map and terrain data credits are shown in the app and stored in every course file; see
-[Courses](https://github.com/ORQWA/ORQWA/wiki/Courses).
+[Courses](https://github.com/yumima/velorbit/blob/main/docs/guide/Courses.md).
 
 Map detail (R142, [ADR 0033](adr/0033-map-detail.md)) reads the regions riders download from
 [Geofabrik's download server](https://download.geofabrik.de), which offers them free of
@@ -200,7 +200,7 @@ third-party artwork is included.
 Images that only illustrate the docs and never ship in the app may show third-party footage
 under other licences; each is listed here with its own.
 
-- `docs/images/cycling-orca.png`, the cycling-orca illustration on the wiki homepage, was
+- `docs/images/cycling-orca.png`, the cycling-orca illustration on ORQWA's wiki homepage, was
   supplied by the project owner for the welcome and naming story.
 - `docs/images/readme/twann-chasseral-climb.jpg`, `chasseral-drone-evening.jpg` and
   `page-mill-climb.jpg` are Velorbit renders of real routes (Twann to the Chasseral; Page Mill

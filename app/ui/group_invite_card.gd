@@ -4,7 +4,7 @@ extends VBoxContainer
 ## The organizer's invitation (R195): one for every friend, sent outside ORQWA by chat, email
 ## or text message; with a warning when friends at other homes probably cannot reach them.
 
-const HOSTING_GUIDE: String = "https://github.com/ORQWA/ORQWA/wiki/Group-rides#who-should-create-the-ride"
+const HOSTING_GUIDE: String = "https://github.com/yumima/velorbit/blob/main/docs/guide/Group-rides.md#who-should-create-the-ride"
 
 var _code: GroupCodeRow = GroupCodeRow.new()
 var _reach: VBoxContainer = VBoxContainer.new()

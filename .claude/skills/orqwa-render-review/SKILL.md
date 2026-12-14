@@ -99,7 +99,7 @@ finer terrain belongs only beside close ridden carriageways and under walls.
   screenshots.gd`): start page tabs, course page, a ride in each camera, the settings, summary,
   history, analysis, workouts and the overlay. The rider gets 16 weeks of made-up rides first
   (`orqwa-cli sample-rides`), so the history and the Analysis tab have something to show. The
-  wiki guides show some of them (assets in `docs/images/app/`, `workouts/`, `overlay/`); copy the new ones
+  usage guides show some of them (assets in `docs/images/app/`, `workouts/`, `overlay/`); copy the new ones
   there when a change alters a screen.
 - `scripts/dev.sh scripts/render-models.sh` — every Blender model as the world draws it:
   buildings (three variants and a close-up each) and plants (three variants) into
@@ -173,7 +173,7 @@ the first run.
 
 For rock changes (R115), render `rock-cliff-overview` and `rock-cliff-close` (the cameras
 find a broad steep face on the Bern fixture), plus `rock_block` and `rock_pair` in the model
-gallery. Grain alone is insufficient at distance. Refresh the linked wiki images too.
+gallery. Grain alone is insufficient at distance. Refresh the images the guides link too.
 
 ## Pitfalls
 
@@ -301,7 +301,7 @@ clear, curved span endpoints still meet, and chunk boundaries do not change the 
 For a complete documentation refresh, follow
 [`docs/development.md#refreshing-screenshots`](../../../docs/development.md#refreshing-screenshots):
 isolate sample data, capture device/error/planned-workout fixtures and licensed local video,
-review contact sheets, then export to stable wiki image paths. `SCREENSHOT_DIR` chooses the app
+review contact sheets, then export to stable guide image paths. `SCREENSHOT_DIR` chooses the app
 capture folder, and `OUT_DIR` also works for model and rider runners. The app and route wrappers
 set `ORQWA_RENDER_SOFTWARE=1` for FXAA without MSAA or glow under lavapipe. Standard route views
 wait while hidden for the chunks within reach of each view's place (far ones are freed, ADR

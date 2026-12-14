@@ -122,7 +122,7 @@ virtual gears.
    on macOS it controls Spotify, else Apple Music.
 
 Issues: [GitHub](https://github.com/yumima/velorbit/issues); include the trainer model. Usage
-guide for features shared with ORQWA: [ORQWA wiki](https://github.com/ORQWA/ORQWA/wiki).
+guide: [docs/guide](docs/guide/README.md), also linked from each release.
 
 ## Network access
 

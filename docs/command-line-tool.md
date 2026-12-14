@@ -34,7 +34,7 @@ The first asks public address lookup services (STUN) which internet address they
 checks only this computer, and `--interface` uses one network connection, by its system name,
 instead of the default. `--stun stun.example.org` asks your own STUN server instead of the
 public ones, as `name` or `name:port`; repeat it for up to four. A result does not guarantee
-that a friend can connect: a firewall can still block it. See [when ORQWA needs the internet](https://github.com/ORQWA/ORQWA/wiki/Getting-started#when-orqwa-needs-the-internet).
+that a friend can connect: a firewall can still block it. See [when ORQWA needs the internet](https://github.com/yumima/velorbit/blob/main/docs/guide/Getting-started.md#when-veloorbit-needs-the-internet).
 
 To test a connection with a friend, one of you runs:
 
@@ -131,7 +131,7 @@ Up to eight riders can ride together, each on their own trainer. Everyone needs 
 file on their computer; the command does not send it to the others.
 
 The host runs the following; as in the app, the host must not be behind carrier-grade NAT
-([how to check](https://github.com/ORQWA/ORQWA/wiki/Group-rides#who-should-create-the-ride)):
+([how to check](https://github.com/yumima/velorbit/blob/main/docs/guide/Group-rides.md#who-should-create-the-ride)):
 
 ```sh
 ./orqwa-cli ride-together --route shared.gpx --name Anna
@@ -166,7 +166,7 @@ options as under **Check group-ride networking**. If a rider cannot connect, try
 `--lan --no-stun` on one home network, or another network.
 
 For a trial on one computer, run both commands in two terminals with the same GPX and add
-`--loopback --fake --offline`. The app's [Group Rides](https://github.com/ORQWA/ORQWA/wiki/Group-rides)
+`--loopback --fake --offline`. The app's [Group Rides](https://github.com/yumima/velorbit/blob/main/docs/guide/Group-rides.md)
 download the course and workout for everyone; the command line needs the shared GPX.
 
 ## Voice chat
@@ -261,7 +261,7 @@ only work on gradients.
 ./orqwa-cli video my-ride.mp4
 ```
 
-Tells you whether a [video course](https://github.com/ORQWA/ORQWA/wiki/Video-courses) keeps up
+Tells you whether a [video course](https://github.com/yumima/velorbit/blob/main/docs/guide/Video-courses.md) keeps up
 on this computer.
 
 ## Sample rides
@@ -271,7 +271,7 @@ on this computer.
 ```
 
 Fills the active rider's history with made-up rides, e.g. to try the
-[Analysis](https://github.com/ORQWA/ORQWA/wiki/Analysis) tab. Delete them afterwards.
+[Analysis](https://github.com/yumima/velorbit/blob/main/docs/guide/Analysis.md) tab. Delete them afterwards.
 
 Set `RUST_LOG=debug` for protocol details. If the trainer drops out, the CLI reconnects by
 itself.

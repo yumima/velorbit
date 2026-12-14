@@ -64,9 +64,7 @@ if [ "$(main_version)" != "$version" ]; then
         cargo update --quiet --manifest-path core/Cargo.toml --workspace
         cargo update --quiet --manifest-path core/fuzz/Cargo.toml --workspace
     fi
-    # The version's files only: never the wiki submodule's pointer, whose checkout may be on a
-    # documentation branch that is not published (ADR 0046).
-    git add --update -- . ':(exclude)wiki'
+    git add --update -- .
     git commit --quiet -m "chore: Velorbit $version"
     git push --quiet --force-with-lease -u origin "$branch"
     if ! gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then

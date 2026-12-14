@@ -48,7 +48,7 @@ android/                   the Android APK's image, Godot plugin and export addi
 art/                       Blender Python scripts for the 3D models: buildings, vegetation,
                            clouds, riders and bikes; third-party bases in art/sources/ (ADR 0009)
 docs/                      requirements, plan, ADRs, development guides and shared images
-wiki/                      GitHub wiki submodule: application usage guides, published after merge
+docs/guide/                usage guides for riders (ADR 0108), linked from each release
 scripts/                   container helpers: checks, builds (GDExtension, FFmpeg), renders and
                            screenshots, the art container, i18n
 .devcontainer/             development container (all tooling lives here)
@@ -85,7 +85,7 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   cache directory, R79) spares the history and the analysis reading every JSON summary; the
   files stay the truth and the index follows them. Config TOML, data JSON
   ([ADR 0004](adr/0004-config-formats.md)). See the rider guide to
-  [syncing between devices](https://github.com/ORQWA/ORQWA/wiki/Syncing-between-devices),
+  [syncing between devices](https://github.com/yumima/velorbit/blob/main/docs/guide/Syncing-between-devices.md),
   including direct Nextcloud folder sync; computer settings and caches stay local.
 - **Course files** (`.oqc`, [ADR 0007](adr/0007-course-files.md)): manifest, GPX, the
   terrain and map tiles used, any map detail used from Geofabrik regions and a picture of its

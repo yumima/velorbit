@@ -17,7 +17,7 @@ crates=""
 deps=true
 release=true
 i18n=true
-wiki=true
+guide=true
 perf=true
 checks=true
 requirements=true
@@ -31,7 +31,7 @@ if $quick; then
     deps=false
     release=false
     i18n=false
-    wiki=false
+    guide=false
     perf=false
     checks=false
     requirements=false
@@ -71,7 +71,7 @@ if $quick; then
                 requirements=true ;;
         esac
         case "$path" in
-            wiki | docs/* | README.md | scripts/wiki/*) wiki=true ;;
+            docs/* | README.md | app/* | core/* | scripts/guide/*) guide=true ;;
         esac
         case "$path" in
             app/export_presets.cfg | scripts/release/*) release=true ;;
@@ -93,9 +93,8 @@ fi
 if $requirements; then
     python3 "$root/scripts/checks/requirements.py"
 fi
-if $wiki; then
-    python3 "$root/scripts/wiki/check.py"
-    python3 -m unittest discover -s "$root/scripts/wiki" -p 'test_*.py'
+if $guide; then
+    python3 "$root/scripts/guide/check.py"
 fi
 if $perf; then
     python3 -m unittest discover -s "$root/scripts/perf" -p 'test_*.py'

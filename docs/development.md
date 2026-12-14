@@ -463,7 +463,7 @@ native CI-built app/CLI (Docker on macOS has no Bluetooth): close other trainer 
 `orqwa-cli scan`, then connect in the app's Trainer row. With `RUST_LOG=orqwa_devices=debug`,
 record firmware, advertised services, power/cadence/speed, SIM on flat/climbs/descents, ERG
 targets, fixed resistance, release on pause, virtual gears and reconnection. A model that
-passes joins the wiki's tested devices. Existing device screenshots still apply; the
+passes joins the guides' tested devices. Existing device screenshots still apply; the
 adapter adds no controls or layout changes.
 
 ## Refreshing screenshots
@@ -609,7 +609,7 @@ scripts/dev.sh sh -c 'REFRESH_ROOT=$PWD/screenshots/refresh godot --headless --p
 ```
 
 Repeat the review for `views`, `models` and `riders`; open full-size images where a thumbnail
-cannot establish quality. The exporter replaces the stable app/wiki image paths and writes
+cannot establish quality. The exporter replaces the stable app and guide image paths and writes
 the route gallery to `docs/images/views/`. Copy the reviewed model JPEGs from the scratch
 gallery into `docs/images/models/`. Historical comparison baselines stay with their original
 reviews. Phone-remote browser screenshots require a separate browser capture; these helpers
@@ -1065,87 +1065,32 @@ the parts and how to remove Android support again.
 - Third-party assets and their licences: [CREDITS.md](CREDITS.md)
 - Translating the app: [translating.md](translating.md)
 
-## Usage wiki
+## Usage guides
 
-Keep the wiki focused on usage guides: setup, controls, settings, rider workflows and
-troubleshooting. Update it when those tasks change. Pure visual or internal fixes need no
-wiki edit; implementation details, bug-fix notes and review images belong in repository
+The guides for riders live in [docs/guide/](guide/README.md) ([ADR 0108](adr/0108-guides-in-the-repository.md)).
+Keep them focused on usage: setup, controls, settings, rider workflows and troubleshooting.
+Update them in the same PR when those tasks change. Pure visual or internal fixes need no guide
+edit; implementation details, bug-fix notes and review images belong in developer
 documentation and the PR.
 
-Keep the welcome and naming story on Home, and visual examples in the screenshot gallery.
-Lead guides with the steps a rider needs; explain settings and limitations only as needed
-to make a choice or solve a problem.
+Keep the welcome, the name's story and where velo^orbit comes from in the guides' README, and
+visual examples in the screenshot gallery. Lead guides with the steps a rider needs; explain
+settings and limitations only as needed to make a choice or solve a problem. Write for riders
+without technical experience: short steps, the exact control labels and practical
+troubleshooting. Write the brand name as velo^orbit; file names, folders and addresses keep
+their own spelling (`Velorbit-<version>-…`, `~/.local/share/velorbit`). Put command-line
+reference, development-build instructions, implementation explanations and design rationale
+in developer documentation, not in the guides.
 
-Write for riders without technical experience: short steps, the exact control labels and
-practical troubleshooting. Keep the sidebar to the main rider tasks and link related guides
-from those pages. Put command-line reference, development-build instructions, implementation
-explanations and design rationale in this repository, not in the usage wiki.
+- Link guides to each other and to pictures by relative paths, such as `Courses.md#segments`
+  and `../images/app/devices.png`. A release's page links to `docs/guide/README.md` at that
+  release's tag (`scripts/release/publish.sh`), so riders read the guide of the version they
+  install, pictures included.
+- The app and other docs link a guide by its address on `main`, such as
+  `https://github.com/yumima/velorbit/blob/main/docs/guide/Group-rides.md#who-should-create-the-ride`.
+- Every guide is linked from the guides' README.
+- `make guide-check` (also run by `scripts/check.sh`) checks, offline, that the guides' links,
+  pictures and headings resolve, that links into the guides from anywhere in the repository land
+  on a heading, and that nothing links to a wiki any more. Check the guides before deleting an
+  image.
 
-Rider guides live in the [GitHub wiki](https://github.com/ORQWA/ORQWA/wiki), checked out as
-the `wiki/` submodule ([ADR 0015](adr/0015-usage-wiki.md)). Clone with
-`git clone --recurse-submodules`, or run `make wiki-init`
-in an existing checkout. Initialization leaves an existing wiki checkout untouched; after
-pulling application changes, run `git submodule update --init -- wiki` only when the wiki is
-clean and its local work has been saved.
-
-Git operations use your host's credential helper. Documentation validation and tests run in
-the dev container; inside an already running container, use `python3 scripts/wiki/check.py`
-and `python3 -m unittest discover -s scripts/wiki -p 'test_*.py'` directly.
-For linked worktrees, `scripts/dev.sh` also mounts the shared Git metadata read-only, so
-validation can read the checkout's index without changing the original workspace.
-
-1. Initialize the wiki and create a branch from the published wiki before editing:
-   `make wiki-init`, then `git -C wiki fetch origin` and
-   `git -C wiki switch -c docs/my-change origin/HEAD`. Use a new name for each change: `main`
-   publishes the branches merged PRs named while they exist.
-   Resume an existing branch with `git -C wiki switch docs/my-change`.
-2. Update affected guides, with navigation and screenshots only where needed. Wiki filenames are
-   GitHub page names. Use absolute `https://github.com/ORQWA/ORQWA/wiki/<page>` links, and
-   `https://raw.githubusercontent.com/ORQWA/ORQWA/main/docs/images/<file>` for shared images.
-   Check wiki references before deleting an image from the application repository.
-3. Run `make wiki-prepare BRANCH=docs/my-change`. It validates, commits wiki changes and
-   pushes only the preparation branch; it never updates published pages. Name it `docs/<change>`
-   and keep it until publication: the publisher then deletes it.
-4. Name the branch in the application PR's description, on a line of its own:
-   `Wiki: docs/my-change`, and include the comparison link printed by preparation. Don't
-   commit the `wiki` pointer: two PRs' pointers never merge, so the PR check fails a PR that
-   changes it ([ADR 0046](adr/0046-conflict-free-prs.md)); `.gitmodules` keeps `git add -A`
-   from picking it up. The **Wiki** check merges the branch into the published wiki and
-   validates the result, and reruns when the description changes.
-5. After merge into application `main`, the **Wiki** workflow publishes the named branch.
-   Existing published edits are preserved by merging. Automation then opens or updates
-   `docs: sync published wiki revision`, changing only the submodule pointer. Merge that PR
-   when convenient; it does not republish changes and conflicts with nothing.
-
-### GitHub setup
-
-The wiki must be enabled and have an initial page before its Git repository can be cloned.
-Publishing uses GitHub's automatic token with `contents: write` and `pull-requests: write`;
-no custom secret is required. In repository **Settings → Actions → General → Workflow
-permissions**, enable **Allow GitHub Actions to create and approve pull requests**. Automation
-never approves or merges its own PRs. PR checks created with the automatic token may require
-a maintainer to approve their workflow runs.
-
-Optionally set the repository Actions secret `WIKI_AUTOMATION_TOKEN` to a token that can push
-the wiki and application automation branch and create PRs, if checks should start without
-that approval step. Enter it directly in GitHub's settings; never put credentials in files,
-commit messages, URLs, logs or chat. The workflow uses this secret if present, otherwise its
-automatic token.
-
-### Recovery
-
-The publisher validates documentation before pushing and never force-pushes the published
-wiki branch. On conflicts, preserve both histories: fetch the wiki, merge its published branch
-into the preparation branch, resolve the pages and prepare again. If the application change is
-merged already, the next push to `main`, or a manual run, publishes the branch. The published
-branch is currently `master`; tooling discovers its default branch rather than assuming it is
-named `main`.
-
-For transient failures or a failed PR creation after successful publication, rerun **Wiki**
-using **Run workflow**. Each attempt reads the latest application `main`, publishes its
-pinned history and the branches recently merged PRs named that still exist, and reuses one
-pointer PR. A retry creates no changes when both repositories are synchronized. The only
-branch automation may replace with a lease is its own `automation/wiki-sync` branch; it never
-replaces user preparation branches. After publishing, it deletes `docs/*` wiki branches whose
-commits are all published, so their commits stay reachable from the published branch; a branch
-that gained commits meanwhile is kept.
