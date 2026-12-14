@@ -180,12 +180,21 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   Profile tab (R388)
 - [x] 48. A bike's drivetrain shown as "Chainring: 50/34, Cassette: 11-34, Crank Len: 172.5 mm"
   instead of its gear count and ends (R389)
+- [x] 49. The whole Devices tab in the ride settings, the same tab lent for the ride: choose,
+  search, reconnect and set up devices without ending the ride; the Devices page scrolls instead
+  of pushing the tabs off the screen (R390)
+- [x] 50. velo^orbit's own usage guides in the repository (`docs/guide/`), from the wiki at the
+  fork, saying what comes from ORQWA; each release links its own (R391, ADR 0108)
 
 ## Needs the rider or the maintainer
 
 - Velorbit 0.9.5 on an Intel Mac without an AMD card: whether the window, the sky, the ground and
   the roads draw, and how smoothly (R369).
 - A ride on each trainer and the Zwift Ride frame: what the code can't check by itself.
+- A ride on the rider's Mac (0.9.9) that never moves: trainer and shifter connected, the clock
+  runs, no watts and no movement; other Macs ride. Needs `velorbit.log` from that run, the
+  trainer model, and what Devices showed before Ride.
+- Whether Android keeps built worlds by default (R372 has it off there to save storage).
 - The Zwift Ride that failed to connect: its firmware version (Zwift Companion) and
   `velorbit.log` from that attempt, for task 31.
 - Code signing: an Apple Developer account for macOS, SignPath or similar for Windows. Until

@@ -144,13 +144,6 @@ func _run() -> void:
 	var reading: Dictionary = _orqwa.device_reading("trainer")
 	var reading_power: float = reading.get("power", 0.0)
 	_check(is_equal_approx(reading_power, 250.0), "the trainer's reading: %s" % reading)
-	var ride_devices: RideDevices = RideDevices.new()
-	ride_devices.bind(_orqwa)
-	root.add_child(ride_devices)
-	ride_devices.refresh()
-	var reconnect: Button = ride_devices.find_children("*", "Button", true, false)[0]
-	_check(reconnect.disabled, "nothing to reconnect with every device connected")
-	ride_devices.free()
 	await _ambient_sound()
 
 	_orqwa.finish_ride()

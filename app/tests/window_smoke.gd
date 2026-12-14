@@ -358,6 +358,9 @@ func _small_window(locale: String, ride: String) -> void:
 	var unfolded: Dictionary[String, bool] = profile.get("_unfolded")
 	unfolded[rider_id] = true
 	profile.refresh()
+	# A trainer connected: the bike it simulates shows under the devices (R379).
+	var devices: DevicesTab = start.get("_devices")
+	devices.call("_set_state", DevicesTab.TRAINER, "connected")
 	var tabs: TabContainer = start.get("_tabs")
 	for tab: int in range(tabs.get_tab_count()):
 		tabs.current_tab = tab
@@ -426,11 +429,28 @@ func _small_window(locale: String, ride: String) -> void:
 	ride_screen.show()
 	await _settle()
 	_fits(ride_screen, room, "%s, the ride's screen" % locale)
+	# Never scanned: the tab scans as it opens in the ride, as on the start page.
+	devices.set("_scanned_at", 0)
 	ride_screen.call("_open_settings")
 	var ride_settings: RideSettingsDialog = (
 		ride_screen.find_children("*", "RideSettingsDialog", true, false)[0]
 	)
+	# The start page's Devices tab, its bike card showing, in the ride settings (R390): the
+	# dialog's tabs are all opened, its Devices tab too.
 	await _dialog_fits(ride_settings, room, locale)
+	_check(ride_settings.is_ancestor_of(devices), "%s, the ride settings show Devices" % locale)
+	var scanned: int = devices.get("_scanned_at")
+	_check(scanned > 0, "%s, Devices scans as it opens in the ride" % locale)
+	ride_settings.hide()
+	main.call("_back_home")
+	await _settle()
+	_check(
+		(
+			start.is_ancestor_of(devices)
+			and devices.is_visible_in_tree() == (tabs.current_tab == StartPage.Tab.DEVICES)
+		),
+		"%s, Devices back on the start page after the ride" % locale
+	)
 	main.free()
 	rider["language"] = language
 	settings = OrqwaApp.new()

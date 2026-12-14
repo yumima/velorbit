@@ -590,9 +590,9 @@ func _run() -> void:
 			await create_timer(0.5).timeout
 			root.get_texture().get_image().save_png(out_dir.path_join("hud-settings_dialog.png"))
 			print("saved hud settings_dialog")
-			# The devices, to reconnect them (R69).
+			# The devices, chosen or reconnected during the ride (R69, R390).
 			var devices: Node = settings_dialog.find_children("*", "RideDevices", true, false)[0]
-			tabs.current_tab = devices.get_index()
+			tabs.current_tab = devices.get_parent().get_index()
 			await create_timer(0.5).timeout
 			root.get_texture().get_image().save_png(out_dir.path_join("ride-devices.png"))
 			print("saved ride devices")

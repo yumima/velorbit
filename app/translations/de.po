@@ -130,17 +130,11 @@ msgstr "Lizenzen"
 msgid "Models and data"
 msgstr "Modelle und Daten"
 
-msgid "No devices connected yet: connect them under Devices on the start page."
-msgstr "Noch keine Geräte verbunden. Verbinde sie auf der Startseite unter Geräte."
-
 msgid "No trainer connected. Choose one under Devices."
 msgstr "Kein Trainer verbunden — wähle einen unter Geräte."
 
 msgid "Not found: %s. Wake the devices, then scan again."
 msgstr "Nicht gefunden: %s. Wecke die Geräte auf und suche erneut."
-
-msgid "%s not found. Wake it, then reconnect."
-msgstr "%s nicht gefunden — aktiviere das Gerät und verbinde es erneut."
 
 msgid "%s was not found. It holds the course's slopes: put it next to the RLV file."
 msgstr "%s nicht gefunden. Sie enthält die Steigungen der Route: Lege sie neben die RLV-Datei."
@@ -1121,9 +1115,6 @@ msgstr "Route wird geladen"
 msgid "Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
 msgstr "Melde dich im Browser bei %s an und erlaube Velorbit, deine Aktivitäten hochzuladen. Komm dann hierher zurück."
 
-msgid "Looking for your devices… wake them by pedalling or putting on the strap."
-msgstr "Deine Geräte werden gesucht … aktiviere sie durch Treten oder Anlegen des Brustgurts."
-
 msgid "Low"
 msgstr "Niedrig"
 
@@ -1448,9 +1439,6 @@ msgstr "Route wird eingelesen"
 
 msgid "Reading the saved world"
 msgstr "Gespeicherte Welt wird gelesen"
-
-msgid "Reconnect devices"
-msgstr "Geräte erneut verbinden"
 
 msgid "Reconnecting your devices…"
 msgstr "Verbindung zu deinen Geräten wird wiederhergestellt …"

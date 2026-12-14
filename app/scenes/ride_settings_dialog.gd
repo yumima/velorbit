@@ -2,7 +2,8 @@ class_name RideSettingsDialog
 extends AcceptDialog
 ## Everything that can be changed during a ride, in one place (R48): the workout (R56), the
 ## ride options (camera, difficulty, descents, time of day, weather), the rider's HUD and
-## profile (R98), applied as they change; the devices, to reconnect them (R69); group voice's
+## profile (R98), applied as they change; the devices, chosen, reconnected and set up as under
+## Devices (R69, R390); group voice's
 ## volume beside the ride's sounds (R194).
 
 signal options_changed(options: Dictionary)
@@ -49,8 +50,10 @@ func _ready() -> void:
 	var profile_page: ScrollContainer = UiTheme.scrolling(_profile)
 	profile_page.name = tr("Profile")
 	_tabs.add_child(profile_page)
-	_devices.name = tr("Devices")
-	_tabs.add_child(_devices)
+	# The start page's Devices tab, lent for the ride, is taller than the dialog.
+	var devices_page: ScrollContainer = UiTheme.scrolling(_devices)
+	devices_page.name = tr("Devices")
+	_tabs.add_child(devices_page)
 	_translate_ride_tab()
 	_workout.changed.connect(_on_workout_changed)
 	_options.changed.connect(func() -> void: options_changed.emit(_options.options()))
@@ -111,7 +114,6 @@ func _build_actions() -> void:
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_options.bind(orqwa)
-	_devices.bind(orqwa)
 	_profile.bind(orqwa)
 
 
@@ -155,7 +157,6 @@ func edit(
 	_hud.edit(layout, imperial)
 	if _orqwa != null:
 		_profile.edit(_orqwa.profile())
-	_devices.refresh()
 	var workout_only: bool = not workout.is_empty() and not on_course and not shared
 	UiScale.popup(self, Vector2i(920, 320) if workout_only else Vector2i(960, 600))
 	_back.grab_focus()
