@@ -4025,6 +4025,7 @@ impl OrqwaApp {
             voice: voice_of(&data),
             gradient_colours: flag(&data, "gradient_colours", defaults.gradient_colours),
             speed_from_gears: flag(&data, "speed_from_gears", defaults.speed_from_gears),
+            auto_pause: flag(&data, "auto_pause", defaults.auto_pause),
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped
             rides_per_week: Some(number("rides_per_week", 0.0).round().clamp(0.0, 14.0) as u8)
                 .filter(|n| *n > 0),
@@ -6297,11 +6298,12 @@ fn map_color(feature: MapFeature, style: MapStyle) -> Color {
 
 /// A rider as `profile()` describes them: `{id, name, rider_mass_kg, ftp_w,
 /// max_heart_rate_bpm, units, language, avatar, drivetrain, chainring, cog, speed_from_gears,
-/// power_zones_pct, heart_rate_zones_pct, default_difficulty_pct, map_style, voice,
+/// auto_pause, power_zones_pct, heart_rate_zones_pct, default_difficulty_pct, map_style, voice,
 /// gradient_colours, rides_per_week}` (the bike's weight and riding position are the bike's,
 /// R376), `map_style` either `"coloured"` or `"dark"`, `voice` (R124) `"casual"`,
 /// `"plain"` or `"off"`, `speed_from_gears` (R380) whether virtual gears set the speed from the
-/// cadence, `gradient_colours` (R242) whether the elevation profile is coloured by
+/// cadence, `auto_pause` (R398) whether a ride pauses when the rider stops pedalling,
+/// `gradient_colours` (R242) whether the elevation profile is coloured by
 /// gradient and `rides_per_week` 0 for none.
 /// `calorie_age` is an optional adult age (0 unset), `calorie_sex` is `female`, `male` or empty,
 /// and `calorie_effort` is `easy`, `moderate`, `hard` or empty (no assumed effort).
@@ -6358,6 +6360,7 @@ fn profile_dict(id: &str, p: &Profile) -> VarDictionary {
         "rides_per_week" => i64::from(p.rides_per_week.unwrap_or(0)),
         "gradient_colours" => p.gradient_colours,
         "speed_from_gears" => p.speed_from_gears,
+        "auto_pause" => p.auto_pause,
         "voice" => match p.voice {
             Voice::Casual => "casual",
             Voice::Plain => "plain",

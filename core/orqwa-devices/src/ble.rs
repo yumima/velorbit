@@ -244,6 +244,7 @@ impl Bluetooth {
                 half_scan_until: None,
                 half_known,
                 not_halves: HashSet::new(),
+                heard: Vec::new(),
                 answered: Vec::new(),
                 battery: Battery::default(),
                 cadence: cycling_power::Cadence::default(),
@@ -284,6 +285,16 @@ fn steady(period: Duration) -> tokio::time::Interval {
     let mut interval = tokio::time::interval(period);
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     interval
+}
+
+/// The buttons' event for `presses`, if any, logged: a press that changed nothing on screen
+/// can be told from one that never came.
+fn pressed(name: &str, presses: Vec<orqwa_domain::shifting::ButtonPress>) -> Option<DeviceEvent> {
+    if presses.is_empty() {
+        return None;
+    }
+    info!(device = %name, ?presses, "buttons");
+    Some(DeviceEvent::Buttons(presses))
 }
 
 /// Whether an advertisement's manufacturer data is a left half of `model`'s pair (R397).
@@ -374,6 +385,8 @@ struct Driver {
     answered: Vec<Side>,
     /// What the device told of its batteries since connecting (R97).
     battery: Battery,
+    /// The kinds of message each pod sent since connecting, each logged once.
+    heard: Vec<(Side, u8)>,
     /// The scan kept while a pair's left half is missing (R397): let go when it joins or the
     /// session ends.
     half_scan: Option<Scan>,
@@ -454,6 +467,7 @@ impl Driver {
             }
             tokio::select! {
                 () = sleep(reconnect_delay(failures)) => {}
+                () = self.until_advertised(), if failures > 0 => {}
                 () = self.channels.events.closed() => break,
             }
         }
@@ -463,6 +477,28 @@ impl Driver {
             debug!(device = %self.device.name, %error, "disconnect failed");
         }
         self.disconnect_partner().await;
+    }
+
+    /// Waits until the device, missing after a drop, advertises again, as a shifter woken by a
+    /// press does: it is tried at once, not after the wait between attempts (R397). Holds the
+    /// shared scan meanwhile, so that it is heard.
+    async fn until_advertised(&self) {
+        let id = self.device.peripheral.id();
+        if let Ok(mut events) = self.adapter.events().await {
+            let _scan = self.scans.start(&self.adapter).await.ok();
+            while let Some(event) = events.next().await {
+                if let CentralEvent::DeviceDiscovered(seen)
+                | CentralEvent::DeviceUpdated(seen)
+                | CentralEvent::RssiUpdate { id: seen, .. }
+                | CentralEvent::ManufacturerDataAdvertisement { id: seen, .. } = event
+                    && seen == id
+                {
+                    info!(device = %self.device.name, "advertising again");
+                    return;
+                }
+            }
+        }
+        std::future::pending::<()>().await;
     }
 
     /// Whether the device is the right half of a pair (a Click v2's pods, a Zwift Ride's
@@ -707,6 +743,7 @@ impl Driver {
         info!(device = %self.device.name, "connecting");
         self.keepalive.clear();
         self.answered.clear();
+        self.heard.clear();
         self.battery = Battery::default();
         self.tacx_controls = tacx::Controls::default();
         self.tacx_readings = tacx::Readings::default();
@@ -965,6 +1002,18 @@ impl Driver {
         }
     }
 
+    /// Logs the first message of each kind a pod sends in a connection: what a controller says
+    /// before it falls silent.
+    fn note_kind(&mut self, side: Side, value: &[u8]) {
+        if let Some(&kind) = value.first()
+            && !self.heard.contains(&(side, kind))
+        {
+            self.heard.push((side, kind));
+            let name = &self.device.name;
+            info!(device = %name, pod = side.name(), kind, ?value, "controller message");
+        }
+    }
+
     /// The batteries' event, if a `level` told by the device, or by its `side` of a pair,
     /// changed them (R97).
     fn battery_told(&mut self, side: Option<Side>, level: u8) -> Option<DeviceEvent> {
@@ -1153,7 +1202,7 @@ impl Driver {
         side: Option<Side>,
         notification: &ValueNotification,
     ) -> Option<DeviceEvent> {
-        let name = &self.device.name;
+        let name = &self.device.name.clone();
         let (uuid, value) = (notification.uuid, notification.value.as_slice());
         if uuid == uuid_from_u16(ftms::INDOOR_BIKE_DATA) {
             ftms::parse_indoor_bike_data(value)
@@ -1208,7 +1257,7 @@ impl Driver {
                 .presses(value)
                 .inspect_err(|error| warn!(device = %name, %error, "invalid D-Fly buttons"))
                 .ok()?;
-            (!presses.is_empty()).then_some(DeviceEvent::Buttons(presses))
+            pressed(name, presses)
         } else if uuid == uuid_from_u16(battery::LEVEL) {
             let level = battery::parse_level(value)?;
             self.battery_told(side, level)
@@ -1222,6 +1271,7 @@ impl Driver {
             ) {
                 let side = side?;
                 debug!(device = %name, pod = side.name(), ?value, "Click v2 buttons");
+                self.note_kind(side, value);
                 self.click_v2
                     .presses(side, value, Instant::now())
                     .inspect_err(|error| warn!(device = %name, %error, "invalid Click v2 buttons"))
@@ -1233,7 +1283,7 @@ impl Driver {
                     .inspect_err(|error| warn!(device = %name, %error, "invalid Click buttons"))
                     .ok()?
             };
-            (!presses.is_empty()).then_some(DeviceEvent::Buttons(presses))
+            pressed(name, presses)
         } else {
             if uuid.to_string() == zwift_click::RESPONSE {
                 self.log_zwift_answer(side, value);

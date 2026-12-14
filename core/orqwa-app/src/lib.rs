@@ -8,6 +8,7 @@ pub mod analysis;
 pub mod authored;
 #[cfg(test)]
 mod authored_tests;
+mod auto_pause;
 pub mod failure;
 pub mod graphics;
 pub mod group;
@@ -88,7 +89,7 @@ use orqwa_terrain::{Terrain, TileSource};
 pub use orqwa_video::Frame;
 use orqwa_video::Video;
 use orqwa_world::World;
-use tracing::warn;
+use tracing::{info, warn};
 pub use video::SyncMark;
 
 /// Credits for the data a course bundles, stored in course files (ODbL, CC BY) and listed on
@@ -802,6 +803,8 @@ struct ActiveRide {
     solo_course: bool,
     /// The group activity this ride is, so joining the group again rides on in it (#536).
     group_activity: Option<group::Activity>,
+    /// Pauses when the rider stops pedalling and goes on when they pedal again (R398).
+    auto_pause: auto_pause::AutoPause,
     /// Where along the route the shot of the world is due (R366); `None` without a route or
     /// once passed or taken.
     picture_spot: Option<Meters>,
@@ -4397,6 +4400,7 @@ impl App {
             picture: None,
             solo_course,
             group_activity: None,
+            auto_pause: auto_pause::AutoPause::default(),
         });
     }
 
@@ -4415,12 +4419,51 @@ impl App {
             return active.paused;
         }
         active.paused = paused;
+        // In the log, beside the devices', so a device's trouble after a pause can be told.
+        info!(
+            paused,
+            "ride {}",
+            if paused { "paused" } else { "going on" }
+        );
         if paused {
             release_trainer(self.trainer.as_ref());
         } else {
             active.ride.resend_control();
         }
         paused
+    }
+
+    /// Pauses the ride when the rider stops pedalling and goes on when they pedal again, if
+    /// they ride with it (R398). Not in a group, whose riders ride on, nor in a ride that is
+    /// replayed or simulated.
+    fn pause_by_pedalling(&mut self, dt: Duration) {
+        if !self.profile.profile.auto_pause || self.group.is_some() {
+            return;
+        }
+        let Some(active) = &mut self.ride else {
+            return;
+        };
+        if active.started.is_none()
+            || active.finished
+            || active.simulated
+            || active.player.is_some()
+        {
+            return;
+        }
+        let state = active.ride.state();
+        let grade = state.position.map(|position| position.grade);
+        match active
+            .auto_pause
+            .step(dt, &state.telemetry, grade, active.paused)
+        {
+            Some(auto_pause::Turn::Pause) => {
+                self.set_paused(true);
+            }
+            Some(auto_pause::Turn::Resume) => {
+                self.set_paused(false);
+            }
+            None => {}
+        }
     }
 
     /// Whether the ride is paused.
@@ -5246,6 +5289,7 @@ impl App {
         self.check_entering(&mut events);
         self.report_growth(&mut events);
         self.pace_build();
+        self.pause_by_pedalling(dt);
 
         if let Some(active) = &mut self.ride
             && active.started.is_some()
