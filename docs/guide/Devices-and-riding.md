@@ -147,6 +147,15 @@ In first person they turn your head instead.
 
 ![The riding screen](../images/app/ride.jpg)
 
+When you stop pedalling for a few seconds, the ride pauses, and it goes on as soon as you pedal
+again. Coasting down a descent doesn't pause it, and group rides never pause by themselves. If
+you'd rather pause only by hand, set **Pause** to **Only when you pause** in your profile. A
+pause you make yourself, with **P**, space or a mapped shifter button, stays on until you
+resume it.
+
+If a device drops during the ride, velo^orbit reconnects it the moment it is back. For a Zwift
+Ride or Click whose light has gone out or turned green, press a button on it to wake it.
+
 | Key | Action |
 |---|---|
 | **P** or space | Pause or resume |

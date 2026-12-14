@@ -49,6 +49,12 @@ func update() -> void:
 		_say.call(_why())
 
 
+## Whether the ride's own pause is on: the rider's, or one as they stopped pedalling (R398). A
+## wait for the world is not one.
+func paused() -> bool:
+	return _orqwa.is_paused() and not _waiting
+
+
 ## A new ride began: no longer waiting.
 func cancel() -> void:
 	_waiting = false

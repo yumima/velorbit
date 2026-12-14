@@ -24,8 +24,7 @@ const MUSIC_KEYS: Dictionary[Key, Array] = {
 const TOAST_SECONDS: float = 4.0
 ## How far above the window's bottom the request to organize the ride sits: over the controls.
 const OFFER_BOTTOM: float = 96.0
-## The frame-time budget of every preset (R43): 60 fps, with some slack; held below it this
-## long, a lower preset is suggested once per ride.
+## Each preset's frame-time budget (R43), 60 fps with slack: below it, a lower one is offered.
 const FRAME_BUDGET_S: float = 1.0 / 60.0 * 1.15
 const SLOW_FOR_S: float = 10.0
 const METERS_PER_FOOT: float = 0.3048
@@ -344,6 +343,8 @@ func _process(delta: float) -> void:
 		_assistance.hide()
 		return
 	_jumps.update()
+	if _jumps.paused() != _pause_banner.visible and not _continuation_dialog.visible:
+		_show_paused(not _pause_banner.visible)
 	_watch_frame_time(delta)
 	var state: Dictionary = _orqwa.ride_state()
 	_show_assistance(state)
@@ -525,9 +526,8 @@ func _on_hud_changed(layout: PackedStringArray) -> void:
 		_hud.show_layout(saved)
 
 
-## The rider changed their profile in the ride settings (R98): it is saved, the core's ride
-## follows the weight, drivetrain and FTP, and the screen the rest. A heart-rate zone held
-## follows the new zones; a structured workout's chart, the new FTP.
+## The rider changed their profile in the ride settings (R98): saved, followed by the ride (weight,
+## drivetrain, FTP) and the screen, a heart-rate zone held and a workout's chart too.
 func _on_profile_changed(profile: Dictionary) -> void:
 	var before: Dictionary = _orqwa.profile()
 	var id: String = before.get("id", "")

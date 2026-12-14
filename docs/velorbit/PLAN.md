@@ -196,6 +196,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   once instead of building its world every time (R396)
 - [x] 56. A Zwift Ride's or Click v2's half asleep at connect joins once it wakes, so both sides
   shift (R397)
+- [x] 57. A device back after a drop reconnects at once; the ride pauses when the rider stops
+  pedalling and goes on as they pedal (R398)
 
 ## Needs the rider or the maintainer
 
