@@ -8,9 +8,11 @@
 4. Wait for **Connected** and check that readings appear.
 
 The list on the left shows each device at a glance: a green dot when it's connected, its state
-in words when it isn't, and its battery when the device reports one. Press one to see its
-details: its settings on top, then a sketch of the device. Hover over or tap a marked part or
-button in the sketch to see what it is or does. The trainer's **Calibrate** button is amber
+in words when it isn't, and a battery gauge when the device reports its battery (L and R for
+the two sides of a Zwift Ride or Click v2). The gauge turns amber below 50 % and red below
+20 %. Press one to see its details: its settings on top, then a sketch of the device. Hover
+over or tap a marked part or button in the sketch to see what it is or does; the battery mark
+shows which cell the device takes and where. The trainer's **Calibrate** button is amber
 until you calibrate and reads **Calibrated** in green after; calibrating takes a minute of
 steady pedalling. On a small screen, and in **Ride settings**, the
 details open over the list; press **Done** to go back.

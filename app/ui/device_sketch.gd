@@ -3,8 +3,9 @@ extends VBoxContainer
 ## A device drawn as a line sketch in its details under Devices (R394), in the bike drawing's
 ## style: the trainer by its type with the bike's cassette to its teeth, each shifter with its
 ## buttons where they sit, the strap, the crank's power meter or cadence sensor, the phone
-## remote's screen. Marked spots say what each part is or does: hovered, or tapped on a touch
-## screen, in a framed note beside them. A shifter's buttons are coloured by what they do on the
+## remote's screen; each battery where it sits, filled to its level (R395). Marked spots say
+## what each part is or does: hovered, or tapped on a touch screen, in a framed note beside
+## them. A shifter's buttons are coloured by what they do on the
 ## bike ridden: the chainring's orange, the cassette's the accent.
 
 
@@ -109,6 +110,25 @@ const BUTTONS: Dictionary[String, Array] = {
 		[10, "", Vector2(200, 168)],
 	],
 }
+## Where each device's batteries sit (R395): the reading's key for the battery, its place in
+## [constant BOX] units and what holds it. A trainer runs on mains, the phone remote on the
+## phone, a Di2 on its battery in the frame: none drawn.
+const CELLS: Dictionary[String, Array] = {
+	"zwift_ride":
+	[
+		["battery_left", Vector2(44, 104), "cell_controller"],
+		["battery_right", Vector2(316, 104), "cell_controller"],
+	],
+	"zwift_click_v2":
+	[
+		["battery_left", Vector2(110, 126), "cell_pod"],
+		["battery_right", Vector2(250, 126), "cell_pod"],
+	],
+	"zwift_click": [["battery", Vector2(180, 110), "cell_pod"]],
+	"heart_rate": [["battery", Vector2(204, 110), "cell_strap"]],
+	"cadence": [["battery", Vector2(258, 160), "cell_sensor"]],
+	"power_meter": [["battery", Vector2(214, 152), "cell_meter"]],
+}
 ## A Click's two buttons are big; the phone's first two are, its grid's are not.
 ## The devices of a left and a right side, each with its own legend.
 const TWO_SIDED: Array[String] = ["zwift_ride", "zwift_click_v2", "di2", "keyboard"]
@@ -155,6 +175,15 @@ const TEXTS: Dictionary[String, String] = {
 	"strap": "Heart-rate strap",
 	"strap_text": "Wet the electrodes; pod centred on the chest.",
 	"channel": "D-Fly channel %d",
+	"battery": "Battery",
+	"battery_left": "Left battery",
+	"battery_right": "Right battery",
+	"cell_controller": "CR2032 coin cell inside the controller.",
+	"cell_pod": "CR2032 coin cell inside the pod.",
+	"cell_strap": "CR2032 coin cell behind the pod's cover.",
+	"cell_sensor": "CR2032 coin cell inside the sensor.",
+	"cell_meter": "Coin cell or rechargeable, by model: in the crank arm, spider or pedal.",
+	"untold": "Level not reported yet.",
 	"legend_chainring": "Chainring",
 	"legend_cassette": "Cassette",
 }
@@ -169,6 +198,8 @@ var _cassette: PackedInt32Array = PackedInt32Array()
 var _canvas: Control = Control.new()
 ## What the spot hovered or picked is or does, framed beside it within the sketch.
 var _note: String = ""
+## The batteries' levels as the device told them, by the reading's key (R395).
+var _levels: Dictionary = {}
 ## Draws the sketch shown again, its texts in the language now chosen.
 var _redraw: Callable = func() -> void: pass
 
@@ -293,8 +324,23 @@ func choose(index: int) -> void:
 	_show_caption()
 
 
-## Shows `given`; a part hovered or picked stays so when the spots are the same as before.
+## Shows the batteries' `levels` where they sit, as [method DeviceItem.battery_levels] gives
+## them; empty while untold.
+func show_batteries(levels: Dictionary) -> void:
+	if levels == _levels:
+		return
+	_levels = levels
+	_show_caption()
+
+
+## Shows `given` and the device's batteries; a part hovered or picked stays so when the spots
+## are the same as before.
 func _set_spots(given: Array[Spot]) -> void:
+	for cell: Array in CELLS.get(_kind, []):
+		var key: String = cell[0]
+		var place: Vector2 = cell[1]
+		var holder: String = cell[2]
+		given.append(Spot.new(place, TEXTS[key], tr(TEXTS[holder]), key, "", 11.0))
 	if not _same(given):
 		_hovered = -1
 		_chosen = -1
@@ -366,8 +412,19 @@ func _spot_at(point: Vector2) -> int:
 
 func _show_caption() -> void:
 	var index: int = _lit()
-	_note = "%s: %s" % [tr(_spots[index].name), _spots[index].text] if index >= 0 else ""
+	_note = ""
+	if index >= 0:
+		var spot: Spot = _spots[index]
+		var text: String = spot.text
+		if _is_cell(spot):
+			var level: int = _levels.get(spot.action, -1)
+			text += " " + ("%d %%." % level if level >= 0 else tr(TEXTS["untold"]))
+		_note = "%s: %s" % [tr(spot.name), text]
 	_canvas.queue_redraw()
+
+
+static func _is_cell(spot: Spot) -> bool:
+	return spot.action.begins_with("battery")
 
 
 ## The spot hovered, else the one picked; -1 for none.
@@ -604,6 +661,15 @@ func _draw_phone() -> void:
 func _draw_spot(spot: Spot, lit: bool) -> void:
 	var center: Vector2 = _at(spot.at)
 	var radius: float = spot.radius * _scale()
+	if _is_cell(spot):
+		var cell: Vector2 = BatteryGauge.CELL * _scale()
+		var level: int = _levels.get(spot.action, -1)
+		BatteryGauge.paint(_canvas, Rect2(center - cell / 2.0, cell), level)
+		if lit:
+			_canvas.draw_arc(
+				center, radius * 1.3, 0.0, TAU, 32, UiTheme.ACCENT, 2.0 * _scale(), true
+			)
+		return
 	var is_button: bool = _kind not in ["trainer", "heart_rate", "power_meter", "cadence"]
 	if not is_button:
 		var ring: Color = Color(UiTheme.ACCENT, 0.9 if lit else 0.5)
