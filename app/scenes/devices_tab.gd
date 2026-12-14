@@ -158,10 +158,10 @@ func bind(orqwa: OrqwaApp) -> void:
 	_select_cadence_source()
 	_reconnect_remembered()
 	_remote.bind(orqwa)
+	_show_sketches()
 
 
-## Makes sure the chosen trainer, power meter, cadence, heart-rate sensor and shifter are
-## connected, as choosing them already did; false if the trainer cannot be connected.
+## Connects the chosen devices, as choosing them already did; false if the trainer cannot be.
 func connect_selected() -> bool:
 	var connected: bool = true
 	for role: String in _options:

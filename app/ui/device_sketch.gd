@@ -36,10 +36,13 @@ class Spot:
 
 ## The sketch's own units: every drawing fits this box, scaled to the room it is given.
 const BOX: Vector2 = Vector2(360.0, 220.0)
-const HEIGHT: float = 250.0
+const HEIGHT: float = 290.0
 const LINE: float = 2.2
 ## The most a sketch grows in a roomy window: centred in the rest.
 const MAX_SCALE: float = 1.3
+## The band above the drawing for the hint, and below it for the colours' legend.
+const TOP_BAND: float = 24.0
+const BOTTOM_BAND: float = 24.0
 ## The widest a note on a spot runs, and how far it keeps from the sketch's edges.
 const NOTE_WIDTH: float = 300.0
 const NOTE_MARGIN: float = 6.0
@@ -392,19 +395,19 @@ func _draw_note() -> void:
 	text.draw(_canvas.get_canvas_item(), top_left + Vector2.ONE * NOTE_PADDING, UiTheme.INK)
 
 
-## Where the legend and the hint stand: just under the sketch, inside the canvas.
-func _baseline() -> float:
-	return minf(_at(BOX).y + 16.0, _canvas.size.y - 6.0)
+## The room the drawing has: the canvas less the hint's band above and the legend's below.
+func _room() -> Vector2:
+	return _canvas.size - Vector2(0.0, TOP_BAND + BOTTOM_BAND)
 
 
 func _scale() -> float:
-	return minf(minf(_canvas.size.x / BOX.x, _canvas.size.y / BOX.y), MAX_SCALE)
+	return minf(minf(_room().x / BOX.x, _room().y / BOX.y), MAX_SCALE)
 
 
-## A point of [constant BOX] on the canvas, the sketch centred.
+## A point of [constant BOX] on the canvas, the sketch centred in its room.
 func _at(point: Vector2) -> Vector2:
 	var scale: float = _scale()
-	return (_canvas.size - BOX * scale) / 2.0 + point * scale
+	return (_room() - BOX * scale) / 2.0 + Vector2(0.0, TOP_BAND) + point * scale
 
 
 func _draw_sketch() -> void:
@@ -435,20 +438,16 @@ func _draw_sketch() -> void:
 	if _lit() < 0 and not _spots.is_empty():
 		var font: Font = get_theme_default_font()
 		var hint: String = tr(TEXTS["hint"])
-		var hint_width: float = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		_canvas.draw_string(
 			font,
-			Vector2(minf(_at(BOX).x, _canvas.size.x - 4.0) - hint_width, _baseline()),
+			Vector2(0.0, TOP_BAND / 2.0 + 4.0),
 			hint,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			12,
 			UiTheme.MUTED
 		)
-	for spot: Spot in _spots:
-		if spot.action in CHAINRING_ACTIONS or spot.action in COG_ACTIONS:
-			_draw_legend()
-			break
+	_draw_legend()
 	if _lit() >= 0:
 		_draw_note()
 
@@ -657,22 +656,55 @@ func _draw_spot(spot: Spot, lit: bool) -> void:
 		)
 
 
-## What the colours of a shifter's buttons mean, under the sketch.
+## Under each side of a shifter, what the colours of its buttons mean.
 func _draw_legend() -> void:
+	var legend: Array = [
+		[CHAINRING_COLOR, TEXTS["legend_chainring"], CHAINRING_ACTIONS],
+		[UiTheme.ACCENT, TEXTS["legend_cassette"], COG_ACTIONS],
+	]
+	for left: bool in [true, false]:
+		var entries: Array = []
+		var xs: Array[float] = []
+		for spot: Spot in _spots:
+			if (spot.at.x < BOX.x / 2.0) != left:
+				continue
+			if spot.action in CHAINRING_ACTIONS or spot.action in COG_ACTIONS:
+				xs.append(spot.at.x)
+			for entry: Array in legend:
+				var actions: Array[String] = entry[2]
+				if spot.action in actions and entry not in entries:
+					entries.append(entry)
+		if not xs.is_empty():
+			var lowest: float = xs.min()
+			var highest: float = xs.max()
+			_draw_legend_at((lowest + highest) / 2.0, entries)
+
+
+## `entries` of the legend centred under `x` ([constant BOX] units), in the band below.
+func _draw_legend_at(x: float, entries: Array) -> void:
 	var font: Font = get_theme_default_font()
-	var x: float = maxf(4.0, _at(Vector2.ZERO).x)
-	var y: float = _baseline()
-	for entry: Array in [
-		[CHAINRING_COLOR, TEXTS["legend_chainring"]], [UiTheme.ACCENT, TEXTS["legend_cassette"]]
-	]:
-		var color: Color = entry[0]
+	var widths: Array[float] = []
+	var total: float = 0.0
+	for entry: Array in entries:
 		var key: String = entry[1]
-		var text: String = tr(key)
-		_canvas.draw_circle(Vector2(x + 5.0, y - 4.0), 5.0, color)
+		widths.append(14.0 + font.get_string_size(tr(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
+		total += widths[-1] + 10.0
+	var left: float = clampf(
+		_at(Vector2(x, 0)).x - (total - 10.0) / 2.0, 4.0, _canvas.size.x - total
+	)
+	# Under the drawing; the keyboard has none, so under its keys.
+	var bottom: float = BOX.y
+	if _kind == "keyboard":
+		bottom = KEYS[KEYS.size() - 1][2].y + 30.0
+	var y: float = minf(_at(Vector2(0, bottom)).y + 16.0, _canvas.size.y - 6.0)
+	for i: int in range(entries.size()):
+		var color: Color = entries[i][0]
+		var key: String = entries[i][1]
+		_canvas.draw_circle(Vector2(left + 5.0, y - 4.0), 5.0, color)
 		_canvas.draw_string(
-			font, Vector2(x + 14.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.MUTED
+			font, Vector2(left + 14.0, y), tr(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.MUTED
 		)
-		x += 24.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		left += widths[i] + 10.0
 
 
 ## A button in the colour of what it does: the chainring's, the cassette's, another shift's,

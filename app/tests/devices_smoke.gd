@@ -655,6 +655,10 @@ func _trainer_calibration() -> void:
 	tab.bind(orqwa)
 	var gauge: Button = tab.get("_calibrate_button")
 	_check(gauge.disabled, "no trainer, nothing to calibrate")
+	var sketches: Dictionary[String, DeviceSketch] = tab.get("_sketches")
+	_check(
+		not sketches[DevicesTab.TRAINER].spots().is_empty(), "the trainer drawn as the tab binds"
+	)
 	orqwa.connect_fake_trainer(150.0, 85.0)
 	for _frame: int in range(30):
 		await process_frame
