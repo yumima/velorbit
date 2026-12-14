@@ -343,8 +343,8 @@ func _process(delta: float) -> void:
 		_assistance.hide()
 		return
 	_jumps.update()
-	if _jumps.paused() != _pause_banner.visible and not _continuation_dialog.visible:
-		_show_paused(not _pause_banner.visible)
+	if _jumps.paused() != _bar.is_paused() and not _continuation_dialog.visible:
+		_show_paused(not _bar.is_paused())
 	_watch_frame_time(delta)
 	var state: Dictionary = _orqwa.ride_state()
 	_show_assistance(state)
@@ -441,6 +441,7 @@ func set_overlay(on: bool) -> void:
 		for control: Control in _hidden_by_overlay:
 			control.show()
 		_hidden_by_overlay.clear()
+		_pause_banner.visible = _bar.is_paused()
 	_show_assistance(_orqwa.ride_state())
 
 
@@ -887,8 +888,7 @@ func _on_control_requested(control: String) -> void:
 				_control_music(music)
 
 
-## Makes the trainer difficulty a step harder or easier (#139, H / E), as the ride settings
-## would.
+## Makes the trainer difficulty a step harder or easier (#139, H / E), as the settings would.
 func _step_difficulty(step: int) -> void:
 	if _finished:
 		return
@@ -929,7 +929,7 @@ func _toggle_pause() -> void:
 
 
 func _show_paused(paused: bool) -> void:
-	_pause_banner.visible = paused
+	_pause_banner.visible = paused and not is_overlay()
 	_bar.show_paused(paused)
 	_overlay_hud.show_paused(paused)
 

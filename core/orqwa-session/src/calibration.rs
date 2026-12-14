@@ -26,7 +26,8 @@ const SETTLE: Duration = Duration::from_secs(10);
 /// How long each measurement takes, counting only time pedalled.
 const MEASURE: Duration = Duration::from_secs(20);
 /// The climb that tells the trainer's mass: steep enough that gravity is most of the force,
-/// gentle enough for any rider at any cadence (about 150 W at 85 rpm on a 42 × 18).
+/// gentle enough for a steady minute (about 190 W at 85 rpm on a 42 × 18 for 75 kg; a bigger gear
+/// at a lower cadence takes as much).
 const CLIMB: GradePercent = GradePercent(2.0);
 /// Rollouts of real trainer gears lie well inside this (a 34 × 28 on a small wheel to a 53 × 11).
 const ROLLOUTS: std::ops::RangeInclusive<f64> = 1.0..=12.0;
@@ -265,8 +266,11 @@ impl Calibration {
     fn mass(&self, power: f64, speed: MetersPerSecond) -> Option<f64> {
         let climb = self.road(CLIMB);
         let v = speed.0;
-        let weight_share = GRAVITY * (climb.grade.0 / 100.0 + climb.crr);
-        let mass = (power / v - climb.cw.0 * v * v) / weight_share;
+        // As the trainer gets them: FTMS carries Crr in steps of 0.0001 and Cw of 0.01 kg/m.
+        let crr = (climb.crr * 10_000.0).round() / 10_000.0;
+        let cw = (climb.cw.0 * 100.0).round() / 100.0;
+        let weight_share = GRAVITY * (climb.grade.0 / 100.0 + crr);
+        let mass = (power / v - cw * v * v) / weight_share;
         mass.is_finite().then_some(mass)
     }
 }
@@ -315,7 +319,10 @@ mod tests {
             let speed = rpm / 60.0 * rollout;
             let power = match calibration.control() {
                 Some(TrainerControl::Simulation(p)) => mass.map(|m| {
-                    (m * GRAVITY * (p.grade.0 / 100.0 + p.crr) + p.cw.0 * speed * speed) * speed
+                    // As FTMS carries them, in steps of 0.0001 and 0.01 kg/m.
+                    let crr = (p.crr * 10_000.0).round() / 10_000.0;
+                    let cw = (p.cw.0 * 100.0).round() / 100.0;
+                    (m * GRAVITY * (p.grade.0 / 100.0 + crr) + cw * speed * speed) * speed
                 }),
                 _ => break,
             };

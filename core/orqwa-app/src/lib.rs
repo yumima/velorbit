@@ -4462,7 +4462,12 @@ impl App {
         {
             return;
         }
-        let grade = active.ride.state().position.map(|position| position.grade);
+        // The road as the bike rolls on it: a descent ridden flat is no descent (R398).
+        let grade = active
+            .ride
+            .route()
+            .is_some()
+            .then(|| active.ride.road_grade());
         let effort = auto_pause::fresh_effort(self.readings.values());
         match active.auto_pause.step(dt, &effort, grade, active.paused) {
             Some(auto_pause::Turn::Pause) => {

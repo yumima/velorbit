@@ -62,7 +62,8 @@ impl AutoPause {
             if self.pedalling < GO_AFTER {
                 return None;
             }
-            *self = Self::default();
+            // Asked again at each step until the ride goes on: a resume may be refused while
+            // the world is not ready, and the pause stays the rule's.
             return Some(Turn::Resume);
         }
         self.paused_it = false;
@@ -196,6 +197,29 @@ mod tests {
             Some(Turn::Resume)
         );
         assert!(!paused);
+    }
+
+    #[test]
+    fn a_resume_refused_is_asked_again_while_the_rider_pedals() {
+        let mut rule = AutoPause::default();
+        let mut paused = false;
+        run(
+            &mut rule,
+            STOP_AFTER + TICK,
+            &riding(0.0, 0.0),
+            0.0,
+            &mut paused,
+        );
+        assert!(paused);
+        let pedalling = riding(80.0, 150.0);
+        for _ in 0..8 {
+            rule.step(TICK, &pedalling, Some(GradePercent(0.0)), true);
+        }
+        // The world was not ready: the ride stayed paused, and the rule still owns the pause.
+        assert_eq!(
+            rule.step(TICK, &pedalling, Some(GradePercent(0.0)), true),
+            Some(Turn::Resume)
+        );
     }
 
     #[test]

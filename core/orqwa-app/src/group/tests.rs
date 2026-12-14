@@ -1816,10 +1816,12 @@ fn a_new_unassisted_group_ride_does_not_inherit_the_previous_rides_effects() {
                 peer.update(step);
                 for (id, app) in [&host, &peer].into_iter().enumerate() {
                     let state = app.ride_state().unwrap();
+                    let setup = app.rider_setup();
                     distances[id] += solo[id]
                         .step(
-                            &app.rider_setup(),
-                            state.telemetry.power.unwrap(),
+                            &setup,
+                            // The trainer's power is at its hub: the chain took its share.
+                            Watts(state.telemetry.power.unwrap().0 / setup.drivetrain_efficiency),
                             orqwa_domain::units::GradePercent(0.0),
                             MetersPerSecond(0.0),
                             step,
