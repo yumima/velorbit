@@ -10,6 +10,14 @@ const CHAINRINGS: Array[int] = [34, 50]
 const CASSETTE: Array[int] = [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34]
 const STATES: Array[Dictionary] = [
 	{"name": "mid", "number": 19, "ring": 1, "cog": 5, "presses": 0, "holds_power": false},
+	{
+		"name": "left-missing",
+		"number": 19,
+		"ring": 1,
+		"cog": 5,
+		"shifter": [0, 1],
+		"holds_power": false,
+	},
 	{"name": "hardest", "number": 24, "ring": 1, "cog": 0, "presses": 1, "holds_power": false},
 	{"name": "limited", "number": 23, "ring": 1, "cog": 1, "limited": true, "holds_power": false},
 	{"name": "erg", "number": 12, "ring": 0, "cog": 3, "presses": 0, "holds_power": true},
@@ -65,6 +73,8 @@ func _run() -> void:
 				"trainer_limited": state.get("limited", false),
 				"limit_harder": true,
 			}
+			var sides: Array = state.get("shifter", [1, 1])
+			gear["shifter"] = PackedByteArray(sides)
 			var presses: int = state.get("presses", 0)
 			gear["limit_presses"] = 0
 			gear["holds_power"] = state["holds_power"]

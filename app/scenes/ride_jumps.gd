@@ -11,6 +11,9 @@ var _world: RideWorld
 var _say: Callable
 var _waiting: bool = false
 var _was_free: bool = false
+## A wait the ride's own pause stood in for: taken up once the ride goes on, so that pedalling
+## out of a pause (R398) does not ride into surroundings not yet loaded.
+var _owed: bool = false
 
 
 ## `say` shows a message for a few seconds.
@@ -38,6 +41,9 @@ func update() -> void:
 	if _was_free and not free:
 		_wait()
 	_was_free = free
+	if _owed and not _orqwa.is_paused():
+		_owed = false
+		_wait()
 	if not _waiting and not free and _world.waiting_for_world() and _riding_alone():
 		_wait()
 	if not _waiting:
@@ -49,9 +55,16 @@ func update() -> void:
 		_say.call(_why())
 
 
+## Whether the ride's own pause is on: the rider's, or one as they stopped pedalling (R398). A
+## wait for the world is not one.
+func paused() -> bool:
+	return _orqwa.is_paused() and not _waiting
+
+
 ## A new ride began: no longer waiting.
 func cancel() -> void:
 	_waiting = false
+	_owed = false
 
 
 ## The rider pressed pause while the ride waited: true when the wait becomes the rider's own
@@ -68,7 +81,10 @@ func _jumped(jumped: bool) -> void:
 
 
 func _wait() -> void:
-	if _orqwa.is_paused() or _world.surroundings_ready():
+	if _world.surroundings_ready():
+		return
+	if _orqwa.is_paused():
+		_owed = true
 		return
 	_orqwa.set_paused(true)
 	_waiting = true

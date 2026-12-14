@@ -8,6 +8,7 @@ pub mod analysis;
 pub mod authored;
 #[cfg(test)]
 mod authored_tests;
+mod auto_pause;
 pub mod failure;
 pub mod graphics;
 pub mod group;
@@ -88,7 +89,7 @@ use orqwa_terrain::{Terrain, TileSource};
 pub use orqwa_video::Frame;
 use orqwa_video::Video;
 use orqwa_world::World;
-use tracing::warn;
+use tracing::{info, warn};
 pub use video::SyncMark;
 
 /// Credits for the data a course bundles, stored in course files (ODbL, CC BY) and listed on
@@ -802,6 +803,12 @@ struct ActiveRide {
     solo_course: bool,
     /// The group activity this ride is, so joining the group again rides on in it (#536).
     group_activity: Option<group::Activity>,
+    /// Pauses when the rider stops pedalling and goes on when they pedal again (R398).
+    auto_pause: auto_pause::AutoPause,
+    /// Learns an uncalibrated trainer's rollout from its speed and cadence (R402).
+    rollout: orqwa_session::calibration::RolloutLearner,
+    /// The rollout it learned, the ride's from then on.
+    learned_rollout: Option<Meters>,
     /// Where along the route the shot of the world is due (R366); `None` without a route or
     /// once passed or taken.
     picture_spot: Option<Meters>,
@@ -3565,6 +3572,14 @@ impl App {
         };
         self.trainer = Some(handle);
         self.trainer_connected = None;
+        // Another trainer mid-ride: its own calibration, or its own rollout to learn (R402).
+        let calibration = self.trainer_calibration();
+        if let Some(active) = &mut self.ride {
+            active.calibration = calibration;
+            active.rollout = orqwa_session::calibration::RolloutLearner::default();
+            active.learned_rollout = None;
+            self.ride_changed_rider();
+        }
         Ok(())
     }
 
@@ -4284,15 +4299,47 @@ impl App {
     /// The virtual gears the rider's drivetrain shifts (R9), on the connected trainer's
     /// measured rollout once it is calibrated (R374); none with a cassette.
     fn virtual_gears(&self) -> Option<VirtualGears> {
-        let calibration = match &self.ride {
-            Some(active) => active.calibration.clone(),
-            None => self.trainer_calibration(),
+        let (calibration, learned) = match &self.ride {
+            Some(active) => (active.calibration.clone(), active.learned_rollout),
+            None => (self.trainer_calibration(), None),
         };
         let Drivetrain::SingleCog { chainring, cog } = self.profile.profile.drivetrain else {
             return None;
         };
-        let rollout = calibration.map_or_else(|| trainer_rollout(chainring, cog), |c| c.rollout);
+        // Calibrated, else learned this ride (R402), else the gear the profile names.
+        let rollout = calibration.map_or_else(
+            || learned.unwrap_or_else(|| trainer_rollout(chainring, cog)),
+            |c| c.rollout,
+        );
         Some(self.with_bikes(|bikes| VirtualGears::new(&bikes.active().bike, rollout)))
+    }
+
+    /// Learns an uncalibrated trainer's rollout from `telemetry`, its own, and once learned
+    /// rides the virtual gears on it (R402): the gear ridden stays the nearest in feel.
+    fn learn_rollout(&mut self, telemetry: &orqwa_domain::telemetry::Telemetry) {
+        let virtual_gears = matches!(
+            self.profile.profile.drivetrain,
+            Drivetrain::SingleCog { .. }
+        );
+        let Some(active) = &mut self.ride else {
+            return;
+        };
+        if !virtual_gears || active.calibration.is_some() {
+            return;
+        }
+        let Some(rollout) = active.rollout.learn(telemetry) else {
+            return;
+        };
+        info!(rollout_m = rollout.0, "trainer rollout learned");
+        active.learned_rollout = Some(rollout);
+        let (setup, gears, ftp) = (
+            self.rider_setup(),
+            self.virtual_gears(),
+            self.profile.profile.ftp,
+        );
+        if let Some(active) = &mut self.ride {
+            active.ride.change_rider(setup, gears, ftp);
+        }
     }
 
     fn rider_setup(&self) -> RiderSetup {
@@ -4397,6 +4444,9 @@ impl App {
             picture: None,
             solo_course,
             group_activity: None,
+            auto_pause: auto_pause::AutoPause::default(),
+            rollout: orqwa_session::calibration::RolloutLearner::default(),
+            learned_rollout: None,
         });
     }
 
@@ -4412,15 +4462,68 @@ impl App {
             return false;
         };
         if active.finished || active.paused == paused {
+            // Asked to pause a ride that already is (the finish, a dialog): the pause is no
+            // longer the rule's, and pedalling does not end it (R398).
+            if paused {
+                active.auto_pause = auto_pause::AutoPause::default();
+            }
             return active.paused;
         }
         active.paused = paused;
+        // In the log, beside the devices', so a device's trouble after a pause can be told.
+        info!(
+            paused,
+            "ride {}",
+            if paused { "paused" } else { "going on" }
+        );
         if paused {
             release_trainer(self.trainer.as_ref());
         } else {
             active.ride.resend_control();
         }
         paused
+    }
+
+    /// Whether the shifter's left and right buttons work now (R399); `None` without a shifter
+    /// on the bike, with the keyboard alone.
+    #[must_use]
+    pub fn shifter_sides(&self) -> Option<(bool, bool)> {
+        self.shift_inputs.get(1).map(|input| input.sides())
+    }
+
+    /// Pauses the ride when the rider stops pedalling and goes on when they pedal again, if
+    /// they ride with it (R398). Not in a group, whose riders ride on, nor in a ride that is
+    /// replayed or simulated.
+    fn pause_by_pedalling(&mut self, dt: Duration) {
+        if !self.profile.profile.auto_pause || self.group.is_some() {
+            return;
+        }
+        let Some(active) = &mut self.ride else {
+            return;
+        };
+        if active.started.is_none()
+            || active.finished
+            || active.simulated
+            || active.player.is_some()
+        {
+            return;
+        }
+        // The road as the bike rolls on it: a descent ridden flat is no descent (R398).
+        let grade = active
+            .ride
+            .route()
+            .is_some()
+            .then(|| active.ride.road_grade());
+        let effort = auto_pause::fresh_effort(self.readings.values());
+        match active.auto_pause.step(dt, &effort, grade, active.paused) {
+            Some(auto_pause::Turn::Pause) => {
+                self.set_paused(true);
+            }
+            Some(auto_pause::Turn::Resume) => {
+                self.set_paused(false);
+            }
+            None => {}
+        }
     }
 
     /// Whether the ride is paused.
@@ -5246,6 +5349,7 @@ impl App {
         self.check_entering(&mut events);
         self.report_growth(&mut events);
         self.pace_build();
+        self.pause_by_pedalling(dt);
 
         if let Some(active) = &mut self.ride
             && active.started.is_some()
@@ -5682,6 +5786,7 @@ impl App {
         let Some(trainer) = &mut self.trainer else {
             return;
         };
+        let mut measured = Vec::new();
         loop {
             match trainer.try_next_event() {
                 Ok(Some(DeviceEvent::Connected)) => {
@@ -5727,13 +5832,14 @@ impl App {
                     if let Some(active) = &mut self.ride {
                         active.ride.on_telemetry(&telemetry);
                     }
+                    measured.push(telemetry);
                     self.readings
                         .insert(DeviceKind::Trainer, (telemetry, Instant::now()));
                 }
                 Ok(Some(DeviceEvent::Battery(battery))) => {
                     self.batteries.insert(DeviceKind::Trainer, battery);
                 }
-                Ok(Some(DeviceEvent::Buttons(_))) => {}
+                Ok(Some(DeviceEvent::Buttons(_) | DeviceEvent::Sides { .. })) => {}
                 Ok(None) => break,
                 Err(error) => {
                     events.push(AppEvent::Error(Failure::new(Kind::Trainer, error)));
@@ -5744,6 +5850,9 @@ impl App {
                     break;
                 }
             }
+        }
+        for telemetry in &measured {
+            self.learn_rollout(telemetry);
         }
     }
 
@@ -5848,7 +5957,7 @@ fn poll_sensor(
             Ok(Some(DeviceEvent::Battery(battery))) => {
                 reports.batteries.insert(kind, battery);
             }
-            Ok(Some(DeviceEvent::Buttons(_))) => {}
+            Ok(Some(DeviceEvent::Buttons(_) | DeviceEvent::Sides { .. })) => {}
             Ok(None) => break,
             Err(error) => {
                 events.push(AppEvent::Error(Failure::new(what, error)));

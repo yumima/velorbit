@@ -37,6 +37,8 @@ var _gradient_colours: OptionButton = OptionButton.new()
 ## On virtual gears, what sets the speed (R380): the power over the road, or the gear at the
 ## cadence.
 var _speed: OptionButton = OptionButton.new()
+## Whether a ride pauses when the rider stops pedalling and goes on when they pedal (R398).
+var _pause: OptionButton = OptionButton.new()
 var _voice: OptionButton = OptionButton.new()
 ## A cassette, or a single cog with virtual gears (R9): its chainring and cog then.
 var _drivetrain: OptionButton = OptionButton.new()
@@ -88,6 +90,11 @@ func _init() -> void:
 	_speed.tooltip_text = tr(
 		"Your legs drive the bike through its gear and coast on the freewheel; no speed records then"
 	)
+	_pause.add_item(tr("When you stop pedalling"))
+	_pause.add_item(tr("Only when you pause"))
+	_pause.tooltip_text = tr(
+		"Pauses a few seconds after you stop pedalling, not on descents, and rides on as you pedal"
+	)
 	_calorie_age.tooltip_text = tr(
 		"Optional age for heart-rate calories (18–100). Increases each New Year. 0 means not set."
 	)
@@ -127,6 +134,7 @@ func _init() -> void:
 		["Chainring", _chainring],
 		["Cog", _cog],
 		["Speed", _speed],
+		["Pause", _pause],
 		["Age", _calorie_age],
 		["Sex", _calorie_sex],
 		["Calories", _calorie_effort],
@@ -190,6 +198,7 @@ func edit(profile: Dictionary) -> void:
 	_drivetrain.select(maxi(DRIVETRAINS.find(drivetrain), 0))
 	var gear_speed: bool = profile.get("speed_from_gears", false)
 	_speed.select(1 if gear_speed else 0)
+	_pause.select(0 if profile.get("auto_pause", true) else 1)
 	_show_teeth()
 
 
@@ -211,6 +220,7 @@ func profile() -> Dictionary:
 		"chainring": _chainring.value,
 		"cog": _cog.value,
 		"speed_from_gears": _speed.selected == 1,
+		"auto_pause": _pause.selected == 0,
 		"calorie_age": roundi(_calorie_age.value),
 		"calorie_age_year": _calorie_age_year,
 		"calorie_sex": CALORIE_SEXES[_calorie_sex.selected],

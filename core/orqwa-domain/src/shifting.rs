@@ -444,6 +444,12 @@ pub trait ShiftInput: Send {
         true
     }
 
+    /// Whether its left and right buttons work now (R399): a pair of controllers may run on
+    /// one half; one in a piece works whole while connected.
+    fn sides(&self) -> (bool, bool) {
+        (self.connected(), self.connected())
+    }
+
     /// Why the last attempt to connect it failed, while it keeps trying (R80); a keyboard
     /// never fails.
     fn failure(&self) -> Option<&str> {

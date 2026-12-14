@@ -332,7 +332,7 @@ impl Ride {
 
         let grade = self.group_effect.grade(self.road_grade());
         let setup = self.group_effect.setup(self.config.setup);
-        let power = self.telemetry.power.unwrap_or(Watts(0.0));
+        let power = self.pedal_power(&setup);
         let covered = match self.pedal_speed() {
             Some(pedals) => self.drive_through_gear(&setup, pedals, grade, dt),
             None => self
@@ -724,9 +724,21 @@ impl Ride {
         &self.samples
     }
 
+    /// The rider's power at the pedals, as the physics takes it: a power meter measures it
+    /// there; a trainer at its hub, past the chain, which took its share already.
+    fn pedal_power(&self, setup: &RiderSetup) -> Watts {
+        let power = self.telemetry.power.unwrap_or(Watts(0.0));
+        if self.readings.meter_power.is_some() {
+            power
+        } else {
+            Watts(power.0 / setup.drivetrain_efficiency)
+        }
+    }
+
     /// The gradient used for physics: the road, adjusted for the descent mode; flat without a
     /// route.
-    fn road_grade(&self) -> GradePercent {
+    #[must_use]
+    pub fn road_grade(&self) -> GradePercent {
         self.route.as_ref().map_or(GradePercent(0.0), |route| {
             self.config
                 .descent
@@ -1287,6 +1299,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_chain_takes_its_share_of_a_power_meter_but_not_of_the_trainer() {
+        let ride_for = |meter_power: bool| async move {
+            let mut ride = Ride::new(route(&[0.0], 50_000.0).await, RideConfig::default());
+            if meter_power {
+                ride.on_power_meter(&meter(200.0, Some(90.0)));
+            }
+            pedal(&mut ride, 200.0, 300);
+            ride.state().speed.0
+        };
+        let setup = RideConfig::default().setup;
+        let level = |efficiency: f64| {
+            // The speed 200 W holds on the flat, once the chain took its share.
+            let mut v: f64 = 5.0;
+            for _ in 0..200 {
+                let lossless = RiderSetup {
+                    drivetrain_efficiency: 1.0,
+                    ..setup
+                };
+                let need = lossless
+                    .power_to_hold(MetersPerSecond(v), GradePercent(0.0))
+                    .0;
+                v *= (200.0 * efficiency / need).powf(0.3);
+            }
+            v
+        };
+        let trainer = ride_for(false).await;
+        let meter = ride_for(true).await;
+        assert!(
+            (trainer - level(1.0)).abs() < 0.05,
+            "{trainer} {}",
+            level(1.0)
+        );
+        assert!(
+            (meter - level(setup.drivetrain_efficiency)).abs() < 0.05,
+            "{meter} {}",
+            level(setup.drivetrain_efficiency)
+        );
+    }
+
+    #[tokio::test]
     async fn a_power_meter_outranks_the_trainer() {
         let mut ride = Ride::new(route(&[0.0], 5000.0).await, RideConfig::default());
         ride.on_power_meter(&meter(210.0, Some(85.0)));
@@ -1818,7 +1870,8 @@ mod tests {
                     let (mut lo, mut hi) = (0.0, 50.0);
                     for _ in 0..80 {
                         let mid = f64::midpoint(lo, hi);
-                        if force(mid) * mid < POWER * 0.975 {
+                        // The trainer tells the power it brakes, at its hub.
+                        if force(mid) * mid < POWER {
                             lo = mid;
                         } else {
                             hi = mid;
@@ -1915,7 +1968,8 @@ mod tests {
             assert!(!ride.speed_from_gears());
             ride_on(&mut ride, 90.0, 200.0, 180);
             let speed = ride.state().speed.0;
-            let held = config_power(&ride, speed);
+            // The trainer's 200 W reached its hub past the chain: more at the pedals.
+            let held = config_power(&ride, speed) * ride.config.setup.drivetrain_efficiency;
             assert!((held - 200.0).abs() < 5.0, "the power holds it: {held}");
         }
     }

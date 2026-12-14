@@ -152,6 +152,9 @@ pub struct Profile {
     /// Whether, on virtual gears, the speed is the gear's at the rider's cadence rather than
     /// what their power makes of the road (R380).
     pub speed_from_gears: bool,
+    /// Whether a ride pauses when the rider stops pedalling and goes on when they pedal again
+    /// (R398); on unless the rider turns it off.
+    pub auto_pause: bool,
     /// Upper bounds of power zones 1–6 as a share of FTP (zone 7 is open), each above the one
     /// before; [`POWER_ZONES`] unless the rider sets their own.
     pub power_zones: [f64; 6],
@@ -179,6 +182,7 @@ impl Default for Profile {
             rides_per_week: None,
             drivetrain: Drivetrain::default(),
             speed_from_gears: false,
+            auto_pause: true,
             power_zones: POWER_ZONES,
             heart_rate_zones: HEART_RATE_ZONES,
             default_difficulty: Percent(50.0),

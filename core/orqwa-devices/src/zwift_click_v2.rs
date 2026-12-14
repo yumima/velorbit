@@ -85,6 +85,15 @@ impl Side {
         }
     }
 
+    /// The pair's other half.
+    #[must_use]
+    pub fn other(self) -> Self {
+        match self {
+            Self::Right => Self::Left,
+            Self::Left => Self::Right,
+        }
+    }
+
     /// The pod's name for the log.
     #[must_use]
     pub fn name(self) -> &'static str {

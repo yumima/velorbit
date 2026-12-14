@@ -13,6 +13,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_rider_drivetrain()
 	_calorie_profile()
+	_auto_pause()
 	_calorie_age_years()
 	_ride_profile()
 	if not _failed:
@@ -99,6 +100,34 @@ func _calorie_profile() -> void:
 		str(saved["calorie_sex"]) == "female" and str(saved["calorie_effort"]) == "hard",
 		"fallbacks through Rust and storage"
 	)
+	app.select_profile(previous_id)
+	app.delete_profile(id)
+	app.free()
+	form.free()
+
+
+## Pausing when the rider stops pedalling (R398): on for a new rider and one saved before, and
+## turned off through the form, Rust and storage.
+func _auto_pause() -> void:
+	var form: ProfileForm = ProfileForm.new()
+	root.add_child(form)
+	form.edit({})
+	var fresh: bool = form.profile()["auto_pause"]
+	_check(fresh, "a new rider pauses as they stop pedalling")
+	form.edit({"name": "From before"})
+	var before: bool = form.profile()["auto_pause"]
+	_check(before, "a rider saved before R398 too")
+	form.edit({"auto_pause": false})
+	var off: Dictionary = form.profile()
+	var kept: bool = off["auto_pause"]
+	_check(not kept, "the form keeps it off")
+	var app: OrqwaApp = OrqwaApp.new()
+	root.add_child(app)
+	var previous_id: String = app.profile()["id"]
+	off["name"] = "Pause by hand check"
+	var id: String = app.save_profile("", off)
+	var saved: bool = app.profile()["auto_pause"]
+	_check(not saved, "off through Rust and storage")
 	app.select_profile(previous_id)
 	app.delete_profile(id)
 	app.free()

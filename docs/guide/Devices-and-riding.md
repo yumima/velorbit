@@ -12,9 +12,10 @@ in words when it isn't, and a battery gauge when the device reports its battery 
 the two sides of a Zwift Ride or Click v2). The gauge turns amber below 50 % and red below
 20 %. Press one to see its details: its settings on top, then a sketch of the device. Hover
 over or tap a marked part or button in the sketch to see what it is or does; the battery mark
-shows which cell the device takes and where. The trainer's **Calibrate** button is amber
+shows which cell the device takes and where, with its level under it. The trainer's **Calibrate** button is amber
 until you calibrate and reads **Calibrated** in green after; calibrating takes a minute of
-steady pedalling. On a small screen, and in **Ride settings**, the
+steady pedalling. Until you calibrate, velo^orbit learns how far your trainer rolls per pedal
+turn in your first minute of steady pedalling, so the virtual gears feel right. On a small screen, and in **Ride settings**, the
 details open over the list; press **Done** to go back.
 
 velo^orbit remembers your devices for each rider and reconnects them automatically. Choose **None**
@@ -130,6 +131,12 @@ Press **Shifter** under **Devices** to see your shifter with each button in the 
 what it does on the bike you ride: orange for the chainring, blue for the cassette. Hover over
 or tap a button to see its action.
 
+While you ride, a dot under the chainrings in the gear figure shows whether the shifter's left
+buttons work, and a dot under the cassette its right buttons: green when they work, red when
+they don't. If the left dot is red, the left controller was asleep when velo^orbit connected:
+press any button on it. velo^orbit adds it within a few seconds, without dropping the right one.
+The shifter shows an **L** and an **R** battery gauge once both controllers are connected.
+
 Zwift Play is not supported.
 
 ## During a ride
@@ -141,6 +148,15 @@ camera, move it round you to the left or right, and bring it nearer or take it f
 In first person they turn your head instead.
 
 ![The riding screen](../images/app/ride.jpg)
+
+When you stop pedalling for a few seconds, the ride pauses, and it goes on as soon as you pedal
+again. Coasting down a descent doesn't pause it, and group rides never pause by themselves. If
+you'd rather pause only by hand, set **Pause** to **Only when you pause** in your profile. A
+pause you make yourself, with **P**, space or a mapped shifter button, stays on until you
+resume it.
+
+If a device drops during the ride, velo^orbit reconnects it the moment it is back. For a Zwift
+Ride or Click whose light has gone out or turned green, press a button on it to wake it.
 
 | Key | Action |
 |---|---|

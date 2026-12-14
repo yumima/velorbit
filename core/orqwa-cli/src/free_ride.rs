@@ -51,6 +51,7 @@ fn report(name: &str, event: &DeviceEvent, state: &mut Telemetry) {
         DeviceEvent::Telemetry(telemetry) => state.merge(telemetry),
         DeviceEvent::Buttons(presses) => println!("{name}: {presses:?}"),
         DeviceEvent::Battery(battery) => println!("{name}: battery {battery}"),
+        DeviceEvent::Sides { left, right } => println!("{name}: left {left}, right {right}"),
     }
 }
 
