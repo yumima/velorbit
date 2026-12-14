@@ -9,8 +9,10 @@
 
 The list on the left shows each device at a glance: a green dot when it's connected, its state
 in words when it isn't, and its battery when the device reports one. Press one to see its
-details: a sketch of the device, then its settings. Hover over or tap a marked part or button
-in the sketch to see what it is or does. On a small screen, and in **Ride settings**, the
+details: its settings on top, then a sketch of the device. Hover over or tap a marked part or
+button in the sketch to see what it is or does. The trainer's **Calibrate** button is amber
+until you calibrate and reads **Calibrated** in green after; calibrating takes a minute of
+steady pedalling. On a small screen, and in **Ride settings**, the
 details open over the list; press **Done** to go back.
 
 velo^orbit remembers your devices for each rider and reconnects them automatically. Choose **None**

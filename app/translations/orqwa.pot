@@ -795,12 +795,24 @@ msgstr ""
 msgid "Cadence sensor"
 msgstr ""
 
+#: app/ui/device_details.gd
+msgid "Calibrate"
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "Calibrate trainer"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Calibrate: 1 min steady pedalling measures rollout and climb braking"
+msgstr ""
+
+#: app/ui/device_sketch.gd
+msgid "Calibrate: 1 min steady pedalling measures rollout and climb braking."
+msgstr ""
+
+#: app/ui/device_details.gd
+msgid "Calibrated"
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
@@ -4565,10 +4577,6 @@ msgstr ""
 
 #: app/ui/strava_upload_dialog.gd
 msgid "The file's full path is copied, ready to paste."
-msgstr ""
-
-#: app/ui/device_sketch.gd
-msgid "The gauge button: 1 min steady pedalling measures rollout and climb braking."
 msgstr ""
 
 #: app/ui/about_page.gd

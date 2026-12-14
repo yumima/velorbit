@@ -4,7 +4,7 @@ extends VBoxContainer
 ## style: the trainer by its type with the bike's cassette to its teeth, each shifter with its
 ## buttons where they sit, the strap, the crank's power meter or cadence sensor, the phone
 ## remote's screen. Marked spots say what each part is or does: hovered, or tapped on a touch
-## screen, in the line under the sketch. A shifter's buttons are coloured by what they do on the
+## screen, in a framed note beside them. A shifter's buttons are coloured by what they do on the
 ## bike ridden: the chainring's orange, the cassette's the accent.
 
 
@@ -38,6 +38,14 @@ class Spot:
 const BOX: Vector2 = Vector2(360.0, 220.0)
 const HEIGHT: float = 250.0
 const LINE: float = 2.2
+## The widest a note on a spot runs, and how far it keeps from the sketch's edges.
+const NOTE_WIDTH: float = 300.0
+const NOTE_MARGIN: float = 6.0
+const NOTE_PADDING: float = 8.0
+## The trainer's hub, where the bike's cassette sits, and its resistance unit.
+const TRAINER_HUB: Vector2 = Vector2(258, 100)
+const TRAINER_UNIT: Vector2 = Vector2(158, 140)
+const NOTE_FONT: int = 13
 ## The lines in the bike drawing's colour.
 const PARTS: Color = BikeDrawing.PARTS
 ## Where a shifter's buttons sit, per model: the core's button number (1–14), its printed mark
@@ -130,8 +138,7 @@ const TEXTS: Dictionary[String, String] = {
 	"unit": "Resistance unit",
 	"unit_text": "Measures power and cadence; sets resistance from grade or ERG target.",
 	"calibration": "Calibration",
-	"calibration_text":
-	"The gauge button: 1 min steady pedalling measures rollout and climb braking.",
+	"calibration_text": "Calibrate: 1 min steady pedalling measures rollout and climb braking.",
 	"power_meter": "Power meter",
 	"power_meter_text": "Pedal or crank power meter; replaces trainer power and cadence.",
 	"cadence": "Cadence sensor",
@@ -151,23 +158,20 @@ var _chosen: int = -1
 ## The trainer's cassette, smallest cog first, drawn to its teeth.
 var _cassette: PackedInt32Array = PackedInt32Array()
 var _canvas: Control = Control.new()
-var _caption: Label = Label.new()
+## What the spot hovered or picked is or does, framed beside it within the sketch.
+var _note: String = ""
 ## Draws the sketch shown again, its texts in the language now chosen.
 var _redraw: Callable = func() -> void: pass
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 6)
 	_canvas.custom_minimum_size = Vector2(0, HEIGHT)
+	_canvas.clip_contents = true
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	_canvas.draw.connect(_draw_sketch)
 	_canvas.gui_input.connect(_on_input)
 	_canvas.mouse_exited.connect(func() -> void: _hover(-1))
 	add_child(_canvas)
-	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_caption.add_theme_color_override("font_color", UiTheme.MUTED)
-	add_child(_caption)
 
 
 ## Draws the trainer, a direct-drive one, with the bike's `cassette` (smallest first).
@@ -176,15 +180,17 @@ func show_trainer(cassette: PackedInt32Array) -> void:
 	_redraw = show_trainer.bind(cassette)
 	_cassette = cassette
 	var spots: Array[Spot] = [
-		Spot.new(Vector2(262, 166), TEXTS["unit"], tr(TEXTS["unit_text"])),
-		Spot.new(Vector2(220, 26), TEXTS["calibration"], tr(TEXTS["calibration_text"])),
+		Spot.new(TRAINER_UNIT, TEXTS["unit"], tr(TEXTS["unit_text"])),
+		Spot.new(
+			TRAINER_HUB + Vector2(52, -52), TEXTS["calibration"], tr(TEXTS["calibration_text"])
+		),
 	]
 	if not cassette.is_empty():
 		var teeth: String = str(cassette[0])
 		if cassette.size() > 1:
 			teeth += "-%d" % cassette[cassette.size() - 1]
 		var text: String = tr(TEXTS["cassette_text"]) % teeth
-		spots.push_front(Spot.new(Vector2(104, 64), TEXTS["cassette"], text))
+		spots.push_front(Spot.new(TRAINER_HUB + Vector2(-22, -22), TEXTS["cassette"], text))
 	_set_spots(spots)
 
 
@@ -258,7 +264,7 @@ func spots() -> Array[Dictionary]:
 
 ## What the caption under the sketch says now.
 func caption() -> String:
-	return _caption.text
+	return _note if _lit() >= 0 else tr(TEXTS["hint"])
 
 
 ## Picks spot `index` as a tap would, -1 for none.
@@ -339,13 +345,46 @@ func _spot_at(point: Vector2) -> int:
 
 
 func _show_caption() -> void:
-	var index: int = _hovered if _hovered >= 0 else _chosen
-	if index < 0 or index >= _spots.size():
-		_caption.text = tr(TEXTS["hint"])
-	else:
-		var spot: Spot = _spots[index]
-		_caption.text = "%s: %s" % [tr(spot.name), spot.text]
+	var index: int = _lit()
+	_note = "%s: %s" % [tr(_spots[index].name), _spots[index].text] if index >= 0 else ""
 	_canvas.queue_redraw()
+
+
+## The spot hovered, else the one picked; -1 for none.
+func _lit() -> int:
+	var index: int = _hovered if _hovered >= 0 else _chosen
+	return index if index < _spots.size() else -1
+
+
+## The note on the spot lit, framed and wrapped beside it, on the side with room, kept inside
+## the sketch.
+func _draw_note() -> void:
+	var spot: Spot = _spots[_lit()]
+	var font: Font = get_theme_default_font()
+	var text: TextParagraph = TextParagraph.new()
+	text.add_string(_note, font, NOTE_FONT)
+	text.width = minf(NOTE_WIDTH, _canvas.size.x - 2.0 * NOTE_MARGIN) - 2.0 * NOTE_PADDING
+	var note: Vector2 = text.get_size() + Vector2.ONE * 2.0 * NOTE_PADDING
+	var center: Vector2 = _at(spot.at)
+	var reach: float = spot.radius * _scale() + 12.0
+	var x: float = center.x + reach
+	if x + note.x > _canvas.size.x - NOTE_MARGIN:
+		x = center.x - reach - note.x
+	var top_left: Vector2 = Vector2(
+		clampf(x, NOTE_MARGIN, maxf(NOTE_MARGIN, _canvas.size.x - note.x - NOTE_MARGIN)),
+		clampf(
+			center.y - note.y / 2.0,
+			NOTE_MARGIN,
+			maxf(NOTE_MARGIN, _canvas.size.y - note.y - NOTE_MARGIN)
+		)
+	)
+	var frame: StyleBoxFlat = StyleBoxFlat.new()
+	frame.bg_color = Color(UiTheme.PAGE, 0.96)
+	frame.border_color = Color(UiTheme.ACCENT, 0.8)
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(8)
+	_canvas.draw_style_box(frame, Rect2(top_left, note))
+	text.draw(_canvas.get_canvas_item(), top_left + Vector2.ONE * NOTE_PADDING, UiTheme.INK)
 
 
 func _scale() -> float:
@@ -382,10 +421,25 @@ func _draw_sketch() -> void:
 			pass
 	for i: int in range(_spots.size()):
 		_draw_spot(_spots[i], i == _hovered or i == _chosen)
+	if _lit() < 0 and not _spots.is_empty():
+		var font: Font = get_theme_default_font()
+		var hint: String = tr(TEXTS["hint"])
+		var hint_width: float = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		_canvas.draw_string(
+			font,
+			Vector2(_canvas.size.x - hint_width - 4.0, _canvas.size.y - 6.0),
+			hint,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			12,
+			UiTheme.MUTED
+		)
 	for spot: Spot in _spots:
 		if spot.action in CHAINRING_ACTIONS or spot.action in COG_ACTIONS:
 			_draw_legend()
 			break
+	if _lit() >= 0:
+		_draw_note()
 
 
 func _line(from: Vector2, to: Vector2, color: Color = PARTS, width: float = LINE) -> void:
@@ -396,25 +450,42 @@ func _ring(center: Vector2, radius: float, color: Color = PARTS, width: float = 
 	_canvas.draw_arc(_at(center), radius * _scale(), 0.0, TAU, 64, color, width * _scale(), true)
 
 
-## A direct-drive trainer, side on: its flywheel housing on splayed legs, the carry handle on
-## top, the bike's cassette on its axle drawn to its teeth.
+## A direct-drive trainer, side on, as most are built: the disc at the back with the bike's
+## cassette on its hub, drawn to its teeth; the body in front with the carry handle on top and
+## the resistance unit low in it; the rail along the floor on its feet.
 func _draw_trainer() -> void:
-	var housing: Vector2 = Vector2(220, 112)
-	_ring(housing, 70.0)
-	_ring(housing, 56.0, Color(PARTS, 0.4), 1.4)
-	_line(Vector2(190, 174), Vector2(118, 208))
-	_line(Vector2(250, 174), Vector2(322, 208))
-	_line(Vector2(102, 208), Vector2(134, 208), PARTS, LINE * 2.0)
-	_line(Vector2(306, 208), Vector2(338, 208), PARTS, LINE * 2.0)
-	_canvas.draw_arc(
-		_at(Vector2(220, 50)), 22.0 * _scale(), PI, TAU, 24, PARTS, LINE * _scale(), true
-	)
-	# The axle reaches out of the housing to the cassette, where the bike's dropout sits.
-	var axle: Vector2 = Vector2(130, 90)
-	_line(axle, housing, Color(PARTS, 0.6))
+	var hub: Vector2 = TRAINER_HUB
+	_ring(hub, 74.0)
+	_ring(hub, 66.0, Color(PARTS, 0.35), 1.0)
+	for i: int in range(16):
+		var out: Vector2 = Vector2.from_angle(TAU * i / 16.0)
+		_line(hub + out * 38.0, hub + out * 64.0, Color(PARTS, 0.25), 1.0)
+	var body: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in [
+		Vector2(112, 48),
+		Vector2(196, 48),
+		Vector2(214, 120),
+		Vector2(206, 186),
+		Vector2(120, 186),
+		Vector2(104, 120),
+		Vector2(112, 48),
+	]:
+		body.append(_at(point))
+	_canvas.draw_colored_polygon(body.slice(0, body.size() - 1), UiTheme.PAGE)
+	_canvas.draw_polyline(body, PARTS, LINE * _scale(), true)
+	var handle: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in [Vector2(128, 48), Vector2(134, 20), Vector2(176, 20), Vector2(182, 48)]:
+		handle.append(_at(point))
+	_canvas.draw_polyline(handle, PARTS, LINE * _scale(), true)
+	_ring(TRAINER_UNIT, 30.0, Color(PARTS, 0.8))
+	_ring(TRAINER_UNIT, 6.0, Color(PARTS, 0.6), 1.4)
+	_line(Vector2(40, 206), Vector2(330, 206), PARTS, LINE * 2.2)
+	for x: float in [40.0, 330.0]:
+		_line(Vector2(x, 198), Vector2(x, 212), PARTS, LINE * 2.6)
+	_line(Vector2(150, 186), Vector2(150, 206), PARTS, LINE * 1.6)
 	for teeth: int in _cassette:
-		_ring(axle, 4.0 + teeth * 0.85, Color(UiTheme.ACCENT, 0.7), 1.0)
-	_canvas.draw_circle(_at(axle), 3.0 * _scale(), PARTS)
+		_ring(hub, 4.0 + teeth * 0.85, Color(UiTheme.ACCENT, 0.7), 1.0)
+	_canvas.draw_circle(_at(hub), 4.0 * _scale(), PARTS)
 
 
 ## A chest strap: its band, the pod in the middle with its electrodes either side.

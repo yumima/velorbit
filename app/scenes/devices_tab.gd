@@ -199,8 +199,7 @@ func _init() -> void:
 	for role: String in CAPTIONS:
 		var option: OptionButton = _options_by_role()[role]
 		_options[role] = option
-		# A pen opens what there is to set up on a shifter, its buttons (#271); the gauge
-		# calibrates the trainer (R374).
+		# The shifter's pen maps its buttons (#271); the trainer's button calibrates it (R374).
 		var tool: Button = null
 		if role == CONTROLLER:
 			tool = DeviceDetails.tool_button(_edit_button, "pencil", tr("Button mapping"))
@@ -836,8 +835,9 @@ func _show_calibration() -> void:
 	var connected: bool = _orqwa != null and _states[TRAINER] == "connected"
 	_calibrate_button.disabled = not connected
 	_calibration_label.visible = connected
-	if connected:
-		_calibration_label.text = TrainerCalibrationDialog.status_text(_orqwa.trainer_calibration())
+	var calibration: Dictionary = _orqwa.trainer_calibration() if connected else {}
+	DeviceDetails.show_calibrated(_calibrate_button, connected, not calibration.is_empty())
+	_calibration_label.text = TrainerCalibrationDialog.status_text(calibration)
 
 
 ## The chosen shifter's model, "" for none: the keyboard shifts.
@@ -864,14 +864,14 @@ func _show_sketches() -> void:
 	_sketches[REMOTE].show_buttons(remote, _orqwa.button_map(remote), chainrings.size())
 
 
-## `page` with the role's sketch on top (R394).
+## `page` with the role's sketch under its controls (R394).
 func _sketched(role: String, page: Control) -> Control:
 	var sketch: DeviceSketch = DeviceSketch.new()
 	if role in [POWER_METER, CADENCE, HEART_RATE]:
 		sketch.show_sensor(role)
 	_sketches[role] = sketch
 	page.add_child(sketch)
-	page.move_child(sketch, 0)
+	page.move_child(sketch, 1)
 	return page
 
 

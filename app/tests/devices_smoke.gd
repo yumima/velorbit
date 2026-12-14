@@ -662,6 +662,18 @@ func _trainer_calibration() -> void:
 			break
 	tab._set_state("trainer", "connected")
 	_check(not gauge.disabled, "the gauge calibrates the connected trainer")
+	# Whether the trainer is calibrated shows on the button itself.
+	_check(
+		gauge.text == "Calibrate" and gauge.get_theme_color("font_color") == UiTheme.WARNING_TEXT,
+		"not calibrated: an amber Calibrate: %s" % gauge.text
+	)
+	var shown: Button = Button.new()
+	DeviceDetails.show_calibrated(shown, true, true)
+	_check(
+		shown.text == "Calibrated" and shown.get_theme_color("font_color") == UiTheme.SUCCESS_TEXT,
+		"calibrated: a green Calibrated"
+	)
+	shown.free()
 	var dialog: TrainerCalibrationDialog = tab.get("_calibration_dialog")
 	gauge.pressed.emit()
 	var state: Dictionary = orqwa.trainer_calibration_state()
@@ -702,6 +714,8 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	for role: String in [DevicesTab.POWER_METER, DevicesTab.CADENCE, DevicesTab.HEART_RATE]:
 		_check(not sketches[role].spots().is_empty(), "%s drawn with its parts" % role)
 	var drawing: DeviceSketch = sketches[DevicesTab.CONTROLLER]
+	for role: String in sketches:
+		_check(sketches[role].get_index() == 1, "%s: the sketch under its controls" % role)
 	tab._show_sketches()
 	var trainer: DeviceSketch = sketches[DevicesTab.TRAINER]
 	var cassette: String = trainer.spots()[0]["text"]

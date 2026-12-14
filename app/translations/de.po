@@ -4387,8 +4387,14 @@ msgstr "Pedal- oder Kurbel-Powermeter; ersetzt Leistung und Trittfrequenz des Tr
 msgid "Resistance unit"
 msgstr "Widerstandseinheit"
 
-msgid "The gauge button: 1 min steady pedalling measures rollout and climb braking."
-msgstr "Messuhr-Taste: 1 min gleichmässiges Treten misst Abrollweg und Steigungsbremse."
+msgid "Calibrate: 1 min steady pedalling measures rollout and climb braking."
+msgstr "Kalibrieren: 1 min gleichmässig treten misst Abrollweg und Steigungsbremse."
 
 msgid "Wet the electrodes; pod centred on the chest."
 msgstr "Elektroden befeuchten; Sender mittig auf der Brust."
+
+msgid "Calibrate"
+msgstr "Kalibrieren"
+
+msgid "Calibrated"
+msgstr "Kalibriert"

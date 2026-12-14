@@ -123,6 +123,27 @@ static func controls(
 	return page
 
 
+## Labels the trainer's calibration `button` with whether the trainer is `calibrated`: amber
+## Calibrate until it is, green Calibrated after (R374); plain while not `connected`.
+static func show_calibrated(button: Button, connected: bool, calibrated: bool) -> void:
+	button.text = (
+		TranslationServer.translate("Calibrated")
+		if calibrated
+		else TranslationServer.translate("Calibrate")
+	)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var color: Color = UiTheme.SUCCESS_TEXT if calibrated else UiTheme.WARNING_TEXT
+	for part: String in ["font", "icon"]:
+		for look: String in ["normal", "hover", "focus", "pressed", "hover_pressed"]:
+			var color_name: String = "%s_%s_color" % [part, look]
+			if part == "font" and look == "normal":
+				color_name = "font_color"
+			if connected:
+				button.add_theme_color_override(color_name, color)
+			else:
+				button.remove_theme_color_override(color_name)
+
+
 ## Makes `button` an icon button, `icon` a [UiIcons] name, off until its device connects.
 static func tool_button(button: Button, icon: String, tip: String) -> Button:
 	button.icon = UiIcons.texture(icon)
