@@ -193,7 +193,6 @@ func _init() -> void:
 	add_child(note)
 	var split: HBoxContainer = HBoxContainer.new()
 	split.add_theme_constant_override("separation", 20)
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_column.add_theme_constant_override("separation", 8)
 	split.add_child(_list_column)
 	add_child(split)
@@ -236,6 +235,7 @@ func _init() -> void:
 			page.add_child(_shifter_drawing)
 		_details.add_page(role, CAPTIONS[role], page)
 	_details.add_page(REMOTE, _caption(REMOTE), _remote.page())
+	_remote.hang_dialog(self)
 	_remote.refreshed.connect(
 		func(state: String, text: String) -> void:
 			var on: bool = state in ["connected", "waiting"]
@@ -263,8 +263,10 @@ func _init() -> void:
 	_found_list.hide()
 	_found_list.connect_wanted.connect(_on_connect_wanted)
 	# The start page scrolls the whole tab (R94): the list scrolling on its own would get no
-	# room in a small window.
-	_list_column.add_child(_found_list)
+	# room in a small window. Under the details too: its lines are wider than the list beside
+	# them, and in the list they would widen the tab past a small window and keep the details
+	# beside it.
+	add_child(_found_list)
 	_details.fit(0.0, split, self)
 	resized.connect(func() -> void: _fit(split))
 	_show_details(TRAINER, false)
@@ -325,6 +327,8 @@ func _reconnect_remembered() -> void:
 		_set_searching(true)
 		_show_scan(tr("Reconnecting your devices…"))
 	_show_remembered()
+	# The rider's choices, a new rider's too, whether or not any of their devices reconnect.
+	_show_items()
 
 
 ## Another rider rides (R82): the core let go of the devices that are not theirs. The rows
@@ -445,6 +449,8 @@ func _on_devices_found(devices: Array) -> void:
 		else:
 			_show_placeholder(role, kept)
 	_show_buttons()
+	# A device kept by name changes its choice but not its state.
+	_show_items()
 	if not searched.is_empty() and not found:
 		_set_state(searched, "missing")
 
@@ -489,8 +495,7 @@ func _show_found() -> void:
 					)
 				)
 	_found_list.show_devices(entries)
-	for role: String in _options:
-		_show_item(role)
+	_show_items()
 	_scan_button.text = tr("Try again") if _scanned_at > 0 else tr("Look for devices")
 
 
@@ -686,6 +691,7 @@ func _show_placeholder(role: String, device_name: String) -> void:
 	option.add_item(device_name)
 	option.set_item_metadata(option.item_count - 1, REMEMBERED)
 	option.select(option.item_count - 1)
+	_show_item(role)
 
 
 ## What the role's choice is: a scan index, a fixed choice, or [constant REMEMBERED].
@@ -886,10 +892,17 @@ func _show_item(role: String) -> void:
 	if option.selected >= 0:
 		chosen = option.get_item_text(option.selected)
 		meta = option.get_item_metadata(option.selected)
-	# "None" entries are no device, except the fake trainer and the cadence's sources.
-	var device: bool = role in [TRAINER, CADENCE] or meta >= 0
+	# "None" entries are no device, except the fake trainer and the cadence's sources; a device
+	# used last, shown by name until found, is one.
+	var device: bool = role in [TRAINER, CADENCE] or meta >= 0 or meta == REMEMBERED
 	var battery: String = _batteries.get(role, "")
 	_items[role].show_device(chosen, device, _states[role], battery, _state_labels[role].text)
+
+
+## Every device's entry in the list, as its choice and state are now.
+func _show_items() -> void:
+	for role: String in _options:
+		_show_item(role)
 
 
 ## Shows the role's details: beside the list, or in the sheet over it when `open`.
@@ -897,7 +910,7 @@ func _show_details(role: String, open: bool) -> void:
 	# Marked while its details stand beside the list; over it, each press opens them, the same
 	# device's again too.
 	for key: String in _items:
-		_items[key].set_pressed_no_signal(key == role and _details.beside())
+		_items[key].mark(key == role and _details.beside())
 	_details.show_page(role, open)
 
 
@@ -905,7 +918,7 @@ func _fit(split: HBoxContainer) -> void:
 	_details.fit(size.x, split, self)
 	var beside: bool = _details.beside()
 	for key: String in _items:
-		_items[key].set_pressed_no_signal(beside and key == _details.shown())
+		_items[key].mark(beside and key == _details.shown())
 	_list_column.custom_minimum_size.x = LIST_WIDTH if beside else 0.0
 	_list_column.size_flags_horizontal = (Control.SIZE_FILL if beside else Control.SIZE_EXPAND_FILL)
 

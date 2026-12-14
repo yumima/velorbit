@@ -36,8 +36,8 @@ func _init() -> void:
 	_label()
 
 
-## Its details under Devices (R393): the switch with its pen and code, how it is doing under
-## them, and its dialog, which takes its theme from the Control it hangs from.
+## Its details under Devices (R393): the switch with its pen and code, and how it is doing
+## under them.
 func page() -> VBoxContainer:
 	var page_box: VBoxContainer = VBoxContainer.new()
 	page_box.add_theme_constant_override("separation", 10)
@@ -48,8 +48,14 @@ func page() -> VBoxContainer:
 		row.add_child(cell)
 	page_box.add_child(row)
 	page_box.add_child(_state)
-	page_box.add_child(_dialog)
 	return page_box
+
+
+## Hangs its dialog from `holder`, whose theme it takes. Not from the details: over a narrow
+## list they are a sheet of their own, and the code would then hold that sheet alone, leaving
+## the window under it to be closed with the code still showing.
+func hang_dialog(holder: Control) -> void:
+	holder.add_child(_dialog)
 
 
 func bind(orqwa: OrqwaApp) -> void:

@@ -5,6 +5,16 @@ extends Button
 ## connected, and the battery when the device tells it. Pressed, the list shows its details.
 
 const HEIGHT: int = 64
+## The room around the entry's content, in interface units.
+const PADDING: int = 14
+## The most the battery or the state in words takes beside the name in a narrow entry, in
+## interface units: a longer one, such as a translation's, is cut short (the tooltip has it in
+## full), as the entry's content draws past the entry rather than widening it.
+const SIDE_WIDTH: float = 140.0
+## The room the device's name keeps beside a long battery or state in a wide entry.
+const NAME_WIDTH: float = 100.0
+## Between the icon, the text, the battery or state, and the dot.
+const GAP: int = 12
 
 var _icon: TextureRect = TextureRect.new()
 var _caption: Label = Label.new()
@@ -27,8 +37,10 @@ func _init(icon: String, caption: String) -> void:
 	add_theme_stylebox_override("hover_pressed", _box(true))
 	add_theme_stylebox_override("focus", UiTheme.focus_ring())
 	var row: HBoxContainer = HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
-	row.add_theme_constant_override("separation", 12)
+	row.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PADDING
+	)
+	row.add_theme_constant_override("separation", GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_icon.texture = UiIcons.texture(icon, 26, UiTheme.MUTED)
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -52,6 +64,8 @@ func _init(icon: String, caption: String) -> void:
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		label.add_theme_font_size_override("font_size", 13)
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.add_child(label)
 	_battery.add_theme_color_override("font_color", UiTheme.MUTED)
 	_dot.custom_minimum_size = Vector2(10, 10)
@@ -85,6 +99,39 @@ func show_device(
 	)
 	_dot.add_theme_stylebox_override("panel", dot)
 	tooltip_text = tip
+	_fit_sides()
+
+
+## Marks the entry as the one whose details show, as pressing it does, without telling.
+func mark(on: bool) -> void:
+	set_pressed_no_signal(on)
+	_paint_icon()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_RESIZED:
+		_fit_sides()
+
+
+## Gives the battery and the state their text's width, up to [constant SIDE_WIDTH], or more
+## where the entry is wide enough to leave the name [constant NAME_WIDTH] too.
+func _fit_sides() -> void:
+	var room: float = (
+		size.x
+		- 2.0 * PADDING
+		- _icon.custom_minimum_size.x
+		- _dot.custom_minimum_size.x
+		- 3.0 * GAP
+		- _caption.get_combined_minimum_size().x
+	)
+	var most: float = maxf(SIDE_WIDTH, room - NAME_WIDTH)
+	for label: Label in [_battery, _state]:
+		var font: Font = label.get_theme_font("font")
+		var font_size: int = label.get_theme_font_size("font_size")
+		var width: float = (
+			font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		)
+		label.custom_minimum_size.x = minf(ceilf(width) + 1.0, most)
 
 
 ## A device's batteries as it told them (R97): its own, or a pair's left and right as far as

@@ -472,6 +472,25 @@ func _list_and_details() -> void:
 	await process_frame
 	_check(details.beside() and details.is_visible_in_tree(), "wide: the details beside the list")
 	_check(details.shown() == DevicesTab.TRAINER, "the trainer's first")
+	_check(_marked(items[DevicesTab.TRAINER], "trainer"), "its entry marked, its icon too")
+	# What a scan found that is not in use lists under the list without widening the tab past
+	# the start page in the smallest window (R94): the details stay beside it.
+	var trainer: Dictionary = {
+		"index": 2,
+		"name": "KICKR CORE",
+		"kind": "trainer",
+		"model": null,
+		"rssi": -48,
+		"remembered": false,
+	}
+	tab._on_devices_found([_click(), trainer])
+	tab.size = Vector2(920, 700)
+	await process_frame
+	_check(
+		details.beside() and tab.size.x <= 920.0,
+		"devices found listed, the tab still fits: %d" % tab.size.x
+	)
+	tab.size = Vector2(1200, 700)
 	await process_frame
 	_press_on(items[DevicesTab.HEART_RATE])
 	_check(details.shown() == DevicesTab.HEART_RATE, "pressed, a device shows in full")
@@ -483,6 +502,15 @@ func _list_and_details() -> void:
 		"its choice alone"
 	)
 	_check(items[DevicesTab.HEART_RATE].button_pressed, "its entry is marked")
+	_check(
+		(
+			_marked(items[DevicesTab.HEART_RATE], "heart")
+			and not _marked(items[DevicesTab.TRAINER], "trainer")
+		),
+		"the icon of the entry marked alone in the accent"
+	)
+	_press_on(items[DevicesTab.HEART_RATE])
+	_check(_marked(items[DevicesTab.HEART_RATE], "heart"), "pressed again, it stays marked")
 	# A connected strap with its battery: its entry says so at a glance.
 	tab._set_state(DevicesTab.HEART_RATE, "connected")
 	tab._show_reading(DevicesTab.HEART_RATE, {"heart_rate": 120.0, "battery": 80})
@@ -498,6 +526,37 @@ func _list_and_details() -> void:
 	tab._set_state(DevicesTab.HEART_RATE, "")
 	var battery: Label = items[DevicesTab.HEART_RATE].get("_battery")
 	_check(not battery.visible, "no battery once disconnected: %s" % battery.text)
+	# A long battery or state, such as a Click v2's pods in German, is cut short in its entry
+	# rather than running into its edge (R94).
+	var shifter_item: DeviceItem = items[DevicesTab.CONTROLLER]
+	shifter_item.show_device(
+		"Zwift Click v2", true, "connected", "Batterie links 100 %, rechts 100 %", ""
+	)
+	await process_frame
+	var row: Control = shifter_item.get_child(0)
+	_check(
+		row.get_global_rect().end.x <= shifter_item.get_global_rect().end.x - DeviceItem.PADDING,
+		(
+			"the entry holds its battery: %s in %s"
+			% [row.get_global_rect(), shifter_item.get_global_rect()]
+		)
+	)
+	# A connected shifter stops advertising: the next scan keeps it by name, and so does its
+	# entry, not dimmed as no shifter.
+	tab._expected[DevicesTab.CONTROLLER] = "Zwift Click"
+	tab._set_state(DevicesTab.CONTROLLER, "connected")
+	tab._on_devices_found([trainer])
+	var shifter_name: Label = shifter_item.get("_name")
+	_check(
+		(
+			shifter_name.text == "Zwift Click"
+			and shifter_name.get_theme_color("font_color") == UiTheme.TEXT
+		),
+		"a shifter kept by name: %s" % shifter_name.text
+	)
+	tab._expected.erase(DevicesTab.CONTROLLER)
+	tab._set_state(DevicesTab.CONTROLLER, "")
+	tab._reset_options()
 	tab._set_state(DevicesTab.TRAINER, "missing")
 	_check(
 		items[DevicesTab.TRAINER].tooltip_text == "Not found",
@@ -508,6 +567,16 @@ func _list_and_details() -> void:
 	_check(not details.beside(), "narrow: the list alone")
 	_check(not details.is_visible_in_tree(), "the details closed")
 	_check(not items[DevicesTab.HEART_RATE].button_pressed, "no entry marked over the list")
+	# Over the list, an entry as wide as the tab shows a long battery whole.
+	shifter_item.show_device(
+		"Zwift Click v2", true, "connected", "Batterie links 100 %, rechts 100 %", ""
+	)
+	var pods: Label = shifter_item.get("_battery")
+	_check(
+		pods.custom_minimum_size.x > DeviceItem.SIDE_WIDTH,
+		"a long battery whole in a wide entry: %d" % pods.custom_minimum_size.x
+	)
+	tab._show_item(DevicesTab.CONTROLLER)
 	# The device shown last opens again too: a click, not a change of choice.
 	_press_on(items[DevicesTab.HEART_RATE])
 	await process_frame
@@ -529,6 +598,10 @@ func _list_and_details() -> void:
 	# exclusive child own a window, and the pen's dialog would show without taking input.
 	var sheet: AcceptDialog = details.get("_sheet")
 	_check(not sheet.exclusive, "the sheet leaves the window to the dialogs it opens")
+	# The phone remote's code as well: held by the sheet alone, the ride settings under it could
+	# be closed with the code still showing over the ride.
+	var remote_dialog: RemoteDialog = tab.find_children("*", "RemoteDialog", true, false)[0]
+	_check(not sheet.is_ancestor_of(remote_dialog), "the remote's code hangs from the tab")
 	buttons_dialog.hide()
 	details.close()
 	tab.size = Vector2(1200, 700)
@@ -536,6 +609,12 @@ func _list_and_details() -> void:
 	_check(details.beside() and details.is_visible_in_tree(), "wide again: beside the list")
 	tab.free()
 	root.size = window_size
+
+
+## Whether `item` is marked and its icon, `icon`, drawn in the accent as a marked one's is.
+static func _marked(item: DeviceItem, icon: String) -> bool:
+	var drawn: TextureRect = item.get("_icon")
+	return item.button_pressed and drawn.texture == UiIcons.texture(icon, 26, UiTheme.ACCENT_TEXT)
 
 
 ## A real click on `control`, as the rider's: the engine's button handling included.
