@@ -1,0 +1,572 @@
+class_name DeviceSketch
+extends VBoxContainer
+## A device drawn as a line sketch in its details under Devices (R394), in the bike drawing's
+## style: the trainer by its type with the bike's cassette to its teeth, each shifter with its
+## buttons where they sit, the strap, the crank's power meter or cadence sensor, the phone
+## remote's screen. Marked spots say what each part is or does: hovered, or tapped on a touch
+## screen, in the line under the sketch. A shifter's buttons are coloured by what they do on the
+## bike ridden: the chainring's orange, the cassette's the accent.
+
+
+## A marked spot: where it is on the sketch, its name and what it says; a button's action, the
+## core's name ("" for none), colours it.
+class Spot:
+	var at: Vector2
+	var radius: float
+	var name: String
+	var text: String
+	var action: String
+	var mark: String
+
+	func _init(
+		given_at: Vector2,
+		given_name: String,
+		given_text: String,
+		given_action: String = "",
+		given_mark: String = "",
+		given_radius: float = 9.0
+	) -> void:
+		at = given_at
+		name = given_name
+		text = given_text
+		action = given_action
+		mark = given_mark
+		radius = given_radius
+
+
+## The sketch's own units: every drawing fits this box, scaled to the room it is given.
+const BOX: Vector2 = Vector2(360.0, 220.0)
+const HEIGHT: float = 250.0
+const LINE: float = 2.2
+## The lines in the bike drawing's colour.
+const PARTS: Color = BikeDrawing.PARTS
+## Where a shifter's buttons sit, per model: the core's button number (1–14), its printed mark
+## ("up" and "down" for a paddle) and its place in [constant BOX] units. The Ride's left hood
+## carries the arrows, the right one the letters, as on the controllers; side buttons inboard.
+const BUTTONS: Dictionary[String, Array] = {
+	"zwift_ride":
+	[
+		[7, "↑", Vector2(110, 34)],
+		[9, "←", Vector2(92, 52)],
+		[10, "→", Vector2(128, 52)],
+		[8, "↓", Vector2(110, 70)],
+		[14, "", Vector2(144, 88)],
+		[2, "up", Vector2(110, 128)],
+		[12, "down", Vector2(110, 164)],
+		[3, "Y", Vector2(250, 34)],
+		[4, "Z", Vector2(232, 52)],
+		[5, "A", Vector2(268, 52)],
+		[6, "B", Vector2(250, 70)],
+		[13, "", Vector2(216, 88)],
+		[1, "up", Vector2(250, 128)],
+		[11, "down", Vector2(250, 164)],
+	],
+	"zwift_click_v2":
+	[
+		[7, "↑", Vector2(110, 62)],
+		[9, "←", Vector2(90, 82)],
+		[10, "→", Vector2(130, 82)],
+		[8, "↓", Vector2(110, 102)],
+		[2, "−", Vector2(110, 150)],
+		[3, "Y", Vector2(250, 62)],
+		[4, "Z", Vector2(230, 82)],
+		[5, "A", Vector2(270, 82)],
+		[6, "B", Vector2(250, 102)],
+		[1, "+", Vector2(250, 150)],
+	],
+	"zwift_click": [[1, "+", Vector2(180, 82)], [2, "−", Vector2(180, 138)]],
+	"di2":
+	[
+		[1, "1", Vector2(110, 40)],
+		[2, "2", Vector2(110, 74)],
+		[3, "3", Vector2(250, 40)],
+		[4, "4", Vector2(250, 74)],
+	],
+	"phone_remote":
+	[
+		[1, "1", Vector2(160, 46)],
+		[2, "2", Vector2(200, 46)],
+		[3, "", Vector2(160, 90)],
+		[4, "", Vector2(200, 90)],
+		[5, "", Vector2(160, 116)],
+		[6, "", Vector2(200, 116)],
+		[7, "", Vector2(160, 142)],
+		[8, "", Vector2(200, 142)],
+		[9, "", Vector2(160, 168)],
+		[10, "", Vector2(200, 168)],
+	],
+}
+## A Click's two buttons are big; the phone's first two are, its grid's are not.
+const BUTTON_RADIUS: Dictionary[String, float] = {"zwift_click": 16.0, "phone_remote": 9.0}
+## What a chainring shift does on a bike with one chainring: the cassette, the same way harder
+## or easier (R381).
+const ONE_CHAINRING: Dictionary[String, String] = {
+	"chainring_outer": "cog_smaller",
+	"chainring_inner": "cog_larger",
+}
+const CHAINRING_ACTIONS: Array[String] = ["chainring_outer", "chainring_inner"]
+const COG_ACTIONS: Array[String] = ["cog_larger", "cog_smaller"]
+## The chainring's buttons in orange, the cassette's in the accent the HUD gives the cog in use.
+const CHAINRING_COLOR: Color = Color(0.98, 0.55, 0.2)
+## Without a shifter the keyboard shifts, its keys fixed (R381).
+const KEYS: Array = [
+	["↑", "shift_up", Vector2(110, 80)],
+	["↓", "shift_down", Vector2(110, 130)],
+	["Page Up", "chainring_outer", Vector2(250, 80)],
+	["Page Down", "chainring_inner", Vector2(250, 130)],
+]
+## The names of the buttons by model, as the button mapping has them.
+const BUTTON_NAMES: Dictionary[String, Array] = {
+	"zwift_ride": ButtonDialog.RIDE_BUTTONS,
+	"zwift_click_v2": ButtonDialog.CLICK_V2_BUTTONS,
+	"zwift_click": ButtonDialog.CLICK_BUTTONS,
+	"phone_remote": ButtonDialog.PHONE_BUTTONS,
+}
+# i18n-begin
+const TEXTS: Dictionary[String, String] = {
+	"hint": "Hover or tap a marked part.",
+	"cassette": "Cassette",
+	"cassette_text": "%s, %d cogs: the gears of the bike ridden (Profile).",
+	"unit": "Resistance unit",
+	"unit_text": "Measures power and cadence; sets resistance from grade or ERG target.",
+	"calibration": "Calibration",
+	"calibration_text":
+	"The gauge button: 1 min steady pedalling measures rollout and climb braking.",
+	"power_meter": "Power meter",
+	"power_meter_text": "Pedal or crank power meter; replaces trainer power and cadence.",
+	"cadence": "Cadence sensor",
+	"cadence_text": "On the crank arm: one pulse per revolution.",
+	"strap": "Heart-rate strap",
+	"strap_text": "Wet the electrodes; pod centred on the chest.",
+	"channel": "D-Fly channel %d",
+	"legend_chainring": "Chainring",
+	"legend_cassette": "Cassette",
+}
+# i18n-end
+
+var _kind: String = ""
+var _spots: Array[Spot] = []
+var _hovered: int = -1
+var _chosen: int = -1
+## The trainer's cassette, smallest cog first, drawn to its teeth.
+var _cassette: PackedInt32Array = PackedInt32Array([11, 34])
+var _canvas: Control = Control.new()
+var _caption: Label = Label.new()
+## Draws the sketch shown again, its texts in the language now chosen.
+var _redraw: Callable = func() -> void: pass
+
+
+func _init() -> void:
+	add_theme_constant_override("separation", 6)
+	_canvas.custom_minimum_size = Vector2(0, HEIGHT)
+	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	_canvas.draw.connect(_draw_sketch)
+	_canvas.gui_input.connect(_on_input)
+	_canvas.mouse_exited.connect(func() -> void: _hover(-1))
+	add_child(_canvas)
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_caption.add_theme_color_override("font_color", UiTheme.MUTED)
+	add_child(_caption)
+
+
+## Draws the trainer, a direct-drive one, with the bike's `cassette` (smallest first).
+func show_trainer(cassette: PackedInt32Array) -> void:
+	_kind = "trainer"
+	_redraw = show_trainer.bind(cassette)
+	if cassette.size() >= 2:
+		_cassette = cassette
+	var smallest: int = _cassette[0]
+	var largest: int = _cassette[_cassette.size() - 1]
+	_set_spots(
+		[
+			Spot.new(
+				Vector2(104, 64),
+				TEXTS["cassette"],
+				tr(TEXTS["cassette_text"]) % ["%d-%d" % [smallest, largest], _cassette.size()]
+			),
+			Spot.new(Vector2(262, 166), TEXTS["unit"], tr(TEXTS["unit_text"])),
+			Spot.new(Vector2(220, 26), TEXTS["calibration"], tr(TEXTS["calibration_text"])),
+		]
+	)
+
+
+## Draws a sensor of `kind` (the Devices tab's role: "power_meter", "cadence", "heart_rate").
+func show_sensor(kind: String) -> void:
+	_kind = kind
+	_redraw = show_sensor.bind(kind)
+	match kind:
+		"heart_rate":
+			_set_spots([Spot.new(Vector2(180, 110), TEXTS["strap"], tr(TEXTS["strap_text"]))])
+		"cadence":
+			_set_spots([Spot.new(Vector2(230, 150), TEXTS["cadence"], tr(TEXTS["cadence_text"]))])
+		_:
+			_set_spots(
+				[Spot.new(Vector2(180, 110), TEXTS["power_meter"], tr(TEXTS["power_meter_text"]))]
+			)
+
+
+## Draws the shifter `model` ("" for none: the keyboard, "phone_remote" for the phone remote)
+## with what each button's press does, from its button map as [method OrqwaApp.button_map]
+## gives it, on a bike of `chainrings` chainrings.
+func show_buttons(model: String, buttons: Array, chainrings: int) -> void:
+	_kind = model if not model.is_empty() else "keyboard"
+	_redraw = show_buttons.bind(model, buttons, chainrings)
+	var spots: Array[Spot] = []
+	if model.is_empty():
+		for key: Array in KEYS:
+			var label: String = key[0]
+			var given: String = key[1]
+			var place: Vector2 = key[2]
+			var action: String = _on_bike(given, chainrings)
+			spots.append(Spot.new(place, label, _label(action), action, label, 16.0))
+	else:
+		var names: Array = BUTTON_NAMES.get(model, [])
+		for button: Array in BUTTONS.get(model, []):
+			var number: int = button[0]
+			var presses: PackedStringArray = (
+				buttons[number - 1] if number <= buttons.size() else PackedStringArray()
+			)
+			var first: String = presses[0] if not presses.is_empty() else ""
+			var action: String = _on_bike(first, chainrings)
+			var button_name: String = (
+				names[number - 1] if number <= names.size() else tr(TEXTS["channel"]) % number
+			)
+			var mark: String = button[1]
+			var place: Vector2 = button[2]
+			var radius: float = BUTTON_RADIUS.get(model, 8.0)
+			if model == "phone_remote" and number <= 2:
+				radius = 14.0
+			spots.append(Spot.new(place, button_name, _label(action), action, mark, radius))
+	_set_spots(spots)
+
+
+## Each marked spot's name, as given (untranslated), and the action it does ("" for a part).
+func spots() -> Array[Dictionary]:
+	var listed: Array[Dictionary] = []
+	for spot: Spot in _spots:
+		listed.append({"name": spot.name, "action": spot.action, "text": spot.text})
+	return listed
+
+
+## What the caption under the sketch says now.
+func caption() -> String:
+	return _caption.text
+
+
+## Picks spot `index` as a tap would, -1 for none.
+func choose(index: int) -> void:
+	_chosen = index
+	_show_caption()
+
+
+func _set_spots(given: Array[Spot]) -> void:
+	_spots = given
+	_hovered = -1
+	_chosen = -1
+	_show_caption()
+	_canvas.queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_redraw.call()
+
+
+## A chainring shift on a bike with one chainring shifts the cassette (R381).
+static func _on_bike(action: String, chainrings: int) -> String:
+	return ONE_CHAINRING.get(action, action) if chainrings < 2 else action
+
+
+func _label(action: String) -> String:
+	if action.is_empty():
+		return tr("Nothing")
+	var label: String = ButtonDialog.ACTION_LABELS.get(action, action)
+	return tr(label)
+
+
+func _on_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_hover(_spot_at((event as InputEventMouseMotion).position))
+	elif event is InputEventMouseButton:
+		var click: InputEventMouseButton = event
+		if click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			choose(_spot_at(click.position))
+	elif event is InputEventScreenTouch:
+		var touch: InputEventScreenTouch = event
+		if touch.pressed:
+			choose(_spot_at(touch.position))
+
+
+func _hover(index: int) -> void:
+	if index == _hovered:
+		return
+	_hovered = index
+	_show_caption()
+	_canvas.queue_redraw()
+
+
+## The spot under `point` (canvas pixels), -1 for none; a finger gets room around it.
+func _spot_at(point: Vector2) -> int:
+	var nearest: int = -1
+	var best: float = INF
+	for i: int in range(_spots.size()):
+		var spot: Spot = _spots[i]
+		var reach: float = (spot.radius + 10.0) * _scale()
+		var distance: float = point.distance_to(_at(spot.at))
+		if distance <= reach and distance < best:
+			best = distance
+			nearest = i
+	return nearest
+
+
+func _show_caption() -> void:
+	var index: int = _hovered if _hovered >= 0 else _chosen
+	if index < 0 or index >= _spots.size():
+		_caption.text = tr(TEXTS["hint"])
+	else:
+		var spot: Spot = _spots[index]
+		_caption.text = "%s: %s" % [tr(spot.name), spot.text]
+	_canvas.queue_redraw()
+
+
+func _scale() -> float:
+	return minf(_canvas.size.x / BOX.x, _canvas.size.y / BOX.y)
+
+
+## A point of [constant BOX] on the canvas, the sketch centred.
+func _at(point: Vector2) -> Vector2:
+	var scale: float = _scale()
+	return (_canvas.size - BOX * scale) / 2.0 + point * scale
+
+
+func _draw_sketch() -> void:
+	if _scale() <= 0.0:
+		return
+	match _kind:
+		"trainer":
+			_draw_trainer()
+		"heart_rate":
+			_draw_strap()
+		"power_meter", "cadence":
+			_draw_crank(_kind == "cadence")
+		"zwift_ride", "di2":
+			_draw_hood(110.0, false)
+			_draw_hood(250.0, true)
+		"zwift_click_v2":
+			_draw_pod(Rect2(66, 36, 88, 140))
+			_draw_pod(Rect2(206, 36, 88, 140))
+		"zwift_click":
+			_draw_pod(Rect2(148, 50, 64, 120))
+		"phone_remote":
+			_draw_phone()
+		"keyboard":
+			pass
+	for i: int in range(_spots.size()):
+		_draw_spot(_spots[i], i == _hovered or i == _chosen)
+	for spot: Spot in _spots:
+		if spot.action in CHAINRING_ACTIONS or spot.action in COG_ACTIONS:
+			_draw_legend()
+			break
+
+
+func _line(from: Vector2, to: Vector2, color: Color = PARTS, width: float = LINE) -> void:
+	_canvas.draw_line(_at(from), _at(to), color, width * _scale(), true)
+
+
+func _ring(center: Vector2, radius: float, color: Color = PARTS, width: float = LINE) -> void:
+	_canvas.draw_arc(_at(center), radius * _scale(), 0.0, TAU, 64, color, width * _scale(), true)
+
+
+## A direct-drive trainer, side on: its flywheel housing on splayed legs, the carry handle on
+## top, the bike's cassette on its axle drawn to its teeth.
+func _draw_trainer() -> void:
+	var housing: Vector2 = Vector2(220, 112)
+	_ring(housing, 70.0)
+	_ring(housing, 56.0, Color(PARTS, 0.4), 1.4)
+	_line(Vector2(190, 174), Vector2(118, 208))
+	_line(Vector2(250, 174), Vector2(322, 208))
+	_line(Vector2(102, 208), Vector2(134, 208), PARTS, LINE * 2.0)
+	_line(Vector2(306, 208), Vector2(338, 208), PARTS, LINE * 2.0)
+	_canvas.draw_arc(
+		_at(Vector2(220, 50)), 22.0 * _scale(), PI, TAU, 24, PARTS, LINE * _scale(), true
+	)
+	# The axle reaches out of the housing to the cassette, where the bike's dropout sits.
+	var axle: Vector2 = Vector2(130, 90)
+	_line(axle, housing, Color(PARTS, 0.6))
+	for teeth: int in _cassette:
+		_ring(axle, 4.0 + teeth * 0.85, Color(UiTheme.ACCENT, 0.7), 1.0)
+	_canvas.draw_circle(_at(axle), 3.0 * _scale(), PARTS)
+
+
+## A chest strap: its band, the pod in the middle with its electrodes either side.
+func _draw_strap() -> void:
+	var band: PackedVector2Array = PackedVector2Array()
+	for i: int in range(33):
+		var angle: float = PI + PI * i / 32.0
+		band.append(_at(Vector2(180, 170) + Vector2(cos(angle) * 160.0, sin(angle) * 80.0)))
+	_canvas.draw_polyline(band, PARTS, LINE * _scale(), true)
+	var pod: Rect2 = Rect2(_at(Vector2(142, 90)), Vector2(76, 40) * _scale())
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color(UiTheme.INK, 0.05)
+	box.border_color = PARTS
+	box.set_border_width_all(maxi(1, roundi(LINE * _scale())))
+	box.set_corner_radius_all(roundi(18.0 * _scale()))
+	_canvas.draw_style_box(box, pod)
+	for x: float in [102.0, 258.0]:
+		_line(Vector2(x - 16.0, 110), Vector2(x + 16.0, 110), Color(PARTS, 0.5), LINE * 3.0)
+
+
+## A crank, side on: the chainring with its teeth, the arm and its pedal; with a cadence
+## sensor on the arm, or the power meter at the spider.
+func _draw_crank(cadence: bool) -> void:
+	var spindle: Vector2 = Vector2(180, 110)
+	_ring(spindle, 60.0)
+	for i: int in range(40):
+		var angle: float = TAU * i / 40.0
+		var out: Vector2 = Vector2(cos(angle), sin(angle))
+		_line(spindle + out * 60.0, spindle + out * 64.0, PARTS, 1.2)
+	_ring(spindle, 18.0, PARTS if not cadence else Color(PARTS, 0.6))
+	var pedal: Vector2 = Vector2(250, 196)
+	_line(spindle, pedal, PARTS, LINE * 3.0)
+	_line(pedal + Vector2(-20, 0), pedal + Vector2(20, 0), PARTS, LINE * 2.0)
+	if cadence:
+		var pod: Vector2 = Vector2(230, 150)
+		_canvas.draw_circle(_at(pod), 7.0 * _scale(), Color(UiTheme.INK, 0.08))
+
+
+## A shifter's hood as the rider sees it, centred on `x`; `right` mirrors it. Its body with
+## the buttons on top, the lever below with the paddles; the side button inboard.
+func _draw_hood(x: float, right: bool) -> void:
+	var inboard: float = -1.0 if right else 1.0
+	var outline: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in [
+		Vector2(-30, 22),
+		Vector2(-22, 12),
+		Vector2(22, 12),
+		Vector2(30, 22),
+		Vector2(34, 96),
+		Vector2(18, 108),
+		Vector2(14, 196),
+		Vector2(0, 206),
+		Vector2(-14, 196),
+		Vector2(-18, 108),
+		Vector2(-34, 96),
+		Vector2(-30, 22),
+	]:
+		outline.append(_at(Vector2(x + point.x * inboard, point.y)))
+	_canvas.draw_colored_polygon(outline.slice(0, outline.size() - 1), Color(UiTheme.INK, 0.04))
+	_canvas.draw_polyline(outline, PARTS, LINE * _scale(), true)
+
+
+func _draw_pod(rect: Rect2) -> void:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color(UiTheme.INK, 0.04)
+	box.border_color = PARTS
+	box.set_border_width_all(maxi(1, roundi(LINE * _scale())))
+	box.set_corner_radius_all(roundi(minf(rect.size.x, rect.size.y) * 0.4 * _scale()))
+	_canvas.draw_style_box(box, Rect2(_at(rect.position), rect.size * _scale()))
+
+
+## The phone remote's screen: the two big buttons on top, the grid of eight below.
+func _draw_phone() -> void:
+	_draw_pod(Rect2(130, 10, 100, 200))
+	_line(Vector2(168, 198), Vector2(192, 198), PARTS, LINE)
+
+
+## A spot: a button in the colour of what it does, with its mark; a part as a ring to hover.
+func _draw_spot(spot: Spot, lit: bool) -> void:
+	var center: Vector2 = _at(spot.at)
+	var radius: float = spot.radius * _scale()
+	var is_button: bool = _kind not in ["trainer", "heart_rate", "power_meter", "cadence"]
+	if not is_button:
+		var ring: Color = Color(UiTheme.ACCENT, 0.9 if lit else 0.5)
+		var width: float = (2.0 if lit else 1.2) * _scale()
+		_canvas.draw_circle(center, radius * 0.45, UiTheme.ACCENT)
+		_canvas.draw_arc(center, radius * (1.3 if lit else 1.0), 0.0, TAU, 32, ring, width, true)
+		return
+	var color: Color = _color(spot.action)
+	if spot.mark.length() > 2 and spot.mark not in ["up", "down"]:
+		# A key with a name, such as Page Up: a keycap as wide as its name.
+		var font: Font = get_theme_default_font()
+		var size_px: int = roundi(12.0 * _scale())
+		var width: float = font.get_string_size(spot.mark, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+		var cap: Rect2 = Rect2(
+			center - Vector2(width / 2.0 + 8.0, radius), Vector2(width + 16.0, radius * 2.0)
+		)
+		var box: StyleBoxFlat = StyleBoxFlat.new()
+		box.bg_color = Color(color, 0.85 if lit else 0.25)
+		box.border_color = color
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(6)
+		_canvas.draw_style_box(box, cap)
+		_canvas.draw_string(
+			font,
+			center + Vector2(-width / 2.0, size_px * 0.35),
+			spot.mark,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			size_px,
+			UiTheme.INK
+		)
+		return
+	_canvas.draw_circle(center, radius, Color(color, 0.95 if lit else 0.35))
+	_canvas.draw_arc(center, radius, 0.0, TAU, 32, color, 1.5 * _scale(), true)
+	if spot.mark == "up" or spot.mark == "down":
+		var tip: float = -radius * 0.5 if spot.mark == "up" else radius * 0.5
+		(
+			_canvas
+			. draw_colored_polygon(
+				PackedVector2Array(
+					[
+						center + Vector2(0, tip),
+						center + Vector2(radius * 0.55, -tip),
+						center + Vector2(-radius * 0.55, -tip),
+					]
+				),
+				UiTheme.INK
+			)
+		)
+	elif not spot.mark.is_empty():
+		var font: Font = get_theme_default_font()
+		var size_px: int = roundi(11.0 * _scale())
+		var width: float = font.get_string_size(spot.mark, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+		_canvas.draw_string(
+			font,
+			center + Vector2(-width / 2.0, size_px * 0.35),
+			spot.mark,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			size_px,
+			UiTheme.INK
+		)
+
+
+## What the colours of a shifter's buttons mean, under the sketch.
+func _draw_legend() -> void:
+	var font: Font = get_theme_default_font()
+	var x: float = 4.0
+	var y: float = _canvas.size.y - 6.0
+	for entry: Array in [
+		[CHAINRING_COLOR, TEXTS["legend_chainring"]], [UiTheme.ACCENT, TEXTS["legend_cassette"]]
+	]:
+		var color: Color = entry[0]
+		var key: String = entry[1]
+		var text: String = tr(key)
+		_canvas.draw_circle(Vector2(x + 5.0, y - 4.0), 5.0, color)
+		_canvas.draw_string(
+			font, Vector2(x + 14.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.MUTED
+		)
+		x += 24.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+
+
+## A button in the colour of what it does: the chainring's, the cassette's, another shift's,
+## anything else's; muted when it does nothing.
+static func _color(action: String) -> Color:
+	if action.is_empty():
+		return Color(UiTheme.MUTED, 0.6)
+	if action in CHAINRING_ACTIONS:
+		return CHAINRING_COLOR
+	if action in COG_ACTIONS:
+		return UiTheme.ACCENT
+	return UiTheme.INK if action.begins_with("shift") else UiTheme.MUTED

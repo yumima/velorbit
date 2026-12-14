@@ -1,10 +1,8 @@
 class_name DevicesTab
 extends VBoxContainer
-## Trainer, power meter, cadence, heart-rate sensor, shifter and phone remote (R5, R7, R41,
-## R71, R72, R75, R76, #228), listed with how each is doing; the one pressed in full beside the
-## list or over it (R393): its choice, search, state, reading or why it failed (R80), and what
-## there is to set up. A device connects the moment it is chosen; the devices used last
-## reconnect at start. All of it is the active rider's (R82).
+## Trainer, power meter, cadence, heart rate, shifter and phone remote (R5, R7, R41, R71, R72,
+## R75, R76, #228), listed with their state; the one pressed drawn and set up in full (R393,
+## R394). Chosen devices connect at once, the rider's own reconnect at start (R41, R82).
 
 ## The one Devices tab, for the ride settings to show during a ride (R390).
 const GROUP: StringName = &"devices_tab"
@@ -32,8 +30,7 @@ const POWER_METER: String = "power_meter"
 const CADENCE: String = "cadence"
 const HEART_RATE: String = "heart_rate"
 const CONTROLLER: String = "controller"
-## The core's kind of device each role's reading is asked for (R80); a shifter's tells only
-## its battery (R97).
+## The core's device kind each role's reading is asked for (R80); a shifter tells its battery.
 const READING_KINDS: Dictionary[String, String] = {
 	TRAINER: "trainer",
 	POWER_METER: "power_meter",
@@ -90,8 +87,7 @@ var _orqwa: OrqwaApp
 var _rider: String = ""
 var _scan_button: Button = Button.new()
 var _scan_label: Label = Label.new()
-## What the last scan found and what is connected, each with a button to connect it or let it
-## go (R342).
+## The other devices the last scan found, each to connect (R342, R392).
 var _found_list: FoundDevices = FoundDevices.new()
 ## When the last scan began, in milliseconds since start; 0 before the first.
 var _scanned_at: int = 0
@@ -103,8 +99,7 @@ var _heart_rate: OptionButton = OptionButton.new()
 var _power_meter: OptionButton = OptionButton.new()
 ## Where the cadence comes from (R72): a device that measures it, or a cadence sensor.
 var _cadence: OptionButton = OptionButton.new()
-## A shifter; what each press of its buttons does is set in [member _button_dialog], opened
-## by the pen beside its row (#271), so the tab stays one screen whatever the shifter.
+## A shifter; its button mapping is in [member _button_dialog], behind the pen (#271).
 var _shifter: OptionButton = OptionButton.new()
 var _button_dialog: ButtonDialog = ButtonDialog.new()
 var _edit_button: Button = Button.new()
@@ -112,9 +107,9 @@ var _edit_button: Button = Button.new()
 var _calibrate_button: Button = Button.new()
 var _calibration_dialog: TrainerCalibrationDialog = TrainerCalibrationDialog.new()
 var _calibration_label: Label = Label.new()
-## What the shifter's paddles do on the bike ridden (R381), in the shifter's details; the
-## bike itself is the rider's, under Profile (R393).
-var _shifter_drawing: ShifterDrawing = ShifterDrawing.new()
+## Each device drawn in its details (R394); the shifter's and the remote's buttons with what they
+## do on the bike ridden (R381). The bike itself is the rider's, under Profile (R393).
+var _sketches: Dictionary[String, DeviceSketch] = {}
 ## Which shifter each scanned one is, by its index: the core's "di2", "zwift_click",
 ## "zwift_click_v2" or "zwift_ride".
 var _shifter_models: Dictionary[int, String] = {}
@@ -231,10 +226,8 @@ func _init() -> void:
 			_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
 			_calibration_label.hide()
 			page.add_child(_calibration_label)
-		if role == CONTROLLER:
-			page.add_child(_shifter_drawing)
-		_details.add_page(role, CAPTIONS[role], page)
-	_details.add_page(REMOTE, _caption(REMOTE), _remote.page())
+		_details.add_page(role, CAPTIONS[role], _sketched(role, page))
+	_details.add_page(REMOTE, _caption(REMOTE), _sketched(REMOTE, _remote.page()))
 	_remote.hang_dialog(self)
 	_remote.refreshed.connect(
 		func(state: String, text: String) -> void:
@@ -273,7 +266,7 @@ func _init() -> void:
 	visibility_changed.connect(
 		func() -> void:
 			if is_visible_in_tree():
-				_show_shifter()
+				_show_sketches()
 			else:
 				_details.close()
 	)
@@ -294,7 +287,7 @@ func _init() -> void:
 	_reset_options()
 	add_child(_button_dialog)
 	# The rider may have given the paddles something else.
-	_button_dialog.visibility_changed.connect(_show_shifter)
+	_button_dialog.visibility_changed.connect(_show_sketches)
 	_list_column.add_child(_remote)
 	_remote.buttons_wanted.connect(
 		func() -> void: _button_dialog.open(ButtonDialog.PHONE_REMOTE, OrqwaApp.phone_remote_name())
@@ -326,9 +319,8 @@ func _reconnect_remembered() -> void:
 	_show_items()
 
 
-## Another rider rides (R82): the core let go of the devices that are not theirs. The rows
-## start afresh with what is left and the rider's cadence source, and the rider's own devices
-## reconnect as at start. Saving the same rider changes nothing here.
+## Another rider rides (R82): the rows start afresh and the rider's own devices reconnect as at
+## start. Saving the same rider changes nothing here.
 func _on_profile_changed() -> void:
 	var rider: String = _orqwa.profile().get("id", "")
 	if rider == _rider:
@@ -344,8 +336,7 @@ func _on_profile_changed() -> void:
 	_reconnect_remembered()
 
 
-## Tries again (R342, R69): a device that is asleep, out of reach or busy with another app
-## is reconnected once it is ready, and the scan lists what is nearby now. Connected devices
+## Reconnects the devices not connected (R342, R69) and lists what is nearby; connected devices
 ## keep their link.
 func _on_scan_pressed() -> void:
 	_scanned_at = Time.get_ticks_msec()
@@ -408,9 +399,8 @@ func _on_devices_found(devices: Array) -> void:
 			trainers += 1
 	_found = devices
 	_show_scan(tr("%d found") % devices.size(), devices)
-	# Prefer the devices used last, else a real trainer over the fake one. A power meter or a
-	# strap only when used last: pedals nearby may be on another bike, a strap on another
-	# rider (R82).
+	# The devices used last, else a real trainer over the fake one; a power meter or strap only
+	# when used last: nearby ones may be another rider's (R82).
 	if trainers > 0:
 		_trainer.select(1)
 	for option: OptionButton in [_trainer, _power_meter, _cadence, _heart_rate, _shifter]:
@@ -429,9 +419,8 @@ func _on_devices_found(devices: Array) -> void:
 		var chosen: int = option.get_item_metadata(option.selected)
 		if found and not remembered.has(chosen):
 			option.select(first)
-	# Chosen is connected (R76): the devices used last, or the ones preferred, right away. A
-	# device a row has or waits for that the scan did not list (asleep, out of reach) stays
-	# its choice by name: missing it is not the rider choosing none, which would forget it.
+	# Chosen is connected (R76). A device the scan missed stays its row's choice by name:
+	# missing it is not the rider choosing none, which would forget it.
 	for role: String in _options:
 		var kept: String = _expected.get(role, "")
 		if (
@@ -505,8 +494,6 @@ func _on_connect_wanted(role: String, index: int) -> void:
 			return
 
 
-## Lets a device from the list go: the trainer only for now, so another app may use it (the
-## next ride connects it again); any other as choosing none in its row does.
 ## Whether the scan listed `device_name` among the role's choices.
 func _lists(role: String, device_name: String) -> bool:
 	var option: OptionButton = _options[role]
@@ -622,9 +609,8 @@ func _set_from_trainer(role: String, on: bool) -> void:
 	_show_item(role)
 
 
-## Shows what the role's device reports: the trainer's and the power meter's power and
-## cadence, a cadence sensor's cadence, a strap's heart rate, nothing while it is quiet; and
-## how full its batteries are, where it tells (R97).
+## Shows what the role's device reports (power, cadence, heart rate; nothing while quiet) and
+## its batteries where it tells (R97).
 func _show_reading(role: String, reading: Dictionary) -> void:
 	var parts: PackedStringArray = PackedStringArray()
 	if role in [TRAINER, POWER_METER] and reading.get("power") != null:
@@ -829,7 +815,7 @@ func _render_state(role: String) -> void:
 	if role == TRAINER:
 		_show_calibration()
 	if role == CONTROLLER:
-		_show_shifter()
+		_show_sketches()
 	var label: Label = _state_labels[role]
 	var state: String = _states[role]
 	var text: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
@@ -860,19 +846,33 @@ func _shifter_model() -> String:
 	return "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, ButtonDialog.DI2)
 
 
-## Draws what the chosen shifter's paddles ("" for none: the keyboard's keys) do on the bike
-## ridden, as the rider assigned them.
-func _show_shifter() -> void:
+## Draws the trainer with the bike ridden's cassette, and what the chosen shifter's buttons (the
+## keyboard's keys without one) and the phone remote's do on that bike, as the rider set them.
+func _show_sketches() -> void:
 	if _orqwa == null:
 		return
+	var bike: Dictionary = {}
+	for entry: Dictionary in _orqwa.bikes():
+		bike = entry if entry.get("active", false) else bike
+	var chainrings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
+	var cassette: PackedInt32Array = bike.get("cassette", PackedInt32Array())
+	_sketches[TRAINER].show_trainer(cassette)
 	var model: String = _shifter_model()
-	var chainrings: int = 0
-	for bike: Dictionary in _orqwa.bikes():
-		if bike.get("active", false):
-			var rings: PackedInt32Array = bike.get("chainrings", PackedInt32Array())
-			chainrings = rings.size()
 	var buttons: Array = [] if model.is_empty() else _orqwa.button_map(model)
-	_shifter_drawing.show_shifter(model, buttons, chainrings)
+	_sketches[CONTROLLER].show_buttons(model, buttons, chainrings.size())
+	var remote: String = ButtonDialog.PHONE_REMOTE
+	_sketches[REMOTE].show_buttons(remote, _orqwa.button_map(remote), chainrings.size())
+
+
+## `page` with the role's sketch on top (R394).
+func _sketched(role: String, page: Control) -> Control:
+	var sketch: DeviceSketch = DeviceSketch.new()
+	if role in [POWER_METER, CADENCE, HEART_RATE]:
+		sketch.show_sensor(role)
+	_sketches[role] = sketch
+	page.add_child(sketch)
+	page.move_child(sketch, 0)
+	return page
 
 
 ## Writes `text` into `label` in the colour of `state`.
@@ -966,7 +966,7 @@ func _select_cadence_source() -> void:
 func _show_buttons() -> void:
 	# Built before the options are filled, so there may be nothing chosen yet.
 	_edit_button.disabled = _chosen(CONTROLLER) == NO_SHIFTER
-	_show_shifter()
+	_show_sketches()
 
 
 ## Opens what the chosen shifter's buttons do (#139), captioned for the shifter it is.
