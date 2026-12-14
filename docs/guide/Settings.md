@@ -49,8 +49,11 @@ this computer. To make text and buttons larger, change your system's display sca
 
 ## Courses
 
-Enable **Keep courses ready to ride** to make repeat rides start faster. It uses about
-**1 GB per 100 km** on this computer; the tab shows the total space used. A course's world
+**Keep courses ready to ride** is on until you turn it off, so repeat rides start at once
+instead of building the world again. A world takes about **1 GB per 100 km**; the tab shows
+the total space used. Saved worlds take at most 10 GB (5 GB on Android) unless you choose
+another limit: when they need more, those ridden longest ago are removed first, and the course
+you rode last always stays. A course's world
 is saved once all of it is built, which goes on while you ride it the first time. If you
 leave that ride early, building goes on while velo^orbit stays open, and opening the course again
 picks it up. Riding another course stops it; riding this course again while velo^orbit is still
