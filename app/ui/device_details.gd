@@ -10,6 +10,8 @@ extends PanelContainer
 const SIDE_BY_SIDE_FROM: float = 900.0
 
 var _pages: Dictionary[String, Control] = {}
+## Each page's title, untranslated: the sheet's, as the highlighted entry names it beside the list.
+var _titles: Dictionary[String, String] = {}
 var _sheet: AcceptDialog = AcceptDialog.new()
 var _shown: String = ""
 ## Beside the list, or in the sheet.
@@ -35,20 +37,14 @@ func _init() -> void:
 	)
 
 
-## Adds the page for `role`, headed by `title` (translated as it shows), with `content` under
-## it; hidden until shown.
+## Adds `content` as the page for `role`, titled `title` (translated as it shows) in the sheet;
+## hidden until shown.
 func add_page(role: String, title: String, content: Control) -> void:
-	var page: VBoxContainer = VBoxContainer.new()
-	page.add_theme_constant_override("separation", 14)
-	var heading: Label = Label.new()
-	heading.text = title
-	heading.add_theme_font_size_override("font_size", 20)
-	page.add_child(heading)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_child(content)
-	page.hide()
-	add_child(page)
-	_pages[role] = page
+	content.hide()
+	add_child(content)
+	_pages[role] = content
+	_titles[role] = title
 
 
 ## The page shown, "" before any.
@@ -61,7 +57,7 @@ func show_page(role: String, open: bool) -> void:
 	_shown = role
 	for key: String in _pages:
 		_pages[key].visible = key == role
-	_sheet.title = (_pages[role].get_child(0) as Label).text
+	_sheet.title = _titles[role]
 	if open and not _beside and not _sheet.visible:
 		UiScale.popup(_sheet, Vector2i(640, 560))
 
@@ -96,9 +92,6 @@ func fit(width: float, place: Container, owner_node: Control) -> void:
 	if wide:
 		_sheet.hide()
 		add_theme_stylebox_override("panel", UiTheme.panel())
-	# The sheet's title names the device already.
-	for page: Control in _pages.values():
-		(page.get_child(0) as Control).visible = wide
 
 
 ## A device's details: its choice, with `tool` (null for none) and `search` beside it, and how

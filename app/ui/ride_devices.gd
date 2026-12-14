@@ -2,7 +2,7 @@ class_name RideDevices
 extends VBoxContainer
 ## The ride settings' Devices tab: the start page's Devices tab itself, lent for the ride, so the
 ## rider chooses, searches, reconnects (R69) and sets up devices as before it (R390). Its
-## Look for devices reconnects those that dropped first: a strap that dropped while the rider was
+## Scan for devices reconnects those that dropped first: a strap that dropped while the rider was
 ## off the bike, or one not found at start.
 
 

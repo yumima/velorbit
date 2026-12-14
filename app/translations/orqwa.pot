@@ -23,6 +23,10 @@ msgstr ""
 msgid "%d bpm"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "%d found"
+msgstr ""
+
 #: app/ui/power_curve_chart.gd
 msgid "%d h"
 msgstr ""
@@ -231,6 +235,10 @@ msgstr ""
 msgid "%s: %s to download."
 msgstr ""
 
+#: app/scenes/button_dialog.gd
+msgid "%s: button mapping"
+msgstr ""
+
 #: app/ui/region_picker.gd
 msgid "%s: its size is unknown."
 msgstr ""
@@ -329,10 +337,6 @@ msgstr ""
 
 #: app/ui/ghost_picker.gd
 msgid "A ghost rider on the road: your best time, a pacer or a recorded activity"
-msgstr ""
-
-#: app/ui/phone_remote_row.gd
-msgid "A phone or tablet on the same Wi-Fi shifts and controls the ride"
 msgstr ""
 
 #: app/ui/ghost_picker.gd
@@ -636,7 +640,7 @@ msgid "Automatic"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "Automatic: a cadence sensor, else the power meter, else the trainer"
+msgid "Automatic: sensor, then power meter, then trainer"
 msgstr ""
 
 #: core/orqwa-domain/src/season.rs
@@ -759,6 +763,10 @@ msgstr ""
 msgid "Building the world · %d %%"
 msgstr ""
 
+#: app/scenes/devices_tab.gd app/ui/phone_remote_row.gd
+msgid "Button mapping"
+msgstr ""
+
 #: app/scenes/course_detail.gd app/scenes/library_route_dialog.gd
 msgid "By %s"
 msgstr ""
@@ -788,7 +796,11 @@ msgid "Calibrate trainer"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "Calibrate: a minute's steady pedalling measures the trainer's gear and climbs"
+msgid "Calibrate: 1 min steady pedalling measures rollout and climb braking"
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "Calibrated: %.2f m rollout per crank revolution"
 msgstr ""
 
 #: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
@@ -1069,10 +1081,6 @@ msgstr ""
 
 #: app/ui/phone_remote_row.gd
 msgid "Code"
-msgstr ""
-
-#: app/ui/phone_remote_row.gd
-msgid "Code and address for the phone or tablet"
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -1611,10 +1619,6 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "Devices nearby are found as this page opens; those used last connect by themselves."
-msgstr ""
-
 #: app/ui/ride_options.gd
 msgid "Direction"
 msgstr ""
@@ -1629,10 +1633,6 @@ msgstr ""
 
 #: app/scenes/profile_tab.gd
 msgid "Disconnect"
-msgstr ""
-
-#: app/ui/found_devices.gd
-msgid "Disconnects the one in use and connects this one"
 msgstr ""
 
 #: app/ui/failure_details.gd
@@ -1749,10 +1749,6 @@ msgstr ""
 
 #: app/ui/gear_cassette.gd
 msgid "ERG: the trainer holds the power; gears change only your cadence"
-msgstr ""
-
-#: app/scenes/button_dialog.gd
-msgid "Each press shifts, changes the view, controls music or the workout, or does nothing."
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -2087,10 +2083,6 @@ msgstr ""
 msgid "Forward"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "Found %d device(s)"
-msgstr ""
-
 #: app/ui/graphics_settings.gd
 msgid "Frame rate limit"
 msgstr ""
@@ -2149,6 +2141,10 @@ msgstr ""
 
 #: app/scenes/course_detail.gd
 msgid "From start"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "From trainer"
 msgstr ""
 
 #: app/scenes/ride_camera.gd
@@ -2531,10 +2527,6 @@ msgstr ""
 msgid "Its file is deleted; your rides on it are kept."
 msgstr ""
 
-#: app/ui/found_devices.gd
-msgid "Its power and cadence count instead of the trainer's"
-msgstr ""
-
 #: app/ui/ui_theme.gd
 msgid "Jan"
 msgstr ""
@@ -2592,7 +2584,7 @@ msgid "Keep both"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
-msgid "Keep its screen on while you ride."
+msgid "Keep its screen on."
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
@@ -2743,10 +2735,6 @@ msgstr ""
 msgid "Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "Look for devices"
-msgstr ""
-
 #: app/ui/about_page.gd
 msgid "Look for updates"
 msgstr ""
@@ -2825,10 +2813,6 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "May"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
-msgid "Measured by the trainer"
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -3124,7 +3108,7 @@ msgid "None (keyboard: ↑ / ↓)"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "None (the trainer measures)"
+msgid "None (trainer power)"
 msgstr ""
 
 #: app/ui/course_settings.gd
@@ -3156,7 +3140,7 @@ msgid "Not calibrated"
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
-msgid "Not calibrated: gears follow your profile's drivetrain. The gauge calibrates it."
+msgid "Not calibrated: gearing from the profile's drivetrain."
 msgstr ""
 
 #: app/scenes/profile_tab.gd
@@ -3265,6 +3249,10 @@ msgstr ""
 
 #: app/scenes/workouts_tab.gd
 msgid "On its own (HUD only)"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "One action per press: shifting, view, music, workout or nothing."
 msgstr ""
 
 #: app/ui/group_listen_card.gd app/ui/group_voice_controls.gd app/ui/group_voice_dialog.gd
@@ -3415,12 +3403,24 @@ msgstr ""
 msgid "Paused"
 msgstr ""
 
+#: app/scenes/devices_tab.gd
+msgid "Pedal or crank power meter; replaces trainer power and cadence"
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "Pedal steadily at your usual cadence and don't shift. The trainer measures how far it rolls with each pedal turn."
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
 msgid "Per kilogram"
+msgstr ""
+
+#: app/ui/phone_remote_row.gd
+msgid "Phone or tablet"
+msgstr ""
+
+#: app/ui/phone_remote_row.gd
+msgid "Phone or tablet on the same Wi-Fi: shifting and ride control"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -3523,10 +3523,6 @@ msgstr ""
 msgid "Power meter"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "Power pedals or crank: its power and cadence count instead of the trainer's"
-msgstr ""
-
 #: app/scenes/analysis_tab.gd
 msgid "Power profile"
 msgstr ""
@@ -3573,6 +3569,10 @@ msgstr ""
 
 #: app/scenes/library_finder.gd
 msgid "Public library"
+msgstr ""
+
+#: app/ui/phone_remote_row.gd
+msgid "QR code and address"
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -3648,10 +3648,6 @@ msgid "Reconnecting to Velorbit…"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "Reconnecting your devices…"
-msgstr ""
-
-#: app/scenes/devices_tab.gd
 msgid "Reconnecting…"
 msgstr ""
 
@@ -3677,6 +3673,10 @@ msgstr ""
 
 #: app/scenes/remote_dialog.gd core/orqwa-remote/src/lib.rs
 msgid "Remote"
+msgstr ""
+
+#: app/scenes/button_dialog.gd
+msgid "Remote: button mapping"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -3713,6 +3713,14 @@ msgstr ""
 
 #: app/scenes/courses_tab.gd
 msgid "Replace"
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Replaces the connected device"
+msgstr ""
+
+#: app/ui/found_devices.gd
+msgid "Replaces trainer power and cadence"
 msgstr ""
 
 #: app/scenes/library_route_dialog.gd
@@ -3999,6 +4007,10 @@ msgstr ""
 msgid "STUN servers"
 msgstr ""
 
+#: app/scenes/remote_dialog.gd
+msgid "Same Wi-Fi: scan the code or open the address on the phone or tablet."
+msgstr ""
+
 #: app/ui/group_connection_dialog.gd
 msgid "Same home Wi-Fi"
 msgstr ""
@@ -4039,8 +4051,8 @@ msgstr ""
 msgid "Saves the ride's pictures to your Downloads folder, to add to its post"
 msgstr ""
 
-#: app/scenes/remote_dialog.gd
-msgid "Scan the code with a phone or tablet on the same Wi-Fi, or open the address in its browser."
+#: app/scenes/devices_tab.gd
+msgid "Scan for devices"
 msgstr ""
 
 #: app/ui/group_joining_card.gd
@@ -4053,6 +4065,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Scanning…"
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Scans on open. Saved devices reconnect automatically."
 msgstr ""
 
 #: app/ui/graphics_settings.gd
@@ -4153,10 +4169,6 @@ msgstr ""
 
 #: app/scenes/button_dialog.gd
 msgid "Shift down two gears"
-msgstr ""
-
-#: app/ui/phone_remote_row.gd
-msgid "Shift from a phone or tablet"
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -4783,10 +4795,6 @@ msgstr ""
 msgid "Trainer calibrated"
 msgstr ""
 
-#: app/ui/trainer_calibration_dialog.gd
-msgid "Trainer calibrated: %.2f m with each pedal turn"
-msgstr ""
-
 #: app/ui/profile_form.gd app/ui/ride_options.gd
 msgid "Trainer difficulty"
 msgstr ""
@@ -4819,7 +4827,7 @@ msgstr ""
 msgid "Tree density"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/trainer_calibration_dialog.gd
+#: app/ui/trainer_calibration_dialog.gd
 msgid "Try again"
 msgstr ""
 
@@ -5187,10 +5195,6 @@ msgstr ""
 msgid "Waiting for %s…"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "Waiting for a phone or tablet…"
-msgstr ""
-
 #: app/scenes/rwgps_finder.gd
 msgid "Waiting for a route from Ride with GPS: open it there and paste its link with the Ride with GPS button, or, signed in there, choose Export, then GPX Track, TCX or FIT."
 msgstr ""
@@ -5200,11 +5204,15 @@ msgid "Waiting for the trainer…"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "Wake the devices first."
+msgid "Waiting…"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "Wake the devices not found, then look for them again."
+msgid "Wake devices before scanning."
+msgstr ""
+
+#: app/scenes/devices_tab.gd
+msgid "Wake missing devices, then scan again."
 msgstr ""
 
 #: app/ui/workout_panel.gd
@@ -5241,18 +5249,6 @@ msgstr ""
 
 #: app/ui/group_activity_picker.gd
 msgid "What are we riding?"
-msgstr ""
-
-#: app/scenes/devices_tab.gd app/ui/phone_remote_row.gd
-msgid "What the buttons do"
-msgstr ""
-
-#: app/scenes/button_dialog.gd
-msgid "What the buttons of %s do"
-msgstr ""
-
-#: app/scenes/button_dialog.gd
-msgid "What the remote's buttons do"
 msgstr ""
 
 #: app/ui/update_dialog.gd
@@ -5556,7 +5552,7 @@ msgid "Zones"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "Zwift Click, or Di2 with buttons on D-Fly channels (E-TUBE); choose what each press does"
+msgid "Zwift Ride, Click, Click v2, or Di2 (D-Fly channels, set in E-TUBE)"
 msgstr ""
 
 #: app/ui/zones_editor.gd
@@ -5575,12 +5571,12 @@ msgstr ""
 msgid "best %s"
 msgstr ""
 
-#: app/ui/trainer_calibration_dialog.gd
-msgid "brakes climbs for %d kg"
-msgstr ""
-
 #: app/translations/extra-msgids.txt
 msgid "chunks"
+msgstr ""
+
+#: app/ui/trainer_calibration_dialog.gd
+msgid "climb braking for %d kg"
 msgstr ""
 
 #: app/translations/extra-msgids.txt
@@ -5636,7 +5632,7 @@ msgid "points"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
-msgid "power from the power meter"
+msgid "power: power meter"
 msgstr ""
 
 #: app/ui/device_item.gd

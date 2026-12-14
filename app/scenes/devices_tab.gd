@@ -66,7 +66,7 @@ const STATE_LABELS: Dictionary[String, String] = {
 	"reconnecting": "Reconnecting…",
 	"missing": "Not found",
 	"failed": "Failed",
-	"waiting": "Waiting for a phone or tablet…",
+	"waiting": "Waiting…",
 }
 # i18n-end
 ## The phone remote's entry in the list (#228).
@@ -142,6 +142,8 @@ var _list_column: VBoxContainer = VBoxContainer.new()
 var _items: Dictionary[String, DeviceItem] = {}
 var _details: DeviceDetails = DeviceDetails.new()
 ## Each device's battery as last told, for its entry in the list (R97).
+## Power and cadence the trainer gives with no device of their own (R357): shown connected.
+var _from_trainer: Dictionary[String, bool] = {}
 var _batteries: Dictionary[String, String] = {}
 ## The phone remote (#228), the last row.
 var _remote: PhoneRemoteRow = PhoneRemoteRow.new()
@@ -186,9 +188,7 @@ func _init() -> void:
 	heading.add_theme_font_size_override("font_size", 22)
 	add_child(heading)
 	var note: Label = Label.new()
-	note.text = tr(
-		"Devices nearby are found as this page opens; those used last connect by themselves."
-	)
+	note.text = tr("Scans on open. Saved devices reconnect automatically.")
 	note.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(note)
 	var split: HBoxContainer = HBoxContainer.new()
@@ -208,13 +208,13 @@ func _init() -> void:
 		# calibrates the trainer (R374).
 		var tool: Button = null
 		if role == CONTROLLER:
-			tool = DeviceDetails.tool_button(_edit_button, "pencil", tr("What the buttons do"))
+			tool = DeviceDetails.tool_button(_edit_button, "pencil", tr("Button mapping"))
 			_edit_button.pressed.connect(_on_edit_pressed)
 		elif role == TRAINER:
 			tool = DeviceDetails.tool_button(
 				_calibrate_button,
 				"gauge",
-				tr("Calibrate: a minute's steady pedalling measures the trainer's gear and climbs")
+				tr("Calibrate: 1 min steady pedalling measures rollout and climb braking")
 			)
 			_calibrate_button.pressed.connect(func() -> void: _calibration_dialog.calibrate(_orqwa))
 		# Looks for this kind of device alone and connects the nearest one found (R76).
@@ -244,11 +244,11 @@ func _init() -> void:
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: VBoxContainer = VBoxContainer.new()
 	scan_row.add_theme_constant_override("separation", 8)
-	_scan_button.text = tr("Look for devices")
+	_scan_button.text = tr("Scan for devices")
 	_scan_button.custom_minimum_size = Vector2(0, 44)
 	_scan_button.pressed.connect(_on_scan_pressed)
 	scan_row.add_child(_scan_button)
-	_scan_label.text = tr("Wake the devices first.")
+	_scan_label.text = tr("Wake devices before scanning.")
 	_scan_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_scan_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scan_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -262,10 +262,8 @@ func _init() -> void:
 	_list_column.add_child(_status)
 	_found_list.hide()
 	_found_list.connect_wanted.connect(_on_connect_wanted)
-	# The start page scrolls the whole tab (R94): the list scrolling on its own would get no
-	# room in a small window. Under the details too: its lines are wider than the list beside
-	# them, and in the list they would widen the tab past a small window and keep the details
-	# beside it.
+	# Full width under list and details: in the list its lines would widen the tab past a small
+	# window (R94). The start page scrolls the whole tab, so the list never scrolls on its own.
 	add_child(_found_list)
 	_details.fit(0.0, split, self)
 	resized.connect(func() -> void: _fit(split))
@@ -280,17 +278,13 @@ func _init() -> void:
 				_details.close()
 	)
 	_trainer.item_selected.connect(func(_index: int) -> void: _choose_trainer())
-	_power_meter.tooltip_text = tr(
-		"Power pedals or crank: its power and cadence count instead of the trainer's"
-	)
+	_power_meter.tooltip_text = tr("Pedal or crank power meter; replaces trainer power and cadence")
 	_power_meter.item_selected.connect(func(_index: int) -> void: _choose_power_meter())
-	_cadence.tooltip_text = tr(
-		"Automatic: a cadence sensor, else the power meter, else the trainer"
-	)
+	_cadence.tooltip_text = tr("Automatic: sensor, then power meter, then trainer")
 	_cadence.item_selected.connect(func(_index: int) -> void: _choose_cadence())
 	_heart_rate.item_selected.connect(func(_index: int) -> void: _choose_heart_rate())
 	_shifter.tooltip_text = tr(
-		"Zwift Click, or Di2 with buttons on D-Fly channels (E-TUBE); choose what each press does"
+		"Zwift Ride, Click, Click v2, or Di2 (D-Fly channels, set in E-TUBE)"
 	)
 	_shifter.item_selected.connect(
 		func(_index: int) -> void:
@@ -313,10 +307,11 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_trainer.set_item_text(0, tr("Fake trainer (200 W, for testing)"))
 		_heart_rate.set_item_text(0, tr("None"))
-		_power_meter.set_item_text(0, tr("None (the trainer measures)"))
+		_power_meter.set_item_text(0, tr("None (trainer power)"))
 		_label_cadence_sources()
 		_shifter.set_item_text(0, tr("None (keyboard: ↑ / ↓)"))
-		_edit_button.tooltip_text = tr("What the buttons do")
+		_edit_button.tooltip_text = tr("Button mapping")
+		_scan_button.text = tr("Scan for devices")
 		for role: String in _states:
 			_render_state(role)
 
@@ -325,7 +320,7 @@ func _notification(what: int) -> void:
 func _reconnect_remembered() -> void:
 	if _orqwa.reconnect_remembered():
 		_set_searching(true)
-		_show_scan(tr("Reconnecting your devices…"))
+		_show_scan(tr("Reconnecting…"))
 	_show_remembered()
 	# The rider's choices, a new rider's too, whether or not any of their devices reconnect.
 	_show_items()
@@ -344,7 +339,7 @@ func _on_profile_changed() -> void:
 	for role: String in _states:
 		_set_state(role, "")
 	_status.text = ""
-	_show_scan(tr("Wake the devices first."))
+	_show_scan(tr("Wake devices before scanning."))
 	_reset_options()
 	_reconnect_remembered()
 
@@ -412,7 +407,7 @@ func _on_devices_found(devices: Array) -> void:
 		if device["kind"] == "trainer":
 			trainers += 1
 	_found = devices
-	_show_scan(tr("Found %d device(s)") % devices.size(), devices)
+	_show_scan(tr("%d found") % devices.size(), devices)
 	# Prefer the devices used last, else a real trainer over the fake one. A power meter or a
 	# strap only when used last: pedals nearby may be on another bike, a strap on another
 	# rider (R82).
@@ -496,7 +491,6 @@ func _show_found() -> void:
 				)
 	_found_list.show_devices(entries)
 	_show_items()
-	_scan_button.text = tr("Try again") if _scanned_at > 0 else tr("Look for devices")
 
 
 ## Connects a device from the list as its row's choice, as choosing it in the row does.
@@ -602,6 +596,7 @@ func _show_trainer_measures(trainer: Dictionary) -> void:
 	var power_meter_free: bool = _states[POWER_METER] not in ["connected", "connecting"]
 	for role: String in [POWER_METER, CADENCE]:
 		if STATE_LABELS.has(_states[role]):
+			_set_from_trainer(role, false)
 			continue  # its own device, or one being looked for
 		var value: Variant = trainer.get("power" if role == POWER_METER else "cadence")
 		var by_trainer: bool = (
@@ -611,11 +606,20 @@ func _show_trainer_measures(trainer: Dictionary) -> void:
 				or (power_meter_free and CADENCE_SOURCES.get(_chosen(CADENCE), "") != "power_meter")
 			)
 		)
-		var text: String = tr("Measured by the trainer") if by_trainer else ""
+		var text: String = tr("From trainer") if by_trainer else ""
 		if by_trainer and value != null:
 			var number: float = value
 			text += "  " + (tr("%d W") if role == POWER_METER else tr("%d rpm")) % roundi(number)
 		paint_state(_state_labels[role], "connected" if by_trainer else "", text)
+		_set_from_trainer(role, by_trainer)
+
+
+## Whether the trainer gives the role's readings; its entry follows when that changes.
+func _set_from_trainer(role: String, on: bool) -> void:
+	if _from_trainer.get(role, false) == on:
+		return
+	_from_trainer[role] = on
+	_show_item(role)
 
 
 ## Shows what the role's device reports: the trainer's and the power meter's power and
@@ -654,7 +658,7 @@ func _on_remembered_missing(names: PackedStringArray) -> void:
 		if names.has(expected):
 			_set_state(role, "missing")
 			_show_placeholder(role, expected)
-	_status.text = tr("Wake the devices not found, then look for them again.")
+	_status.text = tr("Wake missing devices, then scan again.")
 
 
 ## While the devices used last reconnect at start, their rows show their names and that
@@ -802,7 +806,7 @@ func _keeps(role: String, expected: String) -> bool:
 func _look_again(role: String) -> bool:
 	_set_state(role, "connecting")
 	_set_searching(true)
-	_show_scan(tr("Reconnecting your devices…"))
+	_show_scan(tr("Reconnecting…"))
 	return _orqwa.reconnect_devices()
 
 
@@ -836,7 +840,7 @@ func _render_state(role: String) -> void:
 		text += "  " + _readings[role]
 	# Where the ride's power comes from, when the trainer measures it too but the pedals count.
 	if role == TRAINER and state == "connected" and _states[POWER_METER] == "connected":
-		text += " · " + tr("power from the power meter")
+		text += " · " + tr("power: power meter")
 	paint_state(label, state, text)
 	_show_item(role)
 
@@ -896,7 +900,10 @@ func _show_item(role: String) -> void:
 	# used last, shown by name until found, is one.
 	var device: bool = role in [TRAINER, CADENCE] or meta >= 0 or meta == REMEMBERED
 	var battery: String = _batteries.get(role, "")
-	_items[role].show_device(chosen, device, _states[role], battery, _state_labels[role].text)
+	var state: String = _states[role]
+	if state.is_empty() and _from_trainer.get(role, false):
+		state = "connected"
+	_items[role].show_device(chosen, device, state, battery, _state_labels[role].text)
 
 
 ## Every device's entry in the list, as its choice and state are now.
@@ -977,7 +984,7 @@ func _reset_options() -> void:
 	_heart_rate.add_item(tr("None"))
 	_heart_rate.set_item_metadata(0, NO_HEART_RATE)
 	_power_meter.clear()
-	_power_meter.add_item(tr("None (the trainer measures)"))
+	_power_meter.add_item(tr("None (trainer power)"))
 	_power_meter.set_item_metadata(0, NO_POWER_METER)
 	_cadence.clear()
 	for key: int in CADENCE_SOURCES:

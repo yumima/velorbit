@@ -16,7 +16,7 @@ velo^orbit remembers your devices for each rider and reconnects them automatical
 to disconnect one.
 
 If a device is **Not found** or **Failed**, wake it, close other apps connected to it and
-press **Look for devices**: it reconnects your devices, then looks for others nearby. Devices
+press **Scan for devices**: it reconnects your devices, then looks for others nearby. Devices
 it finds that you're not using are listed under it; **Connect** or **Use instead** switches to
 one. To try a ride without hardware, choose **Fake trainer**.
 
@@ -165,7 +165,7 @@ Choose **Back to ride** to close settings. A paused ride stays paused until you 
 Use **Profile** to change rider settings during a ride. **Devices** has everything the start
 page's Devices tab has: choose or search for a trainer, sensor or shifter, set up the shifter's
 buttons, and see each device's state. A device you choose connects at once and
-serves the ride under way. **Look for devices** reconnects any that dropped, then looks for
+serves the ride under way. **Scan for devices** reconnects any that dropped, then looks for
 others. Choose **Finish & save** in Ride settings to end the ride and open the summary. If you stop a solo course early, velo^orbit first asks whether
 you'd like to [continue another day](Courses.md#continue-another-day).
 To end without saving, choose **Abort without saving** in Ride settings, then confirm.
@@ -231,7 +231,7 @@ previous also need tracks in the playlist.
 
 Use a phone or tablet as a remote, with nothing to install:
 
-1. Under **Devices → Remote**, enable **Shift from a phone or tablet**.
+1. Under **Devices → Remote**, enable **Phone or tablet**.
 2. Connect the phone to the **same Wi-Fi** as the computer.
 3. Scan velo^orbit's QR code with the phone's camera, or open the displayed address in its browser.
 4. If your computer asks to allow incoming connections, allow velo^orbit.

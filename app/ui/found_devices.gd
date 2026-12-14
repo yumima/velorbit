@@ -50,9 +50,9 @@ func _add_line(entry: Dictionary) -> void:
 	var switch: bool = entry.get("switch", false)
 	button.text = tr("Use instead") if switch else tr("Connect")
 	if role == DevicesTab.POWER_METER:
-		button.tooltip_text = tr("Its power and cadence count instead of the trainer's")
+		button.tooltip_text = tr("Replaces trainer power and cadence")
 	elif switch:
-		button.tooltip_text = tr("Disconnects the one in use and connects this one")
+		button.tooltip_text = tr("Replaces the connected device")
 	var index: int = entry["index"]
 	button.pressed.connect(func() -> void: connect_wanted.emit(role, index))
 	for cell: Control in [kind, device_name, heard, button]:

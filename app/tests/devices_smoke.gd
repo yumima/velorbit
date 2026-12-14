@@ -48,7 +48,7 @@ func _shifter_buttons() -> void:
 	# one on the phone remote's (#228).
 	var pens: Array[Button] = []
 	for button: Button in tab.find_children("*", "Button", true, false):
-		if button.tooltip_text == "What the buttons do":
+		if button.tooltip_text == "Button mapping":
 			pens.append(button)
 	_check(pens.size() == 2, "a pen beside the shifter and the phone: %d" % pens.size())
 	var pen: Button = pens[0]
@@ -190,12 +190,24 @@ func _device_states() -> void:
 	var power_state: Label = tab._state_labels["power_meter"]
 	var cadence_state: Label = tab._state_labels["cadence"]
 	_check(
-		(
-			power_state.text == "Measured by the trainer  200 W"
-			and cadence_state.text == "Measured by the trainer  90 rpm"
-		),
+		power_state.text == "From trainer  200 W" and cadence_state.text == "From trainer  90 rpm",
 		"the trainer's power and cadence: %s / %s" % [power_state.text, cadence_state.text]
 	)
+	# Their entries show them connected, as their data comes in (R393).
+	for role: String in [DevicesTab.POWER_METER, DevicesTab.CADENCE]:
+		var dot: Panel = tab._items[role].get("_dot")
+		var paint: StyleBoxFlat = dot.get_theme_stylebox("panel")
+		_check(
+			paint.bg_color == UiTheme.SUCCESS_TEXT,
+			"%s from the trainer: a green dot (%s)" % [role, paint.bg_color]
+		)
+	tab._show_trainer_measures({})
+	tab._set_state("trainer", "")
+	tab._show_trainer_measures({})
+	var power_dot: Panel = tab._items[DevicesTab.POWER_METER].get("_dot")
+	var none: StyleBoxFlat = power_dot.get_theme_stylebox("panel")
+	_check(none.bg_color.a == 0.0, "no trainer, no dot: %s" % none.bg_color)
+	tab._set_state("trainer", "connected")
 	tab._show_reading("trainer", {})
 	_check(trainer_state.text == "Connected", "nothing beside a quiet trainer")
 	tab._on_device_disconnected("KICKR CORE")
@@ -276,7 +288,7 @@ func _found_devices() -> void:
 		"remembered": false,
 	}
 	tab._on_devices_found([_click(), near_trainer, strap, far_trainer])
-	_check(tab._scan_label.text == "Found 4 device(s)", "says so: %s" % tab._scan_label.text)
+	_check(tab._scan_label.text == "4 found", "says so: %s" % tab._scan_label.text)
 	_check(list.visible, "and lists them")
 	var expected: PackedStringArray = PackedStringArray(
 		[
@@ -305,7 +317,7 @@ func _found_devices() -> void:
 	)
 	var trainer_state: String = tab._state_labels[DevicesTab.TRAINER].text
 	_check(
-		trainer_state == "Connected · power from the power meter",
+		trainer_state == "Connected · power: power meter",
 		"the row says where the power comes from: %s" % trainer_state
 	)
 	tab._set_state(DevicesTab.POWER_METER, "")
@@ -320,7 +332,7 @@ func _found_devices() -> void:
 	tab._set_state(DevicesTab.HEART_RATE, "")
 	tab._on_devices_found([])
 	_check(not list.visible, "nothing to list when nothing was found")
-	_check(tab._scan_label.text == "Found 0 device(s)", "says so: %s" % tab._scan_label.text)
+	_check(tab._scan_label.text == "0 found", "says so: %s" % tab._scan_label.text)
 	tab.free()
 
 

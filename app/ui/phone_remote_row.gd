@@ -73,11 +73,11 @@ func _notification(what: int) -> void:
 
 
 func _label() -> void:
-	_switch.text = tr("Shift from a phone or tablet")
-	_switch.tooltip_text = tr("A phone or tablet on the same Wi-Fi shifts and controls the ride")
-	_pen.tooltip_text = tr("What the buttons do")
+	_switch.text = tr("Phone or tablet")
+	_switch.tooltip_text = tr("Phone or tablet on the same Wi-Fi: shifting and ride control")
+	_pen.tooltip_text = tr("Button mapping")
 	_code.text = tr("Code")
-	_code.tooltip_text = tr("Code and address for the phone or tablet")
+	_code.tooltip_text = tr("QR code and address")
 
 
 ## Turns the phone remote on, showing its code to scan at once, or off. Should its port be
