@@ -864,14 +864,14 @@ func _show_sketches() -> void:
 	_sketches[REMOTE].show_buttons(remote, _orqwa.button_map(remote), chainrings.size())
 
 
-## `page` with the role's sketch under its controls (R394).
+## `page` with the role's sketch filling the room under its controls and state (R394).
 func _sketched(role: String, page: Control) -> Control:
 	var sketch: DeviceSketch = DeviceSketch.new()
 	if role in [POWER_METER, CADENCE, HEART_RATE]:
 		sketch.show_sensor(role)
 	_sketches[role] = sketch
+	sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(sketch)
-	page.move_child(sketch, 1)
 	return page
 
 

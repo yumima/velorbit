@@ -715,7 +715,11 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 		_check(not sketches[role].spots().is_empty(), "%s drawn with its parts" % role)
 	var drawing: DeviceSketch = sketches[DevicesTab.CONTROLLER]
 	for role: String in sketches:
-		_check(sketches[role].get_index() == 1, "%s: the sketch under its controls" % role)
+		var page: Node = sketches[role].get_parent()
+		_check(
+			sketches[role].get_index() == page.get_child_count() - 1,
+			"%s: the sketch under its controls and state" % role
+		)
 	tab._show_sketches()
 	var trainer: DeviceSketch = sketches[DevicesTab.TRAINER]
 	var cassette: String = trainer.spots()[0]["text"]

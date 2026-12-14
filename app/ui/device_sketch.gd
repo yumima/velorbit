@@ -38,6 +38,8 @@ class Spot:
 const BOX: Vector2 = Vector2(360.0, 220.0)
 const HEIGHT: float = 250.0
 const LINE: float = 2.2
+## The most a sketch grows in a roomy window: centred in the rest.
+const MAX_SCALE: float = 1.3
 ## The widest a note on a spot runs, and how far it keeps from the sketch's edges.
 const NOTE_WIDTH: float = 300.0
 const NOTE_MARGIN: float = 6.0
@@ -166,6 +168,7 @@ var _redraw: Callable = func() -> void: pass
 
 func _init() -> void:
 	_canvas.custom_minimum_size = Vector2(0, HEIGHT)
+	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_canvas.clip_contents = true
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	_canvas.draw.connect(_draw_sketch)
@@ -387,8 +390,13 @@ func _draw_note() -> void:
 	text.draw(_canvas.get_canvas_item(), top_left + Vector2.ONE * NOTE_PADDING, UiTheme.INK)
 
 
+## Where the legend and the hint stand: just under the sketch, inside the canvas.
+func _baseline() -> float:
+	return minf(_at(BOX).y + 16.0, _canvas.size.y - 6.0)
+
+
 func _scale() -> float:
-	return minf(_canvas.size.x / BOX.x, _canvas.size.y / BOX.y)
+	return minf(minf(_canvas.size.x / BOX.x, _canvas.size.y / BOX.y), MAX_SCALE)
 
 
 ## A point of [constant BOX] on the canvas, the sketch centred.
@@ -427,7 +435,7 @@ func _draw_sketch() -> void:
 		var hint_width: float = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		_canvas.draw_string(
 			font,
-			Vector2(_canvas.size.x - hint_width - 4.0, _canvas.size.y - 6.0),
+			Vector2(minf(_at(BOX).x, _canvas.size.x - 4.0) - hint_width, _baseline()),
 			hint,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
@@ -634,8 +642,8 @@ func _draw_spot(spot: Spot, lit: bool) -> void:
 ## What the colours of a shifter's buttons mean, under the sketch.
 func _draw_legend() -> void:
 	var font: Font = get_theme_default_font()
-	var x: float = 4.0
-	var y: float = _canvas.size.y - 6.0
+	var x: float = maxf(4.0, _at(Vector2.ZERO).x)
+	var y: float = _baseline()
 	for entry: Array in [
 		[CHAINRING_COLOR, TEXTS["legend_chainring"]], [UiTheme.ACCENT, TEXTS["legend_cassette"]]
 	]:
