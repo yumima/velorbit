@@ -130,9 +130,10 @@ Press **Shifter** under **Devices** to see your shifter with each button in the 
 what it does on the bike you ride: orange for the chainring, blue for the cassette. Hover over
 or tap a button to see its action.
 
-If the left paddles do nothing, the left controller was asleep when velo^orbit connected: press
-any button on it. In the first two minutes after connecting, velo^orbit adds it within about
-ten seconds, without dropping the right one. Later, press **Scan for devices** too.
+While you ride, a dot under the chainrings in the gear figure shows whether the shifter's left
+buttons work, and a dot under the cassette its right buttons: green when they work, red when
+they don't. If the left dot is red, the left controller was asleep when velo^orbit connected:
+press any button on it. velo^orbit adds it within a few seconds, without dropping the right one.
 The shifter shows an **L** and an **R** battery gauge once both controllers are connected.
 
 Zwift Play is not supported.

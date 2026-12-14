@@ -519,6 +519,18 @@ impl Driver {
             )
     }
 
+    /// Which halves' buttons work (R399): both with the partner; a half alone its own, and a
+    /// Ride's left half the right's too, as it relays them. A device in one piece works whole.
+    fn sides(&self, with_partner: bool) -> DeviceEvent {
+        let (left, right) = match self.device.side {
+            _ if with_partner => (true, true),
+            Some(Side::Left) => (true, self.device.model == Some(ControllerModel::ZwiftRide)),
+            Some(Side::Right) => (false, true),
+            None => (true, true),
+        };
+        DeviceEvent::Sides { left, right }
+    }
+
     /// Connects the left half that advertised as `id` to this right half, without dropping
     /// it (R397). Returns the half that joined.
     async fn join_half(
@@ -549,6 +561,7 @@ impl Driver {
         self.half_scan = None;
         info!(device = %self.device.name, halves = 2, "connected");
         // A closed channel ends the session at its next turn.
+        let _ = self.channels.events.send(self.sides(true)).await;
         if self.battery.is_known() {
             let _ = self
                 .channels
@@ -716,6 +729,7 @@ impl Driver {
         info!(device = %self.device.name, halves, "connected");
         self.connected = true;
         if events.send(DeviceEvent::Connected).await.is_err()
+            || events.send(self.sides(partner.is_some())).await.is_err()
             || (self.battery.is_known()
                 && events
                     .send(DeviceEvent::Battery(self.battery))

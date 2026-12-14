@@ -4438,6 +4438,13 @@ impl App {
         paused
     }
 
+    /// Whether the shifter's left and right buttons work now (R399); `None` without a shifter
+    /// on the bike, with the keyboard alone.
+    #[must_use]
+    pub fn shifter_sides(&self) -> Option<(bool, bool)> {
+        self.shift_inputs.get(1).map(|input| input.sides())
+    }
+
     /// Pauses the ride when the rider stops pedalling and goes on when they pedal again, if
     /// they ride with it (R398). Not in a group, whose riders ride on, nor in a ride that is
     /// replayed or simulated.
@@ -5779,7 +5786,7 @@ impl App {
                 Ok(Some(DeviceEvent::Battery(battery))) => {
                     self.batteries.insert(DeviceKind::Trainer, battery);
                 }
-                Ok(Some(DeviceEvent::Buttons(_))) => {}
+                Ok(Some(DeviceEvent::Buttons(_) | DeviceEvent::Sides { .. })) => {}
                 Ok(None) => break,
                 Err(error) => {
                     events.push(AppEvent::Error(Failure::new(Kind::Trainer, error)));
@@ -5894,7 +5901,7 @@ fn poll_sensor(
             Ok(Some(DeviceEvent::Battery(battery))) => {
                 reports.batteries.insert(kind, battery);
             }
-            Ok(Some(DeviceEvent::Buttons(_))) => {}
+            Ok(Some(DeviceEvent::Buttons(_) | DeviceEvent::Sides { .. })) => {}
             Ok(None) => break,
             Err(error) => {
                 events.push(AppEvent::Error(Failure::new(what, error)));

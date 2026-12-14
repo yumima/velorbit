@@ -63,6 +63,8 @@ pub struct Controller {
     failure: Option<String>,
     /// What it told of its batteries while connected (R97).
     battery: Battery,
+    /// Which halves of a pair work, as the driver told while connected (R399).
+    sides: Option<(bool, bool)>,
     /// Controls pressed for, until [`ShiftInput::controls`] takes them.
     controls: Vec<Control>,
 }
@@ -83,6 +85,7 @@ impl Controller {
             connected: false,
             failure: None,
             battery: Battery::default(),
+            sides: None,
             controls: Vec::new(),
         }
     }
@@ -116,7 +119,9 @@ impl ShiftInput for Controller {
                 DeviceEvent::Disconnected => {
                     self.connected = false;
                     self.battery = Battery::default();
+                    self.sides = None;
                 }
+                DeviceEvent::Sides { left, right } => self.sides = Some((left, right)),
                 DeviceEvent::Failed(reason) => self.failure = Some(reason),
                 DeviceEvent::Battery(battery) => self.battery = battery,
                 DeviceEvent::Buttons(presses) => {
@@ -147,6 +152,13 @@ impl ShiftInput for Controller {
 
     fn battery(&self) -> Battery {
         self.battery
+    }
+
+    fn sides(&self) -> (bool, bool) {
+        match self.sides {
+            Some(sides) if self.connected => sides,
+            _ => (self.connected, self.connected),
+        }
     }
 }
 

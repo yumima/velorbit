@@ -273,6 +273,13 @@ func _run() -> void:
 	root.add_child(cassette)
 	cassette.show_gear(_orqwa.ride_state()["gear"])
 	_check(cassette.visible and cassette.gear() == second_gear, "the cassette shows the gear")
+	# The shifter's dots (R399): none with the keyboard alone; a Ride on its right half alone.
+	_check(cassette.shifter_sides().is_empty(), "no shifter dots without a shifter")
+	var in_gear: Dictionary = _orqwa.ride_state()["gear"]
+	var half: Dictionary = in_gear.duplicate()
+	half["shifter"] = PackedByteArray([0, 1])
+	cassette.show_gear(half)
+	_check(cassette.shifter_sides() == PackedByteArray([0, 1]), "left red, right green")
 	var of: int = shifted.get("of", 0)
 	# Each press reaches the ride on its next tick, as a shifter's do.
 	for _i: int in range(of - second_gear):

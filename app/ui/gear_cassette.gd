@@ -6,13 +6,17 @@ extends VBoxContainer
 ## left harder and easier. The left shifter moves along the chainrings, the right along the
 ## cassette (R377). A shift swells the figures; a press past the hardest or easiest gear
 ## flashes the end it headed for. A gear the trainer cannot brake as the road would is marked.
-## Hidden without virtual gears.
+## A dot under the chainrings and one under the cassette tell whether the shifter's left and
+## right buttons work, green or red (R399). Hidden without virtual gears.
 
 ## How long a shift's pulse and a limit's flash last.
 const PULSE_SECONDS: float = 0.35
 const FLASH_SECONDS: float = 0.7
 ## The drawing's size: the chainrings on the left, the cassette on the right.
-const CASSETTE_SIZE: Vector2 = Vector2(132.0, 46.0)
+const CASSETTE_SIZE: Vector2 = Vector2(132.0, 56.0)
+## The row under the drivetrain the shifter's dots sit in, and their radius.
+const DOT_ROW: float = 10.0
+const DOT_RADIUS: float = 3.0
 const CHAINRING_WIDTH: float = 6.0
 const COG_WIDTH: float = 5.0
 const COG_GAP: float = 2.0
@@ -31,6 +35,8 @@ var _chainrings: PackedInt32Array = []
 var _cogs: PackedInt32Array = []
 var _chainring_index: int = -1
 var _cog_index: int = -1
+## Whether the shifter's left and right buttons work (1 or 0); empty without a shifter.
+var _sides: PackedByteArray = []
 var _cassette: Control = Control.new()
 var _content: Array[Control] = []
 var _gear: int = 0
@@ -117,6 +123,12 @@ func show_gear(gear: Variant) -> void:
 	var chainring_index: int = info.get("chainring_index", -1)
 	var cog_index: int = info.get("cog_index", -1)
 	var holds_power: bool = info.get("holds_power", false)
+	# Nil without a shifter.
+	var told: Variant = info.get("shifter")
+	var sides: PackedByteArray = told if told is PackedByteArray else PackedByteArray()
+	if sides != _sides:
+		_sides = sides
+		_cassette.queue_redraw()
 	if _gear != 0 and number != _gear:
 		_pulse = PULSE_SECONDS
 	# The first state after showing only tells where the count stands.
@@ -204,12 +216,13 @@ func _paint_counts() -> void:
 func _draw_cassette() -> void:
 	if _gears <= 0:
 		return
-	var area: Vector2 = _cassette.size
+	var area: Vector2 = _cassette.size - Vector2(0.0, DOT_ROW)
 	var axle: float = area.y / 2.0
 	var idle: Color = Color(UiTheme.MUTED, 0.4)
 	var flashing: bool = _flash_lit()
 	if _chainrings.is_empty() or _cogs.is_empty():
 		_draw_gears(area, axle, idle, flashing)
+		_draw_sides(area, 0.0)
 		return
 	var x: float = 0.0
 	var largest_ring: int = _chainrings[_chainrings.size() - 1]
@@ -225,6 +238,7 @@ func _draw_cassette() -> void:
 			color = UiTheme.WARNING
 		_draw_tooth(Rect2(x, axle - height / 2.0, CHAINRING_WIDTH, height), color)
 		x += CHAINRING_WIDTH + COG_GAP
+	_draw_sides(area, x - COG_GAP)
 	x += DRIVETRAIN_GAP - COG_GAP
 	var largest_cog: int = _cogs[_cogs.size() - 1]
 	var cassette_height: float = area.y * 0.8
@@ -245,6 +259,35 @@ func _draw_cassette() -> void:
 			color = UiTheme.WARNING
 		_draw_tooth(Rect2(x, axle - height / 2.0, width, height), color)
 		x += width + COG_GAP
+
+
+## The shifter's dots: the left buttons' under the chainrings, which end at `rings_end` (0
+## where the drivetrain is drawn as one cassette, its easy end then the left's), the right's
+## under the cassette.
+func _draw_sides(area: Vector2, rings_end: float) -> void:
+	if _sides.size() != 2:
+		return
+	var y: float = area.y + DOT_ROW / 2.0
+	var left_x: float = rings_end / 2.0 if rings_end > 0.0 else area.x * 0.25
+	var right_x: float = (
+		(rings_end + DRIVETRAIN_GAP + area.x) / 2.0 if rings_end > 0.0 else area.x * 0.75
+	)
+	for pair: Array in [[left_x, _sides[0]], [right_x, _sides[1]]]:
+		var x: float = pair[0]
+		var works: bool = pair[1] == 1
+		_cassette.draw_circle(
+			Vector2(x, y),
+			DOT_RADIUS,
+			UiTheme.SUCCESS if works else UiTheme.DANGER,
+			true,
+			-1.0,
+			true
+		)
+
+
+## Whether the shifter's left and right buttons work, as drawn: empty without a shifter.
+func shifter_sides() -> PackedByteArray:
+	return _sides
 
 
 func _draw_tooth(rect: Rect2, color: Color) -> void:

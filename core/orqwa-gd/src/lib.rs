@@ -4189,7 +4189,10 @@ impl OrqwaApp {
                 "calories" => calorie_details(app.hud_calories()).as_str(),
             },
             "metric_zones" => &hud_zones(&orqwa_app::hud::zones(&values, rider)),
-            "gear" => &state.gear.as_ref().map_or_else(Variant::nil, gear_state),
+            "gear" => &state
+                .gear
+                .as_ref()
+                .map_or_else(Variant::nil, |g| gear_state(g, app.shifter_sides())),
             "workout" => &state.workout.as_ref().map_or_else(Variant::nil, workout_state),
         };
         // A ride without a route (a workout on its own) has no place: the loaded route, if
@@ -5550,8 +5553,9 @@ fn shares(data: &VarDictionary, key: &str) -> Vec<f64> {
         .unwrap_or_default()
 }
 
-/// The gear ridden for Godot: its number, teeth and the bike's drivetrain (R363, R378).
-fn gear_state(g: &orqwa_session::Gear) -> Variant {
+/// The gear ridden for Godot: its number, teeth and the bike's drivetrain (R363, R378), and
+/// whether the shifter's left and right buttons work (R399), absent without a shifter.
+fn gear_state(g: &orqwa_session::Gear, sides: Option<(bool, bool)>) -> Variant {
     let teeth =
         |teeth: &[u8]| -> PackedInt32Array { teeth.iter().map(|t| i32::from(*t)).collect() };
     vdict! {
@@ -5568,6 +5572,9 @@ fn gear_state(g: &orqwa_session::Gear) -> Variant {
         "limit_presses" => i64::from(g.limit_presses),
         "limit_harder" => g.limit_harder,
         "holds_power" => g.holds_power,
+        "shifter" => &sides.map_or_else(Variant::nil, |(left, right)| {
+            PackedByteArray::from(&[u8::from(left), u8::from(right)][..]).to_variant()
+        }),
     }
     .to_variant()
 }

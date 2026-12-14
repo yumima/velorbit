@@ -211,3 +211,4 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   `velorbit.log` from that attempt, for task 31.
 - Code signing: an Apple Developer account for macOS, SignPath or similar for Windows. Until
   then, macOS asks to open the app with right-click → Open, and Windows SmartScreen warns once.
+4. [x] The HUD's gear figure shows a green or red dot under the chainrings and the cassette for whether the shifter's left and right buttons work (R399).
