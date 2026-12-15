@@ -396,7 +396,7 @@ S.append(f"""
 <header>
 <h1>Simulating the Road on a Smart Trainer</h1>
 <p class="subtitle">Cycling physics, exact virtual shifting, trainer calibration and the simulation modes of velo^orbit</p>
-<p class="meta">velo^orbit project · technical paper · December 2026 · the model of velo^orbit 0.10.3</p>
+<p class="meta">velo^orbit project · technical paper · December 2026 · the model of velo^orbit 0.10.5</p>
 </header>
 <section class="abstract"><h2>Abstract</h2>
 <p>velo^orbit is an open-source indoor cycling application. It moves a virtual rider along real roads at the speed their power would give
@@ -556,6 +556,12 @@ Where the rings are too close for two cogs, the rear moves fewer, so every shift
 semi-synchronized shift and SRAM's compensating mode: the rider shifts the front and the rear moves two cogs with it. <em>By hand</em>, each
 lever moves only its derailleur. One gear harder or easier (↑/↓, a Zwift Click) always shifts synchronized: such shifters have no front lever.
 Table&nbsp;{tab_no[0]+2} lists the synchronized sequence on the default bike: {len(SH["up"])} steps, each harder than the last, with one ring change.</p>
+<p><b>Shifting with one hand.</b> Zwift locks the left controller of a Zwift Ride (from firmware 1.3.0) and the left pod of a Click v2 to its own apps. On the
+Ride we tested it reported its buttons for about 25&nbsp;s after it was switched on and then fell silent, while the connection stayed up. Since
+0.10.4 velo^orbit follows what the left side sends and, while that side does not work and the right one does, shifts with the right alone (R407). The right paddles then
+shift synchronized whatever mode the bike is set to, so they still reach all {len(SH["up"])} gears of the sequence in Table&nbsp;{tab_no[0]+2}; on a Click&nbsp;v2 <b>+</b> shifts
+harder and <b>B</b>, unless the rider gave it another action, easier. The bike's own mode is back as soon as the left side works. The physics does not change:
+a gear reached this way asks the trainer for the same resistance as one reached with both hands.</p>
 {table(["Mode", "Left lever, inner ring, from 50 × 17", "Right lever, easier, from 50 × 24"], mode_rows(),
        "What each front-shifting mode does on the default 50/34 × 11–34 bike.", "compact")}
 {table(["Step", "Teeth", "Ratio", "Gear no.", "Change", ""], sync_rows(),
@@ -914,9 +920,10 @@ calibrated.</p>
 test_rows = [
     ["orqwa-physics", "33", "speed at power; climbing and descent; wind; inertia and bearings; positions; tyres; gear ordering; derailleur shifts; the start gear on the outer ring; synchronized shift points and compensation, and each front-shifting mode; exact trainer mapping at many speeds, grades and winds; FTMS caps; mass scaling"],
     ["orqwa-session", "141", "ride integration; the chain takes its share of a power meter's power but not of the trainer's; synchronized shifting by default, and by hand; trainer updates and throttling; virtual gears and limit presses; derailleur shifts; bike changes mid-ride; calibration (8 tests: steady minute, dropouts, no speed, no cadence, unsteady, stops; the trainer brakes by the parameters as FTMS carries them); the rollout learned once from steady pedalling, and nothing from coasting or a speed that does not follow the flywheel; speed from cadence and gear (drive, freewheel, power fallback; a trainer in the loop rides the power's speed at 0, 50 and 100&nbsp;% difficulty; on a cassette, the trainer's speed on the bike's wheel); the brake trim (a trainer braking too little trimmed until cadence, gear and power agree; one far off falls back to the power's speed; unsteady pedalling, descents and a climb starting teach nothing; a near-flat road does)"],
-    ["orqwa-storage", "165", "bikes file (unreadable bikes kept aside, legacy profiles, set-up flag; crank length and front shifting read from files kept before them); each trainer's setup (calibration, learned rollout, trim, drivetrain, speed source, difficulty) by Bluetooth id, a trainer known only by name taking the setup without what was measured; riders' settings carried over once, old defaults corrected, the rider who used a trainer last deciding, a damaged file never overwritten; profile fields; pausing by pedalling on for profiles from before, and off when turned off"],
-    ["orqwa-app", "453", "a bike saved mid-ride shifts its own gears at once; positions set the drag; another drivetrain starts the learned rollout and the trim afresh, keeping the calibration; workouts ride the whole road; speed records only from rides whose trainer fell short at most 5&nbsp;% of the pedalling; HUD layouts; pausing by pedalling (stop and go on, stale readings, coasting downhill and a flywheel running down, a refused resume asked again, only its own pause ended, a resume by hand)"],
-    ["Godot smoke tests", "11 suites", "ride (gears, chainring shifts and their limits, HUD flash), bike form (custom teeth, crank length, front shifting) and drawing, devices (calibration dialog, bike prompt, the trainer's setup, the shifter's mapping), profile (the pause setting), ride summary and history (a trainer that fell short), settings, UI"],
+    ["orqwa-devices", "91", "the FTMS and shifter protocols; a left side locked by Zwift recognised by its model, firmware and challenge, and taken to work again once it reports its buttons; the right side alone shifting through every gear while the left is locked, not yet known to work or off; a Click v2's B standing in for its −, and a button the rider gave an action keeping it"],
+    ["orqwa-storage", "168", "bikes file (unreadable bikes kept aside, legacy profiles, set-up flag; crank length and front shifting read from files kept before them); each trainer's setup (calibration, learned rollout, trim, drivetrain, speed source, difficulty) by Bluetooth id, a trainer known only by name taking the setup without what was measured; riders' settings carried over once, old defaults corrected, the rider who used a trainer last deciding, a damaged file never overwritten; profile fields; pausing by pedalling on for profiles from before, and off when turned off"],
+    ["orqwa-app", "459", "a bike saved mid-ride shifts its own gears at once; positions set the drag; another drivetrain starts the learned rollout and the trim afresh, keeping the calibration; workouts ride the whole road; speed records only from rides whose trainer fell short at most 5&nbsp;% of the pedalling; HUD layouts; pausing by pedalling (stop and go on, stale readings, coasting downhill and a flywheel running down, a refused resume asked again, only its own pause ended, a resume by hand)"],
+    ["Godot smoke tests", "12 suites", "ride (gears, chainring shifts and their limits, HUD flash), bike form (custom teeth, crank length, front shifting) and drawing, devices (calibration dialog, bike prompt, the trainer's setup, the shifter's mapping), the state of each side of the shifter, profile (the pause setting), ride summary and history (a trainer that fell short), settings, UI"],
 ]
 S.append(f"""<h2>10. Testing</h2>
 <p>The claims of this paper are held by automated tests that run on every change (Table&nbsp;{tab_no[0]+1}). They test intended behaviour against the requirement,
@@ -945,6 +952,8 @@ mass on the flywheel (FTMS has no such parameter), or a feed-forward resistance 
 <li><b>Lateral dynamics</b> (lean, steering) affect only the picture, not the speed.</li>
 <li><b>Shift maps.</b> Synchronized shifting uses Shimano's default compensation of two cogs and fixed shift points. Di2 and AXS let riders move both;
 offering that is straightforward.</li>
+<li><b>A locked left side</b> leaves no front lever, so compensating and by-hand shifting (Section&nbsp;5) need both sides. Only Zwift's servers can unlock it, and
+velo^orbit does not ask them. A Click&nbsp;v2 under the lock has not been tried on hardware.</li>
 </ul>
 <h2>References</h2>
 <ol class="refs">
@@ -956,7 +965,7 @@ offering that is straightforward.</li>
 <li>F. Grappe, R. Candau, A. Belli, J. D. Rouillon. Aerodynamic drag in field cycling with special reference to the Obree's position. <i>Ergonomics</i> 40(12):1299–1311, 1997.</li>
 </ol>
 <p class="meta">velo^orbit is free software (GPL-3.0), a fork of ORQWA. The model is in <code>core/orqwa-physics</code> and <code>core/orqwa-session</code>; design
-records ADR&nbsp;0003, 0105, 0106, 0107 (amended) and 0109; requirements R373–R382, R384–R386, R398, R400, R402 and R403–R406.</p>
+records ADR&nbsp;0003, 0105, 0106, 0107 (amended) and 0109; requirements R373–R382, R384–R386, R398, R400, R402 and R403–R407.</p>
 """)
 
 CSS = """
