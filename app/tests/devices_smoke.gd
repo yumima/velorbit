@@ -5,6 +5,13 @@ extends SceneTree
 ## (R107), and the phone remote (#228).
 ## Run: godot --headless --path app -s res://tests/devices_smoke.gd
 
+const RIDE_RIGHT: Array[String] = [
+	"Right shifter", "Shift up", "Shift down", "Drop button (RB)", "Lever (ZR)"
+]
+const RIDE_LEFT: Array[String] = [
+	"Left shifter", "Shift up", "Shift down", "Drop button (LB)", "Lever (ZL)"
+]
+
 var _failed: bool = false
 
 
@@ -41,8 +48,8 @@ func _shifter_buttons() -> void:
 	var mapping: ButtonMapping = tab.get("_button_mapping")
 	var grid: GridContainer = mapping.find_children("*", "GridContainer", true, false)[0]
 	var choices: Array[Node] = grid.find_children("*", "OptionButton", false, false)
-	# A press, a hold and a double press of fourteen buttons, the most a shifter has (a Ride).
-	_check(choices.size() == 14 * 3, "a choice per press of each button: %d" % choices.size())
+	# A press, a hold and a double press of sixteen buttons, the most a shifter has (a Ride).
+	_check(choices.size() == 16 * 3, "a choice per press of each button: %d" % choices.size())
 	var press: OptionButton = choices[0]
 	_check(press.item_count == 1 + actions.size(), "nothing or any action")
 	_check(
@@ -61,26 +68,40 @@ func _shifter_buttons() -> void:
 	_check(_shown_choices(grid) == 2 * 2, "a choice per press of each of its buttons")
 	tab._on_devices_found([_click_v2()])
 	_check(grid.columns == 3, "a Click v2 offers a press and a hold")
+	# R407: a pair's right buttons right of its drawing, its left ones left of it.
+	var left: ButtonMapping = tab.get("_left_mapping")
+	var left_grid: GridContainer = left.find_children("*", "GridContainer", true, false)[0]
 	captions = _captions(grid)
-	_check(captions.size() == 10, "a Click v2's ten buttons: %s" % captions)
+	var others: PackedStringArray = _captions(left_grid)
 	_check(
-		captions[0] == "Plus (+)" and captions[1] == "Minus (−)",
-		"+ and − first, so the default map shifts: %s" % captions
+		captions == PackedStringArray(["Right pod", "Plus (+)", "Y", "Z", "A", "B"]),
+		"a Click v2's right pod, + first: %s" % captions
 	)
 	_check(
-		captions[2] == "Y (right pod)" and captions[9] == "Right (left pod)",
-		"then the right pod's letters and the left pod's arrows: %s" % captions
+		others == PackedStringArray(["Left pod", "Minus (−)", "Up", "Down", "Left", "Right"]),
+		"its left pod, − first: %s" % others
 	)
-	_check(_shown_choices(grid) == 10 * 2, "a choice per press of each of its buttons")
+	_check(
+		_shown_choices(grid) + _shown_choices(left_grid) == 10 * 2,
+		"a choice per press of each of its ten buttons"
+	)
 	tab._on_devices_found([_ride()])
 	_check(grid.columns == 3, "a Zwift Ride offers a press and a hold")
 	captions = _captions(grid)
-	_check(captions.size() == 14, "a Zwift Ride's fourteen buttons: %s" % captions)
+	others = _captions(left_grid)
 	_check(
-		captions[0] == "Right shift up" and captions[10] == "Right shift down",
-		"shift up first, then shift down after the Click v2's ten: %s" % captions
+		Array(captions.slice(0, 5)) == RIDE_RIGHT and captions.size() == 9,
+		"a Ride's right controller, its paddles first, then its lever: %s" % captions
 	)
-	_check(_shown_choices(grid) == 14 * 2, "a choice per press of each of its buttons")
+	_check(
+		Array(others.slice(0, 5)) == RIDE_LEFT and others.size() == 9,
+		"its left controller likewise: %s" % others
+	)
+	_check(
+		_shown_choices(grid) + _shown_choices(left_grid) == 16 * 2,
+		"a choice per press of each of its sixteen buttons"
+	)
+	_check(left.visible, "the left list shows for a pair")
 	mapping.show_shifter(ButtonDialog.DI2)
 	_check(grid.columns == 4, "a Di2 offers a press, a hold and a double press")
 	captions = _captions(grid)
@@ -864,9 +885,9 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	var paddles: Array[String] = [
 		"Left shift up", "Left shift down", "Right shift up", "Right shift down"
 	]
-	_check(drawing.spots().size() == 16, "a Zwift Ride's fourteen buttons and two batteries")
+	_check(drawing.spots().size() == 18, "a Zwift Ride's sixteen buttons and two batteries")
 	tab._show_reading(DevicesTab.CONTROLLER, {"battery_left": 80, "battery_right": 15})
-	drawing.choose(15)
+	drawing.choose(17)
 	_check(
 		drawing.caption() == "Right battery: CR2032 coin cell inside the controller.",
 		"each controller's battery where it sits: %s" % drawing.caption()

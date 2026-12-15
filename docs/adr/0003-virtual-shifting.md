@@ -260,3 +260,41 @@ synchronized bike. `Shift::Up` and `Shift::Down` always shift synchronized: sing
 shifters have no front shifter. Fixed shift points and two cogs follow Shimano's defaults; Di2
 lets riders move both, which a later change could offer. The gear numbers stay the ratio order;
 a shift may skip numbers that belong to the other ring.
+
+## Amendment 2026-12-14: Zwift's lock, seen on a Ride (R407)
+
+A maintainer's Zwift Ride on firmware 1.3.0 ("Ride V2") showed the lock that the 2026-10-16
+amendment took from the community's account, and corrected that account in places:
+
+- **The challenge comes among the button reports**, on `…0002`, as `ff 03 00 …` (a protobuf with
+  a public key), not as the answer to the handshake on `…0004`: both halves answer `RideOn`
+  whether locked or not. It came 3 to 16 s after connecting and again some 14 s later.
+- **A locked left half tells of its buttons for a short while after it is switched on**, some
+  25 s, then not at all, with the link up and the handshake still answered. Connected later
+  than that, it sends no button report. Holding its power button switches it off and on, which
+  starts that while again: why the left paddles seemed to work after a reconnect and to stop
+  after a pause.
+- **`ff 05 00 …` is a status message**, sent every few seconds from the first second, locked or
+  not. It is not the half saying it stops.
+- **Nothing ORQWA writes changes it.** With and without `ff 04 00`, with the handshake once or
+  every 3 s, and with the left half alone or both, the half fell silent the same way.
+- **The right half is not locked**: connected by itself, its own buttons work throughout.
+
+Only Zwift's servers answer the challenge (an authenticated call from Zwift's own apps, and
+since Zwift bought it, ROUVY). ORQWA does not: it would need the rider's Zwift login kept in
+ORQWA, a network call in an offline app (R2), and an undocumented private service that changes
+without notice. `BikeControl` and QZ do not answer it for the Ride either.
+
+So ORQWA works with what the lock leaves (R407). `zwift_click_v2::Lock` follows what a left half
+says: not taken to work until it reports its buttons where `zwift_click_v2::locks` expects a
+lock (a Click v2's left pod, a Ride from firmware 1.3.0, read from Device Information), locked
+on the challenge, working again on a report 90 s or more after connecting. `DeviceEvent::Sides`
+carries each side's `SideState`. While the left side does not work, `shift::Controller` makes a
+right-side rear shift a synchronized one and lets `ControllerModel::stand_in` give unassigned
+right-side buttons the left side's shifts (a Click v2's B shifts down). Both halves stay
+connected as before, each counting its own buttons; a left half alone now looks for its right
+half too, since a locked left half relays nothing.
+
+Not checked on hardware: a Click v2's left pod under the lock (the pair of the 2026-10-19
+amendment was not locked), and a Ride unlocked in Zwift that day, whose first minute may show
+as locked until a later report rules it out.

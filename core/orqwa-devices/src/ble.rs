@@ -14,6 +14,7 @@ use btleplug::platform::{Adapter, Manager, Peripheral, PeripheralId};
 use futures::StreamExt;
 use orqwa_domain::battery::Battery;
 pub use orqwa_domain::shifting::ControllerModel;
+use orqwa_domain::shifting::SideState;
 use orqwa_domain::telemetry::{Telemetry, TrainerControl};
 use tokio::time::{sleep, timeout};
 use tracing::{debug, info, trace, warn};
@@ -77,6 +78,8 @@ const IDENTITY_TIMEOUT: Duration = Duration::from_secs(2);
 /// Device Information's manufacturer name and model number characteristics.
 const MANUFACTURER_NAME: u16 = 0x2A29;
 const MODEL_NUMBER: u16 = 0x2A24;
+/// Device Information's firmware revision characteristic.
+const FIRMWARE_REVISION: u16 = 0x2A26;
 /// A battery that does not answer in this time stays unknown rather than holding up the
 /// connection (R97).
 const BATTERY_TIMEOUT: Duration = Duration::from_secs(3);
@@ -254,6 +257,8 @@ impl Bluetooth {
                 lost_scan: None,
                 not_halves: HashSet::new(),
                 heard: Vec::new(),
+                lock: None,
+                sides_told: None,
                 answered: Vec::new(),
                 battery: Battery::default(),
                 cadence: cycling_power::Cadence::default(),
@@ -306,13 +311,13 @@ fn pressed(name: &str, presses: Vec<orqwa_domain::shifting::ButtonPress>) -> Opt
     Some(DeviceEvent::Buttons(presses))
 }
 
-/// Whether an advertisement's manufacturer data is a left half of `model`'s pair (R397).
-fn is_left_half(model: ControllerModel, manufacturer_data: &HashMap<u16, Vec<u8>>) -> bool {
+/// Whether an advertisement's manufacturer data is the `side` half of `model`'s pair (R397).
+fn is_half(model: ControllerModel, side: Side, manufacturer_data: &HashMap<u16, Vec<u8>>) -> bool {
     manufacturer_data
         .get(&zwift_click::MANUFACTURER)
         .and_then(|data| data.first())
         .and_then(|&device_type| Side::from_device_type(device_type))
-        == Some((model, Side::Left))
+        == Some((model, side))
 }
 
 /// Joins the two halves of a Click v2, and of a Zwift Ride's controllers (R337), each found as
@@ -366,7 +371,7 @@ type Notifications =
 enum Heard {
     /// The session ends: the device or its partner disconnected.
     End,
-    /// The pair's missing left half advertised, ready to join (R397).
+    /// The pair's missing half advertised, ready to join (R397, R407).
     Half(PeripheralId),
     Nothing,
 }
@@ -417,10 +422,14 @@ struct Driver {
     battery: Battery,
     /// The kinds of message each pod sent since connecting, each logged once.
     heard: Vec<(Side, u8)>,
+    /// What a pair's left half says of Zwift's lock, while it is connected (R407).
+    lock: Option<zwift_click_v2::Lock>,
+    /// How the halves were last told to be doing, so that only a change is told.
+    sides_told: Option<(SideState, SideState)>,
     /// The scan held while a pair's left half is missing (R397), so that it is heard as it
     /// wakes: let go when it joins or the session ends.
     half_scan: Option<Scan>,
-    /// The left half this right half was found or joined with: once known, no other joins.
+    /// The other half this half was found or joined with: once known, no other joins.
     half_known: Option<PeripheralId>,
     /// Devices already found not to be a left half of the pair: each is asked of once.
     not_halves: HashSet<PeripheralId>,
@@ -542,11 +551,12 @@ impl Driver {
         std::future::pending::<()>().await;
     }
 
-    /// Whether the device is the right half of a pair (a Click v2's pods, a Zwift Ride's
-    /// controllers), whose left half may join it (R397). A Ride's left half alone already
-    /// relays the right's buttons, and joining a right half to it would count them twice.
+    /// Whether the device is a half of a pair (a Click v2's pods, a Zwift Ride's controllers),
+    /// whose other half may join it (R397, R407). A Ride's left half alone relays the right's
+    /// buttons, but not once Zwift's lock silences it: the right half joins it too, and each
+    /// half's own buttons count from then on ([`Self::decode_halves`]).
     fn pairs(&self) -> bool {
-        self.device.side == Some(Side::Right)
+        self.device.side.is_some()
             && matches!(
                 self.device.model,
                 Some(ControllerModel::ZwiftClickV2 | ControllerModel::ZwiftRide)
@@ -558,6 +568,8 @@ impl Driver {
         self.keepalive.clear();
         self.answered.clear();
         self.heard.clear();
+        self.lock = None;
+        self.sides_told = None;
         self.battery = Battery::default();
         self.measured = Telemetry::default();
         self.tacx_controls = tacx::Controls::default();
@@ -575,6 +587,22 @@ impl Driver {
             self.measured.merge(telemetry);
         }
         event
+    }
+
+    /// Passes on what a notification tells, and how the halves are doing if it changed that;
+    /// false once no one listens.
+    async fn pass_on(
+        &mut self,
+        side: Option<Side>,
+        notification: &ValueNotification,
+        with_partner: bool,
+    ) -> bool {
+        if let Some(event) = self.read(side, notification)
+            && self.channels.events.send(event).await.is_err()
+        {
+            return false;
+        }
+        self.tell_sides(with_partner).await
     }
 
     /// Lets the look for the left half go once [`WATCH_FOR`] has passed since connecting.
@@ -601,19 +629,59 @@ impl Driver {
         );
     }
 
-    /// Which halves' buttons work (R399): both with the partner; a half alone its own, and a
-    /// Ride's left half the right's too, as it relays them. A device in one piece works whole.
-    fn sides(&self, with_partner: bool) -> DeviceEvent {
-        let (left, right) = match self.device.side {
-            _ if with_partner => (true, true),
-            Some(Side::Left) => (true, self.device.model == Some(ControllerModel::ZwiftRide)),
-            Some(Side::Right) => (false, true),
-            None => (true, true),
+    /// How the halves' buttons are doing (R399, R407). A connected right half works: it is
+    /// never locked. A connected left half is as its [`zwift_click_v2::Lock`] has it. A Ride's
+    /// left half alone relays the right's buttons, which are then as the left's own. A device
+    /// in one piece works whole.
+    fn sides(&self, with_partner: bool) -> (SideState, SideState) {
+        let Some(side) = self.device.side else {
+            return (SideState::Working, SideState::Working);
         };
-        DeviceEvent::Sides { left, right }
+        let left = if with_partner || side == Side::Left {
+            self.lock
+                .as_ref()
+                .map_or(SideState::Working, zwift_click_v2::Lock::state)
+        } else {
+            SideState::Off
+        };
+        let right = if with_partner || side == Side::Right {
+            SideState::Working
+        } else if self.device.model == Some(ControllerModel::ZwiftRide) {
+            left
+        } else {
+            SideState::Off
+        };
+        (left, right)
     }
 
-    /// Connects the left half that advertised as `id` to this right half, without dropping
+    /// Tells how the halves are doing if that changed since it was last told; false once no
+    /// one listens.
+    async fn tell_sides(&mut self, with_partner: bool) -> bool {
+        let sides = self.sides(with_partner);
+        if self.sides_told == Some(sides) {
+            return true;
+        }
+        self.sides_told = Some(sides);
+        let (left, right) = sides;
+        self.channels
+            .events
+            .send(DeviceEvent::Sides { left, right })
+            .await
+            .is_ok()
+    }
+
+    /// Counts each half's own buttons once both are connected; a Ride's left half alone
+    /// relays the right half's, which then count from it.
+    fn decode_halves(&mut self, with_partner: bool) {
+        let ride = self.device.model == Some(ControllerModel::ZwiftRide);
+        self.click_v2 = if ride && self.device.side == Some(Side::Left) && !with_partner {
+            zwift_click_v2::Buttons::left_alone()
+        } else {
+            zwift_click_v2::Buttons::default()
+        };
+    }
+
+    /// Connects the missing half that advertised as `id` to the one connected, without dropping
     /// it (R397). Returns the half that joined.
     async fn join_half(
         &mut self,
@@ -625,7 +693,7 @@ impl Driver {
             return (notifications, None);
         };
         let pod = Pod {
-            side: Side::Left,
+            side: self.device.side.map_or(Side::Left, Side::other),
             peripheral,
         };
         info!(device = %self.device.name, pod = pod.side.name(), "other half in reach");
@@ -642,8 +710,9 @@ impl Driver {
         self.half_known = Some(pod.peripheral.id());
         self.half_scan = None;
         info!(device = %self.device.name, halves = 2, "connected");
+        self.decode_halves(true);
         // A closed channel ends the session at its next turn.
-        let _ = self.channels.events.send(self.sides(true)).await;
+        let _ = self.tell_sides(true).await;
         if self.battery.is_known() {
             let _ = self
                 .channels
@@ -683,13 +752,14 @@ impl Driver {
         }
     }
 
-    /// Whether the device that advertised as `id` is this pair's left half, ready to join:
+    /// Whether the device that advertised as `id` is this pair's missing half, ready to join:
     /// the one known, or, before one is, any near one; not within [`HALF_RETRY`] of a try.
     /// `BlueZ` tells a device seen anew without its data: it is read then, once per device.
     async fn joins(&mut self, id: &PeripheralId, data: Option<HashMap<u16, Vec<u8>>>) -> bool {
-        let Some(model) = self.device.model else {
+        let (Some(model), Some(side)) = (self.device.model, self.device.side) else {
             return false;
         };
+        let missing = side.other();
         if *id == self.device.peripheral.id()
             || self.not_halves.contains(id)
             || self.half_known.as_ref().is_some_and(|known| known != id)
@@ -706,7 +776,7 @@ impl Driver {
         self.asked.insert(id.clone(), Instant::now());
         if let Some(data) = &data
             && !data.is_empty()
-            && !is_left_half(model, data)
+            && !is_half(model, missing, data)
         {
             self.not_halves.insert(id.clone());
             return false;
@@ -717,7 +787,7 @@ impl Driver {
         let Ok(Some(properties)) = peripheral.properties().await else {
             return false;
         };
-        if !is_left_half(model, &properties.manufacturer_data) {
+        if !is_half(model, missing, &properties.manufacturer_data) {
             // A device seen anew may not have told its data yet: only data that says
             // otherwise rules it out.
             if !properties.manufacturer_data.is_empty() {
@@ -813,8 +883,9 @@ impl Driver {
         self.connected = true;
         self.lost_scan = None;
         let connected_at = Instant::now();
+        self.decode_halves(partner.is_some());
         if events.send(DeviceEvent::Connected).await.is_err()
-            || events.send(self.sides(partner.is_some())).await.is_err()
+            || !self.tell_sides(partner.is_some()).await
             || (self.battery.is_known()
                 && events
                     .send(DeviceEvent::Battery(self.battery))
@@ -834,9 +905,7 @@ impl Driver {
                     let Some((side, notification)) = notification else {
                         return Ok(SessionEnd::Disconnected);
                     };
-                    if let Some(event) = self.read(side, &notification)
-                        && events.send(event).await.is_err()
-                    {
+                    if !self.pass_on(side, &notification, partner.is_some()).await {
                         return Ok(SessionEnd::HandleDropped);
                     }
                 }
@@ -991,14 +1060,8 @@ impl Driver {
                     Some(ControllerModel::ZwiftClickV2 | ControllerModel::ZwiftRide)
                 ) =>
             {
-                // A Ride's left half alone relays the right half's buttons: they count from it.
-                // A Click v2's left pod is not known to, so its right pod's bits stay its own.
-                let ride = self.device.model == Some(ControllerModel::ZwiftRide);
-                self.click_v2 = if ride && self.device.side == Some(Side::Left) {
-                    zwift_click_v2::Buttons::left_alone()
-                } else {
-                    zwift_click_v2::Buttons::default()
-                };
+                // A button down when the link dropped is let go of as far as ORQWA knows.
+                self.decode_halves(false);
                 // Told from the original Click by the advertising data, which names the pod.
                 let side = self.device.side.unwrap_or(Side::Right);
                 self.set_up_zwift_click_v2(peripheral, side).await?;
@@ -1068,6 +1131,7 @@ impl Driver {
     /// Logs the first message of each kind a pod sends in a connection: what a controller says
     /// before it falls silent.
     fn note_kind(&mut self, side: Side, value: &[u8]) {
+        self.note_lock(side, value);
         if let Some(&kind) = value.first()
             && !self.heard.contains(&(side, kind))
         {
@@ -1120,6 +1184,7 @@ impl Driver {
         let identity = Identity {
             manufacturer: read(MANUFACTURER_NAME).await,
             model: read(MODEL_NUMBER).await,
+            firmware: None,
         };
         info!(
             device = %self.device.name,
@@ -1174,6 +1239,7 @@ impl Driver {
         peripheral: &Peripheral,
         side: Side,
     ) -> Result<(), DeviceError> {
+        let firmware = self.read_firmware(peripheral, side).await;
         let control = self.start_zwift_click(peripheral).await?;
         if side == Side::Left {
             peripheral
@@ -1183,9 +1249,63 @@ impl Driver {
                     WriteType::WithoutResponse,
                 )
                 .await?;
+            let locks = self
+                .device
+                .model
+                .is_some_and(|model| zwift_click_v2::locks(model, firmware.as_deref()));
+            self.lock = Some(zwift_click_v2::Lock::new(locks, Instant::now()));
         }
         self.keepalive.push((peripheral.clone(), control));
         Ok(())
+    }
+
+    /// Reads a half's firmware version from its Device Information service (R407): a Ride's
+    /// decides whether Zwift locks its left half. Kept for the Devices page, the left half's
+    /// before the right's. Bounded and quiet: a half that tells none connects all the same.
+    async fn read_firmware(&mut self, peripheral: &Peripheral, side: Side) -> Option<String> {
+        let revision = characteristic(peripheral, FIRMWARE_REVISION).ok()?;
+        let value = timeout(IDENTITY_TIMEOUT, peripheral.read(&revision))
+            .await
+            .ok()?
+            .ok()?;
+        let firmware = String::from_utf8_lossy(&value)
+            .trim_matches(|c: char| c == '\0' || c.is_whitespace())
+            .to_owned();
+        if firmware.is_empty() {
+            return None;
+        }
+        info!(device = %self.device.name, pod = side.name(), %firmware, "firmware");
+        let mut identity = self
+            .channels
+            .identity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let identity = identity.get_or_insert_with(Identity::default);
+        if side == Side::Left || identity.firmware.is_none() {
+            identity.firmware = Some(firmware.clone());
+        }
+        Some(firmware)
+    }
+
+    /// Takes in what a half sent for what it says of Zwift's lock (R407), the left half's
+    /// only: the right is never locked.
+    fn note_lock(&mut self, side: Side, value: &[u8]) {
+        if side != Side::Left {
+            return;
+        }
+        let Some(lock) = &mut self.lock else {
+            return;
+        };
+        if lock.heard(value, Instant::now()) {
+            let name = &self.device.name;
+            match lock.state() {
+                SideState::Locked => warn!(
+                    device = %name,
+                    "left half locked by Zwift: it tells of its buttons only shortly after it is switched on"
+                ),
+                state => info!(device = %name, ?state, "left half"),
+            }
+        }
     }
 
     /// Subscribes to trainer data, takes control and restores the last control after a reconnect.
@@ -1381,10 +1501,11 @@ impl Driver {
                     }
                     _ => trace!(device = %name, pod, "Click v2 keepalive answered"),
                 },
-                Answer::Locked => warn!(
-                    device = %name, pod,
-                    "locked by Zwift: it tells of no buttons until it was in a Zwift session again"
-                ),
+                Answer::Locked => {
+                    if let Some(side) = side {
+                        self.note_lock(side, value);
+                    }
+                }
                 Answer::Stopped => warn!(device = %name, pod, "stopped telling of its buttons"),
                 Answer::Unknown => {
                     warn!(device = %name, pod, ?value, "unexpected Click v2 answer");
@@ -1482,23 +1603,41 @@ mod tests {
             HashMap::from([(zwift_click::MANUFACTURER, vec![device_type, 0x7b, 0x3f])])
         };
         // The Ride's left controller, asleep at the start, wakes (R397).
-        assert!(is_left_half(
+        assert!(is_half(
             ZwiftRide,
+            Side::Left,
             &advertising(zwift_click_v2::RIDE_LEFT)
         ));
-        assert!(is_left_half(
+        assert!(is_half(
             ZwiftClickV2,
+            Side::Left,
             &advertising(zwift_click_v2::LEFT_POD)
         ));
         assert!(
-            !is_left_half(ZwiftRide, &advertising(zwift_click_v2::RIDE_RIGHT)),
+            is_half(
+                ZwiftRide,
+                Side::Right,
+                &advertising(zwift_click_v2::RIDE_RIGHT)
+            ),
+            "the right half a left one misses"
+        );
+        assert!(
+            !is_half(
+                ZwiftRide,
+                Side::Left,
+                &advertising(zwift_click_v2::RIDE_RIGHT)
+            ),
             "a right half: another rider's"
         );
         assert!(
-            !is_left_half(ZwiftRide, &advertising(zwift_click_v2::LEFT_POD)),
+            !is_half(
+                ZwiftRide,
+                Side::Left,
+                &advertising(zwift_click_v2::LEFT_POD)
+            ),
             "a Click v2 pod does not complete a Ride"
         );
-        assert!(!is_left_half(ZwiftRide, &HashMap::new()));
+        assert!(!is_half(ZwiftRide, Side::Left, &HashMap::new()));
     }
 
     #[test]

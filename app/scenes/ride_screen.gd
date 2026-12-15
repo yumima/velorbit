@@ -880,7 +880,7 @@ func _on_control_requested(control: String) -> void:
 	elif control == "skip_step":
 		_skip_step()
 	elif control == "finish_ride":
-		# As the ride settings' Finish & save: saved, then the summary.
+		# As the ride settings' Finish ride & save: saved, then the summary.
 		if not _finished:
 			_on_finish_requested()
 	else:

@@ -63,7 +63,7 @@ use orqwa_domain::bike::Bike;
 use orqwa_domain::files::UsedFiles;
 use orqwa_domain::profile::Profile;
 use orqwa_domain::recording::{RideSummary, Sample};
-use orqwa_domain::shifting::{ButtonMap, Control, Navigation, Shift, ShiftInput};
+use orqwa_domain::shifting::{ButtonMap, Control, Navigation, Shift, ShiftInput, SideState};
 use orqwa_domain::telemetry::{CadenceSource, Telemetry, TrainerControl};
 use orqwa_domain::trainer::{Drivetrain, SpeedSource, TrainerSetup};
 use orqwa_domain::units::{Meters, MetersPerSecond, Percent, Watts};
@@ -4635,11 +4635,41 @@ impl App {
         paused
     }
 
-    /// Whether the shifter's left and right buttons work now (R399); `None` without a shifter
-    /// on the bike, with the keyboard alone.
+    /// How the shifter's left and right buttons are doing now (R399, R407); `None` without a
+    /// shifter on the bike, with the keyboard alone.
     #[must_use]
-    pub fn shifter_sides(&self) -> Option<(bool, bool)> {
+    pub fn shifter_sides(&self) -> Option<(SideState, SideState)> {
         self.shift_inputs.get(1).map(|input| input.sides())
+    }
+
+    /// How the chosen Bluetooth shifter's sides are doing (R407), for the Devices page; `None`
+    /// without one, as with the phone remote.
+    #[must_use]
+    pub fn bluetooth_shifter_sides(&self) -> Option<(SideState, SideState)> {
+        self.controller_id
+            .as_ref()
+            .and_then(|_| self.shift_inputs.get(1))
+            .map(|input| input.sides())
+    }
+
+    /// Whether Zwift locks the chosen Bluetooth shifter's left side (R407), as its model and
+    /// firmware tell once connected.
+    #[must_use]
+    pub fn shifter_locks(&self) -> bool {
+        self.controller_id
+            .as_ref()
+            .and_then(|_| self.shift_inputs.get(1))
+            .is_some_and(|input| input.locks())
+    }
+
+    /// The chosen Bluetooth shifter's firmware version, once it told it while connected
+    /// (R407); `None` without one, for the phone remote or one that tells none.
+    #[must_use]
+    pub fn shifter_firmware(&self) -> Option<String> {
+        self.controller_id
+            .as_ref()
+            .and_then(|_| self.shift_inputs.get(1))
+            .and_then(|input| input.firmware())
     }
 
     /// Pauses the ride when the rider stops pedalling and goes on when they pedal again, if
@@ -5693,7 +5723,14 @@ impl App {
         let sensor = self.sensor.take();
         let power_meter = self.power_meter.take();
         let cadence_sensor = self.cadence_sensor.take();
+        // The shifter too (R407): left connected, a Zwift Ride's controllers stay held and
+        // cannot be found by the next app, or by ORQWA started again.
+        let shifters: Vec<_> = self.shift_inputs.drain(1..).collect();
+        self.shift_inputs_connected.truncate(1);
         self.runtime.block_on(async {
+            for shifter in shifters {
+                shifter.close().await;
+            }
             for device in [trainer, sensor, power_meter, cadence_sensor]
                 .into_iter()
                 .flatten()
