@@ -451,7 +451,8 @@ Built in rideable steps:
   progress; Back or another click on the active Courses tab returns to the gallery (R246, #569)
 - [x] Path card: route in `#2EB0FF` on black (elevation profile on the course page only); since
   #192 on the course's own map, drawn when the course is prepared and kept in the `.oqc`; since
-  #203 the land around the whole route, black and white, with the names of its towns
+  #203 the land around the whole route with the names of its towns, in bright colours since
+  R408
 - [x] The ride's minimap on the course's map of the land around the whole route, its tiles
   kept in the `.oqc`, with the corridor in detail over it for the close view, on video
   courses too; colored or dark as each rider chooses (R70, #236)

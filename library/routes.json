@@ -115,6 +115,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "1a1c7bb36dbeccc7",
+      "start": [
+        26.87599,
+        100.23286
+      ],
       "track": [
         [
           0.0,
@@ -1824,6 +1828,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "7aefd9656fddea20",
+      "start": [
+        26.87599,
+        100.23286
+      ],
       "track": [
         [
           0.0,
@@ -3493,6 +3501,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "1383375e4dca03bf",
+      "start": [
+        26.87599,
+        100.23286
+      ],
       "track": [
         [
           0.0,
@@ -5186,6 +5198,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "001eafae5cbf3158",
+      "start": [
+        26.87599,
+        100.23286
+      ],
       "track": [
         [
           0.0,
@@ -6887,6 +6903,10 @@
       "place": "迪庆州",
       "shape": "loop",
       "route_key": "aa416b01fee48a4c",
+      "start": [
+        27.05148,
+        100.07394
+      ],
       "track": [
         [
           0.0,
@@ -8580,6 +8600,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "0def6e375c364caa",
+      "start": [
+        26.62993,
+        100.66118
+      ],
       "track": [
         [
           0.0,
@@ -10281,6 +10305,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "4dd26a704b0f203d",
+      "start": [
+        27.66593,
+        100.78271
+      ],
       "track": [
         [
           0.0,
@@ -11982,6 +12010,10 @@
       "place": "泸沽湖",
       "shape": "loop",
       "route_key": "bf48759d50998056",
+      "start": [
+        27.72497,
+        100.74086
+      ],
       "track": [
         [
           0.0,
@@ -13651,6 +13683,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "bf14d759ae9436e1",
+      "start": [
+        27.66245,
+        100.7833
+      ],
       "track": [
         [
           0.0,
@@ -15360,6 +15396,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "66e112cceb2ef6da",
+      "start": [
+        27.01371,
+        100.21271
+      ],
       "track": [
         [
           0.0,
@@ -17061,6 +17101,10 @@
       "place": "丽江市",
       "shape": "point_to_point",
       "route_key": "d811b1c57459809d",
+      "start": [
+        26.88057,
+        100.22066
+      ],
       "track": [
         [
           0.0,
@@ -18770,6 +18814,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "64b577b99f6a3798",
+      "start": [
+        26.88056,
+        100.2208
+      ],
       "track": [
         [
           0.0,
@@ -20471,6 +20519,10 @@
       "place": "丽江市",
       "shape": "out_and_back",
       "route_key": "97f4d91997c5fb40",
+      "start": [
+        26.88077,
+        100.22077
+      ],
       "track": [
         [
           0.0,
@@ -22156,6 +22208,10 @@
       "place": "丽江市",
       "shape": "point_to_point",
       "route_key": "5aa788e21354f8b1",
+      "start": [
+        26.88057,
+        100.22079
+      ],
       "track": [
         [
           0.0,
@@ -23849,6 +23905,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "8cc71315feee83d9",
+      "start": [
+        26.88077,
+        100.22064
+      ],
       "track": [
         [
           0.0,
@@ -25518,6 +25578,10 @@
       "place": "丽江市",
       "shape": "out_and_back",
       "route_key": "cf50ae4e52166565",
+      "start": [
+        26.92182,
+        100.19779
+      ],
       "track": [
         [
           0.0,
@@ -27219,6 +27283,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "162b0b6ee6cee2c6",
+      "start": [
+        26.88046,
+        100.22081
+      ],
       "track": [
         [
           0.0,
@@ -28896,6 +28964,10 @@
       "place": "丽江市",
       "shape": "loop",
       "route_key": "7d92a887dfe3adbd",
+      "start": [
+        26.88053,
+        100.22067
+      ],
       "track": [
         [
           0.0,
@@ -30605,6 +30677,10 @@
       "place": "迪庆州",
       "shape": "point_to_point",
       "route_key": "7ce677ea3d3533ab",
+      "start": [
+        27.17204,
+        100.06039
+      ],
       "track": [
         [
           0.0,
@@ -32290,6 +32366,10 @@
       "place": "Menton",
       "shape": "point_to_point",
       "route_key": "de55f9c077aa56d5",
+      "start": [
+        43.77091,
+        7.4955
+      ],
       "track": [
         [
           0.0,
@@ -34059,6 +34139,10 @@
       "place": "Menton",
       "shape": "loop",
       "route_key": "447c3f585b8c1492",
+      "start": [
+        43.77599,
+        7.50246
+      ],
       "track": [
         [
           0.0,
@@ -35744,6 +35828,10 @@
       "place": "Menton",
       "shape": "point_to_point",
       "route_key": "a848112254583490",
+      "start": [
+        43.77586,
+        7.50233
+      ],
       "track": [
         [
           0.0,
@@ -37421,6 +37509,10 @@
       "place": "Lourmarin",
       "shape": "loop",
       "route_key": "30576a5cf2e090ed",
+      "start": [
+        43.76019,
+        5.3583
+      ],
       "track": [
         [
           0.0,
@@ -39106,6 +39198,10 @@
       "place": "Lourmarin",
       "shape": "loop",
       "route_key": "cccccddf40219abb",
+      "start": [
+        43.76009,
+        5.35876
+      ],
       "track": [
         [
           0.0,
@@ -40815,6 +40911,10 @@
       "place": "Bonnieux",
       "shape": "loop",
       "route_key": "1205a43f402f2767",
+      "start": [
+        43.86201,
+        5.30623
+      ],
       "track": [
         [
           0.0,
@@ -42452,6 +42552,10 @@
       "place": "Bédoin",
       "shape": "point_to_point",
       "route_key": "ff8b3212ce956cab",
+      "start": [
+        44.12453,
+        5.18411
+      ],
       "track": [
         [
           0.0,
@@ -44097,6 +44201,10 @@
       "place": "Bédoin",
       "shape": "point_to_point",
       "route_key": "5a2fa492bd47cd8a",
+      "start": [
+        44.17294,
+        5.27819
+      ],
       "track": [
         [
           0.0,
@@ -45806,6 +45914,10 @@
       "place": "Nice",
       "shape": "point_to_point",
       "route_key": "4cfa716dbf12292d",
+      "start": [
+        43.67222,
+        7.2224
+      ],
       "track": [
         [
           0.0,
@@ -47491,6 +47603,10 @@
       "place": "Grasse",
       "shape": "point_to_point",
       "route_key": "d50561bb10c45924",
+      "start": [
+        43.65746,
+        6.92752
+      ],
       "track": [
         [
           0.0,
@@ -49144,6 +49260,10 @@
       "place": "Menton",
       "shape": "point_to_point",
       "route_key": "e962c7b6aeb7140a",
+      "start": [
+        43.77553,
+        7.50551
+      ],
       "track": [
         [
           0.0,
@@ -50677,6 +50797,10 @@
       "place": "Peille",
       "shape": "point_to_point",
       "route_key": "519cee11969ddd43",
+      "start": [
+        43.80307,
+        7.42318
+      ],
       "track": [
         [
           0.0,
@@ -52386,6 +52510,10 @@
       "place": "Menton",
       "shape": "loop",
       "route_key": "dcc83add4abd5b7d",
+      "start": [
+        43.77553,
+        7.50551
+      ],
       "track": [
         [
           0.0,
@@ -54171,6 +54299,10 @@
       "place": "Menton",
       "shape": "out_and_back",
       "route_key": "7bcf36c884c7a9da",
+      "start": [
+        43.77521,
+        7.50573
+      ],
       "track": [
         [
           0.0,
@@ -55880,6 +56012,10 @@
       "place": "Menton",
       "shape": "out_and_back",
       "route_key": "5c5265a3e1b051f6",
+      "start": [
+        43.77553,
+        7.50558
+      ],
       "track": [
         [
           0.0,
@@ -57493,6 +57629,10 @@
       "place": "Cadenet",
       "shape": "loop",
       "route_key": "e1e0dad49cf72fc5",
+      "start": [
+        43.73773,
+        5.35968
+      ],
       "track": [
         [
           0.0,
@@ -59186,6 +59326,10 @@
       "place": "Bédoin",
       "shape": "loop",
       "route_key": "a81dd6d17d38333a",
+      "start": [
+        44.12252,
+        5.17932
+      ],
       "track": [
         [
           0.0,
@@ -60863,6 +61007,10 @@
       "place": "Le Bourg-d'Oisans",
       "shape": "point_to_point",
       "route_key": "35b3be3bf66eff7d",
+      "start": [
+        45.05484,
+        6.03234
+      ],
       "track": [
         [
           0.0,
@@ -62508,6 +62656,10 @@
       "place": "Huez",
       "shape": "point_to_point",
       "route_key": "96d6eb34ea9ff427",
+      "start": [
+        45.09476,
+        6.07074
+      ],
       "track": [
         [
           0.0,
@@ -64121,6 +64273,10 @@
       "place": "Bonnieux",
       "shape": "point_to_point",
       "route_key": "c5512a64354effcb",
+      "start": [
+        43.82599,
+        5.31267
+      ],
       "track": [
         [
           0.0,
@@ -65830,6 +65986,10 @@
       "place": "Avignon",
       "shape": "loop",
       "route_key": "4b039294a92285a3",
+      "start": [
+        43.95149,
+        4.79439
+      ],
       "track": [
         [
           0.0,
@@ -67515,6 +67675,10 @@
       "place": "Menton",
       "shape": "loop",
       "route_key": "9410a1f9243127da",
+      "start": [
+        43.7748,
+        7.50279
+      ],
       "track": [
         [
           0.0,
@@ -69144,6 +69308,10 @@
       "place": "Nice",
       "shape": "point_to_point",
       "route_key": "06f475e96ac08756",
+      "start": [
+        43.66602,
+        7.20984
+      ],
       "track": [
         [
           0.0,
@@ -70813,6 +70981,10 @@
       "place": "Menton",
       "shape": "loop",
       "route_key": "5770acf2c8b9263f",
+      "start": [
+        43.77421,
+        7.50296
+      ],
       "track": [
         [
           0.0,
@@ -72582,6 +72754,10 @@
       "place": "Menton",
       "shape": "out_and_back",
       "route_key": "b684a91812bbd53e",
+      "start": [
+        43.77444,
+        7.50397
+      ],
       "track": [
         [
           0.0,
@@ -74319,6 +74495,10 @@
       "place": "Menton",
       "shape": "loop",
       "route_key": "2b76f3d15f658701",
+      "start": [
+        43.7743,
+        7.50339
+      ],
       "track": [
         [
           0.0,
@@ -76028,6 +76208,10 @@
       "place": "Menton",
       "shape": "point_to_point",
       "route_key": "f17b4f3802d63546",
+      "start": [
+        43.77418,
+        7.5028
+      ],
       "track": [
         [
           0.0,
@@ -77665,6 +77849,10 @@
       "place": "Esquièze-Sère",
       "shape": "out_and_back",
       "route_key": "be86244f739c0029",
+      "start": [
+        42.87494,
+        -0.00367
+      ],
       "track": [
         [
           0.0,
@@ -79358,6 +79546,10 @@
       "place": "Gavarnie",
       "shape": "out_and_back",
       "route_key": "a49f0929f59a792a",
+      "start": [
+        42.7851,
+        0.02164
+      ],
       "track": [
         [
           0.0,
@@ -81067,6 +81259,10 @@
       "place": "Baix Pallars",
       "shape": "out_and_back",
       "route_key": "8d1b2d452c5d2c13",
+      "start": [
+        42.3229,
+        1.06403
+      ],
       "track": [
         [
           0.0,
@@ -82744,6 +82940,10 @@
       "place": "Girona",
       "shape": "loop",
       "route_key": "b20fcab9a8535761",
+      "start": [
+        41.97276,
+        2.82189
+      ],
       "track": [
         [
           0.0,
@@ -84429,6 +84629,10 @@
       "place": "Girona",
       "shape": "loop",
       "route_key": "95f8deeee7a24896",
+      "start": [
+        41.97573,
+        2.82173
+      ],
       "track": [
         [
           0.0,
@@ -86130,6 +86334,10 @@
       "place": "Sóller",
       "shape": "out_and_back",
       "route_key": "a8dc54ce1d1a4f62",
+      "start": [
+        39.76486,
+        2.71699
+      ],
       "track": [
         [
           0.0,
@@ -87807,6 +88015,10 @@
       "place": "Sóller",
       "shape": "out_and_back",
       "route_key": "d2a9c674312cec67",
+      "start": [
+        39.76478,
+        2.71657
+      ],
       "track": [
         [
           0.0,
@@ -89492,6 +89704,10 @@
       "place": "Pollensa",
       "shape": "out_and_back",
       "route_key": "a28f397bfa6f6930",
+      "start": [
+        39.90651,
+        3.07683
+      ],
       "track": [
         [
           0.0,
@@ -91153,6 +91369,10 @@
       "place": "Sóller",
       "shape": "out_and_back",
       "route_key": "35fde6963e3deb72",
+      "start": [
+        39.76523,
+        2.71579
+      ],
       "track": [
         [
           0.0,

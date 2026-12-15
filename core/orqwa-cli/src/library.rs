@@ -64,6 +64,7 @@ struct Changes {
     skipped: Vec<String>,
     short: Vec<String>,
     moved: Vec<String>,
+    placed: Vec<String>,
     kept: Vec<String>,
 }
 
@@ -79,6 +80,10 @@ impl Changes {
             ("Left out (no bike rides)", &self.skipped),
             ("Left out (shorter than 10 km)", &self.short),
             ("In these collections now", &self.moved),
+            (
+                "Placed on the map (their start was not listed)",
+                &self.placed,
+            ),
             (
                 "Kept as they were (Ride with GPS could not be reached)",
                 &self.kept,
@@ -98,6 +103,7 @@ impl Changes {
             &self.skipped,
             &self.short,
             &self.moved,
+            &self.placed,
         ];
         if changed.iter().all(|names| names.is_empty()) {
             println!("No change.");
@@ -245,7 +251,7 @@ async fn check(
     changes: &mut Changes,
 ) {
     let mut kept = Vec::new();
-    for route in std::mem::take(&mut catalogue.routes) {
+    for mut route in std::mem::take(&mut catalogue.routes) {
         let Some(link) = rwgps::parse_link(&route.link) else {
             changes
                 .removed
@@ -268,6 +274,13 @@ async fn check(
                 let facts = rwgps::page_facts(&page);
                 let current = route.prepared_with == stored::PREPARATION;
                 if facts.revision == route.revision && current {
+                    // Listed before starts were (R408): nothing else of it changed.
+                    if route.start.is_none() {
+                        route.start = start(&page);
+                        if route.start.is_some() {
+                            changes.placed.push(describe(&route));
+                        }
+                    }
                     kept.push(route);
                     continue;
                 }
@@ -285,6 +298,13 @@ async fn check(
         }
     }
     catalogue.routes = kept;
+}
+
+/// Where the route or ride `page` shows starts; `None` if its track cannot be read.
+fn start(page: &serde_json::Value) -> Option<[f64; 2]> {
+    let gpx = String::from_utf8(rwgps::page_gpx(page).ok()?).ok()?;
+    let first = *orqwa_routes::track_points(&gpx).ok()?.first()?;
+    Some(route_library::start_of(first))
 }
 
 /// The catalogue entry of the route or ride `page` shows, prepared as Velorbit prepares it to

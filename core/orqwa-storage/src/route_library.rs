@@ -98,6 +98,10 @@ pub struct LibraryRoute {
     /// Fingerprint of the route as Velorbit prepares it, to find the rider's rides of it.
     #[serde(default)]
     pub route_key: Option<String>,
+    /// Where it starts, latitude and longitude, which places its track on the map (R408);
+    /// `None` in an entry from before it was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<[f64; 2]>,
     /// Thinned track for its card: metres east/north of the start.
     #[serde(default)]
     pub track: Vec<[f32; 2]>,
@@ -285,6 +289,7 @@ mod tests {
             place: "Girona".to_owned(),
             shape: Some(Shape::Loop),
             route_key: None,
+            start: Some([41.98311, 2.82493]),
             track: vec![[0.0, 0.0], [10.0, 5.0]],
             profile: vec![[0.0, 70.0], [71_400.0, 70.0]],
             added: "2026-12-07".to_owned(),
@@ -306,6 +311,7 @@ mod tests {
         assert_eq!(catalogue.routes.len(), 1);
         assert_eq!(catalogue.routes[0].name, "Sa Calobra");
         assert_eq!(catalogue.routes[0].shape, None);
+        assert_eq!(catalogue.routes[0].start, None);
     }
 
     #[test]

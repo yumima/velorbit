@@ -125,3 +125,17 @@ field for them: hosting them would cost storage and bandwidth Velorbit has no se
 each video carries its own licence. A later library could link to videos their creators host,
 under a licence that allows it; that would need a decision of its own.
 
+
+## Amendment 2026-12-15: maps on the cards (R408)
+
+A library card drew its line on a plain grid: the catalogue's track is in metres from the start,
+and the start was not listed, so nothing could place it on a map. Each route now has `start`, its
+latitude and longitude to five decimals (about a metre). Older Velorbits ignore the field, so the
+format stays 1. The sync fills in a missing start from the route's page without preparing the
+route again. Where a route starts is nothing new to tell: its page shows the whole track.
+
+The app draws the map itself instead of downloading a picture. Pictures in the repository would
+need a GPU in the workflow and grow it by about 300 KB a route. The tiles come from OpenFreeMap at
+the zoom of a course's own map picture, six to eight for each route, when its card first comes
+into view. The picture is kept in the cache under `library-maps/`, named after the route's start,
+track and profile, so a changed route gets a new one.

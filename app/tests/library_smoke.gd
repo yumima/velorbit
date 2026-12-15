@@ -113,6 +113,8 @@ func _run() -> void:
 	)
 	fresh.free()
 
+	_late_map(tab, finder)
+
 	mine.pressed.emit()
 	await process_frame
 	_check(not _public_view(tab) and import_button.visible, "back to My routes")
@@ -122,6 +124,34 @@ func _run() -> void:
 	if not _failed:
 		print("LIBRARY SMOKE TEST PASSED")
 	quit(1 if _failed else 0)
+
+
+## A library card and the route's dialog take their map once it is drawn (R408).
+func _late_map(tab: CoursesTab, finder: LibraryFinder) -> void:
+	var route: Dictionary = _card("")
+	# In two groups, as by country a route that crosses a border.
+	for group: String in ["FR", "ES"]:
+		tab.call("_add_group", {"group": group, "courses": [route]})
+	finder.open(route)
+	var id: String = route["path"]
+	var cards: Dictionary = tab.get("_cards")
+	var both: Array = cards[id]
+	_check(both.size() == 2, "a card in each group")
+	var maps: Array[PathCard] = []
+	for shown: CourseCard in both:
+		maps.append(shown.get("_path_card"))
+	var card: PathCard = maps[0]
+	var dialog: LibraryRouteDialog = finder.get("_dialog")
+	var close_up: PathCard = dialog.get("_path_card")
+	_check(not card.has_map() and not close_up.has_map(), "its line alone at first")
+	var image: Image = Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	tab.call("_on_map_drawn", id, image.save_png_to_buffer())
+	_check(card.has_map() and close_up.has_map(), "both show the map once drawn")
+	_check(maps[1].has_map(), "so does its card in the other group")
+	dialog.hide()
+	finder.open(route)
+	_check(close_up.has_map(), "the map is there when opened again")
+	dialog.hide()
 
 
 ## A card of `OrqwaApp.route_library()`, kept by the rider as `own` unless empty.

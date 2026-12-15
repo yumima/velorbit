@@ -236,26 +236,30 @@ pub async fn course_map(
         .iter()
         .map(|p| projection.project(p.lat, p.lon))
         .collect();
-    let frame = Frame::around(&track)?;
-    let mut osm = Osm::new(cache_dir.join("osm")).recording(used.clone());
-    if offline {
-        osm = osm.offline();
-    }
+    let osm = Osm::new(cache_dir.join("osm")).recording(used.clone());
+    let osm = if offline { osm.offline() } else { osm };
+    land_map(&projection, &track, osm, progress).await
+}
+
+/// Like [`course_map`], for a route known by its `track` alone, in metres of `projection`: a
+/// course not loaded, or a route of the public library (R408). Its tiles come from `osm`.
+pub(crate) async fn land_map(
+    projection: &LocalProjection,
+    track: &[(f64, f64)],
+    osm: Osm,
+    progress: Progress<'_>,
+) -> Option<Box<CourseMap>> {
+    let frame = Frame::around(track)?;
     let map = osm
         .area(
-            frame.corners(&projection),
-            frame.zoom(&projection),
+            frame.corners(projection),
+            frame.zoom(projection),
             &mut |done, total| progress(LoadStage::CourseMap, done, total),
         )
         .await
         .inspect_err(|error| warn!(%error, "no map for the course's picture"))
         .ok()?;
-    Some(Box::new(course_map::build(
-        &map,
-        &projection,
-        &track,
-        frame,
-    )))
+    Some(Box::new(course_map::build(&map, projection, track, frame)))
 }
 
 /// The map of the land `map` holds around `route`, drawn as a course's map is: a world's own map
