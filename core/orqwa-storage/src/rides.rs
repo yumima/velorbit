@@ -48,6 +48,7 @@ pub enum RideError {
 
 /// What the history knows about one ride.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::struct_excessive_bools)] // independent facts about the ride, not a state
 pub struct RideRecord {
     /// The route ridden.
     pub route: String,
@@ -74,11 +75,14 @@ pub struct RideRecord {
     /// Sped up or moved along in simulation (#53): not the rider's own effort, so it counts
     /// towards no records and no analysis.
     pub simulated: bool,
-    /// Drafting or keep together was enabled, or the speed came from the cadence and gear
-    /// (R380); speed records are excluded, measured power is real.
+    /// Drafting or keep together was enabled, or the trainer could not brake the gear the
+    /// legs drove (R404); speed records are excluded, measured power is real.
     pub assisted: bool,
     /// The speed came from the cadence and gear rather than the power (R380).
     pub speed_from_gears: bool,
+    /// The speed came from the cadence and gear, and the trainer could not brake the gear for
+    /// too much of the ride to count it (R404): why it is `assisted`, beside group assistance.
+    pub trainer_short: bool,
     /// The trainer ridden, by make and model where it told them (R364); `None` for rides
     /// saved before Velorbit kept it.
     pub trainer: Option<String>,
@@ -174,6 +178,7 @@ struct ClimbFile {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // the record's independent facts, as stored
 struct RideFile {
     format: u32,
     route: String,
@@ -214,6 +219,8 @@ struct RideFile {
     assisted: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     speed_from_gears: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    trainer_short: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     trainer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -342,6 +349,7 @@ impl From<&RideRecord> for RideFile {
             simulated: r.simulated,
             assisted: r.assisted,
             speed_from_gears: r.speed_from_gears,
+            trainer_short: r.trainer_short,
             trainer: r.trainer.clone(),
             shifter: r.shifter.clone(),
             analysis: r.analysis.as_ref().map(AnalysisFile::from),
@@ -390,6 +398,7 @@ impl From<RideFile> for RideRecord {
             simulated: f.simulated,
             assisted: f.assisted,
             speed_from_gears: f.speed_from_gears,
+            trainer_short: f.trainer_short,
             trainer: f.trainer,
             shifter: f.shifter,
             analysis: f
@@ -693,6 +702,7 @@ mod tests {
             simulated: false,
             assisted: false,
             speed_from_gears: false,
+            trainer_short: false,
             trainer: None,
             shifter: None,
             analysis: Some(RideAnalysis {

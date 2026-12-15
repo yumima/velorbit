@@ -101,7 +101,7 @@ func refresh() -> void:
 	elif on:
 		state = "connected" if remote.get("connected", false) else "waiting"
 	var label: String = DevicesTab.STATE_LABELS.get(state, "")
-	DevicesTab.paint_state(_state, state, tr(label) if not label.is_empty() else "")
+	DeviceItem.paint_state(_state, state, tr(label) if not label.is_empty() else "")
 	refreshed.emit(state, _state.text)
 	if _dialog.visible:
 		_dialog.refresh()

@@ -81,6 +81,9 @@ impl SimulatedHeart {
     }
 }
 
+/// The fake trainer's name, as it tells it.
+pub const TRAINER_NAME: &str = orqwa_domain::trainer::FAKE_TRAINER;
+
 /// Starts a fake trainer that reports telemetry every `period`.
 ///
 /// Reported power follows the active control: ERG reports the target; resistance scales the
@@ -93,7 +96,7 @@ impl SimulatedHeart {
 #[must_use]
 pub fn spawn(rider: FakeRider, period: Duration) -> DeviceHandle {
     DeviceHandle::spawn(
-        "Fake trainer".to_owned(),
+        TRAINER_NAME.to_owned(),
         true,
         move |mut channels| async move {
             if channels.events.send(DeviceEvent::Connected).await.is_err() {

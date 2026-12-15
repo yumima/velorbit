@@ -1,8 +1,8 @@
 class_name RideProfile
 extends VBoxContainer
 ## The ride settings' Profile tab (R98): the bike ridden and how the rider sits on it (R376),
-## the rider's figures, drivetrain and zones, changed during the ride as before it. The trainer
-## difficulty rides start with is left out; the Ride tab has the ride's own.
+## the rider's figures, preferences and zones, changed during the ride as before it. The trainer's
+## setup, its difficulty too, is under Devices (R403).
 
 ## The rider changed their profile: all of it, shaped like `OrqwaApp.profile()`.
 signal changed(profile: Dictionary)
@@ -38,7 +38,6 @@ func _init() -> void:
 	add_child(_bike_rows)
 	_bike.item_selected.connect(_on_bike_selected)
 	_position.item_selected.connect(_on_position_selected)
-	_form.hide_default_difficulty()
 	add_child(_form)
 	add_child(_zones)
 	_form.changed.connect(_on_changed)

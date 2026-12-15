@@ -49,7 +49,7 @@ static func capture(main: Control, out: String) -> void:
 	await tree.create_timer(0.3).timeout
 	var workout: Dictionary = {"kind": "power", "power_w": 200.0}
 	assert(app.start_workout(workout, false, false), "calorie screenshot workout starts")
-	start.ride_started.emit({"workout": workout, "on_course": false, "difficulty": 50.0})
+	start.ride_started.emit({"workout": workout, "on_course": false})
 	await tree.create_timer(6.0).timeout
 	for locale: String in ["en", "de"]:
 		TranslationServer.set_locale(locale)

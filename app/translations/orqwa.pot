@@ -7,6 +7,14 @@ msgstr ""
 msgid "%.1f / %.1f MiB"
 msgstr ""
 
+#: app/ui/trainer_setup_panel.gd
+msgid "%.2f m a turn, calibrated"
+msgstr ""
+
+#: app/ui/trainer_setup_panel.gd
+msgid "%.2f m a turn, learned while riding"
+msgstr ""
+
 #: app/ui/hud_panel.gd
 msgid "%d %% max"
 msgstr ""
@@ -759,6 +767,10 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
+#: app/ui/trainer_setup_panel.gd
+msgid "Brake trimmed by %+d %% to match the road; calibrating measures it exactly"
+msgstr ""
+
 #: app/ui/group_assistance.gd
 msgid "Braking"
 msgstr ""
@@ -771,7 +783,7 @@ msgstr ""
 msgid "Building the world · %d %%"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/phone_remote_row.gd
+#: app/ui/phone_remote_row.gd
 msgid "Button mapping"
 msgstr ""
 
@@ -811,6 +823,10 @@ msgstr ""
 msgid "Cadence"
 msgstr ""
 
+#: app/ui/trainer_setup_panel.gd
+msgid "Cadence and gear: your legs drive the bike through the gear, as on a bike. Power: your watts over the road."
+msgstr ""
+
 #: app/scenes/devices_tab.gd app/ui/device_sketch.gd
 msgid "Cadence sensor"
 msgstr ""
@@ -835,8 +851,8 @@ msgstr ""
 msgid "Calibrated"
 msgstr ""
 
-#: app/ui/trainer_calibration_dialog.gd
-msgid "Calibrated: %.2f m rollout per crank revolution"
+#: app/ui/trainer_setup_panel.gd
+msgid "Calibrated to brake climbs for %d kg"
 msgstr ""
 
 #: app/ui/device_sketch.gd
@@ -915,7 +931,7 @@ msgstr ""
 msgid "Cassette"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "Cassette: shift on the bike"
 msgstr ""
 
@@ -943,7 +959,7 @@ msgstr ""
 msgid "Chain, freewheel and gear shift volume; 0 mutes them"
 msgstr ""
 
-#: app/ui/device_sketch.gd app/ui/profile_form.gd
+#: app/ui/device_sketch.gd app/ui/trainer_setup_panel.gd
 msgid "Chainring"
 msgstr ""
 
@@ -1123,7 +1139,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "Cog"
 msgstr ""
 
@@ -1531,7 +1547,7 @@ msgstr ""
 msgid "Cyclocross"
 msgstr ""
 
-#: app/scenes/button_dialog.gd app/ui/device_sketch.gd
+#: app/ui/button_mapping.gd app/ui/device_sketch.gd
 msgid "D-Fly channel %d"
 msgstr ""
 
@@ -1663,6 +1679,10 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
+#: app/ui/trainer_setup_panel.gd
+msgid "Difficulty"
+msgstr ""
+
 #: app/ui/ride_options.gd
 msgid "Direction"
 msgstr ""
@@ -1779,7 +1799,7 @@ msgstr ""
 msgid "Drag to resize the overlay"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "Drivetrain"
 msgstr ""
 
@@ -1973,6 +1993,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Failed"
+msgstr ""
+
+#: app/ui/trainer_setup_panel.gd
+msgid "Fake trainer"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
@@ -2175,11 +2199,11 @@ msgstr ""
 msgid "From GPX…"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "From cadence and gear"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "From power, as on the road"
 msgstr ""
 
@@ -2747,10 +2771,6 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: app/ui/device_sketch.gd
-msgid "Level not reported yet."
-msgstr ""
-
 #: app/scenes/course_detail.gd
 msgid "Licence: %s"
 msgstr ""
@@ -2869,6 +2889,10 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "May"
+msgstr ""
+
+#: app/ui/trainer_setup_panel.gd
+msgid "Measured in your first minute of steady pedalling"
 msgstr ""
 
 #: app/ui/device_sketch.gd
@@ -3199,10 +3223,6 @@ msgstr ""
 msgid "Not calibrated"
 msgstr ""
 
-#: app/ui/trainer_calibration_dialog.gd
-msgid "Not calibrated: gearing from the profile's drivetrain."
-msgstr ""
-
 #: app/scenes/profile_tab.gd
 msgid "Not connected"
 msgstr ""
@@ -3255,7 +3275,7 @@ msgstr ""
 msgid "Not timed until checked."
 msgstr ""
 
-#: app/scenes/button_dialog.gd app/ui/device_sketch.gd
+#: app/ui/button_mapping.gd app/ui/device_sketch.gd
 msgid "Nothing"
 msgstr ""
 
@@ -3303,7 +3323,7 @@ msgstr ""
 msgid "On a course, the trainer holds the workout's power while you ride through its 3D world"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
 msgstr ""
 
@@ -3315,7 +3335,7 @@ msgstr ""
 msgid "On the crank arm: one pulse per revolution."
 msgstr ""
 
-#: app/scenes/button_dialog.gd
+#: app/ui/button_mapping.gd
 msgid "One action per press: shifting, view, music, workout or nothing."
 msgstr ""
 
@@ -3619,6 +3639,10 @@ msgstr ""
 msgid "Power zones, the top of each as a share of FTP"
 msgstr ""
 
+#: app/ui/profile_form.gd
+msgid "Preferences"
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "Preparing %s…"
 msgstr ""
@@ -3705,6 +3729,10 @@ msgstr ""
 
 #: app/ui/preparation_log.gd
 msgid "Ready in %s"
+msgstr ""
+
+#: app/ui/trainer_setup_panel.gd
+msgid "Real gear"
 msgstr ""
 
 #: app/ui/group_voice_dialog.gd
@@ -3923,7 +3951,7 @@ msgstr ""
 msgid "Ride {rides} this week."
 msgstr ""
 
-#: app/scenes/profile_dialog.gd
+#: app/scenes/profile_dialog.gd app/ui/profile_form.gd
 msgid "Rider"
 msgstr ""
 
@@ -4231,8 +4259,8 @@ msgstr ""
 msgid "Share a route on Ride with GPS with every rider: a form on GitHub, reviewed before it is listed"
 msgstr ""
 
-#: app/ui/ride_options.gd
-msgid "Share of the road gradient you feel; all of it when speed comes from cadence and gear"
+#: app/ui/trainer_setup_panel.gd
+msgid "Share of a climb the trainer brakes"
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -4311,7 +4339,7 @@ msgstr ""
 msgid "Simulation: %d×"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "Single cog: virtual gears"
 msgstr ""
 
@@ -4347,16 +4375,8 @@ msgstr ""
 msgid "Speakers"
 msgstr ""
 
-#: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
+#: app/ui/trainer_setup_panel.gd core/orqwa-app/src/hud.rs
 msgid "Speed"
-msgstr ""
-
-#: app/scenes/history_screen.gd
-msgid "Speed from cadence and gear"
-msgstr ""
-
-#: app/scenes/ride_summary_dialog.gd
-msgid "Speed from cadence and gear · speed records excluded"
 msgstr ""
 
 #: core/orqwa-domain/src/season.rs
@@ -4879,8 +4899,16 @@ msgstr ""
 msgid "Trainer calibrated"
 msgstr ""
 
-#: app/ui/profile_form.gd app/ui/ride_options.gd
-msgid "Trainer difficulty"
+#: app/ui/gear_cassette.gd
+msgid "Trainer can't brake this gear fully — shift down or calibrate it"
+msgstr ""
+
+#: app/scenes/history_screen.gd
+msgid "Trainer could not brake the gear"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Trainer could not brake the gear · speed records excluded"
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -4891,12 +4919,16 @@ msgstr ""
 msgid "Trainer difficulty −10 %"
 msgstr ""
 
-#: app/ui/ride_options.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "Trainer difficulty: %d %%"
 msgstr ""
 
-#: app/ui/ride_options.gd
+#: app/ui/trainer_setup_panel.gd
 msgid "Trainer difficulty: %d %%, the whole road while speed comes from cadence and gear"
+msgstr ""
+
+#: app/ui/trainer_setup_panel.gd
+msgid "Trainer setup: %s"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -5571,10 +5603,6 @@ msgstr ""
 msgid "Your last 90 days show an FTP of about %d W: critical power, W′ %.1f kJ. Now %d W."
 msgstr ""
 
-#: app/ui/profile_form.gd
-msgid "Your legs drive the bike through its gear and coast on the freewheel; no speed records then"
-msgstr ""
-
 #: app/ui/group_next_step.gd
 msgid "Your network changed. Press Join again and send the new reply to %s."
 msgstr ""
@@ -5651,24 +5679,12 @@ msgstr ""
 msgid "and above"
 msgstr ""
 
-#: app/ui/device_item.gd
-msgid "battery %d %%"
-msgstr ""
-
-#: app/ui/device_item.gd
-msgid "battery %s"
-msgstr ""
-
 #: app/ui/segment_list.gd
 msgid "best %s"
 msgstr ""
 
 #: app/translations/extra-msgids.txt
 msgid "chunks"
-msgstr ""
-
-#: app/ui/trainer_calibration_dialog.gd
-msgid "climb braking for %d kg"
 msgstr ""
 
 #: app/translations/extra-msgids.txt
@@ -5711,10 +5727,6 @@ msgstr ""
 msgid "kJ"
 msgstr ""
 
-#: app/ui/device_item.gd
-msgid "left %d %%"
-msgstr ""
-
 #: app/translations/extra-msgids.txt
 msgid "no Bluetooth adapter found"
 msgstr ""
@@ -5725,10 +5737,6 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "power: power meter"
-msgstr ""
-
-#: app/ui/device_item.gd
-msgid "right %d %%"
 msgstr ""
 
 #: app/translations/extra-msgids.txt

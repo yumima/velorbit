@@ -32,7 +32,7 @@ func _run() -> void:
 	orqwa.load_route(path, true)
 	await orqwa.route_loaded
 	_check(orqwa.connect_fake_trainer(250.0, 90.0), "fake trainer connected")
-	_check(orqwa.start_ride(50.0, false, {"kind": "none"}), "short route started")
+	_check(orqwa.start_ride(false, {"kind": "none"}), "short route started")
 	start.ride_started.emit(start.ride_options())
 	var until: int = Time.get_ticks_msec() + 15000
 	while not summary.visible and Time.get_ticks_msec() < until:
@@ -89,7 +89,32 @@ func _run() -> void:
 		summary._assisted.visible and records.visible,
 		"assisted rides are labelled and keep real power records"
 	)
+	# A ride on cadence and gear counts (R404): no note, unless the trainer fell short of the road.
 	record_ride["assisted"] = false
+	record_ride["speed_from_gears"] = true
+	summary.call("_show_ride", record_ride)
+	_check(not summary._assisted.visible, "a gear-speed ride that counted needs no note")
+	record_ride["assisted"] = true
+	summary.call("_show_ride", record_ride)
+	_check(
+		summary._assisted.text == "Assisted group ride · speed records excluded",
+		"a group-assisted ride on cadence and gear is not blamed on the trainer"
+	)
+	record_ride["trainer_short"] = true
+	summary.call("_show_ride", record_ride)
+	_check(
+		(
+			summary._assisted.visible
+			and (
+				summary._assisted.text
+				== "Trainer could not brake the gear · speed records excluded"
+			)
+		),
+		"a trainer short of the gear says so: %s" % summary._assisted.text
+	)
+	record_ride["assisted"] = false
+	record_ride["speed_from_gears"] = false
+	record_ride["trainer_short"] = false
 	# Segment times (R304), as a card told at the finish may have gone with the ride screen.
 	record_ride["simulated"] = true
 	record_ride["segments"] = [
@@ -372,7 +397,7 @@ func _continuation(
 	orqwa.load_route(path, true)
 	await orqwa.course_added
 	orqwa.reset_continuation()
-	_check(orqwa.start_ride(50.0, false, {"kind": "none"}), "unfinished course starts")
+	_check(orqwa.start_ride(false, {"kind": "none"}), "unfinished course starts")
 	start.ride_started.emit(start.ride_options())
 	await create_timer(1.3).timeout
 	ride.call("_on_finish_requested")
@@ -453,7 +478,7 @@ func _continuation(
 		_check(saved_position == expected, "map and profile mark the same saved course position")
 		_check(map._marker_screen_position().is_finite(), "the saved map marker is visible")
 	TranslationServer.set_locale("en")
-	_check(orqwa.continue_ride(50.0, false, {"kind": "none"}), "Continue ride starts")
+	_check(orqwa.continue_ride(false, {"kind": "none"}), "Continue ride starts")
 	var state: Dictionary = orqwa.ride_state()
 	var position: float = state["position_m"]
 	var metrics: Dictionary = state["metrics"]
@@ -489,7 +514,7 @@ func _continuation(
 	_check(
 		FileAccess.file_exists(first) and FileAccess.file_exists(second), "reset keeps activities"
 	)
-	_check(orqwa.start_ride(50.0, false, {"kind": "none"}), "From start starts")
+	_check(orqwa.start_ride(false, {"kind": "none"}), "From start starts")
 	var start_position: float = orqwa.ride_state()["position_m"]
 	_check(start_position == 0.0, "From start starts at the beginning")
 	orqwa.abort_ride()

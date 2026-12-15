@@ -12,6 +12,14 @@ Two layers, kept apart (CLAUDE.md: logic in Rust, Godot presents):
   + ½·ρ·CdA·v_air² + m·a`, tested in Rust. `lean_angle` (`tan λ = v² · κ / g`) lives there too
   and reaches Godot as `OrqwaApp.lean_angle`. Anything that changes speed, distance, the FIT
   file or the trainer belongs here, never in GDScript.
+- **Speed from cadence and gear** is the default (R404, ADR 0107): `orqwa-session` drives the bike
+  at cadence × the gear's development (on a cassette, the trainer's own speed on the bike's
+  wheel) through a freewheel, while the trainer brakes the road's force at that speed times the
+  gear's leverage (`VirtualGears::in_gear`), the whole road (R382). The brake trim
+  (`orqwa_session::brake_trim`, R405) compares the trainer's measured hub power with the road's at
+  the gear's speed and scales what it is asked; a trainer it cannot bring right (`trainer_short`)
+  leaves the speed to the power. The trainer's setup (drivetrain, speed source, difficulty,
+  calibration, learned rollout, trim) is the trainer's, in `orqwa_storage::trainers` (ADR 0109).
 - **Rider and bike motion** (R46, R91) is presentation only: it reads the ride state and never
   feeds back. `app/scenes/rider_motion.gd` (`RiderMotion`) turns grade, the bend's lean,
   effort (W/kg) and cadence into the bike's pitch, lean and rock and the rider's standing and

@@ -143,7 +143,8 @@ func show_state(state: Dictionary) -> void:
 	var zones: Dictionary = state["metric_zones"]
 	_hud.show_zones(zones)
 	_workout.show_state(state["workout"], state["heart_rate"])
-	_gear.show_gear(state.get("gear"))
+	var short: bool = state.get("trainer_short", false)
+	_gear.show_gear(state.get("gear"), short)
 
 
 ## The size the overlay's content needs, in interface units: the overlay window's base size.

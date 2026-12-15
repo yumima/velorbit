@@ -341,7 +341,13 @@ func _card(rider: Dictionary, active: bool, deletable: bool) -> PanelContainer:
 			settings.add_child(UiTheme.caption(caption))
 			var value: Label = Label.new()
 			var text: String = row[1]
-			value.text = tr(text)
+			var translated: bool = row.size() < 3 or row[2]
+			value.auto_translate_mode = (
+				Node.AUTO_TRANSLATE_MODE_INHERIT
+				if translated
+				else Node.AUTO_TRANSLATE_MODE_DISABLED
+			)
+			value.text = tr(text) if translated else text
 			settings.add_child(value)
 		columns.add_child(settings)
 		_show_zones(columns, rider)
@@ -422,8 +428,9 @@ func _key_figures(rider: Dictionary) -> String:
 	)
 
 
-## Everything the dialog has, as `[caption, value]` rows (#194); the HUD only as default or
-## custom, its metrics would make the column far too long.
+## Everything the dialog has, as `[caption, value]` rows (#194), and the bike ridden, its name
+## as `[caption, name, false]` (not translated); the HUD only as default or custom, its metrics
+## would make the column far too long.
 func _setting_rows(rider: Dictionary) -> Array[Array]:
 	var imperial: bool = rider.get("units", "metric") == "imperial"
 	var weight: float = rider.get("rider_mass_kg", 0.0)
@@ -438,7 +445,6 @@ func _setting_rows(rider: Dictionary) -> Array[Array]:
 		var language_name: String = entry[1]
 		if code == chosen and not code.is_empty():
 			language = language_name
-	var single_cog: bool = rider.get("drivetrain", "single_cog") == "single_cog"
 	var id: String = rider.get("id", "")
 	var hud: PackedStringArray = (
 		_orqwa.hud_layout_of(id, false) if _orqwa != null else OrqwaApp.hud_default_layout()
@@ -448,7 +454,6 @@ func _setting_rows(rider: Dictionary) -> Array[Array]:
 		_orqwa.hud_layout_of(id, true) if _orqwa != null else OrqwaApp.hud_default_layout()
 	)
 	var custom_workout_hud: bool = workout_hud != OrqwaApp.hud_default_layout()
-	var difficulty: float = rider.get("default_difficulty_pct", 50.0)
 	var rides_per_week: int = rider.get("rides_per_week", 0)
 	# i18n-begin
 	var rows: Array[Array] = [
@@ -466,22 +471,18 @@ func _setting_rows(rider: Dictionary) -> Array[Array]:
 			),
 		],
 		["Language", language],
-		[
-			"Drivetrain",
-			"Single cog: virtual gears" if single_cog else "Cassette: shift on the bike",
-		],
 	]
 	# i18n-end
-	if single_cog:
-		var chainring: int = rider.get("chainring", 50)
-		var cog: int = rider.get("cog", 14)
-		rows.append(["Chainring", "%d T" % chainring])
-		rows.append(["Cog", "%d T" % cog])
+	# The bike ridden; only the active rider's bikes are known here.
+	if _orqwa != null and id == _orqwa.profile().get("id", ""):
+		for bike: Dictionary in _orqwa.bikes():
+			if bike.get("active", false):
+				# Named by the rider: never translated.
+				rows.insert(3, ["Bike", bike.get("name", ""), false])
 	# i18n-begin
 	rows.append(["Ride HUD", "Custom" if custom_hud else "Default"])
 	rows.append(["Workout HUD", "Custom" if custom_workout_hud else "Default"])
 	# i18n-end
-	rows.append(["Trainer difficulty", "%d %%" % roundi(difficulty)])
 	if rides_per_week > 0:
 		rows.append(["Rides planned per week", "%d" % rides_per_week])
 	return rows

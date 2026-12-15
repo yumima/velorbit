@@ -6,6 +6,7 @@
 //! the same engine runs headless in the CLI, in tests and behind the 3D world.
 
 pub mod analysis;
+pub mod brake_trim;
 pub mod calibration;
 pub mod calories;
 pub mod estimate;
@@ -17,12 +18,14 @@ pub mod workout;
 
 use std::time::Duration;
 
+use brake_trim::BrakeTrim;
 use orqwa_domain::recording::{Location, Sample};
 use orqwa_domain::shifting::Shift;
 use orqwa_domain::telemetry::{CadenceSource, Telemetry, TrainerControl};
 use orqwa_domain::units::{GradePercent, Kilograms, Meters, MetersPerSecond, Percent, Rpm, Watts};
 use orqwa_physics::{
-    DescentMode, GroupEffect, Motion, RiderSetup, VirtualGears, trainer_grade, trainer_parameters,
+    DescentMode, GroupEffect, Motion, RiderSetup, VirtualGears, WHEEL_CIRCUMFERENCE, trainer_grade,
+    trainer_limited, trainer_parameters,
 };
 use orqwa_routes::{Route, RoutePosition};
 use workout::{Workout, WorkoutControl, WorkoutState};
@@ -63,10 +66,13 @@ pub struct RideConfig {
     /// The rider-plus-bike mass the trainer brakes climbs for, as calibrating it measured
     /// (R374); `None` if not calibrated, when it is taken to brake for the rider's.
     pub trainer_mass: Option<Kilograms>,
-    /// Whether, on virtual gears, the speed is the gear's at the rider's cadence (R380): the
-    /// legs drive the bike through its gear and a freewheel, rather than the power over the
-    /// road.
+    /// Whether the speed is the gear's at the rider's cadence (R380, R404): the legs drive the
+    /// bike through its gear and a freewheel, rather than the power over the road. On virtual
+    /// gears the gear is the one ridden; on a cassette the trainer's own speed tells it.
     pub speed_from_gears: bool,
+    /// The factor the trainer's brake trim starts at (R405), as the trainer kept it; `None`
+    /// for a trainer with no brake to check, such as the fake one.
+    pub trim: Option<f64>,
 }
 
 impl Default for RideConfig {
@@ -81,6 +87,7 @@ impl Default for RideConfig {
             cadence: CadenceSource::Automatic,
             trainer_mass: None,
             speed_from_gears: false,
+            trim: None,
         }
     }
 }
@@ -141,6 +148,10 @@ pub struct RideState {
     pub workout: Option<WorkoutState>,
     /// The virtual gear, with virtual gears.
     pub gear: Option<Gear>,
+    /// Whether the trainer cannot brake as the road asks (R404, R405): FTMS's limits, or a
+    /// trainer braking too far from what it is asked for the trim to put right. The speed
+    /// then comes from the power meanwhile.
+    pub trainer_short: bool,
 }
 
 /// The latest power and cadence of each device that measures them; `None` for what a device
@@ -148,6 +159,8 @@ pub struct RideState {
 #[derive(Debug, Clone, Copy, Default)]
 struct Readings {
     trainer_power: Option<Watts>,
+    /// The trainer's own speed: its flywheel's, on the wheel trainers assume (R404).
+    trainer_speed: Option<MetersPerSecond>,
     trainer_cadence: Option<Rpm>,
     meter_power: Option<Watts>,
     meter_cadence: Option<Rpm>,
@@ -202,6 +215,9 @@ pub struct Ride {
     limit_harder: bool,
     /// Whether the last slope sent was beyond what the trainer can be asked for (R378).
     trainer_limited: bool,
+    /// Whether the trainer brakes what it is asked (R405); `None` for one with no brake to
+    /// check.
+    trim: Option<BrakeTrim>,
 }
 
 impl Ride {
@@ -249,6 +265,7 @@ impl Ride {
             limit_presses: 0,
             limit_harder: false,
             trainer_limited: false,
+            trim: config.trim.map(BrakeTrim::new),
         }
     }
 
@@ -258,6 +275,7 @@ impl Ride {
         let readings = &mut self.readings;
         readings.trainer_power = telemetry.power.or(readings.trainer_power);
         readings.trainer_cadence = telemetry.cadence.or(readings.trainer_cadence);
+        readings.trainer_speed = telemetry.speed.or(readings.trainer_speed);
         self.telemetry.merge(telemetry);
         self.choose_readings();
     }
@@ -295,6 +313,7 @@ impl Ride {
     pub fn on_trainer_lost(&mut self) {
         self.readings.trainer_power = None;
         self.readings.trainer_cadence = None;
+        self.readings.trainer_speed = None;
         self.telemetry.speed = None;
         self.choose_readings();
     }
@@ -340,6 +359,7 @@ impl Ride {
                 .step(&setup, power, grade, MetersPerSecond(0.0), dt),
         };
         self.distance = Meters(self.distance.0 + covered.0);
+        self.update_trim(&setup, dt);
         if let Some(route) = &self.route {
             self.distance = Meters(self.distance.0.min(route.length().0));
         }
@@ -362,10 +382,55 @@ impl Ride {
             .is_some_and(|workout| !workout.paused() && workout.power().is_some())
     }
 
-    /// Whether the speed is the gear's at the rider's cadence (R380): chosen, on virtual gears.
+    /// Whether the speed is the gear's at the rider's cadence (R380, R404): chosen, on virtual
+    /// gears, or on a cassette with a trainer that tells its speed.
     #[must_use]
     pub fn speed_from_gears(&self) -> bool {
-        self.config.speed_from_gears && self.config.gears.is_some()
+        self.config.speed_from_gears
+            && (self.config.gears.is_some() || self.readings.trainer_speed.is_some())
+    }
+
+    /// The trainer difficulty the ride was given (R14).
+    #[must_use]
+    pub fn difficulty(&self) -> Percent {
+        self.config.difficulty
+    }
+
+    /// How the ride treats descents (R15).
+    #[must_use]
+    pub fn descent(&self) -> DescentMode {
+        self.config.descent
+    }
+
+    /// Whether the rider pedals: a cadence and a push, as a lingering cadence alone is none.
+    #[must_use]
+    pub fn pedalling(&self) -> bool {
+        self.telemetry
+            .cadence
+            .is_some_and(|c| c.0 >= MIN_PEDALLING_CADENCE)
+            && self.telemetry.power.is_some_and(|p| p.0 > 0.0)
+    }
+
+    /// Whether the trainer cannot brake as the road asks (R404, R405): at FTMS's limits, or
+    /// braking too far from what it is asked for the trim to put right.
+    #[must_use]
+    pub fn trainer_short(&self) -> bool {
+        self.trainer_limited || self.trim.is_some_and(|trim| trim.out_of_range())
+    }
+
+    /// The factor the brake trim has come to (R405), for the trainer to keep; `None` without
+    /// one.
+    #[must_use]
+    pub fn trim(&self) -> Option<f64> {
+        self.trim.map(|trim| trim.factor())
+    }
+
+    /// Starts the brake trim again at `factor` (R405), as another trainer connected mid-ride
+    /// kept it, or none for one with no brake to check; the trainer hears of it on the next
+    /// tick.
+    pub fn set_trim(&mut self, factor: Option<f64>) {
+        self.trim = factor.map(BrakeTrim::new);
+        self.last_control = None;
     }
 
     /// Chooses whether the speed is the gear's at the rider's cadence (R380), during the ride.
@@ -376,21 +441,28 @@ impl Ride {
         self.last_control = None;
     }
 
-    /// Whether the rider's legs drive the bike through its gear (R380): speed from cadence and
-    /// gear chosen, on virtual gears, and neither a workout holding the power nor the group
+    /// Whether the speed is to come from the rider's legs through the gear (R380): speed from
+    /// cadence and gear chosen, and neither a workout holding the power nor the group
     /// assisting, which act through the power over the road.
-    fn legs_drive(&self) -> bool {
+    fn legs_chosen(&self) -> bool {
         self.speed_from_gears()
             && !self.holds_power()
             && self.group_effect == GroupEffect::default()
     }
 
+    /// Whether the rider's legs drive the bike through its gear now: chosen, and the trainer
+    /// brakes as the road asks. A trainer short of that would let the legs turn the gear, and so
+    /// the bike, faster than the rider's power takes it (R404).
+    fn legs_drive(&self) -> bool {
+        self.legs_chosen() && !self.trainer_short()
+    }
+
     /// Whether the trainer brakes the whole road whatever the difficulty (R382): while the legs
-    /// drive the bike, a lighter road would turn them, and so the bike, faster than the road
-    /// lets the rider's power.
+    /// are to drive the bike, a lighter road would turn them, and so the bike, faster than the
+    /// road lets the rider's power.
     #[must_use]
     pub fn difficulty_held(&self) -> bool {
-        self.legs_drive()
+        self.legs_chosen()
     }
 
     /// The difficulty the trainer brakes with: the rider's, or the whole road while their
@@ -413,13 +485,60 @@ impl Ride {
         if !self.legs_drive() {
             return None;
         }
-        let gears = self.config.gears?;
         let cadence = self.telemetry.cadence?.0;
         // A cadence lingers after the rider stops, a crank counter's for seconds: only power
         // tells they still push.
         let pushing = self.telemetry.power.is_some_and(|p| p.0 > 0.0);
-        (cadence >= MIN_PEDALLING_CADENCE && pushing)
-            .then(|| MetersPerSecond(cadence / 60.0 * gears.development(self.gear).0))
+        if cadence < MIN_PEDALLING_CADENCE || !pushing {
+            return None;
+        }
+        self.gear_speed(cadence)
+    }
+
+    /// The bike's speed in the gear ridden at `cadence`: on virtual gears what the gear rolls;
+    /// on a cassette the trainer's own speed, which is its real gear's at the cadence, on the
+    /// bike's wheel rather than the one trainers assume (R404).
+    fn gear_speed(&self, cadence: f64) -> Option<MetersPerSecond> {
+        match self.config.gears {
+            Some(gears) => Some(MetersPerSecond(
+                cadence / 60.0 * gears.development(self.gear).0,
+            )),
+            None => self.readings.trainer_speed.map(|speed| {
+                MetersPerSecond(
+                    speed.0 * self.config.setup.wheel_circumference.0 / WHEEL_CIRCUMFERENCE.0,
+                )
+            }),
+        }
+    }
+
+    /// Steps the brake trim (R405): what the trainer should take at its hub for the road it was
+    /// asked to brake, at the bike's speed in the gear ridden, against what it measured.
+    fn update_trim(&mut self, setup: &RiderSetup, dt: Duration) {
+        let cadence = self.readings.cadence(self.config.cadence);
+        let grade = trainer_grade(
+            self.group_effect.grade(self.road_grade()),
+            self.trainer_difficulty(),
+        );
+        let expected = (!self.holds_power() && !self.trainer_limited)
+            .then(|| cadence.and_then(|c| self.gear_speed(c.0)))
+            .flatten()
+            .map(|speed| Watts(setup.power_to_hold(speed, grade).0 * setup.drivetrain_efficiency));
+        // What the trainer was asked, for telling a change of it: the gradient, and the gear.
+        let force = grade.0
+            + self
+                .config
+                .gears
+                .map_or(0.0, |gears| 100.0 * gears.ratio(self.gear));
+        let short = self.trainer_short();
+        let measured = self.readings.trainer_power;
+        if let Some(trim) = &mut self.trim {
+            trim.update(dt, cadence, force, expected, measured);
+        }
+        if self.trainer_short() != short {
+            // The speed's source changes: the trainer hears at once of the difficulty it
+            // brakes with.
+            self.last_control = None;
+        }
     }
 
     /// Moves the bike as its gear and freewheel do (R380): the legs can only push, so the
@@ -549,6 +668,9 @@ impl Ride {
         if gear != self.gear {
             self.gear = gear;
             self.last_control = None;
+            if let Some(trim) = &mut self.trim {
+                trim.unsettle();
+            }
         }
     }
 
@@ -687,6 +809,7 @@ impl Ride {
                 limit_harder: self.limit_harder,
                 holds_power: self.holds_power(),
             }),
+            trainer_short: self.trainer_short(),
         }
     }
 
@@ -758,15 +881,20 @@ impl Ride {
                 self.trainer_difficulty(),
             );
             let setup = self.group_effect.setup(self.config.setup);
-            let road = setup.simulation_parameters(grade);
+            // The trim scales the whole of the road's force (R405): its weight's share through
+            // the mass, the air's through the wind coefficient.
+            let trim = self.trim.map_or(1.0, |trim| trim.factor());
+            let mut road = setup.simulation_parameters(grade);
+            road.cw.0 *= trim;
             let mass_scale = self
                 .config
                 .trainer_mass
-                .map_or(1.0, |trainer| setup.mass.0 / trainer.0.max(1.0));
-            self.trainer_limited = self
-                .config
-                .gears
-                .is_some_and(|gears| gears.limited_in(road, self.gear, mass_scale));
+                .map_or(1.0, |trainer| setup.mass.0 / trainer.0.max(1.0))
+                * trim;
+            self.trainer_limited = match self.config.gears {
+                Some(gears) => gears.limited_in(road, self.gear, mass_scale),
+                None => trainer_limited(road, 1.0, mass_scale),
+            };
             TrainerControl::Simulation(match self.config.gears {
                 Some(gears) => gears.in_gear(road, self.gear, mass_scale),
                 None => trainer_parameters(road, 1.0, mass_scale),
@@ -1854,18 +1982,29 @@ mod tests {
     /// the FTMS law with the parameters the ride sends, and its flywheel settles where it
     /// absorbs the power, which sets the cadence it reports. Returns the speed after 2 min.
     async fn climb_with_trainer(config: RideConfig) -> f64 {
+        climb_with_trainer_braking(config, 1.0, 1200)
+            .await
+            .state()
+            .speed
+            .0
+    }
+
+    /// [`climb_with_trainer`] for `ticks` tenths of a second on a trainer that brakes `brakes`
+    /// times what the FTMS law asks, as one set up wrongly does; returns the ride.
+    async fn climb_with_trainer_braking(config: RideConfig, brakes: f64, ticks: u32) -> Ride {
         const POWER: f64 = 200.0;
         let gears = config.gears.unwrap();
         let mass = config.setup.mass.0;
         let mut ride = Ride::new(route(&[6.0], 5000.0).await, config);
         ride.shift(Shift::To(4));
         let mut params = None;
-        for _ in 0..1200 {
+        for _ in 0..ticks {
             let cadence =
                 params.map_or(70.0, |p: orqwa_domain::telemetry::SimulationParameters| {
                     let force = |v: f64| {
-                        mass * 9.81 * (p.grade.0 / 100.0 + p.crr)
-                            + p.cw.0 * (v + p.wind_speed.0).powi(2)
+                        brakes
+                            * (mass * 9.81 * (p.grade.0 / 100.0 + p.crr)
+                                + p.cw.0 * (v + p.wind_speed.0).powi(2))
                     };
                     let (mut lo, mut hi) = (0.0, 50.0);
                     for _ in 0..80 {
@@ -1888,7 +2027,91 @@ mod tests {
                 params = Some(p);
             }
         }
-        ride.state().speed.0
+        ride
+    }
+
+    #[tokio::test]
+    async fn a_trainer_braking_too_little_is_trimmed_until_cadence_gear_and_power_agree() {
+        // R405: a trainer braking 85 % of what it is asked lets the legs turn the gear faster
+        // than the road would; the trim asks it for more until it brakes the road.
+        let by_power = climb_with_trainer(geared()).await;
+        let ride = climb_with_trainer_braking(
+            RideConfig {
+                speed_from_gears: true,
+                trim: Some(1.0),
+                ..geared()
+            },
+            0.85,
+            3000,
+        )
+        .await;
+        let trim = ride.trim().unwrap();
+        assert!((trim * 0.85 - 1.0).abs() < 0.02, "{trim}");
+        let by_gear = ride.state().speed.0;
+        assert!(
+            (by_gear / by_power - 1.0).abs() < 0.02,
+            "{by_gear} against {by_power}"
+        );
+        assert!(!ride.state().trainer_short);
+    }
+
+    #[tokio::test]
+    async fn a_trainer_that_cannot_brake_the_gear_leaves_the_speed_to_the_power() {
+        // R404: braking 40 % of what it is asked, past what the trim puts right, the legs
+        // would spin the gear far faster than the rider's power takes the bike up the climb.
+        let by_power = climb_with_trainer(geared()).await;
+        let ride = climb_with_trainer_braking(
+            RideConfig {
+                speed_from_gears: true,
+                trim: Some(1.0),
+                ..geared()
+            },
+            0.4,
+            3000,
+        )
+        .await;
+        assert!(ride.state().trainer_short);
+        assert!(
+            ride.difficulty_held(),
+            "the trainer still brakes the whole road"
+        );
+        let speed = ride.state().speed.0;
+        assert!(
+            (speed / by_power - 1.0).abs() < 0.01,
+            "{speed} against {by_power}"
+        );
+    }
+
+    #[tokio::test]
+    async fn on_a_cassette_the_speed_is_the_trainer_s_on_the_bike_s_wheel() {
+        // R404: the trainer's speed is its real gear's at the cadence, on the wheel trainers
+        // assume; the bike's own wheel rolls it.
+        let setup = RiderSetup {
+            wheel_circumference: Meters(2.136),
+            ..RiderSetup::default()
+        };
+        let config = RideConfig {
+            speed_from_gears: true,
+            setup,
+            ..RideConfig::default()
+        };
+        let mut ride = Ride::new(route(&[0.0], 5000.0).await, config);
+        assert!(
+            !ride.speed_from_gears(),
+            "not before the trainer tells its speed"
+        );
+        for _ in 0..100 {
+            ride.on_telemetry(&Telemetry {
+                power: Some(Watts(150.0)),
+                cadence: Some(Rpm(85.0)),
+                speed: Some(MetersPerSecond(8.0)),
+                ..Telemetry::default()
+            });
+            ride.tick(Duration::from_millis(100));
+        }
+        assert!(ride.speed_from_gears());
+        let speed = ride.state().speed.0;
+        assert!((speed - 8.0 * 2.136 / 2.105).abs() < 1e-9, "{speed}");
     }
 
     #[tokio::test]

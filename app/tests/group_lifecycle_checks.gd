@@ -274,43 +274,31 @@ static func _capture(
 	print("saved " + name)
 
 
-## A fresh group ride must show the difficulty the engine takes from the active profile.
+## A group ride is ridden at the trainer's difficulty (R403): the ride carries none of its own, a
+## course page's never overrides it, and Devices shows the trainer's in the ride settings.
 static func check_difficulty(tree: SceneTree, verify: Callable) -> void:
 	var setup: OrqwaApp = OrqwaApp.new()
 	tree.root.add_child(setup)
-	var previous: String = setup.profile()["id"]
-	var rider: String = setup.save_profile(
-		"", {"name": "Group difficulty check", "default_difficulty_pct": 100.0}
-	)
+	var before: Dictionary = setup.trainer_setup()
+	setup.set_trainer_setup({"speed": "power", "difficulty_pct": 75.0})
 	setup.free()
 	var main: Control = MAIN_SCENE.instantiate()
 	tree.root.add_child(main)
 	var app: OrqwaApp = main.get_node("Orqwa")
-	var start: StartPage = main.get_node("StartPage")
 	var ride: RideScreen = main.get_node("RideScreen")
-	# No course page has initialized its options since this app instance opened.
 	app.group_started.emit(true, false)
 	for i: int in range(4):
 		await tree.process_frame
-	var difficulty: float = ride._options["difficulty"]
-	verify.call(
-		is_equal_approx(difficulty, 100.0), "the first group ride uses the saved 100% default"
-	)
+	verify.call(not ride._options.has("difficulty"), "a group ride has no difficulty of its own")
 	ride._bar.settings_requested.emit()
-	var shown: float = ride._settings_dialog._options.options()["difficulty"]
-	verify.call(is_equal_approx(shown, 100.0), "the ride settings show the saved difficulty too")
+	var devices: DevicesTab = tree.get_first_node_in_group(DevicesTab.GROUP) as DevicesTab
+	var shown: Dictionary = devices._trainer_setup.setup()
+	var difficulty: float = shown.get("difficulty_pct", 0.0)
+	verify.call(
+		shown.get("speed") == "power" and is_equal_approx(difficulty, 75.0),
+		"the ride settings show the trainer's difficulty: %s" % shown
+	)
 	ride._settings_dialog.hide()
-	# A previously visited course must not override the profile on a later group start either.
-	start._detail._options.set_difficulty(25.0)
-	var profile: Dictionary = app.profile()
-	profile["default_difficulty_pct"] = 75.0
-	app.save_profile(rider, profile)
-	app.group_started.emit(true, false)
-	for i: int in range(4):
-		await tree.process_frame
-	difficulty = ride._options["difficulty"]
-	verify.call(is_equal_approx(difficulty, 75.0), "a group start ignores stale course difficulty")
-	app.select_profile(previous)
-	app.delete_profile(rider)
+	app.set_trainer_setup(before)
 	main.free()
 	await tree.process_frame

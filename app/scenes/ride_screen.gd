@@ -329,6 +329,7 @@ func _embed_gear_cassette() -> void:
 	stack.add_child(_hud)
 	stack.add_child(_gear_cassette)
 	panel.add_child(stack)
+	_gear_cassette.fell_short.connect(func() -> void: _show_toast(tr(GearCassette.SHORT)))
 
 
 func _process(delta: float) -> void:
@@ -357,7 +358,8 @@ func _process(delta: float) -> void:
 	_profile.set_group_riders(peers)
 	if is_overlay():
 		_overlay_hud.show_state(state)
-	_gear_cassette.show_gear(state.get("gear"))
+	var short: bool = state.get("trainer_short", false)
+	_gear_cassette.show_gear(state.get("gear"), short)
 	var metrics: Dictionary = state["metrics"]
 	var details: Dictionary = state.get("metric_details", {})
 	_hud.show_values(metrics, state["watts_per_kg"], state["power_zone"], details)
@@ -468,9 +470,8 @@ func _on_options_changed(options: Dictionary) -> void:
 			options[key] = _options[key]
 	_options = options
 	_world.apply_options(options)
-	var difficulty: float = options["difficulty"]
 	var flat_descents: bool = options["flat_descents"]
-	_orqwa.adjust_ride(difficulty, flat_descents)
+	_orqwa.adjust_ride(flat_descents)
 	var video_sound: bool = options.get("video_sound", true)
 	_orqwa.set_video_sound(video_sound)
 	_apply_sound_options(options)
@@ -528,7 +529,7 @@ func _on_hud_changed(layout: PackedStringArray) -> void:
 
 
 ## The rider changed their profile in the ride settings (R98): saved, followed by the ride (weight,
-## drivetrain, FTP) and the screen, a heart-rate zone held and a workout's chart too.
+## FTP) and the screen, a heart-rate zone held and a workout's chart too.
 func _on_profile_changed(profile: Dictionary) -> void:
 	var before: Dictionary = _orqwa.profile()
 	var id: String = before.get("id", "")
@@ -888,15 +889,14 @@ func _on_control_requested(control: String) -> void:
 				_control_music(music)
 
 
-## Makes the trainer difficulty a step harder or easier (#139, H / E), as the settings would.
+## Makes the trainer difficulty a step harder or easier (#139, H / E); the trainer keeps it (R403).
 func _step_difficulty(step: int) -> void:
 	if _finished:
 		return
 	var difficulty: float = _orqwa.step_difficulty(step)
 	if difficulty < 0.0:
 		return
-	_options["difficulty"] = difficulty
-	_show_toast(RideOptions.difficulty_toast(difficulty, _orqwa.ride_difficulty_held()))
+	_show_toast(TrainerSetupPanel.difficulty_toast(difficulty, _orqwa.ride_difficulty_held()))
 
 
 ## Makes the workout's powers a step harder or easier (#139, I / L); other rides keep theirs.

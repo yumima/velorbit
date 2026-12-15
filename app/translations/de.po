@@ -1554,8 +1554,6 @@ msgstr "Sept."
 msgid "Set a start and an end point for the video on the route."
 msgstr "Lege für das Video einen Start- und einen Endpunkt auf der Route fest."
 
-msgid "Share of the road gradient you feel; all of it when speed comes from cadence and gear"
-msgstr "Wie stark du die Strassensteigung spürst; ganz, wenn das Tempo aus Trittfrequenz und Gang kommt"
 
 msgid "Shift down"
 msgstr "Runterschalten"
@@ -1824,8 +1822,6 @@ msgstr "Velorbit ist verbunden. Du kannst diese Seite schliessen."
 msgid "Trainer"
 msgstr "Trainer"
 
-msgid "Trainer difficulty"
-msgstr "Trainer-Schwierigkeit"
 
 msgid "Trainer difficulty +10 %"
 msgstr "Trainer-Schwierigkeit +10 %"
@@ -2019,11 +2015,7 @@ msgstr "Zonen"
 msgid "and above"
 msgstr "und darüber"
 
-msgid "battery %d %%"
-msgstr "Batterie %d %%"
 
-msgid "battery %s"
-msgstr "Batterie %s"
 
 msgid "chunks"
 msgstr "Abschnitte"
@@ -2037,14 +2029,10 @@ msgstr "für %d bpm  ·  jetzt %s"
 msgid "kJ"
 msgstr "kJ"
 
-msgid "left %d %%"
-msgstr "links %d %%"
 
 msgid "points"
 msgstr "Punkte"
 
-msgid "right %d %%"
-msgstr "rechts %d %%"
 
 msgid "tiles"
 msgstr "Kacheln"
@@ -4166,8 +4154,6 @@ msgstr "Tritt weiter gleichmässig. Der Trainer steigt auf 2 %, um zu zeigen, f�
 msgid "Not calibrated"
 msgstr "Nicht kalibriert"
 
-msgid "Not calibrated: gearing from the profile's drivetrain."
-msgstr "Nicht kalibriert: Übersetzung aus dem Antrieb im Profil."
 
 msgid "Pedal steadily at your usual cadence and don't shift. The trainer measures how far it rolls with each pedal turn."
 msgstr "Tritt gleichmässig mit deiner üblichen Trittfrequenz und schalte nicht. Der Trainer misst, wie weit er pro Kurbelumdrehung rollt."
@@ -4193,11 +4179,7 @@ msgstr "Die Geschwindigkeit des Trainers passt zu keiner echten Übersetzung. Pr
 msgid "Trainer calibrated"
 msgstr "Trainer kalibriert"
 
-msgid "Calibrated: %.2f m rollout per crank revolution"
-msgstr "Kalibriert: %.2f m Abrollweg pro Kurbelumdrehung"
 
-msgid "climb braking for %d kg"
-msgstr "Steigungsbremse für %d kg"
 
 msgid "No cadence comes from the trainer or a sensor. Connect a cadence sensor or power meter, then try again."
 msgstr "Weder der Trainer noch ein Sensor liefert eine Trittfrequenz. Verbinde einen Trittfrequenzsensor oder Leistungsmesser, dann versuch es noch einmal."
@@ -4324,8 +4306,6 @@ msgstr "Der Trainer kann diesen Gang nicht so stark bremsen wie die Strasse: er 
 msgid "gear %d / %d"
 msgstr "Gang %d / %d"
 
-msgid "Speed from cadence and gear · speed records excluded"
-msgstr "Geschwindigkeit aus Trittfrequenz und Gang · keine Geschwindigkeitsrekorde"
 
 msgid "From power, as on the road"
 msgstr "Aus der Leistung, wie auf der Strasse"
@@ -4333,11 +4313,7 @@ msgstr "Aus der Leistung, wie auf der Strasse"
 msgid "From cadence and gear"
 msgstr "Aus Trittfrequenz und Gang"
 
-msgid "Your legs drive the bike through its gear and coast on the freewheel; no speed records then"
-msgstr "Deine Beine treiben das Fahrrad durch seinen Gang an, und es rollt im Freilauf; dann ohne Geschwindigkeitsrekorde"
 
-msgid "Speed from cadence and gear"
-msgstr "Geschwindigkeit aus Trittfrequenz und Gang"
 
 msgid "Custom…"
 msgstr "Eigene…"
@@ -4420,8 +4396,6 @@ msgstr "Knopfzelle oder Akku, je nach Modell: im Kurbelarm, Spider oder Pedal."
 msgid "Left battery"
 msgstr "Linke Batterie"
 
-msgid "Level not reported yet."
-msgstr "Ladestand noch nicht gemeldet."
 
 msgid "Right battery"
 msgstr "Rechte Batterie"
@@ -4434,3 +4408,49 @@ msgstr "Nur wenn du pausierst"
 
 msgid "Pauses a few seconds after you stop pedalling, not on descents, and rides on as you pedal"
 msgstr "Pausiert einige Sekunden, nachdem du aufhörst zu treten, nicht in Abfahrten, und fährt weiter, sobald du trittst"
+
+msgid "Trainer could not brake the gear"
+msgstr "Der Trainer konnte den Gang nicht bremsen"
+
+msgid "Trainer can't brake this gear fully — shift down or calibrate it"
+msgstr "Der Trainer kann diesen Gang nicht ganz bremsen – schalte runter oder kalibriere ihn"
+
+msgid "Trainer could not brake the gear · speed records excluded"
+msgstr "Der Trainer konnte den Gang nicht bremsen · keine Geschwindigkeitsrekorde"
+
+msgid "Preferences"
+msgstr "Präferenzen"
+
+
+msgid "Measured in your first minute of steady pedalling"
+msgstr "Wird in deiner ersten Minute gleichmässigen Tretens gemessen"
+
+msgid "Cadence and gear: your legs drive the bike through the gear, as on a bike. Power: your watts over the road."
+msgstr "Trittfrequenz und Gang: Deine Beine treiben das Fahrrad durch den Gang an, wie auf einem Fahrrad. Leistung: deine Watt über die Strasse."
+
+msgid "Share of a climb the trainer brakes"
+msgstr "Anteil einer Steigung, den der Trainer bremst"
+
+msgid "Brake trimmed by %+d %% to match the road; calibrating measures it exactly"
+msgstr "Bremse um %+d %% an die Strasse angepasst; Kalibrieren misst es genau"
+
+msgid "Trainer setup: %s"
+msgstr "Trainer-Einrichtung: %s"
+
+msgid "%.2f m a turn, learned while riding"
+msgstr "%.2f m pro Kurbelumdrehung, beim Fahren gelernt"
+
+msgid "%.2f m a turn, calibrated"
+msgstr "%.2f m pro Kurbelumdrehung, kalibriert"
+
+msgid "Real gear"
+msgstr "Echter Gang"
+
+msgid "Difficulty"
+msgstr "Schwierigkeit"
+
+msgid "Calibrated to brake climbs for %d kg"
+msgstr "Kalibriert, bremst Steigungen für %d kg"
+
+msgid "Fake trainer"
+msgstr "Simulierter Trainer"

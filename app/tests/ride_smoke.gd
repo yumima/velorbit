@@ -74,7 +74,7 @@ func _run() -> void:
 	_segments()
 
 	_check(_orqwa.connect_fake_trainer(250.0, 90.0), "fake trainer connected")
-	_check(_orqwa.start_ride(50.0, false, {"kind": "none"}), "ride started")
+	_check(_orqwa.start_ride(false, {"kind": "none"}), "ride started")
 	await create_timer(2.0).timeout
 	var state: Dictionary = _orqwa.ride_state()
 	# On the segment from the start, timed on the HUD (R304).
@@ -251,13 +251,11 @@ func _run() -> void:
 	_check(is_equal_approx(held, 180.0), "holds 180 W: %s" % on_course)
 	_orqwa.abort_ride()
 
-	# Virtual gears (R9): a rider on a single cog shifts from the keyboard.
-	var rider: Dictionary = _orqwa.profile()
-	var id: String = rider["id"]
-	var on_cog: Dictionary = rider.duplicate()
-	on_cog["drivetrain"] = "single_cog"
-	_check(_orqwa.save_profile(id, on_cog) == id, "rider on a single cog")
-	_check(_orqwa.start_ride(50.0, false, {"kind": "none"}), "ride with virtual gears")
+	# Virtual gears (R9): a trainer set up on a single cog (R403) shifts from the keyboard.
+	var id: String = _orqwa.profile()["id"]
+	var trainer_before: Dictionary = _orqwa.trainer_setup()
+	_check(_orqwa.set_trainer_setup({"drivetrain": "single_cog"}), "a trainer on a single cog")
+	_check(_orqwa.start_ride(false, {"kind": "none"}), "ride with virtual gears")
 	await process_frame
 	var gear: Dictionary = _orqwa.ride_state().get("gear", {})
 	var first_gear: int = gear.get("number", 0)
@@ -280,6 +278,19 @@ func _run() -> void:
 	half["shifter"] = PackedByteArray([0, 1])
 	cassette.show_gear(half)
 	_check(cassette.shifter_sides() == PackedByteArray([0, 1]), "left red, right green")
+	# A trainer that cannot brake the gear (R404): told once as it starts, on a cassette too,
+	# and the gear marked as at the trainer's limit meanwhile.
+	var told: Array[int] = [0]
+	cassette.fell_short.connect(func() -> void: told[0] += 1)
+	cassette.show_gear(in_gear, true)
+	cassette.show_gear(in_gear, true)
+	var limit_mark: Control = cassette.get("_limited")
+	_check(told[0] == 1 and limit_mark.visible, "falling short told once: %d" % told[0])
+	cassette.show_gear(in_gear, false)
+	_check(not limit_mark.visible, "the mark goes as the trainer brakes again")
+	cassette.show_gear(null, true)
+	_check(told[0] == 2, "told again as it falls short anew, also without virtual gears")
+	cassette.show_gear(null, false)
 	var of: int = shifted.get("of", 0)
 	# Each press reaches the ride on its next tick, as a shifter's do.
 	for _i: int in range(of - second_gear):
@@ -317,25 +328,24 @@ func _run() -> void:
 	for _i: int in range(of - second_gear):
 		_orqwa.shift(-1)
 		await process_frame
-	# The profile changes during the ride: the ride follows at once, the profile keeps it (R98).
-	on_cog["drivetrain"] = "cassette"
-	_orqwa.save_profile(id, on_cog)
+	# The trainer's setup changes during the ride: the ride follows at once, the trainer keeps
+	# it (R403).
+	_orqwa.set_trainer_setup({"drivetrain": "cassette"})
 	var no_gear: bool = _orqwa.ride_state().get("gear") == null
 	_check(no_gear, "a cassette during the ride")
-	var kept: String = _orqwa.profile()["drivetrain"]
-	_check(kept == "cassette", "kept in the profile")
-	on_cog["drivetrain"] = "single_cog"
-	_orqwa.save_profile(id, on_cog)
+	var kept: String = _orqwa.trainer_setup()["drivetrain"]
+	_check(kept == "cassette", "kept in the trainer's setup")
+	_orqwa.set_trainer_setup({"drivetrain": "single_cog"})
 	var again: Dictionary = _orqwa.ride_state().get("gear", {})
 	var again_number: int = again.get("number", 0)
 	_check(again_number == first_gear, "virtual gears again, from the real gear")
 	_orqwa.abort_ride()
-	_orqwa.save_profile(id, rider)
+	_orqwa.set_trainer_setup(trainer_before)
 
 	# Riders can be deleted (R22); the app switches to one left.
 	var guest: String = _orqwa.save_profile("", {"name": "Guest"})
-	var guest_drivetrain: String = _orqwa.profile()["drivetrain"]
-	_check(guest_drivetrain == "single_cog", "a new rider shifts virtual gears (R98)")
+	# The drivetrain is the trainer's, whoever rides it (R403).
+	_check(not _orqwa.profile().has("drivetrain"), "a rider has no drivetrain of their own")
 	# The elevation profile is coloured by gradient unless the rider chooses plain (R349).
 	var coloured: bool = _orqwa.profile()["gradient_colours"]
 	_check(coloured, "a new rider sees the profile coloured by gradient")

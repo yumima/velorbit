@@ -377,12 +377,11 @@ func _start_ride() -> void:
 			_cancel_preparation()
 			return
 	_pending_ride = []
-	var difficulty: float = options["difficulty"]
 	var flat_descents: bool = options["flat_descents"]
 	var started: bool = (
-		_orqwa.continue_ride(difficulty, flat_descents, ghost)
+		_orqwa.continue_ride(flat_descents, ghost)
 		if options.get("continue_course", false)
-		else _orqwa.start_ride(difficulty, flat_descents, ghost)
+		else _orqwa.start_ride(flat_descents, ghost)
 	)
 	if started:
 		ride_started.emit(options)
@@ -410,9 +409,6 @@ func _group_active() -> bool:
 
 func _group_started(on_course: bool, workout: bool) -> void:
 	var options: Dictionary = _detail.ride_options()
-	# Group startup takes this value from the profile, even if no course page was opened.
-	var difficulty: float = _orqwa.profile()["default_difficulty_pct"]
-	options["difficulty"] = difficulty
 	# And the sounds chosen in the settings (#619).
 	var volumes: Dictionary = _orqwa.default_ride_volumes()
 	options["wind_volume"] = volumes["wind"]

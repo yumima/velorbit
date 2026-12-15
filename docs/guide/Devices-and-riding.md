@@ -7,16 +7,12 @@
 3. Press **Search**, or choose it from the list beside **Search**.
 4. Wait for **Connected** and check that readings appear.
 
-The list on the left shows each device at a glance: a green dot when it's connected, its state
-in words when it isn't, and a battery gauge when the device reports its battery (L and R for
-the two sides of a Zwift Ride or Click v2). The gauge turns amber below 50 % and red below
-20 %. Press one to see its details: its settings on top, then a sketch of the device. Hover
-over or tap a marked part or button in the sketch to see what it is or does; the battery mark
-shows which cell the device takes and where, with its level under it. The trainer's **Calibrate** button is amber
-until you calibrate and reads **Calibrated** in green after; calibrating takes a minute of
-steady pedalling. Until you calibrate, velo^orbit learns how far your trainer rolls per pedal
-turn in your first minute of steady pedalling, so the virtual gears feel right. On a small screen, and in **Ride settings**, the
-details open over the list; press **Done** to go back.
+The list on the left shows each device at a glance: a green dot when it's connected, and its
+state in words when it isn't. Press one to see its details: its choice on top, then a sketch of
+the device beside its settings. Hover over or tap a marked part or button in the sketch to see
+what it is or does. Battery levels are written under the sketch, for each side of a Zwift Ride
+or Click v2. On a small screen, and in **Ride settings**, the details open over the list; press
+**Done** to go back.
 
 velo^orbit remembers your devices for each rider and reconnects them automatically. Choose **None**
 to disconnect one.
@@ -56,17 +52,34 @@ Under **Cadence**, select **Automatic**, **Trainer**, **Power meter**, or a cade
 **Automatic** uses a connected cadence sensor first, then the power meter, then the trainer.
 If the selected source stops sending readings, velo^orbit uses another available source.
 
+## Trainer setup
+
+Press **Trainer** under **Devices**. Beside the trainer's sketch, **Trainer setup** holds how
+your trainer is set up. It belongs to the trainer: every rider on it shares it. Changes apply
+at once, during a ride too.
+
+| Setting | Use it for |
+|---|---|
+| Drivetrain | **Single cog: virtual gears** for a single cog such as the Zwift Cog (the default), or **Cassette: shift on the bike** |
+| Real gear | How far your trainer rolls per pedal turn. velo^orbit measures it in your first minute of steady pedalling, or exactly when you calibrate. Until then, enter your chainring and cog |
+| Speed | **From cadence and gear** (the default): your legs drive the bike through the gear, as on a bike. **From power, as on the road**: your watts move the bike; the fake trainer starts on this |
+| Difficulty | With speed from power: how much of a climb the trainer brakes |
+
+With speed from cadence and gear, the trainer brakes the whole climb for your weight and gear,
+so holding a cadence in a big gear on a climb takes the power the road would. If the trainer
+can't brake your gear that hard, velo^orbit says **Trainer can't brake this gear fully — shift
+down or calibrate it**, and your speed follows your power until it can.
+
+The **Calibrate** button is amber until you calibrate and reads **Calibrated** in green after.
+Calibrating takes a minute of steady pedalling and measures how far the trainer rolls and how
+hard it brakes. If velo^orbit has had to adjust the trainer's braking to match the road, Trainer
+setup says by how much; calibrating measures it exactly.
+
 ## Virtual gears
 
-Under **Profile → Rider settings → Drivetrain**, choose:
-
-- **Cassette: shift on the bike** for your bike's normal gears.
-- **Single cog: virtual gears** for a single cog such as the Zwift Cog. Enter your real
-  chainring and cog tooth counts, then use **↑** and **↓** to shift through 24 virtual gears.
-  **Page Up** and **Page Down** shift the chainring, or the cassette on a bike with one chainring.
-
-You can change this during a ride under **Settings → Profile**. ERG workouts hold their
-target power in any gear.
+With a single cog, use **↑** and **↓** to shift through your bike's gears. **Page Up** and
+**Page Down** shift the chainring, or the cassette on a bike with one chainring. ERG workouts
+hold their target power in any gear.
 
 ### Your bike's gears
 
@@ -129,13 +142,14 @@ bike:
 
 Press **Shifter** under **Devices** to see your shifter with each button in the colour of
 what it does on the bike you ride: orange for the chainring, blue for the cassette. Hover over
-or tap a button to see its action.
+or tap a button to see its action. What each button does is listed beside the sketch, where
+you can change it.
 
 While you ride, a dot under the chainrings in the gear figure shows whether the shifter's left
 buttons work, and a dot under the cassette its right buttons: green when they work, red when
 they don't. If the left dot is red, the left controller was asleep when velo^orbit connected:
 press any button on it. velo^orbit adds it within a few seconds, without dropping the right one.
-The shifter shows an **L** and an **R** battery gauge once both controllers are connected.
+Both controllers' battery levels show under the shifter's sketch once both are connected.
 
 Zwift Play is not supported.
 
@@ -180,7 +194,7 @@ stays at the top until you resume. Use the play button, **P** or space to resume
 ![Paused workout](../images/app/ride-paused-banner.png)
 
 Use the gear button in the control bar or press **S** to open **Ride settings** while riding
-or paused. Change the camera, difficulty, weather, season, workout or
+or paused. Change the camera, weather, season, workout, devices or
 [HUD](Ride-HUD.md). Changes apply as you make them.
 Choose **Back to ride** to close settings. A paused ride stays paused until you resume.
 
@@ -195,8 +209,8 @@ To end without saving, choose **Abort without saving** in Ride settings, then co
 If you close velo^orbit on a computer during a recording, it asks before quitting. Choose
 **Cancel** to return to the ride, then use **Finish & save** in Ride settings to keep it.
 
-**Trainer difficulty** controls how much of a climb you feel through the trainer. It starts
-at 50 %. Your speed still follows the full gradient.
+To change the trainer's difficulty or where your speed comes from during a ride, open
+**Ride settings → Devices → Trainer**.
 
 On the map, click **Close** to switch to the whole **Route**, and click again to follow your
 position. For a pacer or a previous ride to race, see

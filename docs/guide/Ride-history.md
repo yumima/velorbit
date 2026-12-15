@@ -52,7 +52,9 @@ personal record. Records belong to the selected rider and course.
 A ride with **Drafting** or **Keep together** enabled is marked **Assisted group ride**.
 It counts for training and power records. Its course, climb and segment times are excluded
 from speed records, even if you leave the group during the ride.
-Sped-up or jumped rides with the fake trainer are excluded from records.
+Sped-up or jumped rides with the fake trainer are excluded from records. So are rides whose
+speed came from cadence and gear while the trainer could not brake the gear for more than a
+twentieth of the time: the summary says **Trainer could not brake the gear**.
 
 ## Where the rides live
 

@@ -60,7 +60,7 @@ Use the controls beside **Your courses**:
 ![Filtering the course library](../images/app/courses-filters.png)
 
 Each 3D or video course card shows a map, distance, climbing and estimated riding time. Open it to see the
-route and climbs, then choose your camera, difficulty, season, weather and time of day.
+route and climbs, then choose your camera, season, weather and time of day.
 Press **Ride** when the course is ready.
 
 You can visit another tab and return to **Courses** to find the same course and ride options,

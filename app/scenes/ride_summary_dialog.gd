@@ -113,12 +113,11 @@ func _show_ride(ride: Dictionary) -> void:
 	_power_records.show_ride(ride)
 	var assisted: bool = ride.get("assisted", false)
 	var simulated: bool = ride.get("simulated", false)
-	var gear_speed: bool = ride.get("speed_from_gears", false)
 	_assisted.text = tr("Assisted group ride · speed records excluded")
 	if simulated:
 		_assisted.text = tr("Simulated ride · no records")
-	elif gear_speed:
-		_assisted.text = tr("Speed from cadence and gear · speed records excluded")
+	elif ride.get("trainer_short", false):
+		_assisted.text = tr("Trainer could not brake the gear · speed records excluded")
 	_assisted.visible = assisted or simulated
 	var segments: Array = ride.get("segments", [])
 	_fill_segments(segments)

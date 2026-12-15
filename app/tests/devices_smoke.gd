@@ -27,9 +27,10 @@ func _run() -> void:
 
 
 ## Every action the core offers for a shifter's buttons can be chosen by its label (#139),
-## in the dialog the pen beside the shifter's row opens (#271): a Zwift Click (R75) shows its
-## two buttons with a press and a hold, no double press, a Click v2 (R77) its ten, + and −
-## first, and a Di2 its four channels with a double press too.
+## beside the shifter's drawing: a Zwift Click (R75) shows its two buttons with a press and a
+## hold, no double press, a Click v2 (R77) its ten, + and − first, a Zwift Ride (R337) its
+## fourteen and a Di2 its four channels with a double press too. The phone remote's open from
+## the pen on its page (#228).
 func _shifter_buttons() -> void:
 	var actions: PackedStringArray = OrqwaApp.button_actions()
 	for action: String in actions:
@@ -37,33 +38,28 @@ func _shifter_buttons() -> void:
 	_check(actions.size() == ButtonDialog.ACTION_LABELS.size(), "no label for a gone action")
 	var tab: DevicesTab = DevicesTab.new()
 	root.add_child(tab)
-	var dialog: ButtonDialog = tab.find_children("*", "ButtonDialog", true, false)[0]
-	var grid: GridContainer = dialog.find_children("*", "GridContainer", true, false)[0]
+	var mapping: ButtonMapping = tab.get("_button_mapping")
+	var grid: GridContainer = mapping.find_children("*", "GridContainer", true, false)[0]
 	var choices: Array[Node] = grid.find_children("*", "OptionButton", false, false)
 	# A press, a hold and a double press of fourteen buttons, the most a shifter has (a Ride).
 	_check(choices.size() == 14 * 3, "a choice per press of each button: %d" % choices.size())
 	var press: OptionButton = choices[0]
 	_check(press.item_count == 1 + actions.size(), "nothing or any action")
-	# The tab itself stays one screen: a pen on the shifter's row, disabled without one, and
-	# one on the phone remote's (#228).
-	var pens: Array[Button] = []
-	for button: Button in tab.find_children("*", "Button", true, false):
-		if button.tooltip_text == "Button mapping":
-			pens.append(button)
-	_check(pens.size() == 2, "a pen beside the shifter and the phone: %d" % pens.size())
-	var pen: Button = pens[0]
-	_check(pen.disabled, "nothing to set up without a shifter")
+	_check(
+		not mapping.visible, "nothing to set up without a shifter: the keyboard's keys are fixed"
+	)
+	var split: HalfSplit = mapping.get_parent() as HalfSplit
+	_check(
+		split != null and split.get_child(0) == tab._sketches[DevicesTab.CONTROLLER],
+		"the drawing first, the buttons beside or under it"
+	)
 	tab._on_devices_found([_click()])
-	_check(not pen.disabled, "the Click found can be set up")
-	pen.pressed.emit()
-	_check(dialog.visible, "the pen opens the dialog")
+	_check(mapping.visible, "the Click found is set up beside its drawing")
 	_check(grid.columns == 3, "a Click offers a press and a hold")
 	var captions: PackedStringArray = _captions(grid)
 	_check(captions == PackedStringArray(["Plus (+)", "Minus (−)"]), "its buttons: %s" % captions)
 	_check(_shown_choices(grid) == 2 * 2, "a choice per press of each of its buttons")
-	dialog.hide()
 	tab._on_devices_found([_click_v2()])
-	pen.pressed.emit()
 	_check(grid.columns == 3, "a Click v2 offers a press and a hold")
 	captions = _captions(grid)
 	_check(captions.size() == 10, "a Click v2's ten buttons: %s" % captions)
@@ -76,9 +72,7 @@ func _shifter_buttons() -> void:
 		"then the right pod's letters and the left pod's arrows: %s" % captions
 	)
 	_check(_shown_choices(grid) == 10 * 2, "a choice per press of each of its buttons")
-	dialog.hide()
 	tab._on_devices_found([_ride()])
-	pen.pressed.emit()
 	_check(grid.columns == 3, "a Zwift Ride offers a press and a hold")
 	captions = _captions(grid)
 	_check(captions.size() == 14, "a Zwift Ride's fourteen buttons: %s" % captions)
@@ -87,24 +81,31 @@ func _shifter_buttons() -> void:
 		"shift up first, then shift down after the Click v2's ten: %s" % captions
 	)
 	_check(_shown_choices(grid) == 14 * 2, "a choice per press of each of its buttons")
-	dialog.hide()
-	dialog.open(ButtonDialog.DI2, "Di2")
+	mapping.show_shifter(ButtonDialog.DI2)
 	_check(grid.columns == 4, "a Di2 offers a press, a hold and a double press")
 	captions = _captions(grid)
 	_check(captions.size() == 4 and captions[0] == "D-Fly channel 1", "its channels: %s" % captions)
 	_check(_shown_choices(grid) == 4 * 3, "a choice per press of each channel")
-	dialog.hide()
-	var phone_pen: Button = pens[1]
+	# No pen for the shifter any more; the phone remote keeps its own.
+	var pens: Array[Button] = []
+	for button: Button in tab.find_children("*", "Button", true, false):
+		if button.tooltip_text == "Button mapping":
+			pens.append(button)
+	_check(pens.size() == 1, "a pen for the phone alone: %d" % pens.size())
+	var dialog: ButtonDialog = tab.find_children("*", "ButtonDialog", true, false)[0]
+	var phone_grid: GridContainer = dialog.find_children("*", "GridContainer", true, false)[0]
+	var phone_pen: Button = pens[0]
 	_check(not phone_pen.disabled, "the phone's buttons are set up with the remote off too")
 	phone_pen.pressed.emit()
 	_check(dialog.visible, "the phone's pen opens the dialog")
-	_check(grid.columns == 2, "a phone has presses only")
-	captions = _captions(grid)
+	_check(phone_grid.columns == 2, "a phone has presses only")
+	captions = _captions(phone_grid)
 	_check(
 		captions.size() == 10 and captions[0] == "Big button 1" and captions[9] == "Row 4, right",
 		"the two big buttons, then the grid row by row: %s" % captions
 	)
-	_check(_shown_choices(grid) == 10, "a choice per button")
+	_check(_shown_choices(phone_grid) == 10, "a choice per button")
+	dialog.hide()
 	tab.free()
 
 
@@ -485,6 +486,19 @@ func _list_and_details() -> void:
 	_check(details.beside() and details.is_visible_in_tree(), "wide: the details beside the list")
 	_check(details.shown() == DevicesTab.TRAINER, "the trainer's first")
 	_check(_marked(items[DevicesTab.TRAINER], "trainer"), "its entry marked, its icon too")
+	# Its drawing and its setup side by side, each about half (R403).
+	var setup: TrainerSetupPanel = tab.get("_trainer_setup")
+	var trainer_split: HalfSplit = setup.get_parent() as HalfSplit
+	_check(
+		trainer_split != null and trainer_split.side_by_side(),
+		"wide: the trainer's setup beside its drawing"
+	)
+	if trainer_split != null:
+		var drawn: Control = trainer_split.get_child(0)
+		_check(
+			absf(drawn.size.x - setup.size.x) < 0.2 * trainer_split.size.x,
+			"about half each: %s and %s" % [drawn.size, setup.size]
+		)
 	# What a scan found that is not in use lists under the list without widening the tab past
 	# the start page in the smallest window (R94): the details stay beside it.
 	var trainer: Dictionary = {
@@ -523,48 +537,44 @@ func _list_and_details() -> void:
 	)
 	_press_on(items[DevicesTab.HEART_RATE])
 	_check(_marked(items[DevicesTab.HEART_RATE], "heart"), "pressed again, it stays marked")
-	# A connected strap with its battery: its entry shows it as a gauge, in words in its
-	# tooltip, and not again in its reading (R395).
+	# A connected strap with its battery: written under its drawing, not in its entry nor its
+	# reading (R395, R401).
 	tab._set_state(DevicesTab.HEART_RATE, "connected")
 	tab._show_reading(DevicesTab.HEART_RATE, {"heart_rate": 120.0, "battery": 80})
 	var strap: DeviceItem = items[DevicesTab.HEART_RATE]
-	var gauges: HBoxContainer = strap.get("_batteries")
-	_check(gauges.visible and gauges.get_child_count() == 1, "the strap's battery as a gauge")
-	_check(strap.tooltip_text.ends_with("battery 80 %"), "in words: %s" % strap.tooltip_text)
+	_check(
+		not strap.tooltip_text.contains("80"), "the entry tells no battery: %s" % strap.tooltip_text
+	)
 	_check(tab._readings[DevicesTab.HEART_RATE] == "120 bpm", "the reading without it")
 	var strap_sketch: DeviceSketch = tab._sketches[DevicesTab.HEART_RATE]
+	_check(
+		strap_sketch.battery_texts() == PackedStringArray(["Battery: 80 %"]),
+		"the strap's battery under its drawing: %s" % strap_sketch.battery_texts()
+	)
 	strap_sketch.choose(strap_sketch.spots().size() - 1)
 	_check(
-		(
-			strap_sketch.caption().begins_with("Battery: CR2032")
-			and strap_sketch.caption().ends_with("80 %.")
-		),
-		"the strap's battery where it sits: %s" % strap_sketch.caption()
+		strap_sketch.caption() == "Battery: CR2032 coin cell behind the pod's cover.",
+		"the cell says where it sits, not its level: %s" % strap_sketch.caption()
 	)
 	# A battery running down shows at once, the part picked still picked.
 	tab._show_reading(DevicesTab.HEART_RATE, {"heart_rate": 120.0, "battery": 15})
 	_check(
-		strap_sketch.caption().ends_with("15 %."), "the level follows: %s" % strap_sketch.caption()
+		strap_sketch.battery_texts() == PackedStringArray(["Battery: 15 %"]),
+		"the level follows: %s" % strap_sketch.battery_texts()
 	)
+	_check(strap_sketch.caption().begins_with("Battery: CR2032"), "the part picked stays")
 	# Let go, the strap's battery goes with it.
 	tab._set_state(DevicesTab.HEART_RATE, "")
-	_check(not gauges.visible, "no battery once disconnected")
-	_check(
-		strap_sketch.caption().ends_with("Level not reported yet."),
-		"nor on its sketch: %s" % strap_sketch.caption()
-	)
-	# A pair's two gauges, such as a Click v2's pods, and a long state, stay inside the entry
-	# rather than running into its edge (R94).
+	_check(strap_sketch.battery_texts().is_empty(), "no battery once disconnected")
+	# A long state stays inside the entry rather than running into its edge (R94).
 	var shifter_item: DeviceItem = items[DevicesTab.CONTROLLER]
-	shifter_item.show_device(
-		"Zwift Click v2", true, "connecting", {"battery_left": 100, "battery_right": 100}, ""
-	)
+	shifter_item.show_device("Zwift Click v2", true, "connecting", "")
 	await process_frame
 	var row: Control = shifter_item.get_child(0)
 	_check(
 		row.get_global_rect().end.x <= shifter_item.get_global_rect().end.x - DeviceItem.PADDING,
 		(
-			"the entry holds its battery: %s in %s"
+			"the entry holds its state: %s in %s"
 			% [row.get_global_rect(), shifter_item.get_global_rect()]
 		)
 	)
@@ -594,17 +604,16 @@ func _list_and_details() -> void:
 	_check(not details.beside(), "narrow: the list alone")
 	_check(not details.is_visible_in_tree(), "the details closed")
 	_check(not items[DevicesTab.HEART_RATE].button_pressed, "no entry marked over the list")
-	# Over the list, an entry as wide as the tab shows a pair's two gauges, marked by side.
-	shifter_item.show_device(
-		"Zwift Click v2", true, "connected", {"battery_left": 80, "battery_right": 75}, ""
-	)
-	var pods: HBoxContainer = shifter_item.get("_batteries")
-	_check(pods.get_child_count() == 2, "a gauge per pod")
+	# A pair's batteries, such as a Click v2's pods, each by its side under the drawing.
+	tab._set_state(DevicesTab.CONTROLLER, "connected")
+	tab._show_reading(DevicesTab.CONTROLLER, {"battery_left": 80, "battery_right": 75})
+	var pods: PackedStringArray = tab._sketches[DevicesTab.CONTROLLER].battery_texts()
 	_check(
-		shifter_item.tooltip_text == "battery left 80 %, right 75 %",
-		"the pods in words: %s" % shifter_item.tooltip_text
+		pods == PackedStringArray(["Left battery: 80 %", "Right battery: 75 %"]),
+		"a level per pod: %s" % pods
 	)
-	tab._show_item(DevicesTab.CONTROLLER)
+	_check(not shifter_item.tooltip_text.contains("80"), "none in the entry")
+	tab._set_state(DevicesTab.CONTROLLER, "")
 	# The device shown last opens again too: a click, not a change of choice.
 	_press_on(items[DevicesTab.HEART_RATE])
 	await process_frame
@@ -614,23 +623,23 @@ func _list_and_details() -> void:
 	_press_on(items[DevicesTab.CONTROLLER])
 	await process_frame
 	_check(details.shown() == DevicesTab.CONTROLLER, "another one pressed")
-	# Over the list, the pen still opens what the shifter's buttons do.
-	var pen: Button = tab.get("_edit_button")
-	pen.disabled = false
-	# The pen is in the sheet's own window: pressed there, not clicked at the root's coordinates.
-	pen.pressed.emit()
+	details.close()
+	# In the sheet, the trainer's setup stands under its drawing.
+	_press_on(items[DevicesTab.TRAINER])
 	await process_frame
-	var buttons_dialog: ButtonDialog = tab.get("_button_dialog")
-	_check(buttons_dialog.visible, "the pen opens its dialog over the details")
+	await process_frame
+	_check(
+		details.shown() == DevicesTab.TRAINER and not trainer_split.side_by_side(),
+		"in the sheet, the setup under the drawing"
+	)
 	# An exclusive sheet would keep the window from the dialogs opened from it: Godot lets one
-	# exclusive child own a window, and the pen's dialog would show without taking input.
+	# exclusive child own a window, and the calibration would show without taking input.
 	var sheet: AcceptDialog = details.get("_sheet")
 	_check(not sheet.exclusive, "the sheet leaves the window to the dialogs it opens")
 	# The phone remote's code as well: held by the sheet alone, the ride settings under it could
 	# be closed with the code still showing over the ride.
 	var remote_dialog: RemoteDialog = tab.find_children("*", "RemoteDialog", true, false)[0]
 	_check(not sheet.is_ancestor_of(remote_dialog), "the remote's code hangs from the tab")
-	buttons_dialog.hide()
 	details.close()
 	tab.size = Vector2(1200, 700)
 	await process_frame
@@ -720,8 +729,81 @@ func _trainer_calibration() -> void:
 	)
 	_check(tab.find_children("*", "BikeDialog", true, false).is_empty(), "nor asked for there")
 	_device_sketches(tab, orqwa)
+	_trainer_setup(tab, orqwa)
 	tab.free()
 	orqwa.free()
+
+
+## The trainer's setup beside its drawing (R403): a new trainer starts on a single cog, its speed
+## from cadence and gear, and each field the rider changes sets the trainer up at once, the
+## difficulty offered only while the speed comes from power.
+func _trainer_setup(tab: DevicesTab, orqwa: OrqwaApp) -> void:
+	var panel: TrainerSetupPanel = tab.get("_trainer_setup")
+	var before: Dictionary = orqwa.trainer_setup()
+	tab._show_calibration(true)
+	var heading: Label = panel.get("_heading")
+	_check(heading.text.begins_with("Trainer setup: "), "named for its trainer: %s" % heading.text)
+	var drivetrain: OptionButton = panel.get("_drivetrain")
+	var speed: OptionButton = panel.get("_speed")
+	var difficulty: SpinBox = panel.get("_difficulty")
+	var chainring: SpinBox = panel.get("_chainring")
+	var calibration: Label = panel.get("_calibration")
+	# Not calibrated, the amber Calibrate says so; calibrated, the real gear shows what it
+	# measured and the line under the fields the mass it brakes climbs for.
+	_check(not calibration.visible, "nothing calibrated to tell: %s" % calibration.text)
+	_check(
+		(
+			TrainerSetupPanel.calibration_text({"rollout_m": 4.91, "mass_kg": 75.0})
+			== "Calibrated to brake climbs for 75 kg"
+		),
+		"the mass calibrated for"
+	)
+	_check(
+		TrainerSetupPanel.calibration_text({"rollout_m": 4.91}).is_empty(),
+		"a rollout alone is the real gear's to show"
+	)
+	_check(
+		drivetrain.get_item_text(drivetrain.selected) == "Single cog: virtual gears",
+		"a single cog first"
+	)
+	# The fake trainer brakes nothing: its speed starts on power, with the difficulty offered.
+	_check(
+		speed.get_item_text(speed.selected) == "From power, as on the road",
+		"the fake trainer's speed from power: %s" % speed.get_item_text(speed.selected)
+	)
+	_check(_shown_in(panel, difficulty), "on power, the difficulty to set")
+	speed.select(0)
+	speed.item_selected.emit(0)
+	var chosen: String = orqwa.trainer_setup()["speed"]
+	_check(chosen == "cadence_and_gear", "cadence and gear chosen: %s" % chosen)
+	_check(not _shown_in(panel, difficulty), "the whole road braked: no difficulty to set")
+	_check(_shown_in(panel, chainring), "the real gear's teeth until measured")
+	chainring.value = 46.0
+	var teeth: int = orqwa.trainer_setup()["chainring"]
+	_check(teeth == 46, "the chainring set: %d" % teeth)
+	speed.select(1)
+	speed.item_selected.emit(1)
+	var source: String = orqwa.trainer_setup()["speed"]
+	_check(source == "power", "the speed from power: %s" % source)
+	_check(_shown_in(panel, difficulty), "the difficulty offered on power")
+	difficulty.value = 60.0
+	var share: float = orqwa.trainer_setup()["difficulty_pct"]
+	_check(is_equal_approx(share, 60.0), "the difficulty set: %s" % share)
+	drivetrain.select(1)
+	drivetrain.item_selected.emit(1)
+	var kind: String = orqwa.trainer_setup()["drivetrain"]
+	_check(kind == "cassette", "a cassette: %s" % kind)
+	_check(not _shown_in(panel, chainring), "a cassette's gear is the bike's own")
+	_check(TrainerSetupPanel.trim_text(1.01).is_empty(), "a trim barely trimming says nothing")
+	_check(
+		(
+			TrainerSetupPanel.trim_text(0.9)
+			== "Brake trimmed by -10 % to match the road; calibrating measures it exactly"
+		),
+		"a trim in words: %s" % TrainerSetupPanel.trim_text(0.9)
+	)
+	orqwa.set_trainer_setup(before)
+	tab._show_calibration(true)
 
 
 ## Each device is drawn in its details (R394): the trainer with the bike's cassette, the sensors,
@@ -735,9 +817,14 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 		_check(not sketches[role].spots().is_empty(), "%s drawn with its parts" % role)
 	var drawing: DeviceSketch = sketches[DevicesTab.CONTROLLER]
 	for role: String in sketches:
-		var page: Node = sketches[role].get_parent()
+		# The trainer's and the shifter's beside what there is to set up on them, drawn first.
+		var drawn: Control = sketches[role]
+		if drawn.get_parent() is HalfSplit:
+			_check(drawn.get_index() == 0, "%s: the drawing first" % role)
+			drawn = drawn.get_parent() as Control
+		var page: Node = drawn.get_parent()
 		_check(
-			sketches[role].get_index() == page.get_child_count() - 1,
+			drawn.get_index() == page.get_child_count() - 1,
 			"%s: the sketch under its controls and state" % role
 		)
 	tab._show_sketches()
@@ -781,8 +868,12 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 	tab._show_reading(DevicesTab.CONTROLLER, {"battery_left": 80, "battery_right": 15})
 	drawing.choose(15)
 	_check(
-		drawing.caption() == "Right battery: CR2032 coin cell inside the controller. 15 %.",
+		drawing.caption() == "Right battery: CR2032 coin cell inside the controller.",
 		"each controller's battery where it sits: %s" % drawing.caption()
+	)
+	_check(
+		drawing.battery_texts() == PackedStringArray(["Left battery: 80 %", "Right battery: 15 %"]),
+		"their levels under the drawing: %s" % drawing.battery_texts()
 	)
 	drawing.choose(-1)
 	_check(
@@ -814,8 +905,16 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 		),
 		"one chainring: the left paddles shift the cassette: %s" % _drawn(drawing, paddles)
 	)
-	orqwa.assign_button(ButtonDialog.ZWIFT_RIDE, 2, 0, "shift_up")
-	tab._button_dialog.visibility_changed.emit()
+	# Given something else beside the drawing: the core keeps it and the drawing shows it.
+	var mapping: ButtonMapping = tab.get("_button_mapping")
+	var left_up: OptionButton = mapping._assignments[(2 - 1) * ButtonDialog.PRESSES.size()]
+	for i: int in range(left_up.item_count):
+		if left_up.get_item_metadata(i) == "shift_up":
+			left_up.select(i)
+			left_up.item_selected.emit(i)
+	var kept: Array = orqwa.button_map(ButtonDialog.ZWIFT_RIDE)
+	var left_up_kept: PackedStringArray = kept[1]
+	_check(left_up_kept[0] == "shift_up", "the paddle's press kept: %s" % left_up_kept)
 	_check(
 		_drawn(drawing, paddles).begins_with("Left shift up shift_up"),
 		"a paddle given something else shows it: %s" % _drawn(drawing, paddles)
@@ -843,6 +942,16 @@ func _device_sketches(tab: DevicesTab, orqwa: OrqwaApp) -> void:
 		held_action == "next_camera" and held_text == "Hold: Next camera",
 		"a button given a hold only shows it: %s" % held
 	)
+
+
+## Whether `control` shows within `panel`, wherever the panel itself is.
+static func _shown_in(panel: Control, control: Control) -> bool:
+	var node: Control = control
+	while node != null and node != panel:
+		if not node.visible:
+			return false
+		node = node.get_parent() as Control
+	return node == panel
 
 
 ## The sketch's spots named in `names` (all for none) as "name action", in `names`' order.

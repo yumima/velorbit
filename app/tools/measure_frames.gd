@@ -184,7 +184,7 @@ func _start_ride() -> void:
 	var orqwa: OrqwaApp = _main.get_node("Orqwa")
 	var start: StartPage = _main.get_node("StartPage")
 	orqwa.connect_fake_trainer(150.0, 85.0)
-	orqwa.start_ride(50.0, false, {"kind": "none"})
+	orqwa.start_ride(false, {"kind": "none"})
 	start.ride_started.emit(start.ride_options())
 	orqwa.set_paused(true)
 	await process_frame

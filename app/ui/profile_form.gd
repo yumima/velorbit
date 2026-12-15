@@ -1,17 +1,17 @@
 class_name ProfileForm
 extends GridContainer
-## A rider's figures and choices, the fields as `OrqwaApp.profile()` has them: weights, FTP,
-## maximum heart rate, trainer difficulty, units, language, the rider on the bike, the ride map,
-## the voice the ride's moments are told in (R124) and the drivetrain (R9); the bike's weight
-## and the rider's position on it are the bike's (R376). The rider settings
-## and the ride settings' Profile tab (R98) both show it, so a rider is set up the same way
-## before and during a ride.
+## A rider's figures and choices, the fields as `OrqwaApp.profile()` has them: under Rider their
+## weight, FTP, maximum heart rate and what heart-rate calories need; under Preferences units,
+## language, the rider on the bike, the ride map, the voice the ride's moments are told in
+## (R124), the rides planned and pausing. The bike's weight and the rider's position on it are
+## the bike's (R376); the drivetrain, the speed's source and the difficulty the trainer's
+## (R403), under Devices. The rider settings and the ride settings' Profile tab (R98) both show
+## it, so a rider is set up the same way before and during a ride.
 
 ## The rider changed a field; read them with `profile()`.
 signal changed
 
 const UNITS: Array[String] = ["metric", "imperial"]
-const DRIVETRAINS: Array[String] = ["cassette", "single_cog"]
 ## How the ride's minimap is drawn (R70).
 const MAP_STYLES: Array[String] = ["coloured", "dark"]
 ## How the ride's moments are told (R124).
@@ -24,7 +24,6 @@ const LANGUAGES: Array[Array] = [["", "System language"], ["en", "English"], ["d
 var _rider_mass: SpinBox = _spin(30.0, 200.0, 0.5, " kg")
 var _ftp: SpinBox = _spin(50.0, 600.0, 1.0, " W")
 var _max_heart_rate: SpinBox = _spin(100.0, 230.0, 1.0, " bpm")
-var _difficulty: SpinBox = _spin(0.0, 100.0, 5.0, " %")
 ## Rides a week the rider plans (R124), 0 for none.
 var _rides_per_week: SpinBox = _spin(0.0, 14.0, 1.0, "")
 var _units: OptionButton = OptionButton.new()
@@ -34,18 +33,9 @@ var _map_style: OptionButton = OptionButton.new()
 ## Elevation profile plain or coloured by gradient (R242), plain unless chosen; a dropdown like
 ## the ride map's, so the rider settings stay alike.
 var _gradient_colours: OptionButton = OptionButton.new()
-## On virtual gears, what sets the speed (R380): the power over the road, or the gear at the
-## cadence.
-var _speed: OptionButton = OptionButton.new()
 ## Whether a ride pauses when the rider stops pedalling and goes on when they pedal (R398).
 var _pause: OptionButton = OptionButton.new()
 var _voice: OptionButton = OptionButton.new()
-## A cassette, or a single cog with virtual gears (R9): its chainring and cog then.
-var _drivetrain: OptionButton = OptionButton.new()
-var _chainring: SpinBox = _spin(20.0, 60.0, 1.0, " T")
-var _cog: SpinBox = _spin(9.0, 36.0, 1.0, " T")
-var _teeth_rows: Array[Control] = []
-var _difficulty_row: Array[Control] = []
 var _calorie_age: SpinBox = _spin(0.0, 100.0, 1.0, "")
 ## Input metadata; the core infers a birth year without rebasing an unchanged open form.
 var _calorie_age_year: int = 0
@@ -78,18 +68,6 @@ func _init() -> void:
 	_rides_per_week.tooltip_text = tr(
 		"The ride's summary counts your rides this week against it; 0 if you plan no number"
 	)
-	# In the order of DRIVETRAINS.
-	_drivetrain.add_item(tr("Cassette: shift on the bike"))
-	_drivetrain.add_item(tr("Single cog: virtual gears"))
-	_drivetrain.tooltip_text = tr(
-		"On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
-	)
-	_drivetrain.item_selected.connect(func(_index: int) -> void: _show_teeth())
-	_speed.add_item(tr("From power, as on the road"))
-	_speed.add_item(tr("From cadence and gear"))
-	_speed.tooltip_text = tr(
-		"Your legs drive the bike through its gear and coast on the freewheel; no speed records then"
-	)
 	_pause.add_item(tr("When you stop pedalling"))
 	_pause.add_item(tr("Only when you pause"))
 	_pause.tooltip_text = tr(
@@ -119,10 +97,14 @@ func _init() -> void:
 		_language.add_item(tr(language_name) if code.is_empty() else language_name)
 	# i18n-begin
 	for row: Array in [
+		["Rider", null],
 		["Weight", _rider_mass],
 		["FTP", _ftp],
 		["Max heart rate", _max_heart_rate],
-		["Trainer difficulty", _difficulty],
+		["Age", _calorie_age],
+		["Sex", _calorie_sex],
+		["Calories", _calorie_effort],
+		["Preferences", null],
 		["Units", _units],
 		["Language", _language],
 		["Rider on the bike", _avatar],
@@ -130,16 +112,13 @@ func _init() -> void:
 		["Elevation colors", _gradient_colours],
 		["Voice", _voice],
 		["Rides planned per week", _rides_per_week],
-		["Drivetrain", _drivetrain],
-		["Chainring", _chainring],
-		["Cog", _cog],
-		["Speed", _speed],
 		["Pause", _pause],
-		["Age", _calorie_age],
-		["Sex", _calorie_sex],
-		["Calories", _calorie_effort],
 	]:
 		# i18n-end
+		if row[1] == null:
+			var heading: String = row[0]
+			_heading(heading)
+			continue
 		var caption: Label = Label.new()
 		caption.text = row[0]
 		var field: Control = row[1]
@@ -150,10 +129,6 @@ func _init() -> void:
 		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_child(caption)
 		add_child(field)
-		if field in [_chainring, _cog, _speed]:
-			_teeth_rows.append_array([caption, field])
-		elif field == _difficulty:
-			_difficulty_row.append_array([caption, field])
 		if field == _calorie_age:
 			_calorie_age.value_changed.connect(_on_calorie_age_changed)
 		elif field is SpinBox:
@@ -170,10 +145,7 @@ func edit(profile: Dictionary) -> void:
 		[_rider_mass, "rider_mass_kg", 75.0],
 		[_ftp, "ftp_w", 200.0],
 		[_max_heart_rate, "max_heart_rate_bpm", 185.0],
-		[_difficulty, "default_difficulty_pct", 50.0],
 		[_rides_per_week, "rides_per_week", 0.0],
-		[_chainring, "chainring", 50.0],
-		[_cog, "cog", 14.0],
 		[_calorie_age, "calorie_age", 0.0],
 	]:
 		var spin: SpinBox = field[0]
@@ -194,12 +166,7 @@ func edit(profile: Dictionary) -> void:
 	_voice.select(maxi(VOICES.find(profile.get("voice", "casual")), 0))
 	_calorie_sex.select(maxi(CALORIE_SEXES.find(profile.get("calorie_sex", "")), 0))
 	_calorie_effort.select(maxi(CALORIE_EFFORTS.find(profile.get("calorie_effort", "")), 0))
-	var drivetrain: String = profile.get("drivetrain", "single_cog")
-	_drivetrain.select(maxi(DRIVETRAINS.find(drivetrain), 0))
-	var gear_speed: bool = profile.get("speed_from_gears", false)
-	_speed.select(1 if gear_speed else 0)
 	_pause.select(0 if profile.get("auto_pause", true) else 1)
-	_show_teeth()
 
 
 ## The fields as `OrqwaApp.profile()` has them.
@@ -208,7 +175,6 @@ func profile() -> Dictionary:
 		"rider_mass_kg": _rider_mass.value,
 		"ftp_w": _ftp.value,
 		"max_heart_rate_bpm": _max_heart_rate.value,
-		"default_difficulty_pct": _difficulty.value,
 		"units": UNITS[_units.selected],
 		"language": LANGUAGES[_language.selected][0],
 		"avatar": RiderAvatar.RIDERS[_avatar.selected],
@@ -216,10 +182,6 @@ func profile() -> Dictionary:
 		"gradient_colours": _gradient_colours.selected == 1,
 		"voice": VOICES[_voice.selected],
 		"rides_per_week": roundi(_rides_per_week.value),
-		"drivetrain": DRIVETRAINS[_drivetrain.selected],
-		"chainring": _chainring.value,
-		"cog": _cog.value,
-		"speed_from_gears": _speed.selected == 1,
 		"auto_pause": _pause.selected == 0,
 		"calorie_age": roundi(_calorie_age.value),
 		"calorie_age_year": _calorie_age_year,
@@ -246,16 +208,17 @@ func imperial() -> bool:
 	return UNITS[_units.selected] == "imperial"
 
 
-## Leaves out the trainer difficulty rides start with; during a ride the Ride tab sets the
-## ride's own.
-func hide_default_difficulty() -> void:
-	for control: Control in _difficulty_row:
-		control.hide()
-
-
-func _show_teeth() -> void:
-	for control: Control in _teeth_rows:
-		control.visible = DRIVETRAINS[_drivetrain.selected] == "single_cog"
+## A heading over the fields after it, `text` translated as it shows; a gap above all but
+## the first.
+func _heading(text: String) -> void:
+	var heading: Label = Label.new()
+	heading.text = text
+	heading.add_theme_font_size_override("font_size", 18)
+	if get_child_count() > 0:
+		heading.custom_minimum_size.y = 44.0
+		heading.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	add_child(heading)
+	add_child(Control.new())
 
 
 static func _spin(low: float, high: float, step: float, suffix: String) -> SpinBox:
