@@ -616,6 +616,8 @@ pub struct Osm {
     cache_dir: PathBuf,
     client: reqwest::Client,
     online: bool,
+    /// Whether a missing tile fails the whole area.
+    whole: bool,
     used: UsedFiles,
     /// The map detail extracts read along with the tiles around a route.
     detail: Vec<String>,
@@ -641,6 +643,7 @@ impl Osm {
             cache_dir,
             client,
             online: true,
+            whole: false,
             used: UsedFiles::default(),
             detail: Vec::new(),
         }
@@ -650,6 +653,14 @@ impl Osm {
     #[must_use]
     pub fn offline(mut self) -> Self {
         self.online = false;
+        self
+    }
+
+    /// Fails where any tile needed is unavailable, for what is kept and would otherwise stay
+    /// with blank areas.
+    #[must_use]
+    pub fn whole(mut self) -> Self {
+        self.whole = true;
         self
     }
 
@@ -673,7 +684,8 @@ impl Osm {
     /// with (tiles done, tiles total) as tiles arrive.
     ///
     /// Tiles that cannot be loaded are skipped with a warning, so partial data is still
-    /// returned; the error is only reported if no tile could be loaded at all.
+    /// returned; the error is only reported if no tile could be loaded at all, or any could
+    /// not with [`Osm::whole`].
     ///
     /// # Errors
     /// [`OsmError`] if none of the needed tiles is available.
@@ -747,7 +759,7 @@ impl Osm {
             }
         }
         match last_error {
-            Some(error) if loaded == 0 => Err(error),
+            Some(error) if loaded == 0 || self.whole => Err(error),
             _ => Ok(data),
         }
     }
@@ -988,6 +1000,11 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(wider.places, data.places);
+        let whole = osm
+            .whole()
+            .area(((46.6, 8.0), (46.8, 8.4)), 12, &mut |_, _| {})
+            .await;
+        assert!(whole.is_err(), "a picture of it would have blank areas");
         std::fs::remove_dir_all(cache).unwrap();
     }
 

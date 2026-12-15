@@ -15,6 +15,7 @@ pub mod group;
 use failure::{Failure, Kind};
 #[cfg(test)]
 mod build_tests;
+pub mod card_maps;
 mod continuation;
 mod detail;
 #[cfg(test)]
@@ -415,6 +416,9 @@ pub enum AppEvent {
     CourseAdded(PathBuf),
     /// Courses in the library learned their countries (#230).
     CoursesChanged,
+    /// The map a card asked for is there to draw (R408), by the course's path or the library
+    /// route's id: [`App::take_card_map`] has it.
+    CardMapReady(String),
     /// Something worth telling the rider of happened on the ride (R124).
     Moment(moments::Moment),
     /// A shifter's button asked for a ride control (#139), during a ride.
@@ -631,6 +635,8 @@ enum JobResult {
     Update(updates::Done),
     /// The route library's catalogue was asked for (R346).
     Library(route_library::Done),
+    /// The map of the card being drawn was looked for (R408).
+    CardMap(Option<Box<card_maps::CardMap>>),
     /// Map detail's work, by the number of its job (0 for none).
     Detail(u64, detail::Done),
     /// The countries of the course at the path, prepared at the given time, were found
@@ -1112,6 +1118,8 @@ pub struct App {
     uploads: uploads::UploadState,
     updates: updates::UpdateState,
     route_library: route_library::LibraryState,
+    /// The maps the cards asked for (R408).
+    card_maps: card_maps::CardMaps,
     /// Map detail's downloads (ADR 0033).
     detail: detail::DetailState,
     data_dir: PathBuf,
@@ -1235,6 +1243,7 @@ impl App {
             uploads: uploads::UploadState::new(uploads::platforms()),
             updates: updates::UpdateState::default(),
             route_library: route_library::LibraryState::default(),
+            card_maps: card_maps::CardMaps::default(),
             detail: detail::DetailState::default(),
             data_dir,
             cache_dir,
@@ -1612,7 +1621,7 @@ impl App {
             let unpack_from = path.clone();
             let unpack_to = cache.clone();
             let unpacked = tokio::task::spawn_blocking(move || {
-                let outdated = course::preview_outdated(&unpack_from);
+                let outdated = course::preview_lacks_land(&unpack_from);
                 course::unpack(&unpack_from, &unpack_to).map(|unpacked| (unpacked, outdated))
             })
             .await
@@ -2648,8 +2657,8 @@ impl App {
         }
     }
 
-    /// Whether the course at `path` is to get a new map picture: it has none, or one of its
-    /// route's corridor only, from before #203.
+    /// Whether the course at `path` is to get a new map picture: it has none, one of its
+    /// route's corridor only, from before #203, or a dark one, from before R408.
     #[must_use]
     pub fn course_preview_outdated(path: &Path) -> bool {
         authored::WorldRoute::parse(path).is_none() && course::preview_outdated(path)
@@ -5760,6 +5769,7 @@ impl App {
     fn poll_jobs(&mut self, events: &mut Vec<AppEvent>) {
         self.poll_updates();
         self.poll_route_library();
+        self.poll_card_maps();
         while let Ok(result) = self.jobs_rx.try_recv() {
             match result {
                 JobResult::Scan(Ok((bluetooth, devices))) => {
@@ -5880,6 +5890,7 @@ impl App {
                 JobResult::Upload(done) => events.push(self.upload_work_done(*done)),
                 JobResult::Update(done) => events.extend(self.update_done(done)),
                 JobResult::Library(done) => events.extend(self.route_library_done(done)),
+                JobResult::CardMap(found) => events.extend(self.card_map_found(found)),
                 JobResult::Detail(serial, done) => events.extend(self.detail_done(serial, done)),
                 JobResult::Countries(found) => self.countries_found(found, events),
                 JobResult::Scan(Err(message)) => self.scan_failed(message, events),

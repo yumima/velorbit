@@ -29,6 +29,8 @@ var actions: HBoxContainer = HBoxContainer.new()
 var showing: bool = false
 ## Whether the Courses tab can prepare a route now.
 var can_take: Callable = func() -> bool: return true
+## Gives the map picture of a card, null for none yet: the Courses tab has them.
+var map_wanted: Callable = func(_card: Dictionary) -> Texture2D: return null
 var _orqwa: OrqwaApp
 var _mine: Button = UiTheme.toggle_chip(tr("My routes"))
 var _public: Button = UiTheme.toggle_chip(tr("Public library"))
@@ -108,7 +110,13 @@ func check() -> void:
 
 ## Opens the route of `card`, a card of `OrqwaApp.route_library()`.
 func open(card: Dictionary) -> void:
-	_dialog.open(card)
+	var map: Texture2D = map_wanted.call(card)
+	_dialog.open(card, map)
+
+
+## Shows `map`, the one just drawn for the library's route `id`, where its dialog is open.
+func show_map(id: String, map: Texture2D) -> void:
+	_dialog.show_map(id, map)
 
 
 ## Whether a route is being downloaded.

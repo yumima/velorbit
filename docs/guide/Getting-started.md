@@ -141,7 +141,8 @@ imported `.oqc` files are ready for offline use.
 
 An internet connection is used for:
 
-- Downloading maps and terrain when you import routes, and filling in course-card maps.
+- Downloading maps and terrain when you import routes, and the maps on course and library cards
+  as you browse them.
 - Importing a Ride with GPS link, and the public route library.
 - Preparing a video course for its first ride in 3D. The video itself can be ridden offline.
 - Downloading regions when you enable **Download map detail**.

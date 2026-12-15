@@ -1,22 +1,26 @@
 class_name MapPreview
 extends SubViewport
 ## Draws a course's map picture as the gallery's cards and the course page show it (#192,
-## #203): the land around the whole route in black and greys, with its waters, roads and the
-## names of its towns, under the path in the logo blue. Captured once when a course is
-## prepared and kept in its file, so the gallery needs no map data.
+## #203): the land around the whole route in bright colours (R408), with its waters, roads and
+## the names of its towns, under the path in the logo blue. Captured once when a course is
+## prepared and kept in its file, so the gallery needs no map data. The dark summary card's map
+## (R366) is drawn the same way in black and greys.
 
 ## The picture width the path's lines and markers are measured for; wider pictures scale them.
 const BASE_WIDTH: float = 536.0
-## Font size (at `BASE_WIDTH`) and colour of the names, by the kind of place.
+## Font size (at `BASE_WIDTH`) and colour of the names, by the kind of place, on a bright map
+## and on a dark one.
 const LABEL_STYLES: Dictionary[String, Array] = {
-	"city": [21.0, Color(0.82, 0.82, 0.82)],
-	"town": [19.0, Color(0.7, 0.7, 0.7)],
-	"village": [17.0, Color(0.6, 0.6, 0.6)],
+	"city": [21.0, Color(0.13, 0.15, 0.18), Color(0.82, 0.82, 0.82)],
+	"town": [19.0, Color(0.22, 0.25, 0.29), Color(0.7, 0.7, 0.7)],
+	"village": [17.0, Color(0.33, 0.36, 0.4), Color(0.6, 0.6, 0.6)],
 }
+## The edge of the path on a bright map, where a glow would not show.
+const PATH_EDGE: Color = Color(0.02, 0.2, 0.42)
 ## Names on one picture at most: enough to place the course, few enough to read on a card.
 const MAX_LABELS: int = 6
 ## Radius of the start and finish markers and of the places' dots, at `BASE_WIDTH`.
-const MARKER_RADIUS: float = 5.0
+const MARKER_RADIUS: float = 6.5
 const DOT_RADIUS: float = 2.5
 
 var _canvas: Control = Control.new()
@@ -27,6 +31,8 @@ var _track: PackedVector2Array = PackedVector2Array()
 var _markers: Array[Vector2] = []
 ## Whether the track's ends are the course's, to mark as its start and finish.
 var _mark_ends: bool = true
+## The track's colour at each of its points; empty for the logo blue.
+var _colors: PackedColorArray = PackedColorArray()
 
 
 func _init() -> void:
@@ -39,14 +45,20 @@ func _init() -> void:
 
 ## Draws `map` (as `OrqwaApp.course_map()` gives it) under `track` and returns the picture
 ## as PNG; empty when there is nothing to draw, or no renderer to draw with. Without
-## `mark_ends` the track's ends carry no markers: it is only part of the course.
+## `mark_ends` the track's ends carry no markers: it is only part of the course. `colors`
+## ([method PathCard.grade_colors]) draws the track in its gradient's colours (R347).
 static func capture(
-	tree: SceneTree, map: Dictionary, track: PackedVector2Array, mark_ends: bool = true
+	tree: SceneTree,
+	map: Dictionary,
+	track: PackedVector2Array,
+	mark_ends: bool = true,
+	colors: PackedColorArray = PackedColorArray()
 ) -> PackedByteArray:
 	if map.is_empty() or track.size() < 2:
 		return PackedByteArray()
 	var preview: MapPreview = MapPreview.new()
 	preview._mark_ends = mark_ends
+	preview._colors = colors
 	preview._take(map, track)
 	tree.root.add_child(preview)
 	await RenderingServer.frame_post_draw
@@ -101,12 +113,29 @@ func _draw_map() -> void:
 		var dot: Vector2 = label["dot"]
 		var color: Color = label["color"]
 		_canvas.draw_circle(dot, DOT_RADIUS * unit, color)
-	_canvas.draw_polyline(points, Color(PathCard.BLUE, 0.25), 7.0 * unit, true)
-	_canvas.draw_polyline(points, PathCard.BLUE, 2.5 * unit, true)
+	if _colors.size() == points.size():
+		PathCard.stroke(_canvas, points, _colors, 4.5 * unit, PathCard.CASING, 7.0 * unit)
+	elif _bright():
+		_canvas.draw_polyline(points, PATH_EDGE, 6.0 * unit, true)
+		_canvas.draw_polyline(points, PathCard.BLUE, 3.5 * unit, true)
+	else:
+		_canvas.draw_polyline(points, Color(PathCard.BLUE, 0.25), 7.0 * unit, true)
+		_canvas.draw_polyline(points, PathCard.BLUE, 2.5 * unit, true)
 	_draw_labels(labels, unit)
 	if _mark_ends:
-		_canvas.draw_circle(points[points.size() - 1], MARKER_RADIUS * unit, PathCard.FINISH)
-		_canvas.draw_circle(points[0], MARKER_RADIUS * unit, PathCard.START)
+		draw_end(_canvas, points[points.size() - 1], MARKER_RADIUS * unit, PathCard.FINISH)
+		draw_end(_canvas, points[0], MARKER_RADIUS * unit, PathCard.START)
+
+
+## Marks an end of a route on a map at `at`: on a dark rim, as the white finish would be lost
+## on a bright map. The rim lies within `radius`, so marks cover one another whole.
+static func draw_end(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	canvas.draw_circle(at, radius, Color(0.05, 0.07, 0.1), true, -1.0, true)
+	canvas.draw_circle(at, radius * 0.72, color, true, -1.0, true)
+
+
+func _bright() -> bool:
+	return _map.get("bright", false)
 
 
 ## Where the names go, most important first: each beside its place, whole within the picture
@@ -162,7 +191,7 @@ func _place_labels(view: Transform2D, route: PackedVector2Array, unit: float) ->
 			"text": text,
 			"baseline": box.position + Vector2(0.0, ascent),
 			"font_size": font_size,
-			"color": style[1],
+			"color": style[1 if _bright() else 2],
 			"dot": dot,
 		}
 		placed.append(entry)

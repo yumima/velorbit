@@ -70,6 +70,24 @@ impl MapFeature {
         };
         [rgb[0], rgb[1], rgb[2], 1.0]
     }
+
+    /// Its colour on a course card's map picture (R408): bright as on a paper map, whatever the
+    /// minimap's style, and pale enough for the route to be the strongest line on it.
+    #[must_use]
+    pub fn picture_color(self) -> [f32; 4] {
+        let [r, g, b] = match self {
+            Self::Land => [0.957, 0.949, 0.925],
+            Self::Built => [0.902, 0.886, 0.863],
+            Self::Orchard => [0.863, 0.902, 0.784],
+            Self::Forest => [0.788, 0.878, 0.737],
+            Self::Rock => [0.871, 0.863, 0.847],
+            Self::Water => [0.647, 0.816, 0.910],
+            Self::Building => [0.835, 0.816, 0.788],
+            Self::MinorRoad => [0.792, 0.776, 0.749],
+            Self::MajorRoad => [0.937, 0.725, 0.376],
+        };
+        [r, g, b, 1.0]
+    }
 }
 
 /// Triangles, three vertices each, in metres east/north of the route start.

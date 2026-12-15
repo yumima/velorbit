@@ -21,6 +21,8 @@ const ROUTE_VEIL: Color = Color(0.06, 0.07, 0.08, 0.6)
 const HOVER_PX: float = 10.0
 ## How strongly the other segments show while one is highlighted.
 const DIMMED: float = 0.4
+## The dark edge of a line in its gradient's colours over a map.
+const CASING: Color = Color(0.04, 0.05, 0.06)
 const PADDING: float = 14.0
 ## The fewest screen pixels between two points of a drawn line: closer ones add nothing a card
 ## can show, only joins that turn sharply enough to spike out of the line.
@@ -348,8 +350,9 @@ func _veil_map_track() -> void:
 	var unit: float = _map_unit()
 	_lines.draw_polyline(points, ROUTE_VEIL, 7.0 * unit, true)
 	# Start and finish keep their full colour over the veil.
-	_lines.draw_circle(points[points.size() - 1], MapPreview.MARKER_RADIUS * unit, FINISH)
-	_lines.draw_circle(points[0], MapPreview.MARKER_RADIUS * unit, START)
+	var radius: float = MapPreview.MARKER_RADIUS * unit
+	MapPreview.draw_end(_lines, points[points.size() - 1], radius, FINISH)
+	MapPreview.draw_end(_lines, points[0], radius, START)
 
 
 ## The route in its gradient's colours over the map picture's blue line, at its width, with
@@ -362,10 +365,10 @@ func _color_map_track() -> void:
 	if not points[0].is_finite():
 		return
 	var unit: float = _map_unit()
-	_stroke(points, _colors, 4.5 * unit, Color(0.04, 0.05, 0.06), 7.0 * unit)
+	stroke(_lines, points, _colors, 4.5 * unit, CASING, 7.0 * unit)
 	var radius: float = MapPreview.MARKER_RADIUS * unit
-	_lines.draw_circle(points[points.size() - 1], radius, FINISH)
-	_lines.draw_circle(points[0], radius, START)
+	MapPreview.draw_end(_lines, points[points.size() - 1], radius, FINISH)
+	MapPreview.draw_end(_lines, points[0], radius, START)
 
 
 ## The ends of a turned course over the picture's: each covers the other's mark, a little larger
@@ -376,8 +379,8 @@ func _mark_map_ends() -> void:
 	if not (start.is_finite() and finish.is_finite()):
 		return
 	var radius: float = MapPreview.MARKER_RADIUS * _map_unit() + 1.0
-	_lines.draw_circle(finish, radius, FINISH)
-	_lines.draw_circle(start, radius, START)
+	MapPreview.draw_end(_lines, finish, radius, FINISH)
+	MapPreview.draw_end(_lines, start, radius, START)
 
 
 ## The map picture's drawing unit as shown on the card: lines and marks scale with it.
@@ -399,7 +402,7 @@ func _draw_track(area: Rect2) -> void:
 		colors.fill(line)
 	# An opaque line with nothing round it: a light outline on the dark card reads as a blur.
 	# The outline is the card's own dark, only keeping crossing stretches apart.
-	_stroke(points, colors, 2.0, BACKGROUND.darkened(0.4), 3.5)
+	stroke(_lines, points, colors, 2.0, BACKGROUND.darkened(0.4), 3.5)
 	if not _show_ends:
 		return
 	if UiTheme.LIGHT:
@@ -408,10 +411,12 @@ func _draw_track(area: Rect2) -> void:
 	_lines.draw_circle(points[0], 5.0, START)
 
 
-## Draws the line through `points` in each point's colour, crisp at any turn: straight pieces
-## with round joins, not a polyline, whose joins spike out where the route turns sharply.
+## Draws on `canvas` the line through `points` in each point's colour, crisp at any turn:
+## straight pieces with round joins, not a polyline, whose joins spike out where the route turns
+## sharply.
 ## Points closer than [constant LINE_STEP_PX] are dropped first; the ends always stay.
-func _stroke(
+static func stroke(
+	canvas: CanvasItem,
 	points: PackedVector2Array,
 	colors: PackedColorArray,
 	width: float,
@@ -429,9 +434,9 @@ func _stroke(
 		var cased: bool = pass_width == casing_width
 		for i: int in range(kept.size()):
 			var color: Color = casing if cased else kept_colors[i]
-			_lines.draw_circle(kept[i], pass_width / 2.0, color, true, -1.0, true)
+			canvas.draw_circle(kept[i], pass_width / 2.0, color, true, -1.0, true)
 			if i + 1 < kept.size():
-				_lines.draw_line(kept[i], kept[i + 1], color, pass_width, true)
+				canvas.draw_line(kept[i], kept[i + 1], color, pass_width, true)
 
 
 ## Lines every round distance (kilometres, or miles for an imperial rider) under the route, the

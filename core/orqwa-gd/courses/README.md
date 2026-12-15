@@ -6,8 +6,8 @@ The GDExtension carries it (`include_bytes!` in `src/lib.rs`), so only the app s
 writes it into the library on a first start.
 
 It is an ordinary course file, prepared in ORQWA 0.3.0 from its `route.gpx`: the track and its
-heights only, without the planner's metadata, timestamps and waypoints. It holds the terrain
-and map tiles of the route: © OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors
+heights only, without the planner's metadata, timestamps and waypoints. Its map picture
+was drawn again in bright colours for R408. It holds the terrain and map tiles of the route: © OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors
 (ODbL 1.0); terrain by Mapterhorn (CC BY 4.0) and AWS Terrain Tiles (see
 [CREDITS](../../../docs/CREDITS.md)).
 
