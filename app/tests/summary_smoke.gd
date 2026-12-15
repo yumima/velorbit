@@ -194,6 +194,11 @@ func _run() -> void:
 	_check(not summary.visible and detail.visible, "View details opens charts and uploads")
 	detail.go_back()
 	_check(start.visible, "details return home")
+	# A ride's card is drawn over a few frames before it asks for its summary: a rider back
+	# home by then gets none over the start page.
+	ride.summary_requested.emit(saved)
+	await process_frame
+	_check(not summary.visible and start.visible, "no summary once the ride is left")
 	main.call("_show_quick_summary", saved)
 	summary.canceled.emit()
 	_check(start.visible and FileAccess.file_exists(saved), "closing keeps the saved ride")
