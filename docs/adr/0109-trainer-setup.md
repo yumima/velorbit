@@ -30,15 +30,16 @@ difficulty a third.
   Changes apply to a ride under way. The rider's profile keeps the rider's figures and
   preferences only.
 - **Carrying riders over** (`trainers::carry_over`): the first time `trainers.toml` is wanted,
-  each rider's calibration, drivetrain and difficulty go onto the trainer they used, riders in
-  the order they last saved their devices, so the last decides. What was only the old default is
+  each rider's calibration, drivetrain and difficulty go onto the trainer they used, so the
+  rider who used it last decides. What was only the old default is
   put right: speed from cadence and gear, and 50 % difficulty becomes 100 %. Profiles keep the
   old fields only to be read for this, and `profiles::save` carries over first, so no rider's
   choice is lost by saving their profile. `App::new` carries over at start, and saving a rider's
   devices does too, so a trainer reconnecting before any profile is saved keeps its
   calibration. A rider without devices of their own rode the trainer the settings remembered
-  for every rider before R82: the carry-over reads it there, so it comes out the same whether
-  or not those settings have reached the riders yet. Difficulty stepped
+  for every rider before R82: the carry-over reads it there, and runs before those settings
+  reach riders' devices files. Such riders used the trainer before any rider's own devices, the
+  one active then last; file times rank only riders' own devices files. Difficulty stepped
   during a workout is the workout's: it rides the whole road and does not change the trainer's.
 - The app keeps the setup in memory once read, as the ride asks for it with every telemetry
   packet. A `trainers.toml` that cannot be read is an error, never taken as empty: written back

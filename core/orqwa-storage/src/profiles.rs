@@ -601,8 +601,12 @@ pub(crate) struct LegacyTrainer {
     pub(crate) drivetrain: Option<(DrivetrainFile, Option<u8>, Option<u8>)>,
     /// The trainer difficulty rides started with.
     pub(crate) difficulty: Option<f64>,
-    /// When the rider's devices were last saved: the rider who used a trainer last.
+    /// When the rider's own devices were last saved: the rider who used a trainer last.
+    /// `None` for a rider on the trainer shared before R82, used before any rider's own.
     pub(crate) used: Option<std::time::SystemTime>,
+    /// Whether the rider was active as the settings were last saved: among those sharing a
+    /// trainer before R82, the one who used it last.
+    pub(crate) active: bool,
 }
 
 /// What `id`'s files said of their trainer before its setup was the trainer's (R403).
@@ -610,31 +614,14 @@ pub(crate) fn legacy_trainer(data_dir: &Path, id: &str) -> LegacyTrainer {
     let devices = devices(data_dir, id);
     let own_devices = devices_path(data_dir, id).exists();
     // A rider without devices of their own rode the trainer the settings remembered for every
-    // rider before R82, whether or not those have reached the riders yet: when the settings
-    // were last saved, the rider active then latest.
-    let shared = (!own_devices)
-        .then(|| {
-            let settings = settings(data_dir);
-            let used = std::fs::metadata(data_dir.join(SETTINGS_FILE))
-                .and_then(|m| m.modified())
-                .ok()
-                .map(|used| {
-                    if settings.active_profile.as_deref() == Some(id) {
-                        used
-                    } else {
-                        used - std::time::Duration::from_secs(1)
-                    }
-                });
-            settings.trainer.map(|trainer| (trainer, used))
-        })
-        .flatten();
+    // rider before R82.
+    let settings = settings(data_dir);
+    let shared = (!own_devices).then(|| settings.trainer.clone()).flatten();
     let profile = std::fs::read_to_string(profile_dir(data_dir, id).join(PROFILE_FILE))
         .ok()
         .and_then(|text| toml::from_str::<ProfileFile>(&text).ok());
     LegacyTrainer {
-        remembered: devices
-            .trainer
-            .or_else(|| shared.as_ref().map(|(trainer, _)| trainer.clone())),
+        remembered: devices.trainer.or(shared),
         calibration: devices
             .trainer_calibration
             .filter(|c| c.rollout_m.is_finite() && c.rollout_m > 0.0)
@@ -654,13 +641,14 @@ pub(crate) fn legacy_trainer(data_dir: &Path, id: &str) -> LegacyTrainer {
             .as_ref()
             .and_then(|p| p.drivetrain.map(|d| (d, p.chainring, p.cog))),
         difficulty: profile.and_then(|p| p.default_difficulty_pct),
-        used: if own_devices {
-            std::fs::metadata(devices_path(data_dir, id))
-                .and_then(|m| m.modified())
-                .ok()
-        } else {
-            shared.and_then(|(_, used)| used)
-        },
+        used: own_devices
+            .then(|| {
+                std::fs::metadata(devices_path(data_dir, id))
+                    .and_then(|m| m.modified())
+                    .ok()
+            })
+            .flatten(),
+        active: settings.active_profile.as_deref() == Some(id),
     }
 }
 
@@ -880,11 +868,6 @@ pub fn set_overlay_window(
 /// On file system errors.
 pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
     let mut settings = settings(data_dir);
-    // When the shared devices were last used, for the trainers to tell which rider used a
-    // trainer last (R403): the rider active then latest, the others just before.
-    let settings_used = std::fs::metadata(data_dir.join(SETTINGS_FILE))
-        .and_then(|m| m.modified())
-        .ok();
     let quality = settings.graphics_quality.take();
     let fullscreen = settings.fullscreen.take();
     let overlay = settings.overlay.take();
@@ -892,6 +875,8 @@ pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
     if quality.is_none() && fullscreen.is_none() && overlay.is_none() && devices.is_none() {
         return Ok(());
     }
+    // The trainers take riders' setups first, the trainer shared before R82 among them (R403).
+    crate::trainers::carry_over(data_dir)?;
     for rider in list(data_dir) {
         if let Some(window) = overlay
             && overlay_window(data_dir, &rider.id).is_none()
@@ -901,22 +886,7 @@ pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
         if let Some(devices) = &devices
             && !devices_path(data_dir, &rider.id).exists()
         {
-            // Written as they are: the trainers carry riders' setups over once all riders
-            // have their devices (R403).
             write_devices(data_dir, &rider.id, devices)?;
-            if let Some(used) = settings_used {
-                let active = settings.active_profile.as_deref() == Some(rider.id.as_str());
-                let used = if active {
-                    used
-                } else {
-                    used - std::time::Duration::from_secs(1)
-                };
-                // Best effort: a folder that keeps no times leaves the riders in name order.
-                let _ = std::fs::File::options()
-                    .write(true)
-                    .open(devices_path(data_dir, &rider.id))
-                    .and_then(|file| file.set_modified(used));
-            }
         }
     }
     crate::computer::take_over(file, quality, fullscreen)?;

@@ -215,17 +215,14 @@ pub fn carry_over(data_dir: &Path) -> Result<(), ProfileError> {
 /// The trainers' setups as riders' files had them (R403). Riders go in the order they last
 /// used their devices, so where two set up one trainer differently, the last one's stands.
 fn carried_over(data_dir: &Path) -> TrainersFile {
-    let mut riders: Vec<(LegacyTrainer, String)> = std::fs::read_dir(data_dir.join("profiles"))
-        .map(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .filter_map(|entry| entry.file_name().to_str().map(str::to_owned))
-                .map(|id| (legacy_trainer(data_dir, &id), id))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    // Riders used at the same time go in name order, whatever order the folder lists them in.
-    riders.sort_by(|(a, a_id), (b, b_id)| a.used.cmp(&b.used).then_with(|| a_id.cmp(b_id)));
+    let mut riders: Vec<(LegacyTrainer, String)> = crate::profiles::list(data_dir)
+        .into_iter()
+        .map(|rider| (legacy_trainer(data_dir, &rider.id), rider.id))
+        .collect();
+    // Riders on the trainer shared before R82 used it before any rider their own, the one
+    // active then last; riders used at once go in name order. File times decide only among
+    // riders' own devices.
+    riders.sort_by(|(a, a_id), (b, b_id)| (a.used, a.active, a_id).cmp(&(b.used, b.active, b_id)));
     let riders: Vec<LegacyTrainer> = riders.into_iter().map(|(rider, _)| rider).collect();
     let mut file = TrainersFile::default();
     for rider in riders {
@@ -495,11 +492,11 @@ mod tests {
             "active_profile = \"fay\"\n\n[trainer]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n",
         )
         .unwrap();
-        // Before the settings reach the riders, as when carrying them over failed, as after.
-        let before = carried_over(&data);
+        // A stray file among the riders is none.
+        std::fs::write(data.join("profiles/.DS_Store"), "").unwrap();
+        // The settings carry over at start, the trainers taking riders' setups first.
         crate::profiles::carry_over(&data, &data.join("computer.toml")).unwrap();
-        assert_eq!(carried_over(&data), before);
-        carry_over(&data).unwrap();
+        assert!(data.join("profiles/zoe/devices.toml").exists());
         let set = setup(&data, &suito()).unwrap();
         assert_eq!(
             set.drivetrain,
