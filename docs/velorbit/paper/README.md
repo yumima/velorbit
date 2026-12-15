@@ -15,6 +15,7 @@ virtual shifting, trainer calibration and simulation modes. It is published as
   | `paper_loop.rs` | `loop.json` | the Bédoin climb in a closed loop with a simulated FTMS trainer |
   | `paper_shift.rs` | `shift.json` | the synchronized shift sequence and the start gears |
   | `paper_learn.rs` | `learn.json` | learning an uncalibrated trainer's rollout while riding (R402) |
+  | `paper_trim.rs` | `trim.json` | the brake trim (R405) in the closed loop, on trainers braking a share of what they are asked, and a rider's report of 180 W in 52 × 32 on 12 % |
 
 - `data/loop_before.json` is `paper_loop.rs`'s output for velo^orbit 0.9.7 before R382
   (commit `bd6cc5c8`). The paper compares against it, and it cannot be made again from a later
@@ -29,15 +30,15 @@ to run them, and remove them afterwards. From the repository root:
 mkdir -p core/orqwa-session/examples
 cp docs/velorbit/paper/paper_*.rs core/orqwa-session/examples/
 cp /path/to/route.gpx route.gpx
-scripts/dev.sh sh -c 'cd core && for p in data bedoin loop shift learn; do
+scripts/dev.sh sh -c 'cd core && for p in data bedoin loop shift learn trim; do
   cargo run -q --release -p orqwa-session --example paper_$p -- ../route.gpx \
     > ../docs/velorbit/paper/data/$p.json; done'
 rm -r core/orqwa-session/examples route.gpx
 ```
 
 `route.gpx` is the Bédoin side of Mont Ventoux: the `route.gpx` inside the rider's prepared
-course `bédoin-road-cycling.oqc` (21.05 km, 318 m to 1846 m). Only `paper_bedoin` and
-`paper_loop` read it.
+course `bédoin-road-cycling.oqc` (21.05 km, 318 m to 1846 m). Only `paper_bedoin`,
+`paper_loop` and `paper_trim` read it.
 
 Then print the paper with Chrome on the host:
 
