@@ -147,6 +147,8 @@ func _ready() -> void:
 	_detail.ride_requested.connect(_on_ride_requested)
 	_detail.ready_to_ride.connect(_start_ride)
 	_detail.course_changed.connect(_courses.refresh)
+	_detail.map_drawn.connect(_courses.take_map)
+	_courses.map_drawn.connect(_detail.show_map)
 	_workouts.start_requested.connect(_on_workout_requested)
 	_workouts.ready_to_start.connect(_start_workout)
 	_group.devices_requested.connect(func() -> void: _tabs.current_tab = Tab.DEVICES)

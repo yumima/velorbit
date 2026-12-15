@@ -236,23 +236,20 @@ pub async fn course_map(
         .iter()
         .map(|p| projection.project(p.lat, p.lon))
         .collect();
-    land_map(&projection, &track, (cache_dir, offline), used, progress).await
+    let osm = Osm::new(cache_dir.join("osm")).recording(used.clone());
+    let osm = if offline { osm.offline() } else { osm };
+    land_map(&projection, &track, osm, progress).await
 }
 
 /// Like [`course_map`], for a route known by its `track` alone, in metres of `projection`: a
-/// course not loaded, or a route of the public library (R408).
+/// course not loaded, or a route of the public library (R408). Its tiles come from `osm`.
 pub(crate) async fn land_map(
     projection: &LocalProjection,
     track: &[(f64, f64)],
-    (cache_dir, offline): (&Path, bool),
-    used: &UsedFiles,
+    osm: Osm,
     progress: Progress<'_>,
 ) -> Option<Box<CourseMap>> {
     let frame = Frame::around(track)?;
-    let mut osm = Osm::new(cache_dir.join("osm")).recording(used.clone());
-    if offline {
-        osm = osm.offline();
-    }
     let map = osm
         .area(
             frame.corners(projection),

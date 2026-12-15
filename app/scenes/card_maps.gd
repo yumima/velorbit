@@ -37,11 +37,7 @@ func _on_ready(id: String) -> void:
 	)
 	if png.is_empty():
 		return
-	if id.is_absolute_path():
-		# Prepared again or deleted meanwhile: it has its picture, or needs none.
-		if not FileAccess.file_exists(id) or not _orqwa.course_preview_outdated(id):
-			return
-		_orqwa.set_course_preview(id, png)
-	else:
-		_orqwa.set_library_picture(id, png)
-	drawn.emit(id, png)
+	var source: String = made["source"]
+	var shown: PackedByteArray = _orqwa.keep_card_map(id, source, png)
+	if not shown.is_empty():
+		drawn.emit(id, shown)

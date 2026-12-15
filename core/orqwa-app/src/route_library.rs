@@ -98,6 +98,19 @@ pub(crate) struct Done {
     result: Result<Fetched, UpdateError>,
 }
 
+#[cfg(test)]
+impl Done {
+    /// A changed catalogue that came on its own.
+    pub(crate) fn changed(body: String) -> Self {
+        let (body, tag) = (body.into_bytes(), None);
+        let result = Ok(Fetched::Changed { body, tag });
+        Self {
+            asked: false,
+            result,
+        }
+    }
+}
+
 impl App {
     /// The kept catalogue, read from disk the first time.
     fn catalogue(&mut self) -> Option<Arc<Catalogue>> {
@@ -196,6 +209,10 @@ impl App {
         });
         let changed = before.as_ref() != Some(&catalogue);
         self.route_library.catalogue = Some(Arc::clone(&catalogue));
+        if changed {
+            // Routes may have moved, or be placed on the map only now.
+            self.card_maps.ask_anew();
+        }
         (asked || changed).then(|| AppEvent::RouteLibraryUpdated {
             routes: catalogue.routes.len(),
             new,

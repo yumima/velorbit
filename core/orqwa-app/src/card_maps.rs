@@ -9,7 +9,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use orqwa_domain::files::UsedFiles;
+use orqwa_osm::Osm;
 use orqwa_routes::LocalProjection;
 use orqwa_storage::course;
 use orqwa_storage::route_library::LibraryRoute;
@@ -26,12 +26,17 @@ const STYLE: u32 = 1;
 /// How long after a card's map was asked for it may be asked for again, as when the computer
 /// was offline: the gallery asks each time it is built, on every letter of a search.
 const AGAIN_AFTER: Duration = Duration::from_mins(1);
+/// The most points a card's line is drawn with; a recorded ride has tens of thousands.
+const LINE_POINTS: usize = 2000;
 
 /// The map of a card, ready to draw under its route.
 #[derive(Debug)]
 pub struct CardMap {
     /// The course's path or the library route's id.
     pub id: String,
+    /// What tells the route it was made of from another that takes its place meanwhile, for
+    /// [`App::keep_card_map`].
+    pub source: String,
     /// The land around the route.
     pub map: CourseMap,
     /// The route's track, in the map's coordinates.
@@ -52,10 +57,28 @@ pub(crate) struct CardMaps {
     ready: Option<Box<CardMap>>,
 }
 
+impl CardMaps {
+    /// Lets every card ask again at once.
+    pub(crate) fn ask_anew(&mut self) {
+        self.asked.clear();
+    }
+
+    fn want(&mut self, id: &str) {
+        if !self.wanted.iter().any(|wanted| wanted == id) {
+            self.wanted.push_back(id.to_owned());
+        }
+    }
+}
+
 /// What a card's map is made from.
 enum Source {
     Course(PathBuf),
     Route(Box<LibraryRoute>),
+}
+
+/// Tells the course at `path` from another put in its place; `None` if it is gone.
+fn course_key(path: &Path) -> Option<String> {
+    course::route_checksum(path).map(|checksum| format!("{checksum:08x}"))
 }
 
 fn track_of(route: &LibraryRoute) -> Vec<(f64, f64)> {
@@ -66,9 +89,9 @@ fn track_of(route: &LibraryRoute) -> Vec<(f64, f64)> {
         .collect()
 }
 
-/// Where the picture of `route` is kept. A route that starts, runs or climbs elsewhere now has
-/// another.
-fn picture_path(cache_dir: &Path, route: &LibraryRoute) -> PathBuf {
+/// Tells `route` from what it was before: one that starts, runs or climbs elsewhere now has
+/// another key.
+fn route_key(route: &LibraryRoute) -> String {
     let mut hasher = DefaultHasher::new();
     STYLE.hash(&mut hasher);
     route.id.hash(&mut hasher);
@@ -78,9 +101,25 @@ fn picture_path(cache_dir: &Path, route: &LibraryRoute) -> PathBuf {
     for metres in route.track.iter().chain(&route.profile).flatten() {
         metres.to_bits().hash(&mut hasher);
     }
+    format!("{:016x}", hasher.finish())
+}
+
+/// Where the picture of `route` is kept.
+fn picture_path(cache_dir: &Path, route: &LibraryRoute) -> PathBuf {
     cache_dir
         .join(DIR)
-        .join(format!("{:016x}.png", hasher.finish()))
+        .join(route_key(route))
+        .with_extension("png")
+}
+
+/// At most [`LINE_POINTS`] of `track`, evenly picked, with its last.
+fn thinned(track: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let step = track.len().div_ceil(LINE_POINTS - 1).max(1);
+    let mut line: Vec<_> = track.iter().copied().step_by(step).collect();
+    if !(track.len().saturating_sub(1)).is_multiple_of(step) {
+        line.extend(track.last());
+    }
+    line
 }
 
 impl App {
@@ -97,7 +136,7 @@ impl App {
             return;
         }
         maps.asked.insert(id.to_owned(), Instant::now());
-        maps.wanted.push_back(id.to_owned());
+        maps.want(id);
     }
 
     /// Makes the next map asked for, one at a time and never during a ride.
@@ -162,13 +201,34 @@ impl App {
         std::fs::read(picture_path(&self.cache_dir, &route)).ok()
     }
 
-    /// Keeps `png`, the map picture the app drew, for the library's route `id`. One that cannot
-    /// be kept is drawn again another time.
-    pub fn set_library_picture(&mut self, id: &str, png: &[u8]) {
-        let Some(route) = self.library_route(id) else {
-            return;
+    /// Keeps `png`, the picture the app drew of the [`CardMap`] made of `source` for the card
+    /// `id`, and gives the picture the card is to show: this one, or the one the course got on
+    /// its own page meanwhile. `None` if the card is gone, or now another route's: that one's
+    /// map is made next. A picture that cannot be kept is shown all the same and drawn again
+    /// another time; nobody asked for it, so it fails quietly.
+    pub fn keep_card_map(&mut self, id: &str, source: &str, png: &[u8]) -> Option<Vec<u8>> {
+        let route = self.library_route(id);
+        let path = PathBuf::from(id);
+        let now = match &route {
+            Some(route) => route_key(route),
+            None => course_key(&path)?,
         };
-        let path = picture_path(&self.cache_dir, &route);
+        if now != source {
+            self.card_maps.want(id);
+            return None;
+        }
+        if let Some(route) = route {
+            self.keep_library_picture(&route, png);
+        } else if !Self::course_preview_outdated(&path) {
+            return Self::course_preview(&path);
+        } else if let Err(error) = course::set_preview(&path, png) {
+            warn!(%error, "cannot keep a course's map picture");
+        }
+        Some(png.to_vec())
+    }
+
+    fn keep_library_picture(&self, route: &LibraryRoute, png: &[u8]) {
+        let path = picture_path(&self.cache_dir, route);
         let partial = path.with_extension("part");
         let kept = std::fs::create_dir_all(self.cache_dir.join(DIR))
             .and_then(|()| std::fs::write(&partial, png))
@@ -185,12 +245,15 @@ struct Drawn {
     /// Its track, in metres of the projection.
     track: Vec<(f64, f64)>,
     profile: Vec<[f32; 2]>,
+    /// [`CardMap::source`].
+    key: String,
     /// Whether the tiles of its land came with it.
     carried: bool,
 }
 
-/// The map of the card `id`, made from `source`: a course's from the tiles its file brought along, else, and
-/// for a library route, from the cache or, if `online`, OpenFreeMap.
+/// The map of the card `id`, made from `source`: a course's from the tiles its file brought
+/// along, else, and for a library route, from the cache or, if `online`, OpenFreeMap. `None`
+/// unless every tile is there: the picture is kept, blank areas and all.
 async fn make(id: String, source: Source, cache: &Path, online: bool) -> Option<CardMap> {
     let drawn = match source {
         Source::Route(route) => {
@@ -198,6 +261,7 @@ async fn make(id: String, source: Source, cache: &Path, online: bool) -> Option<
             Drawn {
                 projection: LocalProjection::at(lat, lon),
                 track: track_of(&route),
+                key: route_key(&route),
                 profile: route.profile,
                 carried: false,
             }
@@ -209,16 +273,10 @@ async fn make(id: String, source: Source, cache: &Path, online: bool) -> Option<
                 .ok()??
         }
     };
-    let used = UsedFiles::default();
     let land = async |offline| {
-        import::land_map(
-            &drawn.projection,
-            &drawn.track,
-            (cache, offline),
-            &used,
-            &mut |_, _, _| {},
-        )
-        .await
+        let osm = Osm::new(cache.join("osm")).whole();
+        let osm = if offline { osm.offline() } else { osm };
+        import::land_map(&drawn.projection, &drawn.track, osm, &mut |_, _, _| {}).await
     };
     let mut map = None;
     if drawn.carried {
@@ -229,8 +287,9 @@ async fn make(id: String, source: Source, cache: &Path, online: bool) -> Option<
     }
     Some(CardMap {
         id,
+        source: drawn.key,
         map: *map?,
-        track: drawn.track,
+        track: thinned(&drawn.track),
         profile: drawn.profile,
     })
 }
@@ -238,6 +297,7 @@ async fn make(id: String, source: Source, cache: &Path, online: bool) -> Option<
 /// The course at `path` to draw a map around. The tiles of its land go from its file into
 /// `cache`: only those, as a course holds far more for its world.
 fn of_course(path: &Path, cache: &Path) -> Option<Drawn> {
+    let key = course_key(path)?;
     let points = orqwa_routes::track_points(&course::route_gpx(path).ok()?).ok()?;
     let &(lat, lon) = points.first()?;
     let projection = LocalProjection::at(lat, lon);
@@ -252,6 +312,7 @@ fn of_course(path: &Path, cache: &Path) -> Option<Drawn> {
         projection,
         track,
         profile: Vec::new(),
+        key,
         carried: !course::preview_lacks_land(path),
     })
 }
@@ -259,22 +320,27 @@ fn of_course(path: &Path, cache: &Path) -> Option<Drawn> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::route_library::Done;
     use crate::tests::{run_until, temp_dir};
     use orqwa_storage::route_library::{self as stored, Catalogue};
 
     const ID: &str = "rwgps:1";
 
-    /// An app that lists a 15 km route from Meiringen, which starts at `start`, and has a tile
-    /// of the land around it in its cache.
+    /// An app that lists a 15 km route from Meiringen, which starts at `start`, and has the
+    /// tiles of the land around it in its cache, all but one of them empty.
     fn app_with_route(name: &str, start: Option<[f64; 2]>) -> App {
         let dir = temp_dir(name);
-        let tiles = orqwa_osm::tile_path(&dir.join("cache/osm"), 12, (2141, 1445));
-        std::fs::create_dir_all(tiles.parent().unwrap()).unwrap();
-        std::fs::write(
-            &tiles,
-            include_bytes!("../../orqwa-osm/tests/data/12_2141_1445.pbf"),
-        )
-        .unwrap();
+        let meiringen = (2141, 1445);
+        for tile in (2138..=2145).flat_map(|x| (1442..=1448).map(move |y| (x, y))) {
+            let path = orqwa_osm::tile_path(&dir.join("cache/osm"), 12, tile);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let land: &[u8] = if tile == meiringen {
+                include_bytes!("../../orqwa-osm/tests/data/12_2141_1445.pbf")
+            } else {
+                b""
+            };
+            std::fs::write(&path, land).unwrap();
+        }
         let mut route: LibraryRoute = serde_json::from_str(
             r#"{"id":"rwgps:1","link":"https://ridewithgps.com/routes/1","name":"Susten",
                 "length_m":15000.0,"elevation_gain_m":680.0,"max_grade_percent":11.0,
@@ -305,7 +371,8 @@ mod tests {
         assert_eq!(found.track.len(), 3);
         assert!(app.take_card_map(ID).is_none(), "drawn once");
 
-        app.set_library_picture(ID, b"PNG");
+        let shown = app.keep_card_map(ID, &found.source, b"PNG");
+        assert_eq!(shown.as_deref(), Some(&b"PNG"[..]));
         assert_eq!(app.library_picture(ID).as_deref(), Some(&b"PNG"[..]));
         assert!(app.card_map_source(ID).is_none(), "it has its picture");
     }
@@ -330,6 +397,44 @@ mod tests {
 
         assert!(!app.card_maps.busy);
         assert!(app.card_map_source(ID).is_none());
+
+        // The catalogue that places it arrives while its card is in view.
+        let mut route = app.library_route(ID).unwrap();
+        route.start = Some([46.7277, 8.1872]);
+        let catalogue = Catalogue {
+            format: stored::FORMAT,
+            routes: vec![route],
+            ..Catalogue::default()
+        };
+        app.route_library_done(Done::changed(stored::to_json(&catalogue).unwrap()));
+        app.want_card_map(ID);
+        run_until(&mut app, |e| *e == AppEvent::CardMapReady(ID.to_owned()));
+    }
+
+    #[test]
+    fn a_map_with_tiles_missing_is_not_made() {
+        let mut app = app_with_route("card-map-partial", Some([46.7277, 8.1872]));
+        let mut route = app.library_route(ID).unwrap();
+        route.track.push([60_000.0, 40_000.0]);
+        let source = Source::Route(Box::new(route));
+        let cache = app.cache_dir.clone();
+
+        let made = app
+            .runtime
+            .block_on(make(ID.to_owned(), source, &cache, false));
+
+        assert!(made.is_none(), "it would be kept with blank areas");
+    }
+
+    #[test]
+    fn a_long_recording_is_drawn_with_few_points() {
+        let track: Vec<_> = (0..20_001).map(|i| (f64::from(i), 0.0)).collect();
+
+        let line = thinned(&track);
+
+        assert!(line.len() <= LINE_POINTS);
+        assert_eq!((line[0], *line.last().unwrap()), (track[0], track[20_000]));
+        assert_eq!(thinned(&track[..3]), track[..3]);
     }
 
     #[test]
@@ -357,7 +462,15 @@ mod tests {
         let found = app.take_card_map(&id).unwrap();
         assert!(found.map.labels.iter().any(|l| l.name == "Meiringen"));
 
-        app.set_course_preview(&path, b"PNG").unwrap();
+        // Another course took its place while the map was drawn.
+        assert_eq!(app.keep_card_map(&id, "another", b"WRONG"), None);
+        assert!(App::course_preview_outdated(&path), "not given a wrong map");
+
+        let shown = app.keep_card_map(&id, &found.source, b"PNG");
+        assert_eq!(shown.as_deref(), Some(&b"PNG"[..]));
         assert!(app.card_map_source(&id).is_none(), "it has its picture");
+        // Its own page was first: the card shows that one.
+        let shown = app.keep_card_map(&id, &found.source, b"LATE");
+        assert_eq!(shown.as_deref(), Some(&b"PNG"[..]));
     }
 }

@@ -2487,9 +2487,9 @@ impl OrqwaApp {
         }
     }
 
-    /// The map `card_map_ready` told of for `id`, once: `{map, track, profile}`, as
-    /// `course_map()`, `track()` and a library card give them, `profile` empty for a course;
-    /// empty otherwise.
+    /// The map `card_map_ready` told of for `id`, once: `{source, map, track, profile}`, the
+    /// last three as `course_map()`, `track()` and a library card give them, `profile` empty for
+    /// a course, `source` for `keep_card_map`; empty otherwise.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     fn take_card_map(&mut self, id: GString) -> VarDictionary {
@@ -2499,6 +2499,7 @@ impl OrqwaApp {
         };
         let track: PackedVector2Array = found.track.iter().map(|&(e, n)| vector2(e, n)).collect();
         vdict! {
+            "source" => &GString::from(found.source.as_str()),
             "map" => &course_map_dict(&found.map, found.map.frame, true),
             "track" => &track,
             "profile" => &points(&found.profile),
@@ -2516,13 +2517,22 @@ impl OrqwaApp {
             .unwrap_or_default()
     }
 
-    /// Keeps `png`, the map picture the app drew, for the library's route `id` (R408).
+    /// Keeps `png`, the picture drawn of the map `take_card_map` gave for `id`, made of
+    /// `source` (R408). Returns the picture the card is to show, empty if the card is gone or
+    /// another route's by now.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
-    fn set_library_picture(&mut self, id: GString, png: PackedByteArray) {
-        if let Some(app) = self.app.as_mut() {
-            app.set_library_picture(&id.to_string(), &png.to_vec());
-        }
+    fn keep_card_map(
+        &mut self,
+        id: GString,
+        source: GString,
+        png: PackedByteArray,
+    ) -> PackedByteArray {
+        self.app
+            .as_mut()
+            .and_then(|app| app.keep_card_map(&id.to_string(), &source.to_string(), &png.to_vec()))
+            .map(|png| PackedByteArray::from(png.as_slice()))
+            .unwrap_or_default()
     }
 
     /// Whether the ride view's control bar is folded away to its corner (#189).

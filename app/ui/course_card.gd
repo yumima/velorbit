@@ -120,6 +120,11 @@ func set_map(png: PackedByteArray) -> void:
 	_path_card.set_map(png)
 
 
+## Like [method set_map], with the picture decoded already ([method PathCard.map_texture]).
+func set_map_texture(texture: Texture2D) -> void:
+	_path_card.set_map_texture(texture)
+
+
 ## Shows `texture` ([method PathCard.map_texture]) as the map and `track` on it, as a world's
 ## page does for the route the rider points at; a null texture draws the track on black.
 func show_route(texture: Texture2D, track: PackedVector2Array) -> void:

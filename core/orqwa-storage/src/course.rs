@@ -18,6 +18,7 @@ use std::fs::File;
 use std::hash::{Hash, Hasher};
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use zip::write::{FullFileOptions, SimpleFileOptions};
@@ -410,6 +411,15 @@ pub fn preview_outdated(path: &Path) -> bool {
     preview_style(path).is_none_or(|style| style != PREVIEW_STYLE)
 }
 
+/// The checksum of the course's track, to tell it from another course that took its place;
+/// `None` if the file cannot be read.
+#[must_use]
+pub fn route_checksum(path: &Path) -> Option<u32> {
+    let mut zip = ZipArchive::new(BufReader::new(File::open(path).ok()?)).ok()?;
+    let index = zip.index_for_name(ROUTE)?;
+    Some(zip.by_index_raw(index).ok()?.crc32())
+}
+
 /// The style the course's map picture says it was drawn in, empty for one from before R408;
 /// `None` without a picture of its land.
 fn preview_style(path: &Path) -> Option<String> {
@@ -544,12 +554,16 @@ pub fn set_preview(path: &Path, png: &[u8]) -> Result<(), CourseError> {
 }
 
 /// Writes the course again with the entries `replaced` left out, what `write` writes added, and
-/// everything else copied as it is; the file appears whole or not at all.
+/// everything else copied as it is; the file appears whole or not at all. One at a time: a
+/// card's picture is kept (R408) while another thread may bring the same course up to date, and
+/// the later of the two would undo the earlier, or both write the same partial file.
 fn rewrite(
     path: &Path,
     replaced: impl Fn(&str) -> bool,
     write: impl FnOnce(&mut ZipWriter<BufWriter<File>>) -> Result<(), CourseError>,
 ) -> Result<(), CourseError> {
+    static REWRITING: Mutex<()> = Mutex::new(());
+    let _one = REWRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let mut zip = ZipArchive::new(BufReader::new(File::open(path)?))?;
     manifest_of(&mut zip)?;
     let partial = path.with_extension("part");
@@ -1077,5 +1091,24 @@ mod tests {
             keep_video(&video, &course, 12).unwrap(),
             library.join("Ride-2.MOV")
         );
+    }
+
+    #[test]
+    fn a_course_rewritten_by_two_at_once_keeps_both_changes() {
+        let dir = temp_dir("rewritten-twice");
+        let course = dir.join("c.oqc");
+        for round in 0..20 {
+            write(&course, &manifest(), "<gpx/>", &dir, &[]).unwrap();
+            let mut renamed = manifest();
+            renamed.name = format!("Round {round}");
+
+            std::thread::scope(|scope| {
+                scope.spawn(|| set_preview(&course, b"PNG").unwrap());
+                scope.spawn(|| rewrite_manifest(&course, &renamed).unwrap());
+            });
+
+            assert_eq!(read_manifest(&course).unwrap().name, renamed.name);
+            assert_eq!(preview(&course).as_deref(), Some(&b"PNG"[..]));
+        }
     }
 }

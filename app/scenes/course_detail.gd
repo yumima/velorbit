@@ -14,6 +14,8 @@ signal ride_requested(options: Dictionary, ghost: Dictionary)
 signal ready_to_ride
 ## The course was renamed, deleted or given a new map picture: the gallery is out of date.
 signal course_changed
+## The course at `path` got the map picture `png` here (R408).
+signal map_drawn(path: String, png: PackedByteArray)
 
 ## The course's side of the page takes this many times the ride options' share of its width.
 const COURSE_SHARE: float = 1.5
@@ -603,13 +605,22 @@ func _keep_preview() -> void:
 	# The library's picture shows the course the way it was made.
 	if _path.is_empty() or _reversed or not _orqwa.course_preview_outdated(_path):
 		return
+	# Another course may be open by the time it is drawn.
+	var path: String = _path
 	var png: PackedByteArray = await MapPreview.capture(
-		get_tree(), _orqwa.course_map(_path), _orqwa.track(2000)
+		get_tree(), _orqwa.course_map(path), _orqwa.track(2000)
 	)
 	if not png.is_empty():
-		_orqwa.set_course_preview(_path, png)
+		_orqwa.set_course_preview(path, png)
+		show_map(path, png)
+		map_drawn.emit(path, png)
+
+
+## Shows `png`, the map just drawn of the course at `path`, if it is the one open: its card may
+## have had it drawn (R408).
+func show_map(path: String, png: PackedByteArray) -> void:
+	if path == _path:
 		_path_card.set_map(png)
-		course_changed.emit()
 
 
 func _on_failed(message: String) -> void:
