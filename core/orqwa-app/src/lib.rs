@@ -1150,17 +1150,13 @@ impl App {
         let (keys, keyboard) = orqwa_devices::shift::keyboard();
         let computer = cache_dir.join(computer::FILE);
         let profile = initial_profile(&data_dir);
-        // Settings from before R78 go to the riders and this computer, once (#257). Then
-        // trainers take their setups from riders' files, the trainer those settings remembered
-        // among them, before any rider's file is saved without them (R403); only then, as they
-        // are taken once.
-        match profiles::carry_over(&data_dir, &computer) {
-            Ok(()) => {
-                if let Err(error) = trainers::carry_over(&data_dir) {
-                    warn!(%error, "cannot carry the trainers' setups over");
-                }
-            }
-            Err(error) => warn!(%error, "cannot carry the settings over"),
+        // Settings from before R78 go to the riders and this computer, once (#257).
+        if let Err(error) = profiles::carry_over(&data_dir, &computer) {
+            warn!(%error, "cannot carry the settings over");
+        }
+        // Trainers take their setups from riders' files before any is saved without them (R403).
+        if let Err(error) = trainers::carry_over(&data_dir) {
+            warn!(%error, "cannot carry the trainers' setups over");
         }
         let index_file = cache_dir.join(orqwa_storage::index::FILE);
         let index = HistoryIndex::open(&index_file)

@@ -24,14 +24,14 @@ const OLD_DEFAULT_DIFFICULTY: f64 = 50.0;
 const DEFAULT_CHAINRING: u8 = 50;
 const DEFAULT_COG: u8 = 14;
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct TrainersFile {
     #[serde(rename = "trainer")]
     trainers: Vec<TrainerFile>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct TrainerFile {
     /// The system's identifier (stable per computer); empty for the fake trainer.
@@ -59,7 +59,7 @@ impl Default for TrainerFile {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum SpeedFile {
     #[default]
@@ -206,12 +206,7 @@ pub fn set_setup(
 /// # Errors
 /// On file system errors.
 pub fn carry_over(data_dir: &Path) -> Result<(), ProfileError> {
-    // Not before the settings from before R82 have reached riders' devices files: the trainer
-    // they remembered is among those riders used, and this is done once.
-    if data_dir.join(FILE).exists()
-        || !data_dir.join("profiles").exists()
-        || crate::profiles::settings_keep_devices(data_dir)
-    {
+    if data_dir.join(FILE).exists() || !data_dir.join("profiles").exists() {
         return Ok(());
     }
     write(data_dir, &carried_over(data_dir))
@@ -500,11 +495,10 @@ mod tests {
             "active_profile = \"fay\"\n\n[trainer]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n",
         )
         .unwrap();
-        // Not before the settings have reached the riders, as when carrying them failed.
-        carry_over(&data).unwrap();
-        assert!(!data.join(FILE).exists());
-        // As velo^orbit starts: the settings first, then the trainers.
+        // Before the settings reach the riders, as when carrying them over failed, as after.
+        let before = carried_over(&data);
         crate::profiles::carry_over(&data, &data.join("computer.toml")).unwrap();
+        assert_eq!(carried_over(&data), before);
         carry_over(&data).unwrap();
         let set = setup(&data, &suito()).unwrap();
         assert_eq!(

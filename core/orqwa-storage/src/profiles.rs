@@ -608,11 +608,33 @@ pub(crate) struct LegacyTrainer {
 /// What `id`'s files said of their trainer before its setup was the trainer's (R403).
 pub(crate) fn legacy_trainer(data_dir: &Path, id: &str) -> LegacyTrainer {
     let devices = devices(data_dir, id);
+    let own_devices = devices_path(data_dir, id).exists();
+    // A rider without devices of their own rode the trainer the settings remembered for every
+    // rider before R82, whether or not those have reached the riders yet: when the settings
+    // were last saved, the rider active then latest.
+    let shared = (!own_devices)
+        .then(|| {
+            let settings = settings(data_dir);
+            let used = std::fs::metadata(data_dir.join(SETTINGS_FILE))
+                .and_then(|m| m.modified())
+                .ok()
+                .map(|used| {
+                    if settings.active_profile.as_deref() == Some(id) {
+                        used
+                    } else {
+                        used - std::time::Duration::from_secs(1)
+                    }
+                });
+            settings.trainer.map(|trainer| (trainer, used))
+        })
+        .flatten();
     let profile = std::fs::read_to_string(profile_dir(data_dir, id).join(PROFILE_FILE))
         .ok()
         .and_then(|text| toml::from_str::<ProfileFile>(&text).ok());
     LegacyTrainer {
-        remembered: devices.trainer,
+        remembered: devices
+            .trainer
+            .or_else(|| shared.as_ref().map(|(trainer, _)| trainer.clone())),
         calibration: devices
             .trainer_calibration
             .filter(|c| c.rollout_m.is_finite() && c.rollout_m > 0.0)
@@ -632,9 +654,13 @@ pub(crate) fn legacy_trainer(data_dir: &Path, id: &str) -> LegacyTrainer {
             .as_ref()
             .and_then(|p| p.drivetrain.map(|d| (d, p.chainring, p.cog))),
         difficulty: profile.and_then(|p| p.default_difficulty_pct),
-        used: std::fs::metadata(devices_path(data_dir, id))
-            .and_then(|m| m.modified())
-            .ok(),
+        used: if own_devices {
+            std::fs::metadata(devices_path(data_dir, id))
+                .and_then(|m| m.modified())
+                .ok()
+        } else {
+            shared.and_then(|(_, used)| used)
+        },
     }
 }
 
@@ -1143,12 +1169,6 @@ pub fn set_courses_view(data_dir: &Path, view: &CoursesView) -> Result<(), Profi
     let mut settings = settings(data_dir);
     settings.courses_view = Some(view.clone());
     save_settings(data_dir, &settings)
-}
-
-/// Whether the settings still keep devices for every rider, as before R82: they have not
-/// reached riders' devices files yet (R403).
-pub(crate) fn settings_keep_devices(data_dir: &Path) -> bool {
-    settings(data_dir).take_devices().is_some()
 }
 
 fn settings(data_dir: &Path) -> Settings {
