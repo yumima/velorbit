@@ -93,7 +93,7 @@ func _ready() -> void:
 	_ride.closed.connect(_back_home)
 	_orqwa.group_returned.connect(_return_to_group, CONNECT_DEFERRED)
 	# Saving emits from the core: read its history only after that call has returned.
-	_ride.summary_requested.connect(_show_quick_summary, CONNECT_DEFERRED)
+	_ride.summary_requested.connect(_on_ride_summary, CONNECT_DEFERRED)
 	_ride.overlay_requested.connect(_set_overlay)
 	_ride.fullscreen_requested.connect(_toggle_fullscreen)
 	_ride.overlay_zoom_requested.connect(_overlay.zoom)
@@ -356,6 +356,13 @@ func _quit_when_ready() -> void:
 	# An update installed without asking goes in now on Windows (R345).
 	_orqwa.install_update_on_quit()
 	get_tree().quit()
+
+
+## A saved ride asks for its summary once its card is drawn, which takes a few frames: a rider
+## back home by then gets none over the start page, where it would also bar the next dialog.
+func _on_ride_summary(path: String) -> void:
+	if _ride.visible:
+		_show_quick_summary(path)
 
 
 ## The quick summary stays over the finished ride, like the ride settings (R113).
