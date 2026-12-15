@@ -854,6 +854,11 @@ pub fn set_overlay_window(
 /// On file system errors.
 pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
     let mut settings = settings(data_dir);
+    // When the shared devices were last used, for the trainers to tell which rider used a
+    // trainer last (R403): the rider active then latest, the others just before.
+    let settings_used = std::fs::metadata(data_dir.join(SETTINGS_FILE))
+        .and_then(|m| m.modified())
+        .ok();
     let quality = settings.graphics_quality.take();
     let fullscreen = settings.fullscreen.take();
     let overlay = settings.overlay.take();
@@ -873,6 +878,18 @@ pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
             // Written as they are: the trainers carry riders' setups over once all riders
             // have their devices (R403).
             write_devices(data_dir, &rider.id, devices)?;
+            if let Some(used) = settings_used {
+                let active = settings.active_profile.as_deref() == Some(rider.id.as_str());
+                let used = if active {
+                    used
+                } else {
+                    used - std::time::Duration::from_secs(1)
+                };
+                std::fs::File::options()
+                    .write(true)
+                    .open(devices_path(data_dir, &rider.id))?
+                    .set_modified(used)?;
+            }
         }
     }
     crate::computer::take_over(file, quality, fullscreen)?;

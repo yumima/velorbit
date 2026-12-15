@@ -479,10 +479,18 @@ mod tests {
              default_difficulty_pct = 70.0\n",
         )
         .unwrap();
+        // Zoe set it up otherwise; Fay, whose devices are written first, was riding last.
+        let zoe = data.join("profiles/zoe");
+        std::fs::create_dir_all(&zoe).unwrap();
+        std::fs::write(
+            zoe.join("profile.toml"),
+            "name = \"Zoe\"\ndrivetrain = \"single_cog\"\nchainring = 34\ncog = 14\n",
+        )
+        .unwrap();
         // Before R82 the trainer was remembered for every rider, in the settings.
         std::fs::write(
             data.join("settings.toml"),
-            "[trainer]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n",
+            "active_profile = \"fay\"\n\n[trainer]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n",
         )
         .unwrap();
         // As velo^orbit starts: the settings first, then the trainers.
