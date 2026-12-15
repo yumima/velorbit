@@ -47,3 +47,21 @@ the bike, the trainer now brakes the whole road whatever the difficulty
 (`Ride::difficulty_held`); the speed then agrees with the power's within 0.1 % at every
 difficulty. The rider's difficulty comes back as soon as the power decides the speed again
 (ERG, group assistance, the option turned off).
+
+## Amendment (2026-12-14): the default, cassettes, and the trainer kept honest (R403–R405)
+
+Speed from cadence and gear is now the default, set with the trainer (ADR 0109). A rider at
+80 rpm in 52 × 32 read about 4 mph from 180 W on a 12 % climb: right for that power over that
+road, but that gear at that cadence rolls 10.2 mph, which takes 476 W there. The trainer had
+been asked for 2.7 % instead of 8.3 %: half the climb (the 50 % difficulty), on a real gear of
+7.5 m a turn taken from the profile where the trainer rolled 4.9 m. The model was right; its
+inputs were not.
+
+- **The free speed this ADR accepted is closed instead.** The trainer brakes the road's force at
+  the gear's speed, so a cadence in a gear takes the road's power, and a brake trim (R405)
+  checks that it does and scales what the trainer is asked until it does. A trainer that still
+  cannot brake the gear leaves the speed to the power meanwhile, and the rider is told (R404).
+  Speed records therefore count again, unless the trainer fell short for more than 5 % of the
+  pedalling.
+- **Cassettes**: the trainer's own speed is the real gear's at the cadence, so the speed is that
+  on the bike's wheel. A trainer that tells no speed leaves it to the power.

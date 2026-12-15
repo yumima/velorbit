@@ -18,7 +18,7 @@ Windows, macOS, Linux. GPL-3.0-or-later.
 
 | Area | Support |
 |---|---|
-| Trainers | FTMS, Tacx FE-C over BLE. Gradient simulation, difficulty scaling. On a single cog (Zwift Cog), virtual gears shift through your bike's own chainrings and cassette. |
+| Trainers | FTMS, Tacx FE-C over BLE. Gradient simulation for your weight and gear, set up once per trainer for every rider; speed from cadence and gear, checked against the trainer's power. On a single cog (Zwift Cog), virtual gears shift through your bike's own chainrings and cassette. |
 | Bikes | Several per rider, each drawn in its colour: type, weight, tyres, riding position, chainrings and cassette set how it rides and shifts. |
 | Sensors | Heart rate, cycling power, speed and cadence (standard GATT profiles). |
 | Shift inputs | Zwift Ride, Zwift Click and Click v2, Shimano Di2 (D-Fly), keyboard, phone on the local network. |

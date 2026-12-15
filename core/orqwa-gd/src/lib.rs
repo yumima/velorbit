@@ -26,11 +26,11 @@ use orqwa_app::{library, route_library, view};
 use orqwa_devices::ble::{ControllerModel, DeviceKind};
 use orqwa_devices::fake::{FakeHeart, FakeRider};
 use orqwa_domain::profile::{
-    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile, UnitSystem,
-    Voice,
+    Avatar, CalorieEffort, CalorieProfile, CalorieSex, MapStyle, Profile, UnitSystem, Voice,
 };
 use orqwa_domain::shifting::{BUTTONS, ButtonAction, Control, Press, Shift};
 use orqwa_domain::telemetry::CadenceSource;
+use orqwa_domain::trainer::{Drivetrain, SpeedSource, TrainerSetup};
 use orqwa_domain::units::{
     BeatsPerMinute, Kilograms, Meters, MetersPerSecond, Percent, Rpm, Watts,
 };
@@ -888,6 +888,35 @@ impl OrqwaApp {
             .map_or_else(VarDictionary::new, |c| calibration_dict(c.rollout, c.mass))
     }
 
+    /// How the trainer is set up (R403), shared by every rider on it: the one connected, else
+    /// the one the rider connected last. `{trainer, drivetrain, chainring, cog, speed,
+    /// difficulty_pct, rollout_m, rollout_source, mass_kg, trim}`: `trainer` its name,
+    /// `drivetrain` `"single_cog"` or `"cassette"`, `chainring` and `cog` the real gear's teeth
+    /// until the rollout is measured, `speed` `"cadence_and_gear"` or `"power"`, `rollout_m` how
+    /// far it rolls per crank turn as measured (null until it is), `rollout_source`
+    /// `"calibrated"`, `"learned"` or `""`, `mass_kg` the mass calibrating found it brakes for
+    /// (null when unknown) and `trim` the brake trim's factor (R405).
+    #[func]
+    fn trainer_setup(&self) -> VarDictionary {
+        let Some(app) = self.app.as_ref() else {
+            return VarDictionary::new();
+        };
+        trainer_setup_dict(&app.setup_trainer_name(), &app.trainer_setup())
+    }
+
+    /// Sets the trainer up (R403) from a dictionary shaped like `trainer_setup()`: its
+    /// `drivetrain`, `chainring`, `cog`, `speed` and `difficulty_pct`; what measuring it found
+    /// stays. A ride under way rides it so at once. Returns false on failure (emits `failed`).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn set_trainer_setup(&mut self, data: VarDictionary) -> bool {
+        let Some(app) = self.app.as_ref() else {
+            return false;
+        };
+        let setup = trainer_setup_from(&data, app.trainer_setup());
+        self.command(|app| app.set_trainer_setup(setup))
+    }
+
     /// Scans for trainers, power meters, cadence and heart-rate sensors and shifters.
     #[func]
     fn scan(&mut self, seconds: f64) {
@@ -1659,6 +1688,7 @@ impl OrqwaApp {
                     "route_record" => entry.route_record,
                     "assisted" => entry.record.assisted,
                     "speed_from_gears" => entry.record.speed_from_gears,
+                    "trainer_short" => entry.record.trainer_short,
                     "simulated" => entry.record.simulated,
                     "ftp_estimate_w" => &optional(entry.record.ftp_estimate.map(|w| w.0)),
                     "climbs" => &climb_times(&entry),
@@ -3319,25 +3349,19 @@ impl OrqwaApp {
     /// returns false if it cannot start, e.g. no best time yet.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
-    fn start_ride(&mut self, difficulty: f64, flat_descents: bool, ghost: VarDictionary) -> bool {
-        self.start_course_ride(difficulty, flat_descents, &ghost, false)
+    fn start_ride(&mut self, flat_descents: bool, ghost: VarDictionary) -> bool {
+        self.start_course_ride(flat_descents, &ghost, false)
     }
 
     /// Continues the loaded course with today's metrics starting at zero, including video.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // Godot dictionaries arrive by value
-    fn continue_ride(
-        &mut self,
-        difficulty: f64,
-        flat_descents: bool,
-        ghost: VarDictionary,
-    ) -> bool {
-        self.start_course_ride(difficulty, flat_descents, &ghost, true)
+    fn continue_ride(&mut self, flat_descents: bool, ghost: VarDictionary) -> bool {
+        self.start_course_ride(flat_descents, &ghost, true)
     }
 
     fn start_course_ride(
         &mut self,
-        difficulty: f64,
         flat_descents: bool,
         ghost: &VarDictionary,
         continuing: bool,
@@ -3373,9 +3397,9 @@ impl OrqwaApp {
         };
         self.command(|app| {
             if continuing {
-                app.continue_ride(Percent(difficulty), descent, &choice)
+                app.continue_ride(descent, &choice)
             } else {
-                app.start_ride(Percent(difficulty), descent, &choice)
+                app.start_ride(descent, &choice)
             }
         })
     }
@@ -3755,21 +3779,23 @@ impl OrqwaApp {
         self.app.as_ref().is_some_and(App::world_blocks_resume)
     }
 
-    /// Changes difficulty and descent mode of the current ride.
+    /// Changes the descent mode of the current ride; its difficulty is the trainer's
+    /// (`set_trainer_setup`, R403).
     #[func]
-    fn adjust_ride(&mut self, difficulty: f64, flat_descents: bool) {
+    fn adjust_ride(&mut self, flat_descents: bool) {
         let descent = if flat_descents {
             DescentMode::Flat
         } else {
             DescentMode::Coast
         };
         if let Some(app) = self.app.as_mut() {
-            app.adjust_ride(Percent(difficulty), descent);
+            app.adjust_ride(descent);
         }
     }
 
-    /// Makes the ride's trainer difficulty `steps` steps of 10 % harder (easier if negative),
-    /// within 0–100 %. Returns the new difficulty in percent, or -1 when not riding.
+    /// Makes the trainer's difficulty `steps` steps of 10 % harder (easier if negative), within
+    /// 0–100 %, during a ride; the trainer keeps it (R403). Returns the new difficulty in
+    /// percent, or -1 when not riding.
     #[func]
     fn step_difficulty(&mut self, steps: i64) -> f64 {
         let steps = i32::try_from(steps).unwrap_or_default();
@@ -3987,9 +4013,6 @@ impl OrqwaApp {
                 &data,
                 "heart_rate_zones_pct",
             )),
-            default_difficulty: Percent(
-                number("default_difficulty_pct", defaults.default_difficulty.0).clamp(0.0, 100.0),
-            ),
             language: data
                 .get("language")
                 .and_then(|v| v.try_to::<GString>().ok())
@@ -4024,33 +4047,10 @@ impl OrqwaApp {
             },
             voice: voice_of(&data),
             gradient_colours: flag(&data, "gradient_colours", defaults.gradient_colours),
-            speed_from_gears: flag(&data, "speed_from_gears", defaults.speed_from_gears),
             auto_pause: flag(&data, "auto_pause", defaults.auto_pause),
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped
             rides_per_week: Some(number("rides_per_week", 0.0).round().clamp(0.0, 14.0) as u8)
                 .filter(|n| *n > 0),
-            // A rider saved without one, such as a new one, starts on the default (R98).
-            drivetrain: match data
-                .get("drivetrain")
-                .and_then(|v| v.try_to::<GString>().ok())
-                .map(|d| d.to_string())
-                .as_deref()
-            {
-                Some("cassette") => Drivetrain::Cassette,
-                Some("single_cog") => {
-                    let teeth = |key: &str, default: f64| {
-                        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-                        // clamped
-                        let teeth = number(key, default).round().clamp(1.0, 99.0) as u8;
-                        teeth
-                    };
-                    Drivetrain::SingleCog {
-                        chainring: teeth("chainring", 50.0),
-                        cog: teeth("cog", 14.0),
-                    }
-                }
-                _ => Drivetrain::default(),
-            },
         };
         let id = id.to_string();
         let id = (!id.is_empty()).then_some(id);
@@ -4194,6 +4194,7 @@ impl OrqwaApp {
                 .as_ref()
                 .map_or_else(Variant::nil, |g| gear_state(g, app.shifter_sides())),
             "workout" => &state.workout.as_ref().map_or_else(Variant::nil, workout_state),
+            "trainer_short" => state.trainer_short,
         };
         // A ride without a route (a workout on its own) has no place: the loaded route, if
         // any, is not the one ridden.
@@ -6304,12 +6305,11 @@ fn map_color(feature: MapFeature, style: MapStyle) -> Color {
 }
 
 /// A rider as `profile()` describes them: `{id, name, rider_mass_kg, ftp_w,
-/// max_heart_rate_bpm, units, language, avatar, drivetrain, chainring, cog, speed_from_gears,
-/// auto_pause, power_zones_pct, heart_rate_zones_pct, default_difficulty_pct, map_style, voice,
-/// gradient_colours, rides_per_week}` (the bike's weight and riding position are the bike's,
-/// R376), `map_style` either `"coloured"` or `"dark"`, `voice` (R124) `"casual"`,
-/// `"plain"` or `"off"`, `speed_from_gears` (R380) whether virtual gears set the speed from the
-/// cadence, `auto_pause` (R398) whether a ride pauses when the rider stops pedalling,
+/// max_heart_rate_bpm, units, language, avatar, auto_pause, power_zones_pct,
+/// heart_rate_zones_pct, map_style, voice, gradient_colours, rides_per_week}` (the bike's weight
+/// and riding position are the bike's, R376; the drivetrain, speed and difficulty the
+/// trainer's, R403), `map_style` either `"coloured"` or `"dark"`, `voice` (R124) `"casual"`,
+/// `"plain"` or `"off"`, `auto_pause` (R398) whether a ride pauses when the rider stops pedalling,
 /// `gradient_colours` (R242) whether the elevation profile is coloured by
 /// gradient and `rides_per_week` 0 for none.
 /// `calorie_age` is an optional adult age (0 unset), `calorie_sex` is `female`, `male` or empty,
@@ -6345,28 +6345,14 @@ fn profile_dict(id: &str, p: &Profile) -> VarDictionary {
             Avatar::Female => "female",
             Avatar::Male => "male",
         },
-        "drivetrain" => match p.drivetrain {
-            Drivetrain::Cassette => "cassette",
-            Drivetrain::SingleCog { .. } => "single_cog",
-        },
-        "chainring" => match p.drivetrain {
-            Drivetrain::SingleCog { chainring, .. } => i64::from(chainring),
-            Drivetrain::Cassette => 50,
-        },
-        "cog" => match p.drivetrain {
-            Drivetrain::SingleCog { cog, .. } => i64::from(cog),
-            Drivetrain::Cassette => 14,
-        },
         "power_zones_pct" => &percent(&p.power_zones),
         "heart_rate_zones_pct" => &percent(&p.heart_rate_zones),
-        "default_difficulty_pct" => p.default_difficulty.0,
         "map_style" => match p.map_style {
             MapStyle::Coloured => "coloured",
             MapStyle::Dark => "dark",
         },
         "rides_per_week" => i64::from(p.rides_per_week.unwrap_or(0)),
         "gradient_colours" => p.gradient_colours,
-        "speed_from_gears" => p.speed_from_gears,
         "auto_pause" => p.auto_pause,
         "voice" => match p.voice {
             Voice::Casual => "casual",
@@ -6374,6 +6360,83 @@ fn profile_dict(id: &str, p: &Profile) -> VarDictionary {
             Voice::Off => "off",
         },
     }
+}
+
+/// A trainer's setup for Godot, as `trainer_setup()` describes it (R403).
+fn trainer_setup_dict(trainer: &str, setup: &TrainerSetup) -> VarDictionary {
+    let (chainring, cog) = match setup.drivetrain {
+        Drivetrain::SingleCog { chainring, cog } => (chainring, cog),
+        Drivetrain::Cassette => (50, 14),
+    };
+    let optional = |value: Option<f64>| value.map_or_else(Variant::nil, |v| v.to_variant());
+    vdict! {
+        "trainer" => trainer,
+        "drivetrain" => match setup.drivetrain {
+            Drivetrain::Cassette => "cassette",
+            Drivetrain::SingleCog { .. } => "single_cog",
+        },
+        "chainring" => i64::from(chainring),
+        "cog" => i64::from(cog),
+        "speed" => match setup.speed {
+            SpeedSource::CadenceAndGear => "cadence_and_gear",
+            SpeedSource::Power => "power",
+        },
+        "difficulty_pct" => setup.difficulty.0,
+        "rollout_m" => &optional(setup.measured_rollout().map(|r| r.0)),
+        "rollout_source" => if setup.calibration.is_some() {
+            "calibrated"
+        } else if setup.learned_rollout.is_some() {
+            "learned"
+        } else {
+            ""
+        },
+        "mass_kg" => &optional(setup.calibration.and_then(|c| c.mass).map(|m| m.0)),
+        "trim" => setup.trim,
+    }
+}
+
+/// `setup` with what `data` (shaped like `trainer_setup()`) sets of it: the drivetrain, the
+/// real gear's teeth, the speed's source and the difficulty. What measuring found stays.
+fn trainer_setup_from(data: &VarDictionary, setup: TrainerSetup) -> TrainerSetup {
+    let text = |key: &str| {
+        data.get(key)
+            .and_then(|v| v.try_to::<GString>().ok())
+            .map(|t| t.to_string())
+    };
+    // Godot sends whole numbers, such as teeth from a script, as ints.
+    #[allow(clippy::cast_precision_loss)] // teeth and percentages
+    let number = |key: &str| {
+        data.get(key).and_then(|v| {
+            v.try_to::<f64>()
+                .ok()
+                .or_else(|| v.try_to::<i64>().ok().map(|i| i as f64))
+        })
+    };
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped
+    let teeth =
+        |key: &str, default: u8| number(key).map_or(default, |t| t.round().clamp(1.0, 99.0) as u8);
+    let (chainring, cog) = match setup.drivetrain {
+        Drivetrain::SingleCog { chainring, cog } => (chainring, cog),
+        Drivetrain::Cassette => (50, 14),
+    };
+    TrainerSetup {
+        drivetrain: match text("drivetrain").as_deref() {
+            Some("cassette") => Drivetrain::Cassette,
+            Some("single_cog") => Drivetrain::SingleCog {
+                chainring: teeth("chainring", chainring),
+                cog: teeth("cog", cog),
+            },
+            _ => setup.drivetrain,
+        },
+        speed: match text("speed").as_deref() {
+            Some("power") => SpeedSource::Power,
+            Some("cadence_and_gear") => SpeedSource::CadenceAndGear,
+            _ => setup.speed,
+        },
+        difficulty: number("difficulty_pct").map_or(setup.difficulty, Percent),
+        ..setup
+    }
+    .sane()
 }
 
 /// A trainer calibration (R374) as `{rollout_m, ratio, mass_kg}`.

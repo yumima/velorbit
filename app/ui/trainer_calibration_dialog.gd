@@ -141,22 +141,6 @@ func _show_finished(done: bool) -> void:
 	_again.visible = not done and _orqwa != null and _orqwa.trainer_connected()
 
 
-## Whether the trainer is calibrated, in a line under Devices: `calibration` as
-## `OrqwaApp.trainer_calibration()` has it, empty when not calibrated.
-static func status_text(calibration: Dictionary) -> String:
-	if calibration.is_empty():
-		return TranslationServer.translate("Not calibrated: gearing from the profile's drivetrain.")
-	var rollout: float = calibration["rollout_m"]
-	var text: String = (
-		TranslationServer.translate("Calibrated: %.2f m rollout per crank revolution") % rollout
-	)
-	var mass: Variant = calibration.get("mass_kg")
-	if mass != null:
-		var kilograms: float = mass
-		text += " · " + TranslationServer.translate("climb braking for %d kg") % roundi(kilograms)
-	return text
-
-
 ## What a calibration measured, in words: `calibration` as `OrqwaApp.trainer_calibration()`
 ## has it.
 static func result_text(calibration: Dictionary) -> String:

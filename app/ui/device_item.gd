@@ -1,8 +1,8 @@
 class_name DeviceItem
 extends Button
 ## One kind of device in the Devices list (R393): its icon, what it is, the device chosen and
-## how it is doing at a glance: a dot in the state's colour, the state in words while it is not
-## connected, and its batteries as gauges when the device tells them (R395). Pressed, the list
+## how it is doing at a glance: a dot in the state's colour and the state in words while it is
+## not connected. Its batteries are under its drawing in the details (R395). Pressed, the list
 ## shows its details.
 
 const HEIGHT: int = 64
@@ -14,17 +14,12 @@ const PADDING: int = 14
 const SIDE_WIDTH: float = 140.0
 ## The room the device's name keeps beside a long state in a wide entry.
 const NAME_WIDTH: float = 100.0
-## Between the icon, the text, the batteries, the state and the dot.
+## Between the icon, the text, the state and the dot.
 const GAP: int = 12
-
-## A pair's sides as their gauges mark them: marks, as the controllers' arrows, not words.
-const SIDES: Dictionary[String, String] = {"battery_left": "L", "battery_right": "R"}
 
 var _icon: TextureRect = TextureRect.new()
 var _caption: Label = Label.new()
 var _name: Label = Label.new()
-## A gauge per battery: one, or a pair's left and right.
-var _batteries: HBoxContainer = HBoxContainer.new()
 var _state: Label = Label.new()
 var _dot: Panel = Panel.new()
 var _icon_name: String
@@ -65,9 +60,6 @@ func _init(icon: String, caption: String) -> void:
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	text.add_child(_name)
 	row.add_child(text)
-	_batteries.add_theme_constant_override("separation", 8)
-	_batteries.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_batteries)
 	_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_state.add_theme_font_size_override("font_size", 13)
 	_state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -81,33 +73,17 @@ func _init(icon: String, caption: String) -> void:
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 	toggled.connect(func(_on: bool) -> void: _paint_icon())
-	show_device("", false, "", {}, "")
+	show_device("", false, "", "")
 
 
 ## Shows `device_name`, dimmed when it is no `device` (as "None"), in `state` (as the Devices
-## tab has it), with its `batteries` as [method battery_levels] gives them and the state in
-## full as the tooltip, `tip`, the batteries in words under it.
-func show_device(
-	device_name: String, device: bool, state: String, batteries: Dictionary, tip: String
-) -> void:
+## tab has it), with the state in full as the tooltip, `tip`.
+func show_device(device_name: String, device: bool, state: String, tip: String) -> void:
 	_name.text = device_name
 	_name.add_theme_color_override("font_color", UiTheme.TEXT if device else UiTheme.MUTED)
-	for gauge: Node in _batteries.get_children():
-		_batteries.remove_child(gauge)
-		gauge.queue_free()
-	for key: String in batteries:
-		var gauge: BatteryGauge = BatteryGauge.new()
-		var level: int = batteries[key]
-		var side: String = SIDES.get(key, "")
-		gauge.show_level(level, side)
-		_batteries.add_child(gauge)
-	_batteries.visible = not batteries.is_empty()
-	var words: String = battery_text(batteries)
-	if not words.is_empty():
-		tip = words if tip.is_empty() else tip + "\n" + words
 	# Connected says itself by the green dot; the other states in words, so they are noticed.
 	var word: String = DevicesTab.STATE_LABELS.get(state, "") if state != "connected" else ""
-	DevicesTab.paint_state(_state, state, tr(word) if not word.is_empty() else "")
+	paint_state(_state, state, tr(word) if not word.is_empty() else "")
 	_state.visible = not _state.text.is_empty()
 	var dot: StyleBoxFlat = StyleBoxFlat.new()
 	dot.set_corner_radius_all(5)
@@ -131,17 +107,16 @@ func _notification(what: int) -> void:
 		_fit_sides()
 
 
-## Gives the state its text's width, up to [constant SIDE_WIDTH] and the room the batteries
-## leave, or more where the entry is wide enough to leave the name [constant NAME_WIDTH] too.
+## Gives the state its text's width, up to [constant SIDE_WIDTH] and the room the caption
+## leaves, or more where the entry is wide enough to leave the name [constant NAME_WIDTH] too.
 func _fit_sides() -> void:
 	var room: float = (
 		size.x
 		- 2.0 * PADDING
 		- _icon.custom_minimum_size.x
 		- _dot.custom_minimum_size.x
-		- 4.0 * GAP
+		- 3.0 * GAP
 		- _caption.get_combined_minimum_size().x
-		- _batteries.get_combined_minimum_size().x
 	)
 	var most: float = maxf(minf(SIDE_WIDTH, room), room - NAME_WIDTH)
 	var font: Font = _state.get_theme_font("font")
@@ -161,22 +136,17 @@ static func battery_levels(reading: Dictionary) -> Dictionary:
 	return levels
 
 
-## A device's batteries in words, from its `reading` or [method battery_levels]; empty while
-## it told none.
-func battery_text(reading: Dictionary) -> String:
-	if reading.get("battery") != null:
-		var level: int = reading["battery"]
-		return tr("battery %d %%") % level
-	var sides: PackedStringArray = PackedStringArray()
-	if reading.get("battery_left") != null:
-		var left: int = reading["battery_left"]
-		sides.append(tr("left %d %%") % left)
-	if reading.get("battery_right") != null:
-		var right: int = reading["battery_right"]
-		sides.append(tr("right %d %%") % right)
-	if sides.is_empty():
-		return ""
-	return tr("battery %s") % ", ".join(sides)
+## Writes `text` into `label` in the colour of `state`.
+static func paint_state(label: Label, state: String, text: String) -> void:
+	label.text = text
+	var color: Color = UiTheme.MUTED
+	if state == "connected":
+		color = UiTheme.SUCCESS_TEXT
+	elif state in ["searching", "connecting", "reconnecting", "waiting"]:
+		color = UiTheme.WARNING_TEXT
+	elif state in ["missing", "failed"]:
+		color = UiTheme.DANGER_TEXT
+	label.add_theme_color_override("font_color", color)
 
 
 func _paint_icon() -> void:

@@ -67,8 +67,8 @@ uninstalling deletes velo^orbit's data on the tablet.
 2. Open **Devices**, press **Trainer**, then **Search**, and wait for **Connected**.
    Connect your heart-rate strap or shifter the same way, if you use one.
 3. Open **Profile** and press the pencil. Enter your weight, FTP and maximum heart rate.
-   Under **Drivetrain**, choose **Cassette: shift on the bike** or **Single cog: virtual gears**
-   to match your setup.
+   If your trainer has a cassette, open **Devices → Trainer** and choose **Cassette: shift on
+   the bike** under **Drivetrain**.
 4. Open **Courses → Twann – Chasseral**. Wait until it is ready, then press **Ride**.
 5. Pedal to ride. Press **P** or space to pause or resume. Use the gear button or **S** to open **Ride settings**.
 6. In **Ride settings**, choose **Finish & save**, then **Done** on the summary. Find the saved ride on **History**.

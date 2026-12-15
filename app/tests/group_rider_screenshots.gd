@@ -25,7 +25,7 @@ static func capture(main: Control, out: String) -> void:
 	while not _chunks_ready(world):
 		await tree.process_frame
 	app.connect_fake_trainer(300.0, 85.0)
-	app.start_ride(50.0, false, {"kind": "none"})
+	app.start_ride(false, {"kind": "none"})
 	start.ride_started.emit(start.ride_options())
 	until = Time.get_ticks_msec() + 10000
 	while app.ride_state().get("power") == null and Time.get_ticks_msec() < until:

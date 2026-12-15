@@ -314,10 +314,16 @@ func _show_ride(index: int) -> void:
 	_title.placeholder_text = _default_name(ride)
 	_title.text = ride_name
 	_subtitle.text = UiTheme.date(start)
-	if ride.get("speed_from_gears", false):
-		_subtitle.text += " · " + tr("Speed from cadence and gear")
-	elif ride.get("assisted", false):
-		_subtitle.text += " · " + tr("Assisted group ride")
+	# Why its speeds count for no records (R404).
+	if ride.get("assisted", false):
+		_subtitle.text += (
+			" · "
+			+ (
+				tr("Trainer could not brake the gear")
+				if ride.get("trainer_short", false)
+				else tr("Assisted group ride")
+			)
+		)
 	_export_status.hide()
 	_recap.show_ride(_orqwa, path)
 	_fill_stats(ride)

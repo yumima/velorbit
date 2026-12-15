@@ -5,7 +5,7 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use orqwa_devices::fake::FakeRider;
-use orqwa_domain::units::{Meters, Percent, Rpm, Watts};
+use orqwa_domain::units::{Meters, Rpm, Watts};
 use orqwa_physics::DescentMode;
 use orqwa_session::workout::Workout;
 
@@ -229,7 +229,7 @@ fn memory_pressure_during_a_ride_preserves_samples_and_blocks_further_uploads() 
         heart: None,
     }))
     .unwrap();
-    app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+    app.start_ride(DescentMode::Coast, &GhostChoice::None)
         .unwrap();
     assert!(wait_for(&mut app, |app| !app
         .ride
@@ -387,7 +387,7 @@ fn a_ride_or_workout_waits_for_stopped_generation_without_blocking_the_frame() {
     app.stop_build(old.job.clone(), None);
     assert!(!app.prepare_ride());
     assert!(matches!(
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None),
+        app.start_ride(DescentMode::Coast, &GhostChoice::None),
         Err(AppError::CourseNotReady)
     ));
     assert!(matches!(
@@ -454,7 +454,7 @@ fn a_world_failure_pauses_the_local_ride_preserving_its_recording_and_prevents_a
         heart: None,
     }))
     .unwrap();
-    app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+    app.start_ride(DescentMode::Coast, &GhostChoice::None)
         .unwrap();
     assert!(wait_for(&mut app, |app| app
         .ride

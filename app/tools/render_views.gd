@@ -144,7 +144,7 @@ func _run() -> void:
 		root.mode = Window.MODE_WINDOWED
 		root.size = Vector2i(3200, 1800)
 	orqwa.connect_fake_trainer(210.0 if showcase else 150.0, 88.0 if showcase else 85.0)
-	orqwa.start_ride(50.0, false, {"kind": "none"})
+	orqwa.start_ride(false, {"kind": "none"})
 	start.ride_started.emit(start.ride_options())
 	orqwa.set_paused(true)
 	if OS.get_environment("ORQWA_RENDER_SOFTWARE") == "1":

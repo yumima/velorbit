@@ -23,7 +23,7 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_sheet.ok_button_text = tr("Done")
-	# The pen, the gauge and the phone remote's pen open their own dialogs from the sheet, and
+	# The gauge and the phone remote's pen open their own dialogs from the sheet, and
 	# only one exclusive child can own a window.
 	_sheet.exclusive = false
 	# The sheet has its own frame: the pane's panel would be a frame in a frame.

@@ -55,7 +55,7 @@ static func capture(main: Control, out: String) -> void:
 	while not world.chunks_uploaded():
 		await tree.process_frame
 	app.connect_fake_trainer(250.0, 90.0)
-	app.start_ride(50.0, false, {"kind": "none"})
+	app.start_ride(false, {"kind": "none"})
 	start.ride_started.emit(start.ride_options())
 	app.jump_to_distance(700.0)
 	app.set_paused(true)

@@ -7,8 +7,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use orqwa_domain::profile::{
-    Avatar, CalorieEffort, CalorieProfile, CalorieSex, Drivetrain, MapStyle, Profile, UnitSystem,
-    Voice,
+    Avatar, CalorieEffort, CalorieProfile, CalorieSex, MapStyle, Profile, UnitSystem, Voice,
 };
 use orqwa_domain::shifting::{ButtonAction, ButtonMap, ControllerModel, Press};
 use orqwa_domain::telemetry::CadenceSource;
@@ -75,18 +74,22 @@ pub(crate) struct ProfileFile {
     plain_elevation: bool,
     /// 0 for none.
     rides_per_week: u8,
-    drivetrain: DrivetrainFile,
-    chainring: u8,
-    cog: u8,
-    /// Speed from cadence and gear (R380); off in files from before.
-    speed_from_gears: bool,
+    /// The trainer's drivetrain, real gear, speed source and difficulty before they were the
+    /// trainer's (R403): only read, to set up the rider's trainer once.
+    #[serde(skip_serializing)]
+    pub(crate) drivetrain: Option<DrivetrainFile>,
+    #[serde(skip_serializing)]
+    pub(crate) chainring: Option<u8>,
+    #[serde(skip_serializing)]
+    pub(crate) cog: Option<u8>,
+    #[serde(skip_serializing)]
+    pub(crate) default_difficulty_pct: Option<f64>,
     /// Pausing when the rider stops pedalling (R398); on in files from before.
     auto_pause: bool,
     /// Upper bounds of the power and heart-rate zones in percent of FTP and of the maximum
     /// heart rate; the standard zones where missing or out of order.
     power_zones_pct: Vec<f64>,
     heart_rate_zones_pct: Vec<f64>,
-    default_difficulty_pct: f64,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -142,16 +145,12 @@ impl CalorieFile {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum DrivetrainFile {
+pub(crate) enum DrivetrainFile {
     Cassette,
     SingleCog,
 }
-
-/// A common road chainring on the Zwift Cog: the gears a rider sets up first.
-const DEFAULT_CHAINRING: u8 = 50;
-const DEFAULT_COG: u8 = 14;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -218,24 +217,13 @@ impl From<&Profile> for ProfileFile {
             },
             plain_elevation: !p.gradient_colours,
             rides_per_week: p.rides_per_week.unwrap_or(0),
-            drivetrain: match p.drivetrain {
-                Drivetrain::Cassette => DrivetrainFile::Cassette,
-                Drivetrain::SingleCog { .. } => DrivetrainFile::SingleCog,
-            },
-            // Kept while riding a cassette, for switching back.
-            chainring: match p.drivetrain {
-                Drivetrain::SingleCog { chainring, .. } => chainring,
-                Drivetrain::Cassette => DEFAULT_CHAINRING,
-            },
-            cog: match p.drivetrain {
-                Drivetrain::SingleCog { cog, .. } => cog,
-                Drivetrain::Cassette => DEFAULT_COG,
-            },
-            speed_from_gears: p.speed_from_gears,
+            drivetrain: None,
+            chainring: None,
+            cog: None,
+            default_difficulty_pct: None,
             auto_pause: p.auto_pause,
             power_zones_pct: p.power_zones.iter().map(|b| b * 100.0).collect(),
             heart_rate_zones_pct: p.heart_rate_zones.iter().map(|b| b * 100.0).collect(),
-            default_difficulty_pct: p.default_difficulty.0,
         }
     }
 }
@@ -274,18 +262,9 @@ impl ProfileFile {
             },
             gradient_colours: !f.plain_elevation,
             rides_per_week: Some(f.rides_per_week).filter(|n| *n > 0),
-            drivetrain: match f.drivetrain {
-                DrivetrainFile::Cassette => Drivetrain::Cassette,
-                DrivetrainFile::SingleCog => Drivetrain::SingleCog {
-                    chainring: f.chainring.max(1),
-                    cog: f.cog.max(1),
-                },
-            },
-            speed_from_gears: f.speed_from_gears,
             auto_pause: f.auto_pause,
             power_zones: Profile::sane_power_zones(&shares(&f.power_zones_pct)),
             heart_rate_zones: Profile::sane_heart_rate_zones(&shares(&f.heart_rate_zones_pct)),
-            default_difficulty: Percent(f.default_difficulty_pct.clamp(0.0, 100.0)),
         }
     }
 }
@@ -504,7 +483,7 @@ impl GraphicsQuality {
 }
 
 /// A Bluetooth device to reconnect at start (R41).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RememberedDevice {
     /// The system's identifier for it (stable per computer).
     pub id: String,
@@ -596,7 +575,9 @@ struct DevicesFile {
     /// first two shift until the model's are saved.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     shifter_buttons: BTreeMap<String, ButtonsFile>,
-    /// What calibrating the rider's trainer measured (R374), with the trainer it belongs to.
+    /// What calibrating the rider's trainer measured (R374), before calibrations were the
+    /// trainer's (R403): only read, to set up that trainer once.
+    #[serde(skip_serializing)]
     trainer_calibration: Option<CalibrationFile>,
 }
 
@@ -607,6 +588,68 @@ struct CalibrationFile {
     rollout_m: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     mass_kg: Option<f64>,
+}
+
+/// What a rider's files said of their trainer before its setup was the trainer's (R403).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct LegacyTrainer {
+    /// The trainer the rider connected last.
+    pub(crate) remembered: Option<RememberedDevice>,
+    /// The trainer the rider calibrated, with its rollout and mass.
+    pub(crate) calibration: Option<(RememberedDevice, Meters, Option<Kilograms>)>,
+    /// The drivetrain the profile named, with its chainring and cog.
+    pub(crate) drivetrain: Option<(DrivetrainFile, Option<u8>, Option<u8>)>,
+    /// The trainer difficulty rides started with.
+    pub(crate) difficulty: Option<f64>,
+    /// When the rider's own devices were last saved: the rider who used a trainer last.
+    /// `None` for a rider on the trainer shared before R82, used before any rider's own.
+    pub(crate) used: Option<std::time::SystemTime>,
+    /// Whether the rider was active as the settings were last saved: among those sharing a
+    /// trainer before R82, the one who used it last.
+    pub(crate) active: bool,
+}
+
+/// What `id`'s files said of their trainer before its setup was the trainer's (R403).
+pub(crate) fn legacy_trainer(data_dir: &Path, id: &str) -> LegacyTrainer {
+    let devices = devices(data_dir, id);
+    let own_devices = devices_path(data_dir, id).exists();
+    // A rider without devices of their own rode the trainer the settings remembered for every
+    // rider before R82.
+    let settings = settings(data_dir);
+    let shared = (!own_devices).then(|| settings.trainer.clone()).flatten();
+    let profile = std::fs::read_to_string(profile_dir(data_dir, id).join(PROFILE_FILE))
+        .ok()
+        .and_then(|text| toml::from_str::<ProfileFile>(&text).ok());
+    LegacyTrainer {
+        remembered: devices.trainer.or(shared),
+        calibration: devices
+            .trainer_calibration
+            .filter(|c| c.rollout_m.is_finite() && c.rollout_m > 0.0)
+            .map(|c| {
+                (
+                    RememberedDevice {
+                        id: c.id,
+                        name: c.name,
+                    },
+                    Meters(c.rollout_m),
+                    c.mass_kg
+                        .filter(|m| m.is_finite() && *m > 0.0)
+                        .map(Kilograms),
+                )
+            }),
+        drivetrain: profile
+            .as_ref()
+            .and_then(|p| p.drivetrain.map(|d| (d, p.chainring, p.cog))),
+        difficulty: profile.and_then(|p| p.default_difficulty_pct),
+        used: own_devices
+            .then(|| {
+                std::fs::metadata(devices_path(data_dir, id))
+                    .and_then(|m| m.modified())
+                    .ok()
+            })
+            .flatten(),
+        active: settings.active_profile.as_deref() == Some(id),
+    }
 }
 
 impl DevicesFile {
@@ -697,6 +740,8 @@ pub fn load(data_dir: &Path, id: &str) -> Result<Profile, ProfileError> {
 pub fn save(data_dir: &Path, id: &str, profile: &Profile) -> Result<(), ProfileError> {
     // The profile no longer keeps the bike's weight: the rider's first bike takes it first.
     crate::bikes::keep_first_bike(data_dir, id)?;
+    // Nor the trainer's setup (R403): the trainers take it first.
+    crate::trainers::carry_over(data_dir)?;
     let text = toml::to_string_pretty(&ProfileFile::from(profile))?;
     write_atomically(&profile_dir(data_dir, id).join(PROFILE_FILE), &text)
 }
@@ -830,6 +875,8 @@ pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
     if quality.is_none() && fullscreen.is_none() && overlay.is_none() && devices.is_none() {
         return Ok(());
     }
+    // The trainers take riders' setups first, the trainer shared before R82 among them (R403).
+    crate::trainers::carry_over(data_dir)?;
     for rider in list(data_dir) {
         if let Some(window) = overlay
             && overlay_window(data_dir, &rider.id).is_none()
@@ -839,7 +886,7 @@ pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
         if let Some(devices) = &devices
             && !devices_path(data_dir, &rider.id).exists()
         {
-            save_devices(data_dir, &rider.id, devices)?;
+            write_devices(data_dir, &rider.id, devices)?;
         }
     }
     crate::computer::take_over(file, quality, fullscreen)?;
@@ -871,6 +918,12 @@ fn devices(data_dir: &Path, id: &str) -> DevicesFile {
 }
 
 fn save_devices(data_dir: &Path, id: &str, devices: &DevicesFile) -> Result<(), ProfileError> {
+    // Devices no longer keep the trainer's calibration (R403): the trainers take it first.
+    crate::trainers::carry_over(data_dir)?;
+    write_devices(data_dir, id, devices)
+}
+
+fn write_devices(data_dir: &Path, id: &str, devices: &DevicesFile) -> Result<(), ProfileError> {
     write_atomically(
         &devices_path(data_dir, id),
         &toml::to_string_pretty(devices)?,
@@ -951,54 +1004,6 @@ pub fn set_cadence_source(
 ) -> Result<(), ProfileError> {
     let mut devices = devices(data_dir, id);
     devices.cadence_source = Some(source.name().to_owned());
-    save_devices(data_dir, id, &devices)
-}
-
-/// What calibrating a trainer measured (R374), and which trainer.
-#[derive(Debug, Clone, PartialEq)]
-pub struct CalibratedTrainer {
-    /// The trainer calibrated.
-    pub trainer: RememberedDevice,
-    /// How far its simulated wheel rolls per crank turn.
-    pub rollout: Meters,
-    /// The rider-plus-bike mass it brakes climbs for, if the calibration could tell.
-    pub mass: Option<Kilograms>,
-}
-
-/// The rider's calibrated trainer (R374), if they calibrated one.
-#[must_use]
-pub fn trainer_calibration(data_dir: &Path, id: &str) -> Option<CalibratedTrainer> {
-    let file = devices(data_dir, id).trainer_calibration?;
-    (file.rollout_m.is_finite() && file.rollout_m > 0.0).then(|| CalibratedTrainer {
-        trainer: RememberedDevice {
-            id: file.id,
-            name: file.name,
-        },
-        rollout: Meters(file.rollout_m),
-        mass: file
-            .mass_kg
-            .filter(|mass| mass.is_finite() && *mass > 0.0)
-            .map(Kilograms),
-    })
-}
-
-/// Keeps what calibrating the rider's trainer measured (R374), in place of any calibration
-/// before; `None` forgets it.
-///
-/// # Errors
-/// On file system errors.
-pub fn set_trainer_calibration(
-    data_dir: &Path,
-    id: &str,
-    calibration: Option<&CalibratedTrainer>,
-) -> Result<(), ProfileError> {
-    let mut devices = devices(data_dir, id);
-    devices.trainer_calibration = calibration.map(|c| CalibrationFile {
-        id: c.trainer.id.clone(),
-        name: c.trainer.name.clone(),
-        rollout_m: c.rollout.0,
-        mass_kg: c.mass.map(|mass| mass.0),
-    });
     save_devices(data_dir, id, &devices)
 }
 
@@ -1588,13 +1593,8 @@ mod tests {
             voice: Voice::Plain,
             gradient_colours: true,
             rides_per_week: Some(4),
-            drivetrain: Drivetrain::SingleCog {
-                chainring: 46,
-                cog: 14,
-            },
             power_zones: [0.5, 0.7, 0.85, 1.0, 1.15, 1.4],
             heart_rate_zones: [0.55, 0.65, 0.75, 0.85],
-            default_difficulty: Percent(65.0),
             calories: CalorieProfile {
                 birth_year: Some(1986),
                 sex: Some(CalorieSex::Female),
@@ -1723,35 +1723,6 @@ mod tests {
             profile.gradient_colours,
             "the elevation profile is coloured by gradient unless the rider chooses plain (R349)"
         );
-        assert_eq!(
-            profile.drivetrain,
-            Drivetrain::SingleCog {
-                chainring: 50,
-                cog: 14
-            },
-            "a shifter shifts virtual gears from the first ride (R98)"
-        );
-        std::fs::remove_dir_all(data).unwrap();
-    }
-
-    #[test]
-    fn a_trainer_calibration_is_kept_with_its_trainer() {
-        let data = temp_dir("calibration");
-        assert_eq!(trainer_calibration(&data, "rider"), None);
-        let calibrated = CalibratedTrainer {
-            trainer: RememberedDevice {
-                id: "C0:31".to_owned(),
-                name: "SUITO".to_owned(),
-            },
-            rollout: Meters(4.91),
-            mass: Some(Kilograms(75.0)),
-        };
-
-        set_trainer_calibration(&data, "rider", Some(&calibrated)).unwrap();
-
-        assert_eq!(trainer_calibration(&data, "rider"), Some(calibrated));
-        set_trainer_calibration(&data, "rider", None).unwrap();
-        assert_eq!(trainer_calibration(&data, "rider"), None);
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -1777,40 +1748,6 @@ mod tests {
         assert!(
             !load(&data, "rider").unwrap().auto_pause,
             "the rider's choice stays"
-        );
-        std::fs::remove_dir_all(data).unwrap();
-    }
-
-    #[test]
-    fn speed_from_gears_is_kept_and_off_for_riders_from_before() {
-        let data = temp_dir("gear-speed");
-        let rider = Profile {
-            speed_from_gears: true,
-            ..Profile::default()
-        };
-        save(&data, "rider", &rider).unwrap();
-        assert!(load(&data, "rider").unwrap().speed_from_gears);
-        save(&data, "rider", &Profile::default()).unwrap();
-        let text = std::fs::read_to_string(profile_dir(&data, "rider").join("profile.toml"))
-            .unwrap()
-            .replace("speed_from_gears = false\n", "");
-        std::fs::write(profile_dir(&data, "rider").join("profile.toml"), text).unwrap();
-        assert!(!load(&data, "rider").unwrap().speed_from_gears);
-        std::fs::remove_dir_all(data).unwrap();
-    }
-
-    #[test]
-    fn a_cassette_chosen_before_stays_with_the_new_default() {
-        let data = temp_dir("cassette");
-        let rider = Profile {
-            drivetrain: Drivetrain::Cassette,
-            ..Profile::default()
-        };
-        save(&data, "rider", &rider).unwrap();
-
-        assert_eq!(
-            load(&data, "rider").unwrap().drivetrain,
-            Drivetrain::Cassette
         );
         std::fs::remove_dir_all(data).unwrap();
     }

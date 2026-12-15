@@ -1586,11 +1586,7 @@ impl App {
                     snapshot.selection.as_ref().map_or("", |s| s.name.as_str()),
                 )
             } else {
-                self.start_ride(
-                    self.profile.profile.default_difficulty,
-                    DescentMode::Coast,
-                    &GhostChoice::None,
-                )
+                self.start_ride(DescentMode::Coast, &GhostChoice::None)
             };
             if let Some(g) = &mut self.group {
                 g.launching = false;

@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
-use orqwa_domain::units::{Meters, Percent};
+use orqwa_domain::units::Meters;
 use orqwa_physics::DescentMode;
 use orqwa_routes::Route;
 use orqwa_storage::continuation::{self, Point};
@@ -103,7 +103,6 @@ impl App {
     /// A missing/changed point, an active group or any normal ride-start error.
     pub fn continue_ride(
         &mut self,
-        difficulty: Percent,
         descent: DescentMode,
         ghost: &GhostChoice,
     ) -> Result<(), AppError> {
@@ -114,7 +113,7 @@ impl App {
                 "point missing or route changed",
             ))
         })?;
-        self.start_ride(difficulty, descent, ghost)?;
+        self.start_ride(descent, ghost)?;
         let active = self.ride.as_mut().ok_or(AppError::NoRoute)?;
         let distance = Meters(point.distance_m);
         let entered = active.ride.enter_course(distance);
@@ -241,14 +240,10 @@ mod tests {
 
     fn start(app: &mut App, continuing: bool) {
         if continuing {
-            app.continue_ride(
-                Percent(50.0),
-                DescentMode::Coast,
-                &GhostChoice::Power(Watts(250.0)),
-            )
-            .unwrap();
+            app.continue_ride(DescentMode::Coast, &GhostChoice::Power(Watts(250.0)))
+                .unwrap();
         } else {
-            app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            app.start_ride(DescentMode::Coast, &GhostChoice::None)
                 .unwrap();
         }
         // Tests advance logical time without waiting wall-clock days between activities.
@@ -526,7 +521,7 @@ mod tests {
         assert!(app.continuation_point().is_none());
         assert_eq!(app.course_library(&query).groups, []);
         assert!(
-            app.continue_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            app.continue_ride(DescentMode::Coast, &GhostChoice::None)
                 .is_err()
         );
         app.shutdown();

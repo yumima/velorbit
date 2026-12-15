@@ -13,6 +13,7 @@ pub mod profiles;
 pub mod rides;
 pub mod route_library;
 pub mod segments;
+pub mod trainers;
 pub mod upload_queue;
 pub mod world;
 pub mod worlds;

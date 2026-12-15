@@ -558,6 +558,7 @@ mod tests {
             simulated: secs == 30,
             assisted: false,
             speed_from_gears: false,
+            trainer_short: false,
             trainer: None,
             shifter: None,
             analysis: None,
@@ -712,7 +713,7 @@ mod tests {
     #[test]
     fn the_rider_hears_when_a_saved_ride_lost_its_segment_times() {
         use orqwa_devices::fake::FakeRider;
-        use orqwa_domain::units::{Percent, Rpm, Watts};
+        use orqwa_domain::units::{Rpm, Watts};
         use orqwa_physics::DescentMode;
 
         let (dir, mut app) = loaded("segments-unsaved");
@@ -724,7 +725,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
         app.set_time_scale(20.0);
@@ -773,7 +774,7 @@ mod tests {
     #[test]
     fn a_ride_sped_up_twentyfold_still_shows_times_and_tells_its_segments() {
         use orqwa_devices::fake::FakeRider;
-        use orqwa_domain::units::{Percent, Rpm, Watts};
+        use orqwa_domain::units::{Rpm, Watts};
         use orqwa_physics::DescentMode;
 
         let (dir, mut app) = loaded("segments-sped-up");
@@ -785,7 +786,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         let mut events = Vec::new();
         while !events.iter().any(|e| matches!(e, AppEvent::Connected(_))) {
@@ -834,7 +835,7 @@ mod tests {
     #[test]
     fn a_jump_is_not_counted_as_riding_a_segment() {
         use orqwa_devices::fake::FakeRider;
-        use orqwa_domain::units::{Percent, Rpm, Watts};
+        use orqwa_domain::units::{Rpm, Watts};
         use orqwa_physics::DescentMode;
 
         let (dir, mut app) = loaded("segments-jump");
@@ -848,7 +849,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
         app.set_time_scale(20.0);

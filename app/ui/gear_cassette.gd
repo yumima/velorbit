@@ -9,6 +9,14 @@ extends VBoxContainer
 ## A dot under the chainrings and one under the cassette tell whether the shifter's left and
 ## right buttons work, green or red (R399). Hidden without virtual gears.
 
+## The trainer started falling short of the gear: it cannot brake it as the road asks (R404).
+signal fell_short
+
+# i18n-begin
+## What the rider is told as the trainer starts falling short.
+const SHORT: String = "Trainer can't brake this gear fully — shift down or calibrate it"
+# i18n-end
+
 ## How long a shift's pulse and a limit's flash last.
 const PULSE_SECONDS: float = 0.35
 const FLASH_SECONDS: float = 0.7
@@ -40,6 +48,8 @@ var _sides: PackedByteArray = []
 var _cassette: Control = Control.new()
 var _content: Array[Control] = []
 var _gear: int = 0
+## Whether the trainer fell short of the gear as last shown: told once as it starts.
+var _short: bool = false
 var _gears: int = 0
 var _limit_presses: int = -1
 var _pulse: float = 0.0
@@ -107,8 +117,13 @@ func _init() -> void:
 
 
 ## Shows `gear` from `OrqwaApp.ride_state()`: hidden when it is null (a cassette, where the
-## bike shifts and ORQWA cannot know the gear).
-func show_gear(gear: Variant) -> void:
+## bike shifts and ORQWA cannot know the gear). `trainer_short` (the ride state's) marks the gear
+## as the trainer's limit does: it cannot brake it as the road asks.
+func show_gear(gear: Variant, trainer_short: bool = false) -> void:
+	# Told on a cassette too, where the trainer's speed sets the speed (R404).
+	if trainer_short and not _short:
+		fell_short.emit()
+	_short = trainer_short
 	if gear == null:
 		hide()
 		_gear = 0
@@ -169,7 +184,7 @@ func show_gear(gear: Variant) -> void:
 		_easier.text = tr("▼ easiest gear") if number == 1 else tr("▼ %d easier") % (number - 1)
 		_cassette.queue_redraw()
 	_erg.visible = holds_power
-	var limited: bool = info.get("trainer_limited", false)
+	var limited: bool = info.get("trainer_limited", false) or trainer_short
 	_limited.visible = limited and not holds_power
 	# Shifting still works in ERG, but only changes the cadence: shown, but quieter.
 	for part: Control in _content:

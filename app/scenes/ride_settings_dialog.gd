@@ -1,7 +1,7 @@
 class_name RideSettingsDialog
 extends AcceptDialog
 ## Everything that can be changed during a ride, in one place (R48): the workout (R56), the
-## ride options (camera, difficulty, descents, time of day, weather), the rider's HUD and
+## ride options (camera, descents, time of day, weather), the rider's HUD and
 ## profile (R98), applied as they change; the devices, chosen, reconnected and set up as under
 ## Devices (R69, R390); group voice's
 ## volume beside the ride's sounds (R194).
@@ -147,7 +147,7 @@ func edit(
 	if not workout.is_empty():
 		_workout.set_workout(workout)
 	_options.set_options(options)
-	_options.show_option_groups(world_options, not world_options, workout.is_empty())
+	_options.show_option_groups(world_options, not world_options)
 	var group: Dictionary = {} if _orqwa == null else _orqwa.group_status()
 	var gain: float = group.get("voice_volume", 0.6)
 	var voice: bool = group.get("voice", false)

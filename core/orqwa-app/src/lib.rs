@@ -61,10 +61,11 @@ use orqwa_devices::{DeviceEvent, DeviceHandle};
 use orqwa_domain::battery::Battery;
 use orqwa_domain::bike::Bike;
 use orqwa_domain::files::UsedFiles;
-use orqwa_domain::profile::{Drivetrain, Profile};
+use orqwa_domain::profile::Profile;
 use orqwa_domain::recording::{RideSummary, Sample};
 use orqwa_domain::shifting::{ButtonMap, Control, Navigation, Shift, ShiftInput};
 use orqwa_domain::telemetry::{CadenceSource, Telemetry, TrainerControl};
+use orqwa_domain::trainer::{Drivetrain, SpeedSource, TrainerSetup};
 use orqwa_domain::units::{Meters, MetersPerSecond, Percent, Watts};
 use orqwa_physics::{DescentMode, RiderSetup, VirtualGears, trainer_rollout};
 use orqwa_routes::{Climb, ElevationProfile, ElevationSource, LocalProjection, Route};
@@ -85,6 +86,7 @@ use orqwa_storage::index::HistoryIndex;
 use orqwa_storage::profiles::{self, DeviceRole, StoredProfile};
 pub use orqwa_storage::profiles::{GraphicsQuality, OverlayWindow, RideVolumes};
 use orqwa_storage::rides::{self, ClimbTime, RideRecord, SegmentTime};
+use orqwa_storage::trainers;
 use orqwa_terrain::{Terrain, TileSource};
 pub use orqwa_video::Frame;
 use orqwa_video::Video;
@@ -749,9 +751,6 @@ struct ActiveRide {
     name: Option<String>,
     /// Wall-clock start, set when the trainer first connects.
     started: Option<SystemTime>,
-    /// The trainer calibration the ride started with (R374): it stays the ride's while the
-    /// trainer drops out and comes back.
-    calibration: Option<profiles::CalibratedTrainer>,
     finished: bool,
     /// Best times before this ride, to compare against.
     records: RouteRecords,
@@ -794,9 +793,13 @@ struct ActiveRide {
     paused: bool,
     /// Sped up or jumped: its times are not real, so it counts towards no records.
     simulated: bool,
-    /// Group assistance was enabled, or the speed came from the cadence and gear (R380); speed
-    /// records are excluded while power metrics remain real.
+    /// Group assistance was enabled; speed records are excluded while power metrics remain
+    /// real. See [`ActiveRide::excluded`].
     assisted: bool,
+    /// How long the rider pedalled, and of that how long the trainer could not brake the gear
+    /// while their legs were to set the speed (R404).
+    pedalling: Duration,
+    short: Duration,
     /// The speed came from the cadence and gear at some point in the ride (R380).
     speed_from_gears: bool,
     /// Continuation never changes a group's entry or a workout's timing.
@@ -807,8 +810,6 @@ struct ActiveRide {
     auto_pause: auto_pause::AutoPause,
     /// Learns an uncalibrated trainer's rollout from its speed and cadence (R402).
     rollout: orqwa_session::calibration::RolloutLearner,
-    /// The rollout it learned, the ride's from then on.
-    learned_rollout: Option<Meters>,
     /// Where along the route the shot of the world is due (R366); `None` without a route or
     /// once passed or taken.
     picture_spot: Option<Meters>,
@@ -816,7 +817,37 @@ struct ActiveRide {
     picture: Option<Vec<u8>>,
 }
 
+/// The share of the pedalling time the trainer may fall short of the gear before the ride's
+/// speeds count towards no records (R404): a moment at its limits on a steep ramp is no
+/// unfair speed.
+const SHORT_SHARE: f64 = 0.05;
+
 impl ActiveRide {
+    /// Whether the ride's speeds count towards no records: group assistance helped, or the
+    /// trainer could not brake the gear for more than [`SHORT_SHARE`] of the pedalling while
+    /// the rider's legs were to set the speed (R404). Power metrics remain real.
+    fn excluded(&self) -> bool {
+        self.assisted || self.fell_short()
+    }
+
+    /// Whether the trainer could not brake the gear for more than [`SHORT_SHARE`] of the
+    /// pedalling (R404).
+    fn fell_short(&self) -> bool {
+        self.short.as_secs_f64() > SHORT_SHARE * self.pedalling.as_secs_f64()
+    }
+
+    /// Counts `step` of the ride towards the pedalling time, and towards the trainer falling
+    /// short while the legs were to set the speed (R404).
+    fn count_pedalling(&mut self, step: Duration) {
+        if !self.ride.pedalling() {
+            return;
+        }
+        self.pedalling += step;
+        if self.ride.difficulty_held() && self.ride.trainer_short() {
+            self.short += step;
+        }
+    }
+
     /// Forgets the spot for the ride's shot (R366) if the ride moved to `distance` past it
     /// without riding there: it is taken where the ride ends instead, not of where it landed.
     fn skip_picture_spot(&mut self, distance: Meters) {
@@ -928,6 +959,9 @@ pub struct App {
     sensor: Option<DeviceHandle>,
     /// Identifiers of the connected Bluetooth trainer and sensor, to avoid reconnecting them.
     trainer_id: Option<String>,
+    /// The setup last read or kept, with its trainer (R403): read for every telemetry packet,
+    /// so not from the file each time.
+    trainer_setup: std::sync::Mutex<Option<(profiles::RememberedDevice, TrainerSetup)>>,
     /// When the current trainer last reported itself connected; `None` while it is not. A
     /// ride started later must not wait for a report that has already come.
     trainer_connected: Option<SystemTime>,
@@ -1120,6 +1154,10 @@ impl App {
         if let Err(error) = profiles::carry_over(&data_dir, &computer) {
             warn!(%error, "cannot carry the settings over");
         }
+        // Trainers take their setups from riders' files before any is saved without them (R403).
+        if let Err(error) = trainers::carry_over(&data_dir) {
+            warn!(%error, "cannot carry the trainers' setups over");
+        }
         let index_file = cache_dir.join(orqwa_storage::index::FILE);
         let index = HistoryIndex::open(&index_file)
             .inspect_err(|error| {
@@ -1135,6 +1173,7 @@ impl App {
             trainer: None,
             sensor: None,
             trainer_id: None,
+            trainer_setup: std::sync::Mutex::new(None),
             trainer_connected: None,
             sensor_id: None,
             sensor_connected: None,
@@ -1320,15 +1359,24 @@ impl App {
 
     /// The rider's profile or bike changed: a ride under way moves them as they are now.
     fn ride_changed_rider(&mut self) {
-        let (setup, gears) = (self.rider_setup(), self.virtual_gears());
+        let (setup, gears, trainer) = (
+            self.rider_setup(),
+            self.virtual_gears(),
+            self.trainer_setup(),
+        );
         let profile = &self.profile.profile;
         if let Some(active) = &mut self.ride {
             active.ride.change_rider(setup, gears, profile.ftp);
-            active.ride.set_speed_from_gears(profile.speed_from_gears);
-            // Once the legs set the speed, the ride's times are not the power's (R380).
+            active
+                .ride
+                .set_speed_from_gears(trainer.speed == SpeedSource::CadenceAndGear);
             if active.ride.speed_from_gears() {
                 active.speed_from_gears = true;
-                active.assisted = true;
+            }
+            // A workout's free steps ride the whole road, whatever the trainer's difficulty.
+            if !active.ride.has_workout() {
+                let descent = active.ride.descent();
+                active.ride.adjust(trainer.difficulty, descent);
             }
             active
                 .calories
@@ -3407,20 +3455,112 @@ impl App {
             })
     }
 
-    /// What calibrating the connected trainer measured (R374); `None` if it was never
-    /// calibrated, or another trainer was.
+    /// The trainer whose setup applies (R403): the one connected, else the one the rider
+    /// connected last, else the fake trainer.
+    fn setup_trainer(&self) -> profiles::RememberedDevice {
+        self.current_trainer()
+            .or_else(|| self.remembered().trainer)
+            .unwrap_or_else(|| profiles::RememberedDevice {
+                id: String::new(),
+                name: fake::TRAINER_NAME.to_owned(),
+            })
+    }
+
+    /// The name of the trainer whose setup [`App::trainer_setup`] is.
     #[must_use]
-    pub fn trainer_calibration(&self) -> Option<profiles::CalibratedTrainer> {
-        let current = self.current_trainer()?;
-        // By the trainer's identifier: a calibration fits one unit, its cog and the bike on
-        // it, not every trainer of its model. Only a trainer without one (the fake) goes by name.
-        profiles::trainer_calibration(&self.data_dir, &self.profile.id).filter(|c| {
-            if current.id.is_empty() {
-                c.trainer.id.is_empty() && c.trainer.name == current.name
-            } else {
-                c.trainer.id == current.id
+    pub fn setup_trainer_name(&self) -> String {
+        self.setup_trainer().name
+    }
+
+    /// How the trainer is set up (R403): the one connected, else the one the rider connected
+    /// last. Every rider on it shares it.
+    #[must_use]
+    pub fn trainer_setup(&self) -> TrainerSetup {
+        self.read_setup(&self.setup_trainer())
+    }
+
+    /// `trainer`'s setup, as last read or kept. A file that cannot be read leaves the trainer
+    /// on its defaults meanwhile, the file as it is.
+    fn read_setup(&self, trainer: &profiles::RememberedDevice) -> TrainerSetup {
+        let mut cached = self
+            .trainer_setup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((known, setup)) = cached.as_ref()
+            && known == trainer
+        {
+            return *setup;
+        }
+        match trainers::setup(&self.data_dir, trainer) {
+            Ok(setup) => {
+                *cached = Some((trainer.clone(), setup));
+                setup
             }
-        })
+            Err(error) => {
+                warn!(%error, "cannot read the trainers' setups");
+                TrainerSetup::new_for(&trainer.name)
+            }
+        }
+    }
+
+    /// Keeps `setup` as `trainer`'s, for every rider on it.
+    fn keep_setup(
+        &self,
+        trainer: &profiles::RememberedDevice,
+        setup: &TrainerSetup,
+    ) -> Result<(), profiles::ProfileError> {
+        trainers::set_setup(&self.data_dir, trainer, setup)?;
+        *self
+            .trainer_setup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            Some((trainer.clone(), setup.sane()));
+        Ok(())
+    }
+
+    /// Sets the trainer up (R403), for every rider on it; a ride under way rides it so at once:
+    /// its gears, where its speed comes from and its difficulty.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be written; nothing changes then.
+    pub fn set_trainer_setup(&mut self, setup: TrainerSetup) -> Result<(), AppError> {
+        let trainer = self.setup_trainer();
+        let mut setup = setup;
+        // What riding learned made up for the gear as it was set up (R402, R405); another
+        // drivetrain or real gear starts it afresh. A calibration measured the trainer itself.
+        let another_gear = setup.drivetrain != self.read_setup(&trainer).drivetrain;
+        if another_gear {
+            setup.learned_rollout = None;
+            setup.trim = 1.0;
+        }
+        self.keep_setup(&trainer, &setup)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        if another_gear {
+            let trim = self.trim_start(&setup);
+            if let Some(active) = &mut self.ride {
+                active.ride.set_trim(trim);
+                active.rollout = orqwa_session::calibration::RolloutLearner::default();
+            }
+        }
+        self.ride_changed_rider();
+        Ok(())
+    }
+
+    /// Changes only what the trainer setup has learned while riding (R402, R405); a failure
+    /// to keep it is logged, as the ride goes on as it is.
+    fn keep_learned(&self, learn: impl FnOnce(&mut TrainerSetup)) {
+        let trainer = self.setup_trainer();
+        let mut setup = self.read_setup(&trainer);
+        learn(&mut setup);
+        if let Err(error) = self.keep_setup(&trainer, &setup) {
+            warn!(%error, "cannot keep what the trainer learned");
+        }
+    }
+
+    /// What calibrating the trainer measured (R374); `None` if it was never calibrated.
+    #[must_use]
+    pub fn trainer_calibration(&self) -> Option<orqwa_domain::trainer::Calibration> {
+        self.trainer_setup().calibration
     }
 
     /// Starts calibrating the connected trainer (R374): the rider pedals steadily for about a
@@ -3500,14 +3640,20 @@ impl App {
         let (CalibrationStep::Done(result), Some(trainer)) = (step, trainer) else {
             return;
         };
-        let calibrated = profiles::CalibratedTrainer {
-            trainer,
+        // A calibration measures what the trim and learning made up for: they start afresh.
+        let mut setup = self.read_setup(&trainer);
+        setup.calibration = Some(orqwa_domain::trainer::Calibration {
             rollout: result.rollout,
             mass: result.mass,
-        };
-        match profiles::set_trainer_calibration(&self.data_dir, &self.profile.id, Some(&calibrated))
-        {
-            Ok(()) => calibrating.kept = true,
+        });
+        setup.learned_rollout = None;
+        setup.trim = 1.0;
+        match self.keep_setup(&trainer, &setup) {
+            Ok(()) => {
+                if let Some(calibrating) = &mut self.calibrating {
+                    calibrating.kept = true;
+                }
+            }
             Err(error) => events.push(AppEvent::Error(Failure::new(Kind::SaveProfile, error))),
         }
     }
@@ -3572,12 +3718,11 @@ impl App {
         };
         self.trainer = Some(handle);
         self.trainer_connected = None;
-        // Another trainer mid-ride: its own calibration, or its own rollout to learn (R402).
-        let calibration = self.trainer_calibration();
+        // Another trainer mid-ride: its own setup, or its own rollout to learn (R402).
+        let trim = self.trim_start(&self.trainer_setup());
         if let Some(active) = &mut self.ride {
-            active.calibration = calibration;
             active.rollout = orqwa_session::calibration::RolloutLearner::default();
-            active.learned_rollout = None;
+            active.ride.set_trim(trim);
             self.ride_changed_rider();
         }
         Ok(())
@@ -4111,7 +4256,6 @@ impl App {
     /// [`AppError::NoRoute`] or [`AppError::NoTrainer`] if either is missing.
     pub fn start_ride(
         &mut self,
-        difficulty: Percent,
         descent: DescentMode,
         ghost: &GhostChoice,
     ) -> Result<(), AppError> {
@@ -4140,7 +4284,7 @@ impl App {
                 .flatten()
         });
         let records = self.records_for(&route);
-        let ride = Ride::new(route, self.ride_config(difficulty, descent));
+        let ride = Ride::new(route, self.ride_config(descent));
         self.begin(ride, None, records, ghost, (player, sound));
         Ok(())
     }
@@ -4167,7 +4311,11 @@ impl App {
         if !self.prepare_ride() || (on_course && self.builds.failed) {
             return Err(AppError::CourseNotReady);
         }
-        let config = self.ride_config(Percent(100.0), descent);
+        // A workout's free steps ride the whole road, whatever the trainer's difficulty.
+        let config = RideConfig {
+            difficulty: Percent(100.0),
+            ..self.ride_config(descent)
+        };
         if on_course {
             let route = self.route.clone().ok_or(AppError::NoRoute)?;
             self.view = View::World;
@@ -4296,42 +4444,37 @@ impl App {
     }
 
     /// The active rider on their bike.
-    /// The virtual gears the rider's drivetrain shifts (R9), on the connected trainer's
-    /// measured rollout once it is calibrated (R374); none with a cassette.
+    /// The virtual gears the trainer's drivetrain shifts (R9), the rider's bike's, on the
+    /// trainer's measured rollout (R374, R402), else on the real gear set up; none with a
+    /// cassette.
     fn virtual_gears(&self) -> Option<VirtualGears> {
-        let (calibration, learned) = match &self.ride {
-            Some(active) => (active.calibration.clone(), active.learned_rollout),
-            None => (self.trainer_calibration(), None),
-        };
-        let Drivetrain::SingleCog { chainring, cog } = self.profile.profile.drivetrain else {
+        let setup = self.trainer_setup();
+        let Drivetrain::SingleCog { chainring, cog } = setup.drivetrain else {
             return None;
         };
-        // Calibrated, else learned this ride (R402), else the gear the profile names.
-        let rollout = calibration.map_or_else(
-            || learned.unwrap_or_else(|| trainer_rollout(chainring, cog)),
-            |c| c.rollout,
-        );
+        let rollout = setup
+            .measured_rollout()
+            .unwrap_or_else(|| trainer_rollout(chainring, cog));
         Some(self.with_bikes(|bikes| VirtualGears::new(&bikes.active().bike, rollout)))
     }
 
-    /// Learns an uncalibrated trainer's rollout from `telemetry`, its own, and once learned
-    /// rides the virtual gears on it (R402): the gear ridden stays the nearest in feel.
+    /// Learns an uncalibrated trainer's rollout from `telemetry`, its own, once a ride (R402):
+    /// the trainer keeps it, and the ride's virtual gears ride on it from then on, the gear
+    /// ridden staying the nearest in feel.
     fn learn_rollout(&mut self, telemetry: &orqwa_domain::telemetry::Telemetry) {
-        let virtual_gears = matches!(
-            self.profile.profile.drivetrain,
-            Drivetrain::SingleCog { .. }
-        );
+        let setup = self.trainer_setup();
+        let virtual_gears = matches!(setup.drivetrain, Drivetrain::SingleCog { .. });
         let Some(active) = &mut self.ride else {
             return;
         };
-        if !virtual_gears || active.calibration.is_some() {
+        if !virtual_gears || setup.calibration.is_some() {
             return;
         }
         let Some(rollout) = active.rollout.learn(telemetry) else {
             return;
         };
         info!(rollout_m = rollout.0, "trainer rollout learned");
-        active.learned_rollout = Some(rollout);
+        self.keep_learned(|setup| setup.learned_rollout = Some(rollout));
         let (setup, gears, ftp) = (
             self.rider_setup(),
             self.virtual_gears(),
@@ -4347,16 +4490,25 @@ impl App {
         self.with_bikes(|bikes| RiderSetup::on_bike(rider_mass, &bikes.active().bike))
     }
 
-    fn ride_config(&self, difficulty: Percent, descent: DescentMode) -> RideConfig {
+    fn ride_config(&self, descent: DescentMode) -> RideConfig {
+        let trainer = self.trainer_setup();
         RideConfig {
             setup: self.rider_setup(),
-            difficulty,
+            difficulty: trainer.difficulty,
             descent,
             gears: self.virtual_gears(),
             cadence: self.cadence_source(),
-            trainer_mass: self.trainer_calibration().and_then(|c| c.mass),
-            speed_from_gears: self.profile.profile.speed_from_gears,
+            trainer_mass: trainer.calibration.and_then(|c| c.mass),
+            speed_from_gears: trainer.speed == SpeedSource::CadenceAndGear,
+            trim: self.trim_start(&trainer),
         }
+    }
+
+    /// Where the brake trim starts (R405): as the trainer kept it, for a real trainer; the fake
+    /// one has no brake, its power being the rider's whatever it is asked.
+    fn trim_start(&self, setup: &TrainerSetup) -> Option<f64> {
+        let fake = self.trainer.is_some() && self.trainer_id.is_none();
+        (!fake).then_some(setup.trim)
     }
 
     /// A shift key was pressed (R7); the ride shifts on the next update.
@@ -4399,11 +4551,9 @@ impl App {
             .route()
             .map(|route| pictures::spot(route.length(), route.climbs()))
             .filter(|spot| spot.0 > ride.state().distance.0);
-        let calibration = self.trainer_calibration();
         self.ride = Some(ActiveRide {
             ride,
             name,
-            calibration,
             // With the trainer connected already (e.g. while the world was built), the ride
             // starts now; otherwise when it connects.
             started: self.trainer_connected.map(|_| SystemTime::now()),
@@ -4438,7 +4588,9 @@ impl App {
             time_scale: 1.0,
             paused: false,
             simulated: false,
-            assisted: gear_speed,
+            assisted: false,
+            pedalling: Duration::ZERO,
+            short: Duration::ZERO,
             speed_from_gears: gear_speed,
             picture_spot,
             picture: None,
@@ -4446,7 +4598,6 @@ impl App {
             group_activity: None,
             auto_pause: auto_pause::AutoPause::default(),
             rollout: orqwa_session::calibration::RolloutLearner::default(),
-            learned_rollout: None,
         });
     }
 
@@ -4538,17 +4689,27 @@ impl App {
         self.builds.failed && self.view == View::World
     }
 
-    /// Changes trainer difficulty and descent mode of the current ride (R48).
-    pub fn adjust_ride(&mut self, difficulty: Percent, descent: DescentMode) {
+    /// Changes the descent mode of the current ride (R48); its difficulty is the trainer's
+    /// (R403).
+    pub fn adjust_ride(&mut self, descent: DescentMode) {
         if let Some(active) = &mut self.ride {
+            let difficulty = active.ride.difficulty();
             active.ride.adjust(difficulty, descent);
         }
     }
 
-    /// Makes the current ride's trainer difficulty `steps` steps harder (easier if negative),
-    /// as a shifter's button asks (#139); the new difficulty, `None` when not riding.
+    /// Makes the trainer's difficulty `steps` steps harder (easier if negative) during a ride,
+    /// as a shifter's button asks (#139); the trainer keeps it (R403). The new difficulty,
+    /// `None` when not riding.
     pub fn step_difficulty(&mut self, steps: i32) -> Option<Percent> {
-        Some(self.ride.as_mut()?.ride.step_difficulty(steps))
+        let active = self.ride.as_mut()?;
+        let difficulty = active.ride.step_difficulty(steps);
+        // A workout's steps start from the whole road, not the trainer's difficulty: theirs
+        // stay with the workout.
+        if !active.ride.has_workout() {
+            self.keep_learned(|setup| setup.difficulty = difficulty);
+        }
+        Some(difficulty)
     }
 
     /// Whether the current ride's trainer brakes the whole road whatever the difficulty, the
@@ -4577,9 +4738,21 @@ impl App {
             .is_some_and(|active| active.ride.skip_step())
     }
 
-    /// Ends the ride without saving anything (R49).
+    /// Ends the ride without saving anything (R49) but what the trainer learned.
     pub fn abort_ride(&mut self) {
-        self.ride = None;
+        if let Some(active) = self.ride.take() {
+            self.keep_trim(&active);
+        }
+    }
+
+    /// Keeps the brake trim the ride came to with the trainer (R405), for its next ride.
+    fn keep_trim(&self, active: &ActiveRide) {
+        let Some(trim) = active.ride.trim() else {
+            return;
+        };
+        if (trim - self.trainer_setup().trim).abs() > 1e-6 {
+            self.keep_learned(|setup| setup.trim = trim);
+        }
     }
 
     /// Ends the ride and saves it; reports [`AppEvent::RideSaved`] on the next update.
@@ -4605,6 +4778,7 @@ impl App {
         let Some(mut active) = self.ride.take() else {
             return Vec::new();
         };
+        self.keep_trim(&active);
         let Some(start) = active.started else {
             return Vec::new();
         };
@@ -4651,7 +4825,7 @@ impl App {
             // it counts towards no records; neither does a workout without a route.
             let real = !active.simulated;
             // Assisted rides keep their power, but their times set no records either.
-            let counts = real && !active.assisted;
+            let counts = real && !active.excluded();
             let entry = active.ride.entry_distance();
             let record = RideRecord {
                 route: active
@@ -4663,12 +4837,7 @@ impl App {
                 summary: summarize(samples, self.profile.profile.ftp),
                 route_key: route.filter(|_| real).map(Route::key),
                 route_time: route
-                    .filter(|_| {
-                        finished
-                            && real
-                            && !active.assisted
-                            && active.ride.entry_distance().0 == 0.0
-                    })
+                    .filter(|_| finished && counts && entry.0 == 0.0)
                     .and_then(|route| effort(samples, Meters(0.0), route.length()))
                     .map(|e| e.elapsed),
                 climbs: climb_times(route, samples, entry, counts),
@@ -4677,8 +4846,9 @@ impl App {
                 ftp_estimate: active.ride.ftp_estimate(),
                 rider_mass: Some(self.profile.profile.rider_mass),
                 simulated: active.simulated,
-                assisted: active.assisted,
+                assisted: active.excluded(),
                 speed_from_gears: active.speed_from_gears,
+                trainer_short: active.fell_short(),
                 trainer: self.trainer_equipment(),
                 shifter: self.shifter_equipment(),
                 analysis: Some(analyse(samples)),
@@ -5286,6 +5456,7 @@ impl App {
             simulated: false,
             assisted: false,
             speed_from_gears: false,
+            trainer_short: false,
             trainer: None,
             shifter: None,
             analysis: Some(analyse(&samples)),
@@ -5364,6 +5535,7 @@ impl App {
                 let step = left.min(MAX_RIDE_STEP);
                 left -= step;
                 control = active.ride.tick(step).or(control);
+                active.count_pedalling(step);
             }
             if let Some(control) = control
                 && let Some(trainer) = &self.trainer
@@ -5411,11 +5583,11 @@ impl App {
                         .get(active.next_climb)
                         .copied()
                         .flatten(),
-                    !active.simulated && !active.assisted,
+                    !active.simulated && !active.excluded(),
                 )));
                 active.next_climb += 1;
             }
-            let real = !active.simulated && !active.assisted;
+            let real = !active.simulated && !active.excluded();
             events.extend(
                 segments::timed(active, real)
                     .into_iter()
@@ -6331,6 +6503,13 @@ mod tests {
 
     use super::*;
 
+    /// Sets up the trainer the rider would ride (R403) as `change` has it.
+    pub(crate) fn set_up_trainer(app: &mut App, change: impl FnOnce(&mut TrainerSetup)) {
+        let mut setup = app.trainer_setup();
+        change(&mut setup);
+        app.set_trainer_setup(setup).unwrap();
+    }
+
     pub(crate) fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("orqwa-app-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -6634,7 +6813,7 @@ mod tests {
         }))
         .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         let ride = |app: &mut App, frames: usize| {
             for _ in 0..frames {
@@ -6743,7 +6922,7 @@ mod tests {
         .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
 
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         for _ in 0..120 {
             std::thread::sleep(Duration::from_millis(16));
@@ -6769,8 +6948,20 @@ mod tests {
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
 
         let workout = Workout::ConstantPower(Watts(220.0));
+        // A workout rides the whole road, whatever the trainer's difficulty, also as the
+        // trainer is set up anew during it.
+        set_up_trainer(&mut app, |setup| {
+            setup.speed = SpeedSource::Power;
+            setup.difficulty = Percent(40.0);
+        });
         app.start_workout(workout, false, DescentMode::Coast, "Constant power 220 W")
             .unwrap();
+        assert_eq!(app.ride.as_ref().unwrap().ride.difficulty(), Percent(100.0));
+        set_up_trainer(&mut app, |setup| setup.difficulty = Percent(30.0));
+        assert_eq!(app.ride.as_ref().unwrap().ride.difficulty(), Percent(100.0));
+        // A step during it is the workout's, not the trainer's.
+        assert_eq!(app.step_difficulty(-1), Some(Percent(90.0)));
+        assert_eq!(app.trainer_setup().difficulty, Percent(30.0));
         for _ in 0..150 {
             std::thread::sleep(Duration::from_millis(16));
             app.update(Duration::from_millis(16));
@@ -6992,13 +7183,12 @@ mod tests {
     fn a_single_cog_rides_virtual_gears_shifted_from_the_keyboard() {
         let dir = temp_dir("gears");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        let mut profile = app.profile().profile.clone();
-        profile.drivetrain = Drivetrain::SingleCog {
-            chainring: 50,
-            cog: 14,
-        };
-        let id = app.profile().id.clone();
-        app.save_profile(Some(&id), profile).unwrap();
+        set_up_trainer(&mut app, |setup| {
+            setup.drivetrain = Drivetrain::SingleCog {
+                chainring: 50,
+                cog: 14,
+            };
+        });
         app.load_route(write_route(&dir), true);
         run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
         app.connect_trainer(TrainerChoice::Fake(FakeRider {
@@ -7007,7 +7197,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         let before = app.ride_state().unwrap().gear.unwrap().number;
 
@@ -7022,13 +7212,12 @@ mod tests {
     fn only_successful_live_virtual_shifts_make_a_sound() {
         let dir = temp_dir("shift-sound");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        let mut profile = app.profile().profile.clone();
-        profile.drivetrain = Drivetrain::SingleCog {
-            chainring: 50,
-            cog: 14,
-        };
-        let id = app.profile().id.clone();
-        app.save_profile(Some(&id), profile.clone()).unwrap();
+        set_up_trainer(&mut app, |setup| {
+            setup.drivetrain = Drivetrain::SingleCog {
+                chainring: 50,
+                cog: 14,
+            };
+        });
         app.load_route(write_route(&dir), true);
         run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
         app.connect_trainer(TrainerChoice::Fake(FakeRider {
@@ -7038,7 +7227,7 @@ mod tests {
         }))
         .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
 
         // Compare with the same soundscape without a shift, keeping natural noise out of
@@ -7108,8 +7297,7 @@ mod tests {
             "muting bicycle sound includes shifts"
         );
         app.set_ambient_sound(ambient::Settings::default());
-        profile.drivetrain = Drivetrain::Cassette;
-        app.save_profile(Some(&id), profile).unwrap();
+        set_up_trainer(&mut app, |setup| setup.drivetrain = Drivetrain::Cassette);
         assert!(
             !hear(&mut app, &[Shift::Up]),
             "cassette button presses do not invent a shift"
@@ -7118,14 +7306,11 @@ mod tests {
     }
 
     #[test]
-    fn the_ride_follows_the_profile_changed_during_it_and_the_profile_keeps_it() {
-        let dir = temp_dir("ride-profile");
+    fn the_ride_follows_the_trainer_set_up_during_it_and_the_trainer_keeps_it() {
+        let dir = temp_dir("ride-trainer");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
         let change = |app: &mut App, drivetrain: Drivetrain| {
-            let mut profile = app.profile().profile.clone();
-            profile.drivetrain = drivetrain;
-            let id = app.profile().id.clone();
-            app.save_profile(Some(&id), profile).unwrap();
+            set_up_trainer(app, |setup| setup.drivetrain = drivetrain);
         };
         change(&mut app, Drivetrain::Cassette);
         app.load_route(write_route(&dir), true);
@@ -7136,7 +7321,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         assert_eq!(app.ride_state().unwrap().gear, None, "a cassette");
 
@@ -7150,14 +7335,21 @@ mod tests {
         app.update(Duration::from_millis(16));
 
         assert_eq!(app.ride_state().unwrap().gear.unwrap().number, before + 1);
-        let id = app.profile().id.clone();
         app.shutdown();
         let mut reopened = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        assert_eq!(reopened.profile().id, id);
+        // Another rider on the same trainer finds it as it was set up.
+        reopened.save_profile(None, Profile::default()).unwrap();
+        reopened
+            .connect_trainer(TrainerChoice::Fake(FakeRider {
+                power: Watts(200.0),
+                cadence: Rpm(90.0),
+                heart: None,
+            }))
+            .unwrap();
         assert_eq!(
-            reopened.profile().profile.drivetrain,
+            reopened.trainer_setup().drivetrain,
             single_cog,
-            "the profile keeps it"
+            "the trainer keeps it, for every rider"
         );
         reopened.shutdown();
     }
@@ -7173,14 +7365,14 @@ mod tests {
         };
         app.save_bike(None, tt).unwrap();
 
-        let setup = app.ride_config(Percent(50.0), DescentMode::Coast).setup;
+        let setup = app.ride_config(DescentMode::Coast).setup;
 
         assert_eq!(setup.cda, orqwa_physics::drag_area(RidingPosition::Aero));
         app.shutdown();
     }
 
     #[test]
-    fn a_ride_with_its_speed_from_the_gears_sets_no_speed_records() {
+    fn speed_from_cadence_and_gear_counts_for_records_unless_the_trainer_fell_short() {
         let dir = temp_dir("gear-speed");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
         app.connect_trainer(TrainerChoice::Fake(FakeRider {
@@ -7191,32 +7383,32 @@ mod tests {
         .unwrap();
         app.load_route(write_route(&dir), true);
         run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
-        assert!(
-            !app.ride.as_ref().unwrap().assisted,
-            "the power's speed counts"
-        );
-
-        // Chosen during the ride: from then on the legs set the speed (R380).
-        let profile = Profile {
-            speed_from_gears: true,
-            ..app.profile().profile.clone()
-        };
-        let id = app.profile().id.clone();
-        app.save_profile(Some(&id), profile).unwrap();
-        let active = app.ride.as_ref().unwrap();
+        // The fake trainer brakes nothing, so its speed starts on power (R403).
+        assert!(!app.ride.as_ref().unwrap().ride.speed_from_gears());
+        set_up_trainer(&mut app, |setup| setup.speed = SpeedSource::CadenceAndGear);
+        let active = app.ride.as_mut().unwrap();
+        // On cadence and gear the legs set the speed, and a trainer braking the gear makes it
+        // the power's, so it counts (R404).
         assert!(active.ride.speed_from_gears());
-        assert!(active.assisted && active.speed_from_gears);
+        assert!(!active.excluded());
 
-        // Chosen off again, the ride's times still were not the power's.
-        let profile = Profile {
-            speed_from_gears: false,
-            ..app.profile().profile.clone()
-        };
-        app.save_profile(Some(&id), profile).unwrap();
-        let active = app.ride.as_ref().unwrap();
-        assert!(!active.ride.speed_from_gears() && active.assisted);
+        // A moment at its limits on a steep ramp is no unfair speed; a fifth of the ride is.
+        active.pedalling = Duration::from_secs(600);
+        active.short = Duration::from_secs(20);
+        assert!(!active.excluded());
+        active.short = Duration::from_secs(120);
+        assert!(active.excluded() && active.fell_short());
+        // Group assistance is told apart from a trainer falling short, for the summary's note.
+        active.short = Duration::ZERO;
+        active.assisted = true;
+        assert!(active.excluded() && !active.fell_short());
+        active.assisted = false;
+
+        // Chosen during the ride, the power sets the speed (R380).
+        set_up_trainer(&mut app, |setup| setup.speed = SpeedSource::Power);
+        assert!(!app.ride.as_ref().unwrap().ride.speed_from_gears());
         app.shutdown();
     }
 
@@ -7232,7 +7424,7 @@ mod tests {
         .unwrap();
         app.load_route(write_route(&dir), true);
         run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         assert_eq!(app.ride_state().unwrap().gear.unwrap().of, 24);
 
@@ -7300,17 +7492,46 @@ mod tests {
         .unwrap();
         let mut trainer = app.current_trainer().unwrap();
         trainer.id = id.to_owned();
-        profiles::set_trainer_calibration(
-            &app.data_dir,
-            &app.profile.id,
-            Some(&profiles::CalibratedTrainer {
-                trainer,
-                rollout: Meters(42.0 / 18.0 * orqwa_physics::WHEEL_CIRCUMFERENCE.0),
-                mass: Some(Kilograms(75.0)),
-            }),
+        app.keep_setup(
+            &trainer,
+            &TrainerSetup {
+                calibration: Some(orqwa_domain::trainer::Calibration {
+                    rollout: Meters(42.0 / 18.0 * orqwa_physics::WHEEL_CIRCUMFERENCE.0),
+                    mass: Some(Kilograms(75.0)),
+                }),
+                ..TrainerSetup::default()
+            },
         )
         .unwrap();
         app
+    }
+
+    #[test]
+    fn another_drivetrain_starts_what_riding_learned_afresh_but_keeps_the_calibration() {
+        let mut app = calibrated_app("drivetrain-change", "C0:31");
+        app.trainer_id = Some("C0:31".to_owned());
+        set_up_trainer(&mut app, |setup| {
+            setup.trim = 1.4;
+            setup.learned_rollout = Some(Meters(5.0));
+        });
+        // A difficulty changed keeps them.
+        set_up_trainer(&mut app, |setup| setup.difficulty = Percent(80.0));
+        assert_eq!(app.trainer_setup().trim, 1.4);
+        // During a ride, which then rides untrimmed and keeps that.
+        let dir = app.data_dir.parent().unwrap().to_path_buf();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        assert_eq!(app.ride.as_ref().unwrap().ride.trim(), Some(1.4));
+        set_up_trainer(&mut app, |setup| setup.drivetrain = Drivetrain::Cassette);
+        let setup = app.trainer_setup();
+        assert_eq!((setup.trim, setup.learned_rollout), (1.0, None));
+        assert!(setup.calibration.is_some());
+        assert_eq!(app.ride.as_ref().unwrap().ride.trim(), Some(1.0));
+        app.abort_ride();
+        assert_eq!(app.trainer_setup().trim, 1.0);
+        app.shutdown();
     }
 
     #[test]
@@ -7333,7 +7554,7 @@ mod tests {
         let dir = app.data_dir.parent().unwrap().to_path_buf();
         app.load_route(write_route(&dir), true);
         run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
 
         app.trainer = None;
@@ -7357,20 +7578,15 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        let trainer = app.current_trainer().unwrap();
         let rollout = Meters(42.0 / 18.0 * orqwa_physics::WHEEL_CIRCUMFERENCE.0);
-        profiles::set_trainer_calibration(
-            &app.data_dir,
-            &app.profile.id,
-            Some(&profiles::CalibratedTrainer {
-                trainer,
+        set_up_trainer(&mut app, |setup| {
+            setup.calibration = Some(orqwa_domain::trainer::Calibration {
                 rollout,
                 mass: Some(Kilograms(75.0)),
-            }),
-        )
-        .unwrap();
+            });
+        });
 
-        let config = app.ride_config(Percent(100.0), DescentMode::Coast);
+        let config = app.ride_config(DescentMode::Coast);
 
         let gears = config.gears.expect("virtual gears by default");
         assert!((gears.rollout().0 / orqwa_physics::trainer_rollout(42, 18).0 - 1.0).abs() < 1e-9);
@@ -7411,13 +7627,12 @@ mod tests {
     fn a_shifters_shifts_reach_the_ride_its_controls_the_front_end_and_its_connection_is_told() {
         let dir = temp_dir("shifter");
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
-        let mut profile = app.profile().profile.clone();
-        profile.drivetrain = Drivetrain::SingleCog {
-            chainring: 50,
-            cog: 14,
-        };
-        let id = app.profile().id.clone();
-        app.save_profile(Some(&id), profile).unwrap();
+        set_up_trainer(&mut app, |setup| {
+            setup.drivetrain = Drivetrain::SingleCog {
+                chainring: 50,
+                cog: 14,
+            };
+        });
         app.load_route(write_route(&dir), true);
         run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
         app.connect_trainer(TrainerChoice::Fake(FakeRider {
@@ -7426,7 +7641,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         let before = app.ride_state().unwrap().gear.unwrap().number;
 
@@ -7469,7 +7684,7 @@ mod tests {
         }))
         .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         app.add_shift_input(Box::new(Shifter {
             shifts: Vec::new(),
@@ -7531,7 +7746,7 @@ mod tests {
         }))
         .unwrap();
         assert!(app.simulating());
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
         assert_eq!(app.set_time_scale(100.0), 20.0);
@@ -7591,7 +7806,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
         // Ride three seconds of frames.
@@ -7615,7 +7830,7 @@ mod tests {
             "{to_go} of {planned:?}"
         );
 
-        app.adjust_ride(Percent(80.0), DescentMode::Flat);
+        app.adjust_ride(DescentMode::Flat);
         let events = app.finish_ride();
         let Some(AppEvent::RideSaved(path)) = events.first() else {
             panic!("not saved: {events:?}");
@@ -7690,6 +7905,7 @@ mod tests {
             simulated: false,
             assisted: false,
             speed_from_gears: false,
+            trainer_short: false,
             trainer: None,
             shifter: None,
             analysis: None,
@@ -8212,7 +8428,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
 
         let mut frames: Vec<(Duration, Duration)> = Vec::new();
@@ -8501,7 +8717,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(0.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         assert_eq!(app.video_sound_rate(), Some(48_000));
 
@@ -8558,7 +8774,7 @@ mod tests {
         }))
         .unwrap();
         let ride = |app: &mut App, take_frames: bool| {
-            app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            app.start_ride(DescentMode::Coast, &GhostChoice::None)
                 .unwrap();
             let mut problems = Vec::new();
             for _ in 0..360 {
@@ -8597,7 +8813,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         let deadline = Instant::now() + Duration::from_secs(10);
         while app.riding_at().is_none() && Instant::now() < deadline {
@@ -8631,7 +8847,7 @@ mod tests {
         }))
         .unwrap();
         let start = |app: &mut App| {
-            app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+            app.start_ride(DescentMode::Coast, &GhostChoice::None)
                 .unwrap();
         };
 
@@ -8708,7 +8924,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         assert!(app.riding_along_video());
         app.abort_ride();
@@ -9087,8 +9303,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, ghost)
-            .unwrap();
+        app.start_ride(DescentMode::Coast, ghost).unwrap();
         // Whole updates: the ride starts in the one the trainer connects in.
         let mut events = Vec::new();
         while !events.iter().any(|e| matches!(e, AppEvent::Connected(_))) {
@@ -9118,7 +9333,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         let mut due = 0;
         let mut finished = false;
@@ -9182,7 +9397,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
         let length = app.route().unwrap().length();
@@ -9254,22 +9469,14 @@ mod tests {
         let history = app.history();
         assert_eq!(history.len(), 2);
         // Racing the first ride at the same power: the gap stays about zero.
-        app.start_ride(
-            Percent(50.0),
-            DescentMode::Coast,
-            &GhostChoice::PersonalBest,
-        )
-        .unwrap();
+        app.start_ride(DescentMode::Coast, &GhostChoice::PersonalBest)
+            .unwrap();
         let ghost = app.ghost_state().unwrap();
         assert_eq!(ghost.name, "Your best");
         assert_eq!(ghost.distance, Meters(0.0));
         app.finish_ride();
-        app.start_ride(
-            Percent(50.0),
-            DescentMode::Coast,
-            &GhostChoice::WattsPerKg(3.0),
-        )
-        .unwrap();
+        app.start_ride(DescentMode::Coast, &GhostChoice::WattsPerKg(3.0))
+            .unwrap();
         assert_eq!(app.ghost_state().unwrap().name, "Pacer 3.0 W/kg");
         app.finish_ride();
         // Each record belongs to a ride; equal times would count for both.
@@ -9347,7 +9554,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
         for _ in 0..60 {
@@ -9797,7 +10004,7 @@ mod tests {
         let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
 
         assert!(matches!(
-            app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None),
+            app.start_ride(DescentMode::Coast, &GhostChoice::None),
             Err(AppError::NoRoute)
         ));
         assert!(matches!(

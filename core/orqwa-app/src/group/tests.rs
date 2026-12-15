@@ -191,7 +191,7 @@ fn buffered_group_positions_never_replace_live_telemetry_recording_or_assistance
     app.group_open(None, options()).unwrap();
     // Supply an authenticated-state fixture without depending on network scheduling.
     app.group.as_mut().unwrap().task.abort();
-    let config = app.ride_config(orqwa_domain::units::Percent(100.0), DescentMode::Coast);
+    let config = app.ride_config(DescentMode::Coast);
     app.begin(
         crate::Ride::workout(Workout::ConstantPower(Watts(200.0)), config),
         None,
@@ -1555,7 +1555,7 @@ fn assistance_fixture() -> (Directory, App, Snapshot, Instant) {
     assert_eq!(app.group_feedback(), AssistanceFeedback::default());
     app.group_open(None, options()).unwrap();
     app.group.as_mut().unwrap().task.abort();
-    let config = app.ride_config(orqwa_domain::units::Percent(100.0), DescentMode::Coast);
+    let config = app.ride_config(DescentMode::Coast);
     app.begin(
         crate::Ride::workout(Workout::ConstantPower(Watts(200.0)), config),
         None,

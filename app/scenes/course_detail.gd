@@ -110,11 +110,7 @@ func open(course: Dictionary) -> void:
 	_profile.gradient_colours = _orqwa.profile().get("gradient_colours", false)
 	_show_direction()
 	_status.text = ""
-	# The rider's own default difficulty (#175); the ride's settings may change it later.
-	var rider: Dictionary = _orqwa.profile()
-	var difficulty: float = rider.get("default_difficulty_pct", 50.0)
-	_options.set_difficulty(difficulty)
-	# Likewise the sounds chosen in the settings (#619), whatever the last ride changed.
+	# The sounds chosen in the settings (#619), whatever the last ride changed.
 	_options.set_default_volumes()
 	_loading_bar.hide()
 	_log.clear()
