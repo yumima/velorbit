@@ -1149,14 +1149,15 @@ impl App {
         let (jobs_tx, jobs_rx) = mpsc::channel();
         let (keys, keyboard) = orqwa_devices::shift::keyboard();
         let computer = cache_dir.join(computer::FILE);
-        // Trainers take their setups from riders' files before any of them is saved (R403).
-        if let Err(error) = trainers::carry_over(&data_dir) {
-            warn!(%error, "cannot carry the trainers' setups over");
-        }
         let profile = initial_profile(&data_dir);
         // Settings from before R78 go to the riders and this computer, once (#257).
         if let Err(error) = profiles::carry_over(&data_dir, &computer) {
             warn!(%error, "cannot carry the settings over");
+        }
+        // Then trainers take their setups from riders' files, the trainer those settings
+        // remembered among them, before any rider's file is saved without them (R403).
+        if let Err(error) = trainers::carry_over(&data_dir) {
+            warn!(%error, "cannot carry the trainers' setups over");
         }
         let index_file = cache_dir.join(orqwa_storage::index::FILE);
         let index = HistoryIndex::open(&index_file)
@@ -3528,12 +3529,20 @@ impl App {
         let mut setup = setup;
         // What riding learned made up for the gear as it was set up (R402, R405); another
         // drivetrain or real gear starts it afresh. A calibration measured the trainer itself.
-        if setup.drivetrain != self.read_setup(&trainer).drivetrain {
+        let another_gear = setup.drivetrain != self.read_setup(&trainer).drivetrain;
+        if another_gear {
             setup.learned_rollout = None;
             setup.trim = 1.0;
         }
         self.keep_setup(&trainer, &setup)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
+        if another_gear {
+            let trim = self.trim_start(&setup);
+            if let Some(active) = &mut self.ride {
+                active.ride.set_trim(trim);
+                active.rollout = orqwa_session::calibration::RolloutLearner::default();
+            }
+        }
         self.ride_changed_rider();
         Ok(())
     }
@@ -4694,8 +4703,13 @@ impl App {
     /// as a shifter's button asks (#139); the trainer keeps it (R403). The new difficulty,
     /// `None` when not riding.
     pub fn step_difficulty(&mut self, steps: i32) -> Option<Percent> {
-        let difficulty = self.ride.as_mut()?.ride.step_difficulty(steps);
-        self.keep_learned(|setup| setup.difficulty = difficulty);
+        let active = self.ride.as_mut()?;
+        let difficulty = active.ride.step_difficulty(steps);
+        // A workout's steps start from the whole road, not the trainer's difficulty: theirs
+        // stay with the workout.
+        if !active.ride.has_workout() {
+            self.keep_learned(|setup| setup.difficulty = difficulty);
+        }
         Some(difficulty)
     }
 
@@ -6946,6 +6960,9 @@ mod tests {
         assert_eq!(app.ride.as_ref().unwrap().ride.difficulty(), Percent(100.0));
         set_up_trainer(&mut app, |setup| setup.difficulty = Percent(30.0));
         assert_eq!(app.ride.as_ref().unwrap().ride.difficulty(), Percent(100.0));
+        // A step during it is the workout's, not the trainer's.
+        assert_eq!(app.step_difficulty(-1), Some(Percent(90.0)));
+        assert_eq!(app.trainer_setup().difficulty, Percent(30.0));
         for _ in 0..150 {
             std::thread::sleep(Duration::from_millis(16));
             app.update(Duration::from_millis(16));
@@ -7501,10 +7518,20 @@ mod tests {
         // A difficulty changed keeps them.
         set_up_trainer(&mut app, |setup| setup.difficulty = Percent(80.0));
         assert_eq!(app.trainer_setup().trim, 1.4);
+        // During a ride, which then rides untrimmed and keeps that.
+        let dir = app.data_dir.parent().unwrap().to_path_buf();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        assert_eq!(app.ride.as_ref().unwrap().ride.trim(), Some(1.4));
         set_up_trainer(&mut app, |setup| setup.drivetrain = Drivetrain::Cassette);
         let setup = app.trainer_setup();
         assert_eq!((setup.trim, setup.learned_rollout), (1.0, None));
         assert!(setup.calibration.is_some());
+        assert_eq!(app.ride.as_ref().unwrap().ride.trim(), Some(1.0));
+        app.abort_ride();
+        assert_eq!(app.trainer_setup().trim, 1.0);
         app.shutdown();
     }
 

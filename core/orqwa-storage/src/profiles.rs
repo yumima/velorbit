@@ -870,7 +870,9 @@ pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
         if let Some(devices) = &devices
             && !devices_path(data_dir, &rider.id).exists()
         {
-            save_devices(data_dir, &rider.id, devices)?;
+            // Written as they are: the trainers carry riders' setups over once all riders
+            // have their devices (R403).
+            write_devices(data_dir, &rider.id, devices)?;
         }
     }
     crate::computer::take_over(file, quality, fullscreen)?;
@@ -904,6 +906,10 @@ fn devices(data_dir: &Path, id: &str) -> DevicesFile {
 fn save_devices(data_dir: &Path, id: &str, devices: &DevicesFile) -> Result<(), ProfileError> {
     // Devices no longer keep the trainer's calibration (R403): the trainers take it first.
     crate::trainers::carry_over(data_dir)?;
+    write_devices(data_dir, id, devices)
+}
+
+fn write_devices(data_dir: &Path, id: &str, devices: &DevicesFile) -> Result<(), ProfileError> {
     write_atomically(
         &devices_path(data_dir, id),
         &toml::to_string_pretty(devices)?,

@@ -34,9 +34,10 @@ difficulty a third.
   the order they last saved their devices, so the last decides. What was only the old default is
   put right: speed from cadence and gear, and 50 % difficulty becomes 100 %. Profiles keep the
   old fields only to be read for this, and `profiles::save` carries over first, so no rider's
-  choice is lost by saving their profile. `App::new` carries over at start, and saving a
-  rider's devices does too, so a trainer reconnecting before any profile is saved keeps its
-  calibration.
+  choice is lost by saving their profile. `App::new` carries over at start, once the settings
+  from before R82 have reached riders' devices files, and saving a rider's devices does too, so
+  a trainer reconnecting before any profile is saved keeps its calibration. Difficulty stepped
+  during a workout is the workout's: it rides the whole road and does not change the trainer's.
 - The app keeps the setup in memory once read, as the ride asks for it with every telemetry
   packet. A `trainers.toml` that cannot be read is an error, never taken as empty: written back
   with one trainer, it would lose every other's. The trainer then rides its defaults and the

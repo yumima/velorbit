@@ -467,4 +467,36 @@ mod tests {
         );
         std::fs::remove_dir_all(data).unwrap();
     }
+
+    #[test]
+    fn a_trainer_remembered_for_every_rider_takes_their_setup_once_they_have_it() {
+        let data = temp_dir("settings-trainer");
+        let dir = data.join("profiles/fay");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("profile.toml"),
+            "name = \"Fay\"\ndrivetrain = \"single_cog\"\nchainring = 50\ncog = 17\n\
+             default_difficulty_pct = 70.0\n",
+        )
+        .unwrap();
+        // Before R82 the trainer was remembered for every rider, in the settings.
+        std::fs::write(
+            data.join("settings.toml"),
+            "[trainer]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n",
+        )
+        .unwrap();
+        // As velo^orbit starts: the settings first, then the trainers.
+        crate::profiles::carry_over(&data, &data.join("computer.toml")).unwrap();
+        carry_over(&data).unwrap();
+        let set = setup(&data, &suito()).unwrap();
+        assert_eq!(
+            set.drivetrain,
+            Drivetrain::SingleCog {
+                chainring: 50,
+                cog: 17
+            }
+        );
+        assert_eq!(set.difficulty, Percent(70.0));
+        std::fs::remove_dir_all(data).unwrap();
+    }
 }
