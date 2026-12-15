@@ -23,6 +23,9 @@ const FILE_LIMIT: usize = 8 * 1024 * 1024;
 pub struct CoreLog {
     /// The file and how much went into it.
     file: Option<Mutex<(std::fs::File, usize)>>,
+    /// The least severe level written: info, or what `VELORBIT_LOG` asks for (`debug`,
+    /// `trace`), so a rider can record what a device says in detail without another build.
+    level: Level,
 }
 
 impl CoreLog {
@@ -37,20 +40,24 @@ impl CoreLog {
             let _ = std::fs::rename(&path, dir.join("velorbit.log.1"));
             std::fs::File::create(&path).ok()
         });
+        let asked = std::env::var("VELORBIT_LOG")
+            .ok()
+            .and_then(|level| level.parse::<Level>().ok());
+        let level = asked.unwrap_or(if cfg!(target_os = "android") {
+            Level::DEBUG
+        } else {
+            Level::INFO
+        });
         Self {
             file: file.map(|f| Mutex::new((f, 0))),
+            level,
         }
     }
 }
 
 impl Subscriber for CoreLog {
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
-        let level = if cfg!(target_os = "android") {
-            Level::DEBUG
-        } else {
-            Level::INFO
-        };
-        *metadata.level() <= level && metadata.target().starts_with("orqwa")
+        *metadata.level() <= self.level && metadata.target().starts_with("orqwa")
     }
 
     fn new_span(&self, _span: &Attributes<'_>) -> Id {
@@ -70,8 +77,14 @@ impl Subscriber for CoreLog {
         orqwa_devices::android::log(&line);
         #[cfg(not(target_os = "android"))]
         eprintln!("{line}");
-        // Android's debug lines are for logcat; the file keeps to info and above (R359).
-        if *metadata.level() <= Level::INFO
+        // Android's debug lines are for logcat; the file keeps to info and above (R359), unless
+        // the rider asked for more.
+        let file_level = if cfg!(target_os = "android") && self.level == Level::DEBUG {
+            Level::INFO
+        } else {
+            self.level
+        };
+        if *metadata.level() <= file_level
             && let Some(file) = &self.file
             && let Ok(mut guard) = file.lock()
         {

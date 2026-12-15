@@ -91,21 +91,25 @@ func _build_actions() -> void:
 	var actions: VBoxContainer = VBoxContainer.new()
 	actions.custom_minimum_size.x = 218.0
 	actions.add_theme_constant_override("separation", 10)
+	# Every setting applies as it changes: the way out is back to the ride, first and foremost.
+	# Ending the ride stands apart, under its own caption, so nobody takes it for saving the
+	# settings.
 	_back.text = tr("Back to ride")
 	UiTheme.navigation_button(_back)
 	_back.pressed.connect(hide)
-	_finish.text = tr("Finish & save")
+	_finish.text = tr("Finish ride & save")
 	UiTheme.success_button(_finish)
 	_finish.pressed.connect(finish_requested.emit)
-	_abort.text = tr("Abort without saving")
+	_abort.text = tr("Discard ride")
 	UiTheme.danger_button(_abort)
 	_abort.pressed.connect(_confirm_discard.ask)
 	for button: Button in [_back, _finish, _abort]:
 		button.custom_minimum_size.y = 48.0
+	actions.add_child(_back)
+	actions.add_spacer(false)
+	actions.add_child(UiTheme.caption(tr("End the ride")))
 	actions.add_child(_finish)
 	actions.add_child(_abort)
-	actions.add_spacer(false)
-	actions.add_child(_back)
 	body.add_child(actions)
 	add_child(body)
 

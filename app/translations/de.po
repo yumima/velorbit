@@ -181,9 +181,6 @@ msgstr "Eine aufgezeichnete Fahrt …"
 msgid "API key"
 msgstr "API-Schlüssel"
 
-msgid "Abort without saving"
-msgstr "Abbrechen ohne Speichern"
-
 msgid "Connected apps"
 msgstr "Verbundene Apps"
 
@@ -884,8 +881,8 @@ msgstr "Deinen API-Schlüssel findest du auf intervals.icu unter \"Settings\", \
 msgid "Finding the countries"
 msgstr "Länder werden bestimmt"
 
-msgid "Finish & save"
-msgstr "Beenden und speichern"
+msgid "Finish ride & save"
+msgstr "Fahrt beenden und speichern"
 
 msgid "Finished"
 msgstr "Im Ziel"
@@ -3735,11 +3732,11 @@ msgstr "Rechts runterschalten"
 msgid "Left shift down"
 msgstr "Links runterschalten"
 
-msgid "Right side button"
-msgstr "Rechte Seitentaste"
+msgid "Right drop button (RB)"
+msgstr "Rechte Unterlenkertaste (RB)"
 
-msgid "Left side button"
-msgstr "Linke Seitentaste"
+msgid "Left drop button (LB)"
+msgstr "Linke Unterlenkertaste (LB)"
 
 msgid "Ride a route from %s"
 msgstr "Eine Route von %s fahren"
@@ -4454,3 +4451,72 @@ msgstr "Kalibriert, bremst Steigungen für %d kg"
 
 msgid "Fake trainer"
 msgstr "Simulierter Trainer"
+
+msgid "Right shifter"
+msgstr "Rechter Schalthebel"
+
+msgid "Left shifter"
+msgstr "Linker Schalthebel"
+
+msgid "Right pod"
+msgstr "Rechte Einheit"
+
+msgid "Left pod"
+msgstr "Linke Einheit"
+
+msgid "Drop button (RB)"
+msgstr "Unterlenkertaste (RB)"
+
+msgid "Drop button (LB)"
+msgstr "Unterlenkertaste (LB)"
+
+msgid "End the ride"
+msgstr "Fahrt beenden"
+
+msgid "Locked"
+msgstr "Gesperrt"
+
+msgid "Partly working"
+msgstr "Funktioniert teilweise"
+
+msgid "Left shifter locked by Zwift"
+msgstr "Linker Schalter von Zwift gesperrt"
+
+msgid "Left shifter: no button reports"
+msgstr "Linker Schalter: keine Tastenmeldungen"
+
+msgid "Left shifter not connected"
+msgstr "Linker Schalter nicht verbunden"
+
+msgid "Right shifter not connected"
+msgstr "Rechter Schalter nicht verbunden"
+
+msgid "Locked by Zwift"
+msgstr "Von Zwift gesperrt"
+
+msgid "No button reports yet"
+msgstr "Noch keine Tastenmeldung"
+
+msgid "Firmware %s"
+msgstr "Firmware %s"
+
+msgid "Left shifter locked by Zwift."
+msgstr "Linker Schalter von Zwift gesperrt."
+
+msgid "Set the bike to Synchronized shifting (Profile) to shift with the right shifter only."
+msgstr "Stelle das Rad auf synchronisiertes Schalten (Profil), um nur rechts zu schalten."
+
+msgid "+ shifts up, B shifts down."
+msgstr "+ schaltet hoch, B herunter."
+
+msgid "Right lever (ZR)"
+msgstr "Rechter Hebel (ZR)"
+
+msgid "Left lever (ZL)"
+msgstr "Linker Hebel (ZL)"
+
+msgid "Lever (ZR)"
+msgstr "Hebel (ZR)"
+
+msgid "Lever (ZL)"
+msgstr "Hebel (ZL)"

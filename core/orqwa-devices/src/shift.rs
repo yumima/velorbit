@@ -7,10 +7,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 
 use orqwa_domain::battery::Battery;
 use orqwa_domain::shifting::{
-    ButtonAction, ButtonMap, Control, ControllerModel, Shift, ShiftInput,
+    ButtonAction, ButtonMap, Control, ControllerModel, Shift, ShiftInput, SideState,
 };
 
 use crate::{DeviceEvent, DeviceHandle};
+
+/// How long letting go of a shifter waits for it to disconnect.
+const CLOSE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// What each shifter model's buttons do (R84), shared with the settings, so a change applies
 /// at once. A model not given any shifts with its first two buttons.
@@ -63,8 +66,8 @@ pub struct Controller {
     failure: Option<String>,
     /// What it told of its batteries while connected (R97).
     battery: Battery,
-    /// Which halves of a pair work, as the driver told while connected (R399).
-    sides: Option<(bool, bool)>,
+    /// How the halves of a pair are doing, as the driver told while connected (R399, R407).
+    sides: Option<(SideState, SideState)>,
     /// Controls pressed for, until [`ShiftInput::controls`] takes them.
     controls: Vec<Control>,
 }
@@ -88,6 +91,19 @@ impl Controller {
             sides: None,
             controls: Vec::new(),
         }
+    }
+}
+
+/// Which shifter a device listed as `name` is, where the name tells: ORQWA lists a Click v2's
+/// pods and a Ride's controllers under names of its own, and an original Click advertises
+/// its product. A Di2 advertises its derailleur, which does not tell.
+#[must_use]
+pub fn model_named(name: &str) -> Option<ControllerModel> {
+    match name {
+        crate::zwift_click_v2::RIDE_NAME => Some(ControllerModel::ZwiftRide),
+        crate::zwift_click_v2::NAME => Some(ControllerModel::ZwiftClickV2),
+        crate::zwift_click::NAME => Some(ControllerModel::ZwiftClick),
+        _ => None,
     }
 }
 
@@ -125,8 +141,23 @@ impl ShiftInput for Controller {
                 DeviceEvent::Failed(reason) => self.failure = Some(reason),
                 DeviceEvent::Battery(battery) => self.battery = battery,
                 DeviceEvent::Buttons(presses) => {
-                    for action in self.assignments.get(self.model).actions(&presses) {
-                        shifts.extend_from_slice(action.shifts());
+                    let rear_alone = self.rear_alone();
+                    let map = self.assignments.get(self.model);
+                    let actions = presses.iter().filter_map(|press| {
+                        map.action(press.channel, press.press).or_else(|| {
+                            rear_alone
+                                .then(|| self.model.stand_in(press.channel, press.press))
+                                .flatten()
+                        })
+                    });
+                    for action in actions.collect::<Vec<_>>() {
+                        shifts.extend(action.shifts().iter().map(|&shift| {
+                            if rear_alone {
+                                through_every_gear(shift)
+                            } else {
+                                shift
+                            }
+                        }));
                         if let ButtonAction::Control(control) = action {
                             self.controls.push(control);
                         }
@@ -154,11 +185,55 @@ impl ShiftInput for Controller {
         self.battery
     }
 
-    fn sides(&self) -> (bool, bool) {
+    fn sides(&self) -> (SideState, SideState) {
+        let whole = if self.connected {
+            SideState::Working
+        } else {
+            SideState::Off
+        };
         match self.sides {
             Some(sides) if self.connected => sides,
-            _ => (self.connected, self.connected),
+            _ => (whole, whole),
         }
+    }
+
+    fn firmware(&self) -> Option<String> {
+        self.handle
+            .identity()
+            .and_then(|identity| identity.firmware)
+    }
+
+    fn locks(&self) -> bool {
+        crate::zwift_click_v2::locks(self.model, self.firmware().as_deref())
+    }
+
+    fn close(self: Box<Self>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
+        Box::pin(self.handle.close(CLOSE_TIMEOUT))
+    }
+}
+
+impl Controller {
+    /// Whether the right side's buttons are the only ones that work (R407): the left half of a
+    /// pair missing, or locked by Zwift, whichever shifter it is. The rider then shifts with
+    /// the right side alone: its rear shifts run through every gear
+    /// ([`through_every_gear`]), and buttons given nothing stand in for the left side's
+    /// ([`ControllerModel::stand_in`]).
+    fn rear_alone(&self) -> bool {
+        self.connected
+            && self
+                .sides
+                .is_some_and(|(left, right)| right.works() && !left.works())
+    }
+}
+
+/// A rear shift as a shifter without a front one makes it (R386, R407): one gear easier or
+/// harder as a synchronized shift, which changes chainring where the cassette runs out,
+/// whatever the bike's front shifting. Other shifts stay as they are.
+fn through_every_gear(shift: Shift) -> Shift {
+    match shift {
+        Shift::LargerCog => Shift::Down,
+        Shift::SmallerCog => Shift::Up,
+        other => other,
     }
 }
 
@@ -292,6 +367,120 @@ mod tests {
             assignments.get(ControllerModel::ZwiftClickV2),
             ButtonMap::default()
         );
+    }
+
+    /// A Zwift Ride that connects, tells how its halves are doing and sends `presses`.
+    fn ride(left: SideState, right: SideState, presses: Vec<ButtonPress>) -> Controller {
+        let handle = DeviceHandle::spawn("Zwift Ride".to_owned(), false, |channels| async move {
+            let _ = channels.events.send(DeviceEvent::Connected).await;
+            let _ = channels
+                .events
+                .send(DeviceEvent::Sides { left, right })
+                .await;
+            let _ = channels.events.send(DeviceEvent::Buttons(presses)).await;
+        });
+        let assignments = Arc::new(Assignments::new(ControllerModel::default_buttons));
+        Controller::new(handle, ControllerModel::ZwiftRide, assignments)
+    }
+
+    #[tokio::test]
+    async fn the_right_paddles_shift_through_every_gear_while_the_left_half_is_locked() {
+        // R407: buttons 1 and 11 are the right shift up and down, a larger and a smaller cog.
+        let presses = vec![press(1, Press::Short), press(11, Press::Short)];
+        for left in [SideState::Locked, SideState::Checking, SideState::Off] {
+            let mut ride = ride(left, SideState::Working, presses.clone());
+            tokio::task::yield_now().await;
+
+            assert_eq!(ride.poll(), [Shift::Down, Shift::Up], "{left:?}");
+            assert_eq!(ride.sides(), (left, SideState::Working));
+        }
+    }
+
+    /// A Click v2 with the default buttons that tells how its pods are doing and sends
+    /// `presses`.
+    fn click_v2(left: SideState, map: ButtonMap, presses: Vec<ButtonPress>) -> Controller {
+        let handle =
+            DeviceHandle::spawn("Zwift Click v2".to_owned(), false, |channels| async move {
+                let _ = channels.events.send(DeviceEvent::Connected).await;
+                let right = SideState::Working;
+                let _ = channels
+                    .events
+                    .send(DeviceEvent::Sides { left, right })
+                    .await;
+                let _ = channels.events.send(DeviceEvent::Buttons(presses)).await;
+            });
+        let assignments = Arc::new(Assignments::new(|_| map));
+        Controller::new(handle, ControllerModel::ZwiftClickV2, assignments)
+    }
+
+    #[tokio::test]
+    async fn a_click_v2s_b_shifts_down_while_its_left_pod_is_locked() {
+        // R407: + is button 1 and B button 6, both on the right pod; − is on the left.
+        let presses = vec![press(1, Press::Short), press(6, Press::Short)];
+        let mut locked = click_v2(SideState::Locked, ButtonMap::default(), presses.clone());
+        tokio::task::yield_now().await;
+        assert_eq!(locked.poll(), [Shift::Up, Shift::Down]);
+
+        let mut whole = click_v2(SideState::Working, ButtonMap::default(), presses.clone());
+        tokio::task::yield_now().await;
+        assert_eq!(whole.poll(), [Shift::Up], "B does nothing while − works");
+
+        // What the rider gave B stays theirs.
+        let mut map = ButtonMap::default();
+        map.assign(6, Press::Short, Some(ButtonAction::Control(Control::Pause)));
+        let mut given = click_v2(SideState::Locked, map, presses);
+        tokio::task::yield_now().await;
+        assert_eq!(given.poll(), [Shift::Up]);
+        assert_eq!(given.controls(), [Control::Pause]);
+    }
+
+    #[tokio::test]
+    async fn the_paddles_shift_as_the_bikes_levers_while_both_halves_work() {
+        let presses = vec![
+            press(1, Press::Short),
+            press(11, Press::Short),
+            press(2, Press::Short),
+            press(12, Press::Short),
+        ];
+        let mut ride = ride(SideState::Working, SideState::Working, presses);
+        tokio::task::yield_now().await;
+
+        assert_eq!(
+            ride.poll(),
+            [
+                Shift::LargerCog,
+                Shift::SmallerCog,
+                Shift::OuterChainring,
+                Shift::InnerChainring
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_shifter_not_connected_has_both_sides_off() {
+        let handle =
+            crate::fake::spawn_failing("Zwift Ride", "device not found", Duration::from_millis(5));
+        let controller = Controller::new(
+            handle,
+            ControllerModel::ZwiftRide,
+            Arc::new(Assignments::default()),
+        );
+        assert_eq!(controller.sides(), (SideState::Off, SideState::Off));
+    }
+
+    #[test]
+    fn a_shifter_not_found_yet_is_known_by_the_name_it_is_listed_under() {
+        // R407: a Ride used last and still asleep shows as a Ride, not as a Di2.
+        assert_eq!(model_named("Zwift Ride"), Some(ControllerModel::ZwiftRide));
+        assert_eq!(
+            model_named("Zwift Click v2"),
+            Some(ControllerModel::ZwiftClickV2)
+        );
+        assert_eq!(
+            model_named("Zwift Click"),
+            Some(ControllerModel::ZwiftClick)
+        );
+        assert_eq!(model_named("RDR8150 A1B"), None);
     }
 
     #[test]

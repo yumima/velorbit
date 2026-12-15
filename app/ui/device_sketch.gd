@@ -54,26 +54,29 @@ const TRAINER_UNIT: Vector2 = Vector2(158, 140)
 const NOTE_FONT: int = 13
 ## The lines in the bike drawing's colour.
 const PARTS: Color = BikeDrawing.PARTS
-## Where a shifter's buttons sit, per model: the core's button number (1–14), its printed mark
+## Where a shifter's buttons sit, per model: the core's button number (1–16), its printed mark
 ## ("up" and "down" for a paddle) and its place in [constant BOX] units. The Ride's left hood
-## carries the arrows, the right one the letters, as on the controllers; side buttons outboard.
+## carries the arrows, the right one the letters, as on the controllers; the drop buttons at
+## the tips and the levers Zwift steers and brakes with outboard.
 const BUTTONS: Dictionary[String, Array] = {
 	"zwift_ride":
 	[
-		[7, "↑", Vector2(44, 34)],
-		[9, "←", Vector2(26, 52)],
-		[10, "→", Vector2(62, 52)],
-		[8, "↓", Vector2(44, 70)],
-		[14, "", Vector2(10, 88)],
-		[2, "up", Vector2(44, 128)],
-		[12, "down", Vector2(44, 164)],
-		[3, "Y", Vector2(316, 34)],
-		[4, "Z", Vector2(298, 52)],
-		[5, "A", Vector2(334, 52)],
-		[6, "B", Vector2(316, 70)],
-		[13, "", Vector2(350, 88)],
-		[1, "up", Vector2(316, 128)],
-		[11, "down", Vector2(316, 164)],
+		[7, "↑", Vector2(100, 34)],
+		[9, "←", Vector2(82, 52)],
+		[10, "→", Vector2(118, 52)],
+		[8, "↓", Vector2(100, 70)],
+		[14, "LB", Vector2(100, 194)],
+		[2, "up", Vector2(100, 128)],
+		[12, "down", Vector2(100, 164)],
+		[3, "Y", Vector2(260, 34)],
+		[4, "Z", Vector2(242, 52)],
+		[5, "A", Vector2(278, 52)],
+		[6, "B", Vector2(260, 70)],
+		[13, "RB", Vector2(260, 194)],
+		[1, "up", Vector2(260, 128)],
+		[11, "down", Vector2(260, 164)],
+		[16, "ZL", Vector2(70, 146)],
+		[15, "ZR", Vector2(290, 146)],
 	],
 	"zwift_click_v2":
 	[
@@ -91,10 +94,10 @@ const BUTTONS: Dictionary[String, Array] = {
 	"zwift_click": [[1, "+", Vector2(180, 82)], [2, "−", Vector2(180, 138)]],
 	"di2":
 	[
-		[1, "1", Vector2(44, 40)],
-		[2, "2", Vector2(44, 74)],
-		[3, "3", Vector2(316, 40)],
-		[4, "4", Vector2(316, 74)],
+		[1, "1", Vector2(100, 40)],
+		[2, "2", Vector2(100, 74)],
+		[3, "3", Vector2(260, 40)],
+		[4, "4", Vector2(260, 74)],
 	],
 	"phone_remote":
 	[
@@ -116,8 +119,8 @@ const BUTTONS: Dictionary[String, Array] = {
 const CELLS: Dictionary[String, Array] = {
 	"zwift_ride":
 	[
-		["battery_left", Vector2(44, 104), "cell_controller"],
-		["battery_right", Vector2(316, 104), "cell_controller"],
+		["battery_left", Vector2(100, 104), "cell_controller"],
+		["battery_right", Vector2(260, 104), "cell_controller"],
 	],
 	"zwift_click_v2":
 	[
@@ -127,7 +130,7 @@ const CELLS: Dictionary[String, Array] = {
 	"zwift_click": [["battery", Vector2(180, 110), "cell_pod"]],
 	"heart_rate": [["battery", Vector2(204, 110), "cell_strap"]],
 	"cadence": [["battery", Vector2(258, 160), "cell_sensor"]],
-	"power_meter": [["battery", Vector2(214, 152), "cell_meter"]],
+	"power_meter": [["battery", Vector2(226, 92), "cell_meter"]],
 }
 ## The batteries' keys in a reading, in the order their levels are written under the drawing.
 const BATTERY_KEYS: Array[String] = ["battery", "battery_left", "battery_right"]
@@ -135,7 +138,10 @@ const BATTERY_KEYS: Array[String] = ["battery", "battery_left", "battery_right"]
 ## The devices of a left and a right side, each with its own legend.
 const TWO_SIDED: Array[String] = ["zwift_ride", "zwift_click_v2", "di2", "keyboard"]
 ## Where the Ride's and a Di2's hoods stand, left and right, on the handlebar.
-const HOODS: Vector2 = Vector2(44, 316)
+const HOODS: Vector2 = Vector2(100, 260)
+## How much of [constant BOX]'s width a drawing narrower than it takes, by kind: it is scaled to
+## fit that, so a pair's hoods stand close and their button lists have the room.
+const SPANS: Dictionary[String, float] = {"zwift_ride": 250.0, "di2": 250.0}
 const BUTTON_RADIUS: Dictionary[String, float] = {"zwift_click": 16.0, "phone_remote": 9.0}
 ## What a chainring shift does on a bike with one chainring: the cassette, the same way harder
 ## or easier (R381).
@@ -206,6 +212,8 @@ var _levels: Dictionary = {}
 var _redraw: Callable = func() -> void: pass
 ## The batteries' levels in words under the drawing, a label each, read without hovering.
 var _battery_row: HBoxContainer = HBoxContainer.new()
+## A warning about the device under its drawing, in red; hidden while there is none.
+var _warning: Label = Label.new()
 
 
 func _init() -> void:
@@ -222,6 +230,13 @@ func _init() -> void:
 	_battery_row.add_theme_constant_override("separation", 24)
 	_battery_row.hide()
 	add_child(_battery_row)
+	_warning.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warning.add_theme_font_size_override("font_size", 13)
+	_warning.add_theme_color_override("font_color", UiTheme.DANGER_TEXT)
+	_warning.hide()
+	add_child(_warning)
 
 
 ## Draws the trainer, a direct-drive one, with the bike's `cassette` (smallest first).
@@ -340,6 +355,17 @@ func show_batteries(levels: Dictionary) -> void:
 	_levels = levels
 	_show_levels()
 	_canvas.queue_redraw()
+
+
+## Warns of the device under its drawing with `text`, already translated; none while empty.
+func show_note(text: String) -> void:
+	_warning.text = text
+	_warning.visible = not text.is_empty()
+
+
+## The warning under the drawing; empty while there is none.
+func note() -> String:
+	return _warning.text if _warning.visible else ""
 
 
 ## The levels written under the drawing, as the device told them.
@@ -500,7 +526,8 @@ func _room() -> Vector2:
 
 
 func _scale() -> float:
-	return minf(minf(_room().x / BOX.x, _room().y / BOX.y), MAX_SCALE)
+	var span: float = SPANS.get(_kind, BOX.x)
+	return minf(minf(_room().x / span, _room().y / BOX.y), MAX_SCALE)
 
 
 ## A point of [constant BOX] on the canvas, the sketch centred in its room.

@@ -57,7 +57,7 @@ pub enum Control {
     IntensityDown,
     /// On to the next step of a structured workout.
     SkipStep,
-    /// Ends the ride and saves it, as the ride settings' "Finish & save" does.
+    /// Ends the ride and saves it, as the ride settings' "Finish ride & save" does.
     FinishRide,
 }
 
@@ -107,6 +107,40 @@ impl Navigation {
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|step| step.name() == name)
+    }
+}
+
+/// How the buttons on one side of a shifter are doing (R399, R407).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SideState {
+    /// Not connected: no press arrives.
+    Off,
+    /// Connected, and not yet known to tell of its buttons: a half that Zwift may lock, until
+    /// its first button report or its lock shows.
+    Checking,
+    /// Connected, but locked to Zwift's own apps: it tells of no buttons, or only for a short
+    /// while after it is switched on.
+    Locked,
+    /// Connected and telling of its buttons.
+    Working,
+}
+
+impl SideState {
+    /// Whether presses on this side arrive.
+    #[must_use]
+    pub fn works(self) -> bool {
+        self == Self::Working
+    }
+
+    /// Its name for the front end.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Checking => "checking",
+            Self::Locked => "locked",
+            Self::Working => "working",
+        }
     }
 }
 
@@ -252,8 +286,9 @@ pub struct ButtonPress {
 }
 
 /// The buttons a controller can have assigned: a Di2 has four D-Fly channels, a Zwift Click v2
-/// ten buttons on its two pods, the Zwift Ride's controllers fourteen.
-pub const BUTTONS: u8 = 14;
+/// ten buttons on its two pods, the Zwift Ride's controllers sixteen: fourteen buttons and the
+/// two levers Zwift steers and brakes with (R407).
+pub const BUTTONS: u8 = 16;
 
 /// Which shifter a controller is: their buttons and their protocols differ, so each has its
 /// own [`ButtonMap`] (R84).
@@ -302,7 +337,8 @@ impl ControllerModel {
     /// What its buttons do until the rider gives them something else: a shifter's first two
     /// shift; the Zwift Ride's shift as a bike's levers do (R377), the left ones the chainring
     /// (up the outer, down the inner) and the right ones the cassette (up a larger cog, easier;
-    /// down a smaller one, harder); the phone remote's big ones shift and the others work the
+    /// down a smaller one, harder), its other buttons as in Zwift where ORQWA has the like
+    /// (R407); the phone remote's big ones shift and the others work the
     /// ride.
     #[must_use]
     pub fn default_buttons(self) -> ButtonMap {
@@ -337,9 +373,37 @@ impl ControllerModel {
                     map.assign(button, Press::Short, Some(action));
                     map.assign(button, Press::Long, Some(action));
                 }
+                // The others as Zwift has them, where ORQWA has the like (R407): B (6) the
+                // menu, the drop buttons (13 right, 14 left) a workout's intensity, the arrows
+                // (8 ↓, 9 ←, 10 →) the view; Y (3) held skips a workout's block.
+                for (button, control) in [
+                    (6, Control::Pause),
+                    (13, Control::IntensityUp),
+                    (14, Control::IntensityDown),
+                    (9, Control::CameraLeft),
+                    (10, Control::CameraRight),
+                    (8, Control::NextCamera),
+                ] {
+                    map.assign(button, Press::Short, Some(ButtonAction::Control(control)));
+                }
+                let skip = ButtonAction::Control(Control::SkipStep);
+                map.assign(3, Press::Long, Some(skip));
                 map
             }
             _ => ButtonMap::default(),
+        }
+    }
+
+    /// What `press` of a right-side `button` the rider gave nothing does while the left side
+    /// of a pair does not work, as when Zwift locks it (R407), so the working side alone
+    /// shifts both ways: a Click v2's **B** shifts down, as its − on the left pod does
+    /// otherwise. A Zwift Ride's right paddles already shift both ways. A double press stays
+    /// free.
+    #[must_use]
+    pub fn stand_in(self, button: u8, press: Press) -> Option<ButtonAction> {
+        match (self, button, press) {
+            (Self::ZwiftClickV2, 6, Press::Short | Press::Long) => Some(ButtonAction::ShiftDown),
+            _ => None,
         }
     }
 
@@ -444,10 +508,32 @@ pub trait ShiftInput: Send {
         true
     }
 
-    /// Whether its left and right buttons work now (R399): a pair of controllers may run on
-    /// one half; one in a piece works whole while connected.
-    fn sides(&self) -> (bool, bool) {
-        (self.connected(), self.connected())
+    /// How its left and right buttons are doing now (R399, R407): a pair of controllers may
+    /// run on one half, or have a half Zwift locks; one in a piece works whole while connected.
+    fn sides(&self) -> (SideState, SideState) {
+        let state = if self.connected() {
+            SideState::Working
+        } else {
+            SideState::Off
+        };
+        (state, state)
+    }
+
+    /// Its firmware's version, as far as it told while connected (R407); a keyboard has none.
+    fn firmware(&self) -> Option<String> {
+        None
+    }
+
+    /// Whether Zwift locks its left side to Zwift's own apps (R407), as its model and firmware
+    /// tell: the rider is told before the side falls silent. Most inputs are never locked.
+    fn locks(&self) -> bool {
+        false
+    }
+
+    /// Lets go of it for good, as when ORQWA quits: done once a wireless one is disconnected,
+    /// so it is free for the next app, or after a few seconds at most.
+    fn close(self: Box<Self>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
+        Box::pin(std::future::ready(()))
     }
 
     /// Why the last attempt to connect it failed, while it keeps trying (R80); a keyboard
@@ -549,17 +635,60 @@ mod tests {
     }
 
     #[test]
-    fn buttons_beyond_the_fourteen_do_nothing() {
+    fn buttons_beyond_the_sixteen_do_nothing() {
         let mut map = ButtonMap::NONE;
 
         map.assign(0, Press::Short, Some(ButtonAction::ShiftUp));
-        map.assign(15, Press::Short, Some(ButtonAction::ShiftUp));
+        map.assign(17, Press::Short, Some(ButtonAction::ShiftUp));
 
         assert_eq!(map, ButtonMap::NONE);
         assert_eq!(map.action(0, Press::Short), None);
-        assert_eq!(map.action(15, Press::Short), None);
-        map.assign(14, Press::Short, Some(ButtonAction::ShiftUp));
-        assert_eq!(map.action(14, Press::Short), Some(ButtonAction::ShiftUp));
+        assert_eq!(map.action(17, Press::Short), None);
+        map.assign(16, Press::Short, Some(ButtonAction::ShiftUp));
+        assert_eq!(map.action(16, Press::Short), Some(ButtonAction::ShiftUp));
+    }
+
+    #[test]
+    fn the_zwift_rides_other_buttons_do_what_they_do_in_zwift_where_orqwa_has_it() {
+        // R407, after Zwift's own layout: B the menu, Y held skips a workout's block, the
+        // drop buttons a workout's intensity, the arrows the view.
+        let map = ControllerModel::ZwiftRide.default_buttons();
+        let control = |control| Some(ButtonAction::Control(control));
+        assert_eq!(map.action(6, Press::Short), control(Control::Pause), "B");
+        assert_eq!(map.action(3, Press::Long), control(Control::SkipStep), "Y");
+        assert_eq!(map.action(3, Press::Short), None, "Y pressed: a power-up");
+        assert_eq!(map.action(13, Press::Short), control(Control::IntensityUp));
+        assert_eq!(
+            map.action(14, Press::Short),
+            control(Control::IntensityDown)
+        );
+        assert_eq!(map.action(9, Press::Short), control(Control::CameraLeft));
+        assert_eq!(map.action(10, Press::Short), control(Control::CameraRight));
+        assert_eq!(
+            map.action(8, Press::Short),
+            control(Control::NextCamera),
+            "↓"
+        );
+        // Zwift's Ride On, select, action bar, steering and braking have no like in ORQWA.
+        for button in [4, 5, 7, 15, 16] {
+            assert_eq!(map.action(button, Press::Short), None, "button {button}");
+        }
+    }
+
+    #[test]
+    fn a_click_v2s_b_stands_in_for_minus_and_nothing_else_stands_in() {
+        let click = ControllerModel::ZwiftClickV2;
+        assert_eq!(
+            click.stand_in(6, Press::Short),
+            Some(ButtonAction::ShiftDown)
+        );
+        assert_eq!(
+            click.stand_in(6, Press::Long),
+            Some(ButtonAction::ShiftDown)
+        );
+        assert_eq!(click.stand_in(6, Press::Double), None);
+        assert_eq!(click.stand_in(5, Press::Short), None);
+        assert_eq!(ControllerModel::ZwiftRide.stand_in(6, Press::Short), None);
     }
 
     #[test]
@@ -572,7 +701,6 @@ mod tests {
             assert_eq!(map.action(2, press), Some(ButtonAction::ChainringOuter));
             assert_eq!(map.action(12, press), Some(ButtonAction::ChainringInner));
         }
-        assert_eq!(map.action(13, Press::Short), None);
         assert_eq!(
             ControllerModel::from_name("zwift_ride"),
             Some(ControllerModel::ZwiftRide)

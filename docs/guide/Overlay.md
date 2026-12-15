@@ -17,7 +17,7 @@ The overlay uses your [ride or workout HUD](Ride-HUD.md)
 and remembers its size and position for each rider.
 
 To finish the ride from the app, press **Full view**. Open **Ride settings** with the gear
-button in the control bar and choose **Finish & save**.
+button in the control bar and choose **Finish ride & save**.
 
 ![The overlay](../images/overlay/overlay.png)
 

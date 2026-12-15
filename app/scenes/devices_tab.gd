@@ -11,7 +11,7 @@ const FAKE_TRAINER: int = -1
 const NO_HEART_RATE: int = -1
 const NO_POWER_METER: int = -1
 ## The share of the shifter's page the button mapping takes beside its drawing.
-const SHIFTER_SETTINGS_SHARE: float = 0.6
+const SHIFTER_SETTINGS_SHARE: float = 0.72
 ## The cadence choices that are no sensor, by the core's name; sensors have their scan index.
 const CADENCE_SOURCES: Dictionary[int, String] = {
 	-1: "automatic",
@@ -67,6 +67,8 @@ const STATE_LABELS: Dictionary[String, String] = {
 	"missing": "Not found",
 	"failed": "Failed",
 	"waiting": "Waiting…",
+	"locked": "Locked",
+	"limited": "Partly working",
 }
 # i18n-end
 ## The phone remote's entry in the list (#228).
@@ -102,10 +104,13 @@ var _heart_rate: OptionButton = OptionButton.new()
 var _power_meter: OptionButton = OptionButton.new()
 ## Where the cadence comes from (R72): a device that measures it, or a cadence sensor.
 var _cadence: OptionButton = OptionButton.new()
-## A shifter, what its buttons do beside its drawing; the phone remote's in
-## [member _button_dialog], behind the pen on its page (#228).
+## A shifter's buttons beside its drawing; the phone remote's behind its page's pen (#228).
 var _shifter: OptionButton = OptionButton.new()
-var _button_mapping: ButtonMapping = ButtonMapping.new(true)
+## A shifter's buttons: all, or a pair's right ones, its left ones across the drawing.
+var _button_mapping: ButtonMapping = ButtonMapping.new(true, "right")
+var _left_mapping: ButtonMapping = ButtonMapping.new(true, "left")
+## How the connected shifter's sides are doing, as the core tells (R407).
+var _shifter_status: ShifterStatus = ShifterStatus.new()
 var _button_dialog: ButtonDialog = ButtonDialog.new()
 ## Calibrates the connected trainer (R374): the gauge beside its row.
 var _calibrate_button: Button = Button.new()
@@ -118,8 +123,7 @@ var _setup_connected: bool = false
 ## Each device drawn in its details (R394); the shifter's and the remote's buttons with what they
 ## do on the bike ridden (R381). The bike itself is the rider's, under Profile (R393).
 var _sketches: Dictionary[String, DeviceSketch] = {}
-## Which shifter each scanned one is, by its index: the core's "di2", "zwift_click",
-## "zwift_click_v2" or "zwift_ride".
+## Which shifter each scanned one is, by its index: the core's name for the model.
 var _shifter_models: Dictionary[int, String] = {}
 ## The scanned devices' names by index, as the core reports their connections.
 var _names: Dictionary[int, String] = {}
@@ -133,14 +137,12 @@ var _search_buttons: Dictionary[String, Button] = {}
 var _searching: String = ""
 ## The name of the device each role waits for or has, to match the core's reports.
 var _expected: Dictionary[String, String] = {}
-## Why a role's connection failed, shown beside Failed, and the reading shown beside
-## Connected, as last rendered (R80).
+## Why a role's connection failed, and the reading beside Connected, as last rendered (R80).
 var _reasons: Dictionary[String, String] = {}
 var _readings: Dictionary[String, String] = {}
 var _since_reading: float = 0.0
 var _status: Label = Label.new()
-## The list of devices, one entry each, with the scan under it; the details of the one pressed
-## beside it or over it (R393).
+## The list of devices with the scan under it; the one pressed beside or over it (R393).
 var _list_column: VBoxContainer = VBoxContainer.new()
 var _items: Dictionary[String, DeviceItem] = {}
 var _details: DeviceDetails = DeviceDetails.new()
@@ -164,6 +166,7 @@ func bind(orqwa: OrqwaApp) -> void:
 	_rider = _orqwa.profile().get("id", "")
 	_button_dialog.bind(orqwa)
 	_button_mapping.bind(orqwa)
+	_left_mapping.bind(orqwa)
 	_trainer_setup.bind(orqwa)
 	_select_cadence_source()
 	_reconnect_remembered()
@@ -291,6 +294,7 @@ func _init() -> void:
 	# The rider may have given the buttons something else.
 	_button_dialog.visibility_changed.connect(_show_sketches)
 	_button_mapping.assigned.connect(_show_sketches)
+	_left_mapping.assigned.connect(_show_sketches)
 	_list_column.add_child(_remote)
 	_remote.buttons_wanted.connect(
 		func() -> void: _button_dialog.open(ButtonDialog.PHONE_REMOTE, OrqwaApp.phone_remote_name())
@@ -419,7 +423,7 @@ func _on_devices_found(devices: Array) -> void:
 	var found: bool = true
 	if not searched.is_empty():
 		var option: OptionButton = _options[searched]
-		var first: int = _first_scanned(option)
+		var first: int = DeviceItem.first_scanned(option)
 		found = first >= 0
 		var chosen: int = option.get_item_metadata(option.selected)
 		if found and not remembered.has(chosen):
@@ -507,15 +511,6 @@ func _lists(role: String, device_name: String) -> bool:
 		if _names.get(index, "") == device_name:
 			return true
 	return false
-
-
-## The first scanned device in a choice (the nearest: the scan lists them by signal), or −1.
-static func _first_scanned(option: OptionButton) -> int:
-	for i: int in range(option.item_count):
-		var index: int = option.get_item_metadata(i)
-		if index >= 0:
-			return i
-	return -1
 
 
 ## The core reported a device connected: the row waiting for it shows so. A row that shows
@@ -617,19 +612,10 @@ func _set_from_trainer(role: String, on: bool) -> void:
 ## Shows what the role's device reports (power, cadence, heart rate; nothing while quiet) and
 ## its batteries where it tells (R97).
 func _show_reading(role: String, reading: Dictionary) -> void:
-	var parts: PackedStringArray = PackedStringArray()
-	if role in [TRAINER, POWER_METER] and reading.get("power") != null:
-		var power: float = reading["power"]
-		parts.append(tr("%d W") % roundi(power))
-	if role in [TRAINER, POWER_METER, CADENCE] and reading.get("cadence") != null:
-		var cadence: float = reading["cadence"]
-		parts.append(tr("%d rpm") % roundi(cadence))
-	if role == HEART_RATE and reading.get("heart_rate") != null:
-		var heart_rate: float = reading["heart_rate"]
-		parts.append(tr("%d bpm") % roundi(heart_rate))
-	var text: String = " · ".join(parts)
+	var told: bool = role == CONTROLLER and _shifter_status.take(reading)
+	var text: String = DeviceItem.reading_text(role, reading)
 	var batteries: Dictionary = DeviceItem.battery_levels(reading)
-	if _readings.get(role, "") == text and _batteries.get(role, {}) == batteries:
+	if _readings.get(role, "") == text and _batteries.get(role, {}) == batteries and not told:
 		return
 	_batteries[role] = batteries
 	if text.is_empty():
@@ -637,6 +623,8 @@ func _show_reading(role: String, reading: Dictionary) -> void:
 	else:
 		_readings[role] = text
 	_render_state(role)
+	if told:
+		_sketches[CONTROLLER].show_note(_shifter_status.note(_shifter_model()))
 
 
 ## The reconnect at start missed some devices (R41): their rows say so, by name, and
@@ -806,6 +794,8 @@ func _set_state(role: String, state: String) -> void:
 	if state != "connected":
 		_readings.erase(role)
 		_batteries.erase(role)
+		if role == CONTROLLER:
+			_shifter_status.take({})
 	_render_state(role)
 	if role == POWER_METER:
 		_render_state(TRAINER)
@@ -822,10 +812,14 @@ func _render_state(role: String) -> void:
 	var label: Label = _state_labels[role]
 	var state: String = _states[role]
 	var text: String = tr(STATE_LABELS[state]) if STATE_LABELS.has(state) else ""
+	if role == CONTROLLER and state == "connected" and not _shifter_status.whole():
+		# Connected is not working (R407): amber, with what keeps it, while a side is silent.
+		state = _shifter_status.shown_state()
+		text = tr(ShifterStatus.LIMITS[_shifter_status.shown_limit()])
 	if state == "failed" and _reasons.has(role):
 		# The core's reasons are English; the known ones are translated, a stack's own passes.
 		text += ": " + tr(_reasons[role])
-	elif state == "connected" and _readings.has(role):
+	elif _states[role] == "connected" and _readings.has(role):
 		text += "  " + _readings[role]
 	# Where the ride's power comes from, when the trainer measures it too but the pedals count.
 	if role == TRAINER and state == "connected" and _states[POWER_METER] == "connected":
@@ -850,7 +844,8 @@ func _show_calibration(again: bool = false) -> void:
 ## The chosen shifter's model, "" for none: the keyboard shifts.
 func _shifter_model() -> String:
 	var chosen: int = _chosen(CONTROLLER)
-	return "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, ButtonDialog.DI2)
+	var unfound: String = ShifterStatus.model_named(_selected_name(CONTROLLER))
+	return "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, unfound)
 
 
 ## Draws the trainer with the bike ridden's cassette, and what the chosen shifter's buttons (the
@@ -867,6 +862,7 @@ func _show_sketches() -> void:
 	var model: String = _shifter_model()
 	var buttons: Array = [] if model.is_empty() else _orqwa.button_map(model)
 	_sketches[CONTROLLER].show_buttons(model, buttons, chainrings.size())
+	_sketches[CONTROLLER].show_note(_shifter_status.note(model))
 	var remote: String = ButtonDialog.PHONE_REMOTE
 	_sketches[REMOTE].show_buttons(remote, _orqwa.button_map(remote), chainrings.size())
 
@@ -884,7 +880,8 @@ func _sketched(role: String, page: Control) -> Control:
 		drawn = HalfSplit.of(sketch, _trainer_setup)
 	elif role == CONTROLLER:
 		# Two columns of actions such as "Outer chainring (harder)" want more than half.
-		drawn = HalfSplit.of(sketch, _button_mapping, SHIFTER_SETTINGS_SHARE)
+		# A pair's left buttons left of its drawing, its right ones right of it.
+		drawn = HalfSplit.around(sketch, _left_mapping, _button_mapping, SHIFTER_SETTINGS_SHARE)
 	page.add_child(drawn)
 	return page
 
@@ -905,6 +902,8 @@ func _show_item(role: String) -> void:
 	var state: String = _states[role]
 	if state.is_empty() and _from_trainer.get(role, false):
 		state = "connected"
+	if role == CONTROLLER and state == "connected":
+		state = _shifter_status.shown_state()
 	_items[role].show_device(chosen, device, state, _state_labels[role].text)
 	if _sketches.has(role):
 		_sketches[role].show_batteries(batteries)
@@ -970,8 +969,10 @@ func _select_cadence_source() -> void:
 func _show_buttons() -> void:
 	var model: String = _shifter_model()
 	_button_mapping.visible = not model.is_empty()
+	_left_mapping.visible = model in [ButtonDialog.ZWIFT_RIDE, ButtonDialog.ZWIFT_CLICK_V2]
 	if not model.is_empty():
 		_button_mapping.show_shifter(model)
+		_left_mapping.show_shifter(model)
 	_show_sketches()
 
 
