@@ -876,6 +876,7 @@ mod tests {
             simulated: false,
             assisted: false,
             speed_from_gears: false,
+            trainer_short: false,
             trainer: None,
             shifter: None,
             analysis: None,

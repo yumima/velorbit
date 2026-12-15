@@ -1,6 +1,6 @@
 extends SceneTree
-## Headless checks of the rider's profile (R9, R98): the drivetrain in the rider settings, the
-## ride settings' Profile tab that changes the profile during a ride.
+## Headless checks of the rider's profile (R98): the rider settings without the trainer's setup
+## (R403), the ride settings' Profile tab that changes the profile during a ride.
 ## Run: godot --headless --path app -s res://tests/profile_smoke.gd
 
 var _failed: bool = false
@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_rider_drivetrain()
+	_rider_settings()
 	_calorie_profile()
 	_auto_pause()
 	_calorie_age_years()
@@ -21,8 +21,9 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 
-## The rider's drivetrain (R9, R98): chainring and cog only for a single cog, the default.
-func _rider_drivetrain() -> void:
+## The rider settings (R98): the rider's own figures under Rider, their choices under
+## Preferences, and nothing of the trainer's, whose setup is shared by every rider on it (R403).
+func _rider_settings() -> void:
 	var dialog: ProfileDialog = ProfileDialog.new()
 	root.add_child(dialog)
 	var confirmed: Array[Dictionary] = []
@@ -35,32 +36,47 @@ func _rider_drivetrain() -> void:
 		) -> void:
 			confirmed.append(profile)
 	)
-	dialog.edit(
-		{"id": "r", "name": "R", "drivetrain": "single_cog", "chainring": 46, "cog": 14},
-		PackedStringArray(["power"])
+	dialog.edit({"id": "r", "name": "R"}, PackedStringArray(["power"]))
+	var form: ProfileForm = dialog.get("_form")
+	var captions: PackedStringArray = _captions(form)
+	_check(
+		(
+			captions.slice(0, 7)
+			== PackedStringArray(
+				["Rider", "Weight", "FTP", "Max heart rate", "Age", "Sex", "Calories"]
+			)
+		),
+		"the rider's own figures first, under Rider: %s" % captions
 	)
-	# The cog is the last of the teeth fields; the zones tab has spin boxes of its own.
-	var teeth: Array[Node] = dialog.find_children("*", "SpinBox", true, false).filter(
-		func(node: Node) -> bool: return (node as SpinBox).suffix == " T"
+	_check(
+		captions.find("Preferences") == 7 and captions[captions.size() - 1] == "Pause",
+		"their choices under Preferences: %s" % captions
 	)
-	var cog: SpinBox = teeth[teeth.size() - 1]
-	_check(cog.visible, "chainring and cog for a single cog")
+	for gone: String in ["Trainer difficulty", "Drivetrain", "Chainring", "Cog", "Speed"]:
+		_check(not gone in captions, "no %s: the trainer's own" % gone)
 	dialog.confirmed.emit()
 	var saved: Dictionary = confirmed[0]
-	var drivetrain: String = saved["drivetrain"]
-	var chainring: float = saved["chainring"]
-	_check(drivetrain == "single_cog" and chainring == 46.0, "saved: %s" % saved)
+	for gone: String in [
+		"drivetrain", "chainring", "cog", "speed_from_gears", "default_difficulty_pct"
+	]:
+		_check(not saved.has(gone), "the profile carries no %s: %s" % [gone, saved])
 	var voice: String = saved["voice"]
 	_check(voice == "casual", "a rider hears the casual voice first (R124)")
 	dialog.edit({"id": "r", "name": "R", "voice": "off"}, PackedStringArray(["power"]))
 	dialog.confirmed.emit()
 	voice = confirmed[1]["voice"]
 	_check(voice == "off", "the voice is kept: %s" % confirmed[1])
-	dialog.edit({"id": "r", "name": "R", "drivetrain": "cassette"}, PackedStringArray(["power"]))
-	_check(not cog.visible, "a cassette needs no teeth")
-	dialog.edit({}, PackedStringArray(["power"]))
-	_check(cog.visible, "a new rider starts on virtual gears (R98)")
 	dialog.free()
+
+
+## The form's captions and headings, in order.
+static func _captions(form: ProfileForm) -> PackedStringArray:
+	var captions: PackedStringArray = PackedStringArray()
+	for i: int in range(0, form.get_child_count(), form.columns):
+		var caption: Label = form.get_child(i) as Label
+		if caption != null:
+			captions.append(caption.text)
+	return captions
 
 
 ## Optional calorie inputs round-trip through the form, Rust boundary and profile storage.
@@ -186,36 +202,23 @@ func _ride_profile() -> void:
 	var changes: Array[Dictionary] = []
 	dialog.profile_changed.connect(func(profile: Dictionary) -> void: changes.append(profile))
 	var tab: RideProfile = dialog.find_children("*", "RideProfile", true, false)[0]
-	var rider: Dictionary = {
-		"id": "r",
-		"name": "R",
-		"ftp_w": 250.0,
-		"drivetrain": "cassette",
-		"default_difficulty_pct": 30.0,
-	}
+	var rider: Dictionary = {"id": "r", "name": "R", "ftp_w": 250.0, "units": "metric"}
 	tab.edit(rider)
 	var form: ProfileForm = tab.get("_form")
-	var difficulty: SpinBox = form.get("_difficulty")
-	var cog: SpinBox = form.get("_cog")
-	_check(not difficulty.visible, "the ride's own difficulty is on the Ride tab")
-	_check(not cog.visible and changes.is_empty(), "a cassette, nothing changed yet")
-	var drivetrain: OptionButton = form.get("_drivetrain")
-	drivetrain.select(1)
-	drivetrain.item_selected.emit(1)
-	_check(cog.visible, "a single cog's teeth")
+	_check(changes.is_empty(), "nothing changed yet")
+	_check(not "Trainer difficulty" in _captions(form), "the difficulty is the trainer's (R403)")
+	var units: OptionButton = form.get("_units")
+	units.select(1)
+	units.item_selected.emit(1)
 	var zones: ZonesEditor = tab.get("_zones")
 	var first_bound: SpinBox = zones.find_children("*", "SpinBox", true, false)[0]
 	first_bound.value = 60.0
 	_check(changes.size() == 2, "each change reaches the ride: %s" % [changes])
 	var last: Dictionary = changes[changes.size() - 1] if not changes.is_empty() else {}
 	var power: PackedFloat64Array = last.get("power_zones_pct", PackedFloat64Array())
-	var single_cog: String = last.get("drivetrain", "")
+	var chosen_units: String = last.get("units", "")
 	var rider_name: String = last.get("name", "")
-	var start_difficulty: float = last.get("default_difficulty_pct", 0.0)
-	_check(
-		single_cog == "single_cog" and rider_name == "R" and start_difficulty == 30.0,
-		"the whole profile: %s" % last
-	)
+	_check(chosen_units == "imperial" and rider_name == "R", "the whole profile: %s" % last)
 	_check(power.size() == 6 and power[0] == 60.0, "with its zones: %s" % power)
 	dialog.free()
 

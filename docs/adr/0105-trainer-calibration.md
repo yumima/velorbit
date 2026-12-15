@@ -50,3 +50,10 @@ wind speed unscaled.
   match the four parameters allow; the calibration's mass then absorbs part of the difference.
 - Without speed (the fake trainer, some older trainers) there is no calibration; gears follow
   the drivetrain's teeth as before.
+
+## Amendment (2026-12-14): kept with the trainer, and checked while riding (R403, R405)
+
+A calibration is now the trainer's, for every rider on it (ADR 0109), and the rollout R402 learns
+while riding is kept with it too. Between calibrations a brake trim (R405) compares the power the
+trainer measures with the road's at the bike's speed and scales what it is asked, the mass term
+and the wind coefficient alike, within 0.67–1.5; calibrating starts the trim afresh.

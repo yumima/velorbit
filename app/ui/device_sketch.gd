@@ -3,9 +3,9 @@ extends VBoxContainer
 ## A device drawn as a line sketch in its details under Devices (R394), in the bike drawing's
 ## style: the trainer by its type with the bike's cassette to its teeth, each shifter with its
 ## buttons where they sit, the strap, the crank's power meter or cadence sensor, the phone
-## remote's screen; each battery where it sits, filled to its level, its percentage under it
-## (R395). Marked spots say what each part is or does: hovered, or tapped on a touch screen,
-## in a framed note beside them. A shifter's buttons are coloured by what they do on the
+## remote's screen; each battery where it sits, filled to its level, the levels written under
+## the drawing (R395). Marked spots say what each part is or does: hovered, or tapped on a touch
+## screen, in a framed note beside them. A shifter's buttons are coloured by what they do on the
 ## bike ridden: the chainring's orange, the cassette's the accent.
 
 
@@ -129,10 +129,8 @@ const CELLS: Dictionary[String, Array] = {
 	"cadence": [["battery", Vector2(258, 160), "cell_sensor"]],
 	"power_meter": [["battery", Vector2(214, 152), "cell_meter"]],
 }
-## Sketches whose battery level is written beside the cell, a button or the crank arm lying
-## under it: how far right of the cell's centre it starts, in [constant BOX] units (the Click's
-## clear of its pod).
-const LEVEL_BESIDE: Dictionary[String, float] = {"zwift_click": 38.0, "power_meter": 16.0}
+## The batteries' keys in a reading, in the order their levels are written under the drawing.
+const BATTERY_KEYS: Array[String] = ["battery", "battery_left", "battery_right"]
 ## A Click's two buttons are big; the phone's first two are, its grid's are not.
 ## The devices of a left and a right side, each with its own legend.
 const TWO_SIDED: Array[String] = ["zwift_ride", "zwift_click_v2", "di2", "keyboard"]
@@ -187,7 +185,7 @@ const TEXTS: Dictionary[String, String] = {
 	"cell_strap": "CR2032 coin cell behind the pod's cover.",
 	"cell_sensor": "CR2032 coin cell inside the sensor.",
 	"cell_meter": "Coin cell or rechargeable, by model: in the crank arm, spider or pedal.",
-	"untold": "Level not reported yet.",
+	"level": "%s: %d %%",
 	"legend_chainring": "Chainring",
 	"legend_cassette": "Cassette",
 }
@@ -206,6 +204,8 @@ var _note: String = ""
 var _levels: Dictionary = {}
 ## Draws the sketch shown again, its texts in the language now chosen.
 var _redraw: Callable = func() -> void: pass
+## The batteries' levels in words under the drawing, a label each, read without hovering.
+var _battery_row: HBoxContainer = HBoxContainer.new()
 
 
 func _init() -> void:
@@ -218,6 +218,10 @@ func _init() -> void:
 	_canvas.gui_input.connect(_on_input)
 	_canvas.mouse_exited.connect(func() -> void: _hover(-1))
 	add_child(_canvas)
+	_battery_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_battery_row.add_theme_constant_override("separation", 24)
+	_battery_row.hide()
+	add_child(_battery_row)
 
 
 ## Draws the trainer, a direct-drive one, with the bike's `cassette` (smallest first).
@@ -328,13 +332,38 @@ func choose(index: int) -> void:
 	_show_caption()
 
 
-## Shows the batteries' `levels` where they sit, as [method DeviceItem.battery_levels] gives
-## them; empty while untold.
+## Shows the batteries' `levels`, as [method DeviceItem.battery_levels] gives them: each cell
+## filled to its level, the levels written under the drawing; none while untold.
 func show_batteries(levels: Dictionary) -> void:
 	if levels == _levels:
 		return
 	_levels = levels
-	_show_caption()
+	_show_levels()
+	_canvas.queue_redraw()
+
+
+## The levels written under the drawing, as the device told them.
+func battery_texts() -> PackedStringArray:
+	var texts: PackedStringArray = PackedStringArray()
+	for label: Node in _battery_row.get_children():
+		texts.append((label as Label).text)
+	return texts
+
+
+func _show_levels() -> void:
+	for label: Node in _battery_row.get_children():
+		_battery_row.remove_child(label)
+		label.queue_free()
+	for key: String in BATTERY_KEYS:
+		if not _levels.has(key):
+			continue
+		var level: int = _levels[key]
+		var label: Label = Label.new()
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.text = tr(TEXTS["level"]) % [tr(TEXTS[key]), level]
+		label.add_theme_color_override("font_color", UiTheme.MUTED)
+		_battery_row.add_child(label)
+	_battery_row.visible = _battery_row.get_child_count() > 0
 
 
 ## Shows `given` and the device's batteries; a part hovered or picked stays so when the spots
@@ -365,6 +394,7 @@ func _same(given: Array[Spot]) -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
 		_redraw.call()
+		_show_levels()
 
 
 ## A chainring shift on a bike with one chainring shifts the cassette (R381).
@@ -419,11 +449,7 @@ func _show_caption() -> void:
 	_note = ""
 	if index >= 0:
 		var spot: Spot = _spots[index]
-		var text: String = spot.text
-		if _is_cell(spot):
-			var level: int = _levels.get(spot.action, -1)
-			text += " " + ("%d %%." % level if level >= 0 else tr(TEXTS["untold"]))
-		_note = "%s: %s" % [tr(spot.name), text]
+		_note = "%s: %s" % [tr(spot.name), spot.text]
 	_canvas.queue_redraw()
 
 
@@ -669,24 +695,6 @@ func _draw_spot(spot: Spot, lit: bool) -> void:
 		var cell: Vector2 = BatteryGauge.CELL * _scale()
 		var level: int = _levels.get(spot.action, -1)
 		BatteryGauge.paint(_canvas, Rect2(center - cell / 2.0, cell), level)
-		if level >= 0:
-			# The level under the cell, read at a glance without hovering it.
-			var font: Font = get_theme_default_font()
-			var size_px: int = roundi(11.0 * _scale())
-			var text: String = "%d %%" % level
-			var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-			var under: Vector2 = Vector2(-width / 2.0, cell.y / 2.0 + size_px * 1.1)
-			var right: float = LEVEL_BESIDE.get(_kind, 0.0)
-			var beside: Vector2 = Vector2(right * _scale(), size_px * 0.35)
-			_canvas.draw_string(
-				font,
-				center + (beside if _kind in LEVEL_BESIDE else under),
-				text,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				size_px,
-				UiTheme.MUTED
-			)
 		if lit:
 			_canvas.draw_arc(
 				center, radius * 1.3, 0.0, TAU, 32, UiTheme.ACCENT, 2.0 * _scale(), true

@@ -120,7 +120,7 @@ static func _rides(main: Control, out: String) -> void:
 		# The second ride goes harder, so it beats the first.
 		app.connect_fake_trainer(240.0 if ride == 1 else 330.0, 90.0)
 		await tree.create_timer(0.5).timeout
-		app.start_ride(50.0, false, {"kind": "none"})
+		app.start_ride(false, {"kind": "none"})
 		start.ride_started.emit(start.ride_options())
 		var name: String = "ride%d-" % ride
 		if ride == 2:

@@ -227,9 +227,9 @@ mod tests {
     use std::time::Duration;
 
     use orqwa_devices::fake::FakeRider;
-    use orqwa_domain::profile::Drivetrain;
     use orqwa_domain::shifting::{ButtonAction, Control, Navigation};
-    use orqwa_domain::units::{Percent, Rpm, Watts};
+    use orqwa_domain::trainer::Drivetrain;
+    use orqwa_domain::units::{Rpm, Watts};
     use orqwa_physics::DescentMode;
 
     use super::*;
@@ -351,13 +351,12 @@ mod tests {
     #[test]
     fn the_phone_shifts_the_ride_asks_for_its_controls_and_sees_the_gear() {
         let (dir, mut app) = app("remote-ride");
-        let mut profile = app.profile().profile.clone();
-        profile.drivetrain = Drivetrain::SingleCog {
-            chainring: 50,
-            cog: 14,
-        };
-        let id = app.profile().id.clone();
-        app.save_profile(Some(&id), profile).unwrap();
+        crate::tests::set_up_trainer(&mut app, |setup| {
+            setup.drivetrain = Drivetrain::SingleCog {
+                chainring: 50,
+                cog: 14,
+            };
+        });
         app.load_route(write_route(&dir), true);
         run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
         app.connect_trainer(TrainerChoice::Fake(FakeRider {
@@ -366,7 +365,7 @@ mod tests {
             heart: None,
         }))
         .unwrap();
-        app.start_ride(Percent(50.0), DescentMode::Coast, &GhostChoice::None)
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
             .unwrap();
         app.set_phone_remote(true).unwrap();
         let (port, token) = (app.phone_remote().port, token(&app));

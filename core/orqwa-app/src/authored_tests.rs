@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use orqwa_devices::fake::FakeRider;
-use orqwa_domain::units::{Meters, Percent, Rpm, Watts};
+use orqwa_domain::units::{Meters, Rpm, Watts};
 use orqwa_physics::DescentMode;
 use serde_json::json;
 
@@ -244,7 +244,7 @@ fn ride(app: &mut App, path: PathBuf) -> PathBuf {
         heart: None,
     }))
     .unwrap();
-    app.start_ride(Percent(100.0), DescentMode::Coast, &GhostChoice::None)
+    app.start_ride(DescentMode::Coast, &GhostChoice::None)
         .unwrap();
     run_until(app, |e| matches!(e, AppEvent::Connected(_)));
     for _ in 0..120 {

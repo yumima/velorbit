@@ -1,6 +1,6 @@
 //! Rider profiles (R22): body and fitness figures, and the training zones derived from them.
 
-use crate::units::{BeatsPerMinute, Kilograms, Percent, Watts};
+use crate::units::{BeatsPerMinute, Kilograms, Watts};
 
 /// How values are shown to this rider (R24). Everything is stored in SI units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -94,31 +94,6 @@ impl CalorieProfile {
     }
 }
 
-/// What the rider shifts with on the trainer (R9, ADR 0003).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Drivetrain {
-    /// A cassette: the rider shifts on the bike and the trainer follows the road.
-    Cassette,
-    /// A single cog (e.g. the Zwift Cog): ORQWA shifts virtual gears.
-    SingleCog {
-        /// Teeth of the chainring ridden.
-        chainring: u8,
-        /// Teeth of the cog on the trainer.
-        cog: u8,
-    },
-}
-
-impl Default for Drivetrain {
-    /// Virtual gears on a 50-tooth chainring over a 14-tooth cog (R98): a shifter such as
-    /// the Zwift Click then shifts from the first ride, where a cassette left it doing nothing.
-    fn default() -> Self {
-        Self::SingleCog {
-            chainring: 50,
-            cog: 14,
-        }
-    }
-}
-
 /// One rider of an installation; several riders can share it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Profile {
@@ -147,11 +122,6 @@ pub struct Profile {
     pub gradient_colours: bool,
     /// How many rides a week the rider plans, if they said (R124); nothing plans them.
     pub rides_per_week: Option<u8>,
-    /// What the rider shifts with.
-    pub drivetrain: Drivetrain,
-    /// Whether, on virtual gears, the speed is the gear's at the rider's cadence rather than
-    /// what their power makes of the road (R380).
-    pub speed_from_gears: bool,
     /// Whether a ride pauses when the rider stops pedalling and goes on when they pedal again
     /// (R398); on unless the rider turns it off.
     pub auto_pause: bool,
@@ -161,8 +131,6 @@ pub struct Profile {
     /// Upper bounds of heart-rate zones 1–4 as a share of the maximum heart rate (zone 5 is
     /// open), each above the one before; [`HEART_RATE_ZONES`] unless the rider sets their own.
     pub heart_rate_zones: [f64; 4],
-    /// Trainer difficulty a ride starts with: how much of the road gradient the rider feels.
-    pub default_difficulty: Percent,
 }
 
 impl Default for Profile {
@@ -180,12 +148,9 @@ impl Default for Profile {
             voice: Voice::Casual,
             gradient_colours: true,
             rides_per_week: None,
-            drivetrain: Drivetrain::default(),
-            speed_from_gears: false,
             auto_pause: true,
             power_zones: POWER_ZONES,
             heart_rate_zones: HEART_RATE_ZONES,
-            default_difficulty: Percent(50.0),
         }
     }
 }

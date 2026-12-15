@@ -455,6 +455,7 @@ static func value(size: int) -> Label:
 static func narrowable(option: OptionButton) -> void:
 	option.fit_to_longest_item = false
 	option.clip_text = true
+	option.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 ## `content` scrolling up and down, never sideways, for a page or dialog taller than a small

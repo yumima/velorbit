@@ -190,6 +190,14 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   a freewheel; such rides set no speed records
 - [x] Speed from cadence and gear rides the whole road (R382): the trainer brakes all the
   gradient whatever the difficulty, so cadence, gear, power and grade give the same speed
+- [x] The trainer's setup is the trainer's (R403, ADR 0109): drivetrain, real gear, speed source
+  and difficulty under Devices → Trainer, shared by every rider on it; riders' settings carried
+  over, old defaults put right
+- [x] Speed from cadence and gear by default, on a cassette too, falling back to power while the
+  trainer cannot brake the gear; such rides count for records again (R404)
+- [x] Brake trim (R405): the trainer's measured power checked against the road's at the gear's
+  speed, its resistance scaled to match, kept with the trainer
+- [x] Battery levels under the device's drawing, none in the Devices list (R406)
 - [x] Trainer calibration (R374, ADR 0105): a minute of riding measures the trainer's rollout and the
   mass it brakes for; slope simulation sends exactly the road's force for the rider's weight
 - [x] FIT export

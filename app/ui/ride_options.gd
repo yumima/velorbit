@@ -1,8 +1,8 @@
 class_name RideOptions
 extends GridContainer
 ## The options of a ride that can be set before and changed during it (R48): camera and the side
-## it looks from (R276), trainer
-## difficulty, descents, time of day, weather and season. Shared by the course page and
+## it looks from (R276), descents, time of day, weather and season; the trainer's difficulty is
+## its setup's, under Devices (R403). Shared by the course page and
 ## the in-ride settings, so options are set the same way in both places. On video courses
 ## the video is the view, so camera, time, weather and season are hidden (R17) and the video's
 ## sound can be switched instead (R26). In group voice, its volume sits with the other sounds
@@ -32,8 +32,6 @@ var _reverse: Button = UiTheme.toggle_chip(tr("Reverse"))
 var _direction_row: Array[Control] = []
 var _camera: OptionButton = OptionButton.new()
 var _camera_angle: OptionButton = OptionButton.new()
-var _difficulty: HSlider = HSlider.new()
-var _difficulty_label: Label = Label.new()
 var _flat_descents: CheckBox = CheckBox.new()
 var _time: OptionButton = OptionButton.new()
 var _weather: OptionButton = OptionButton.new()
@@ -46,14 +44,12 @@ var _bike_label: Label = Label.new()
 var _voice_volume: HSlider = HSlider.new()
 var _voice_label: Label = Label.new()
 var _voice_row: Array[Control] = []
-## The controls of the options that only change the 3D world, of those of video courses, and
-## of trainer difficulty, which a workout's ERG power leaves no part in.
+## The controls of the options that only change the 3D world, and of those of video courses.
 var _world_rows: Array[Control] = []
 ## Time of day, weather and season: not offered in a world file's world, whose light is its
 ## author's (R284).
 var _condition_rows: Array[Control] = []
 var _video_rows: Array[Control] = []
-var _trainer_rows: Array[Control] = []
 
 
 func _init() -> void:
@@ -64,13 +60,6 @@ func _init() -> void:
 		_camera.add_item(camera_name)
 	for angle_name: String in RideCamera.ANGLES:
 		_camera_angle.add_item(angle_name)
-	_difficulty.min_value = 0.0
-	_difficulty.max_value = 100.0
-	_difficulty.step = 5.0
-	_difficulty.value = 50.0
-	_difficulty.tooltip_text = tr(
-		"Share of the road gradient you feel; all of it when speed comes from cadence and gear"
-	)
 	_flat_descents.text = tr("Ride descents like flat roads")
 	# Wrapped rather than widening the options past a small window (R94).
 	_flat_descents.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -99,7 +88,6 @@ func _init() -> void:
 	_row("Direction", _direction, null)
 	_row("Camera", _camera, null, true)
 	_row("Camera angle", _camera_angle, null, true)
-	_row("Trainer difficulty", _difficulty, _difficulty_label, false, false, true)
 	_row("Descents", _flat_descents, null)
 	_row("Time of day", _time, null, true)
 	_row("Weather", _weather, null, true)
@@ -134,7 +122,6 @@ func _init() -> void:
 	_bike_volume.tooltip_text = tr("Chain, freewheel and gear shift volume; 0 mutes them")
 	for option: OptionButton in [_camera, _camera_angle, _time, _weather, _season]:
 		option.item_selected.connect(func(_index: int) -> void: _changed())
-	_difficulty.value_changed.connect(func(_value: float) -> void: _changed())
 	_flat_descents.toggled.connect(func(_on: bool) -> void: _changed())
 	_video_sound.text = tr("Play the video's sound")
 	_video_sound.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -144,7 +131,7 @@ func _init() -> void:
 	_update_labels()
 
 
-## The current options: `{camera, camera_angle, difficulty, flat_descents, time, weather, season,
+## The current options: `{camera, camera_angle, flat_descents, time, weather, season,
 ## video_sound}`; `camera_angle` is an index of `RideCamera.ANGLES`;
 ## `time` and `weather` are names known to `RideWorld`; `wind_volume` and `bike_volume`
 ## are independent percentages, with zero to mute.
@@ -152,7 +139,6 @@ func options() -> Dictionary:
 	return {
 		"camera": _camera.selected,
 		"camera_angle": _camera_angle.selected,
-		"difficulty": _difficulty.value,
 		"flat_descents": _flat_descents.button_pressed,
 		"time": _time.get_item_text(_time.selected),
 		"weather": _weather.get_item_text(_weather.selected),
@@ -176,25 +162,6 @@ func set_season(season: String) -> void:
 	_select_text(_season, season)
 
 
-## Sets the trainer difficulty alone, without emitting `changed`: the rider's default when a
-## course opens.
-## What a change of difficulty during a ride says; `held` while speed comes from cadence and
-## gear, when the trainer brakes the whole road whatever the difficulty (R382).
-static func difficulty_toast(difficulty: float, held: bool) -> String:
-	if held:
-		var held_text: String = TranslationServer.translate(
-			"Trainer difficulty: %d %%, the whole road while speed comes from cadence and gear"
-		)
-		return held_text % roundi(difficulty)
-	var text: String = TranslationServer.translate("Trainer difficulty: %d %%")
-	return text % roundi(difficulty)
-
-
-func set_difficulty(value: float) -> void:
-	_difficulty.set_value_no_signal(clampf(value, _difficulty.min_value, _difficulty.max_value))
-	_update_labels()
-
-
 ## Sets wind and bicycle sound to the volumes every ride starts with (#619), without emitting
 ## `changed`.
 func set_default_volumes() -> void:
@@ -212,7 +179,6 @@ func set_default_volumes() -> void:
 func set_options(options: Dictionary) -> void:
 	var camera_mode: int = options.get("camera", 0)
 	var camera_angle: int = options.get("camera_angle", 0)
-	var difficulty: float = options.get("difficulty", 50.0)
 	var flat_descents: bool = options.get("flat_descents", false)
 	var time: String = options.get("time", "Midday")
 	var weather: String = options.get("weather", "Clear")
@@ -222,7 +188,6 @@ func set_options(options: Dictionary) -> void:
 	var bike_volume: float = options.get("bike_volume", 50.0)
 	_camera.select(camera_mode)
 	_camera_angle.select(camera_angle)
-	_difficulty.set_value_no_signal(difficulty)
 	_flat_descents.set_pressed_no_signal(flat_descents)
 	_select_text(_time, time)
 	_select_text(_weather, weather)
@@ -262,15 +227,12 @@ func show_voice(shown: bool, volume: float) -> void:
 	_update_labels()
 
 
-## Shows the options of the 3D world and those of a video course (sound), each or not, and
-## trainer difficulty unless riding a workout.
-func show_option_groups(world: bool, video: bool, trainer: bool = true) -> void:
+## Shows the options of the 3D world and those of a video course (sound), each or not.
+func show_option_groups(world: bool, video: bool) -> void:
 	for control: Control in _world_rows:
 		control.visible = world
 	for control: Control in _video_rows:
 		control.visible = video
-	for control: Control in _trainer_rows:
-		control.visible = trainer
 	var authored: bool = _orqwa != null and _orqwa.is_authored_world()
 	for control: Control in _condition_rows:
 		control.visible = world and not authored
@@ -296,19 +258,13 @@ func _show_camera_angle() -> void:
 
 func _update_labels() -> void:
 	_show_camera_angle()
-	_difficulty_label.text = "%d %%" % roundi(_difficulty.value)
 	_wind_label.text = "%d %%" % roundi(_wind_volume.value)
 	_bike_label.text = "%d %%" % roundi(_bike_volume.value)
 	_voice_label.text = "%d %%" % roundi(_voice_volume.value)
 
 
 func _row(
-	caption: String,
-	field: Control,
-	extra: Control,
-	world: bool = false,
-	video: bool = false,
-	trainer: bool = false
+	caption: String, field: Control, extra: Control, world: bool = false, video: bool = false
 ) -> void:
 	var label: Label = Label.new()
 	label.text = caption
@@ -326,8 +282,6 @@ func _row(
 		_world_rows.append_array([label, field, third])
 	if video:
 		_video_rows.append_array([label, field, third])
-	if trainer:
-		_trainer_rows.append_array([label, field, third])
 
 
 static func _select_text(option: OptionButton, text: String) -> void:

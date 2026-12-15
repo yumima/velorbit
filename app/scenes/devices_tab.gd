@@ -2,13 +2,16 @@ class_name DevicesTab
 extends VBoxContainer
 ## Trainer, power meter, cadence, heart rate, shifter and phone remote (R5, R7, R41, R71, R72,
 ## R75, R76, #228), listed with their state; the one pressed drawn and set up in full (R393,
-## R394). Chosen devices connect at once, the rider's own reconnect at start (R41, R82).
+## R394): the trainer beside how it is set up (R403), the shifter beside what its buttons do.
+## Chosen devices connect at once, the rider's own reconnect at start (R41, R82).
 
 ## The one Devices tab, for the ride settings to show during a ride (R390).
 const GROUP: StringName = &"devices_tab"
 const FAKE_TRAINER: int = -1
 const NO_HEART_RATE: int = -1
 const NO_POWER_METER: int = -1
+## The share of the shifter's page the button mapping takes beside its drawing.
+const SHIFTER_SETTINGS_SHARE: float = 0.6
 ## The cadence choices that are no sensor, by the core's name; sensors have their scan index.
 const CADENCE_SOURCES: Dictionary[int, String] = {
 	-1: "automatic",
@@ -99,14 +102,19 @@ var _heart_rate: OptionButton = OptionButton.new()
 var _power_meter: OptionButton = OptionButton.new()
 ## Where the cadence comes from (R72): a device that measures it, or a cadence sensor.
 var _cadence: OptionButton = OptionButton.new()
-## A shifter; its button mapping is in [member _button_dialog], behind the pen (#271).
+## A shifter, what its buttons do beside its drawing; the phone remote's in
+## [member _button_dialog], behind the pen on its page (#228).
 var _shifter: OptionButton = OptionButton.new()
+var _button_mapping: ButtonMapping = ButtonMapping.new(true)
 var _button_dialog: ButtonDialog = ButtonDialog.new()
-var _edit_button: Button = Button.new()
-## Calibrates the connected trainer (R374): the gauge beside its row, and what it measured.
+## Calibrates the connected trainer (R374): the gauge beside its row.
 var _calibrate_button: Button = Button.new()
 var _calibration_dialog: TrainerCalibrationDialog = TrainerCalibrationDialog.new()
-var _calibration_label: Label = Label.new()
+## How the trainer is set up (R403), with what calibrating it found.
+var _trainer_setup: TrainerSetupPanel = TrainerSetupPanel.new()
+## Whether the setup shown is the connected trainer's: read again as that changes, not with
+## every reading, which would undo a figure being typed.
+var _setup_connected: bool = false
 ## Each device drawn in its details (R394); the shifter's and the remote's buttons with what they
 ## do on the bike ridden (R381). The bike itself is the rider's, under Profile (R393).
 var _sketches: Dictionary[String, DeviceSketch] = {}
@@ -136,7 +144,7 @@ var _status: Label = Label.new()
 var _list_column: VBoxContainer = VBoxContainer.new()
 var _items: Dictionary[String, DeviceItem] = {}
 var _details: DeviceDetails = DeviceDetails.new()
-## Each device's batteries as last told, for its entry and its sketch (R97, R395).
+## Each device's batteries as last told, for its sketch (R97, R395).
 ## Power and cadence the trainer gives with no device of their own (R357): shown connected.
 var _from_trainer: Dictionary[String, bool] = {}
 var _batteries: Dictionary[String, Dictionary] = {}
@@ -155,6 +163,8 @@ func bind(orqwa: OrqwaApp) -> void:
 	_orqwa.profile_changed.connect(_on_profile_changed)
 	_rider = _orqwa.profile().get("id", "")
 	_button_dialog.bind(orqwa)
+	_button_mapping.bind(orqwa)
+	_trainer_setup.bind(orqwa)
 	_select_cadence_source()
 	_reconnect_remembered()
 	_remote.bind(orqwa)
@@ -199,12 +209,9 @@ func _init() -> void:
 	for role: String in CAPTIONS:
 		var option: OptionButton = _options_by_role()[role]
 		_options[role] = option
-		# The shifter's pen maps its buttons (#271); the trainer's button calibrates it (R374).
+		# The trainer's button calibrates it (R374).
 		var tool: Button = null
-		if role == CONTROLLER:
-			tool = DeviceDetails.tool_button(_edit_button, "pencil", tr("Button mapping"))
-			_edit_button.pressed.connect(_on_edit_pressed)
-		elif role == TRAINER:
+		if role == TRAINER:
 			tool = DeviceDetails.tool_button(
 				_calibrate_button,
 				"gauge",
@@ -220,18 +227,13 @@ func _init() -> void:
 		_state_labels[role] = state
 		_states[role] = ""
 		var page: VBoxContainer = DeviceDetails.controls(option, tool, search, state)
-		if role == TRAINER:
-			_calibration_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_calibration_label.add_theme_color_override("font_color", UiTheme.MUTED)
-			_calibration_label.hide()
-			page.add_child(_calibration_label)
 		_details.add_page(role, CAPTIONS[role], _sketched(role, page))
 	_details.add_page(REMOTE, _caption(REMOTE), _sketched(REMOTE, _remote.page()))
 	_remote.hang_dialog(self)
 	_remote.refreshed.connect(
 		func(state: String, text: String) -> void:
 			var on: bool = state in ["connected", "waiting"]
-			_items[REMOTE].show_device(tr("On") if on else tr("Off"), on, state, {}, text)
+			_items[REMOTE].show_device(tr("On") if on else tr("Off"), on, state, text)
 	)
 	# When neither the reconnect at start nor a row's search found a device: everything at once.
 	var scan_row: VBoxContainer = VBoxContainer.new()
@@ -266,6 +268,7 @@ func _init() -> void:
 		func() -> void:
 			if is_visible_in_tree():
 				_show_sketches()
+				_show_calibration(true)
 			else:
 				_details.close()
 	)
@@ -285,14 +288,16 @@ func _init() -> void:
 	)
 	_reset_options()
 	add_child(_button_dialog)
-	# The rider may have given the paddles something else.
+	# The rider may have given the buttons something else.
 	_button_dialog.visibility_changed.connect(_show_sketches)
+	_button_mapping.assigned.connect(_show_sketches)
 	_list_column.add_child(_remote)
 	_remote.buttons_wanted.connect(
 		func() -> void: _button_dialog.open(ButtonDialog.PHONE_REMOTE, OrqwaApp.phone_remote_name())
 	)
 	add_child(_calibration_dialog)
-	_calibration_dialog.closed.connect(_show_calibration)
+	# Calibrating measured the rollout and the braking: the setup shows them.
+	_calibration_dialog.closed.connect(func() -> void: _show_calibration(true))
 
 
 func _notification(what: int) -> void:
@@ -302,7 +307,6 @@ func _notification(what: int) -> void:
 		_power_meter.set_item_text(0, tr("None (trainer power)"))
 		_label_cadence_sources()
 		_shifter.set_item_text(0, tr("None (keyboard: ↑ / ↓)"))
-		_edit_button.tooltip_text = tr("Button mapping")
 		_scan_button.text = tr("Scan for devices")
 		for role: String in _states:
 			_render_state(role)
@@ -333,6 +337,8 @@ func _on_profile_changed() -> void:
 	_show_scan(tr("Wake devices before scanning."))
 	_reset_options()
 	_reconnect_remembered()
+	# Their trainer, set up as they left it, until one connects.
+	_show_calibration(true)
 
 
 ## Reconnects the devices not connected (R342, R69) and lists what is nearby; connected devices
@@ -596,7 +602,7 @@ func _show_trainer_measures(trainer: Dictionary) -> void:
 		if by_trainer and value != null:
 			var number: float = value
 			text += "  " + (tr("%d W") if role == POWER_METER else tr("%d rpm")) % roundi(number)
-		paint_state(_state_labels[role], "connected" if by_trainer else "", text)
+		DeviceItem.paint_state(_state_labels[role], "connected" if by_trainer else "", text)
 		_set_from_trainer(role, by_trainer)
 
 
@@ -824,18 +830,21 @@ func _render_state(role: String) -> void:
 	# Where the ride's power comes from, when the trainer measures it too but the pedals count.
 	if role == TRAINER and state == "connected" and _states[POWER_METER] == "connected":
 		text += " · " + tr("power: power meter")
-	paint_state(label, state, text)
+	DeviceItem.paint_state(label, state, text)
 	_show_item(role)
 
 
-## Whether the connected trainer is calibrated, and what it measured (R374).
-func _show_calibration() -> void:
+## Whether the connected trainer is calibrated, and how the trainer is set up (R374, R403):
+## the connected one, else the one ridden last.
+## The setup is read again when the trainer connects or lets go, or when `again`.
+func _show_calibration(again: bool = false) -> void:
 	var connected: bool = _orqwa != null and _states[TRAINER] == "connected"
 	_calibrate_button.disabled = not connected
-	_calibration_label.visible = connected
 	var calibration: Dictionary = _orqwa.trainer_calibration() if connected else {}
 	DeviceDetails.show_calibrated(_calibrate_button, connected, not calibration.is_empty())
-	_calibration_label.text = TrainerCalibrationDialog.status_text(calibration)
+	if again or connected != _setup_connected:
+		_setup_connected = connected
+		_trainer_setup.refresh(connected)
 
 
 ## The chosen shifter's model, "" for none: the keyboard shifts.
@@ -862,31 +871,26 @@ func _show_sketches() -> void:
 	_sketches[REMOTE].show_buttons(remote, _orqwa.button_map(remote), chainrings.size())
 
 
-## `page` with the role's sketch filling the room under its controls and state (R394).
+## `page` with the role's sketch filling the room under its controls and state (R394); the
+## trainer's beside its setup, the shifter's beside what its buttons do.
 func _sketched(role: String, page: Control) -> Control:
 	var sketch: DeviceSketch = DeviceSketch.new()
 	if role in [POWER_METER, CADENCE, HEART_RATE]:
 		sketch.show_sensor(role)
 	_sketches[role] = sketch
 	sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(sketch)
+	var drawn: Control = sketch
+	if role == TRAINER:
+		drawn = HalfSplit.of(sketch, _trainer_setup)
+	elif role == CONTROLLER:
+		# Two columns of actions such as "Outer chainring (harder)" want more than half.
+		drawn = HalfSplit.of(sketch, _button_mapping, SHIFTER_SETTINGS_SHARE)
+	page.add_child(drawn)
 	return page
 
 
-## Writes `text` into `label` in the colour of `state`.
-static func paint_state(label: Label, state: String, text: String) -> void:
-	label.text = text
-	var color: Color = UiTheme.MUTED
-	if state == "connected":
-		color = UiTheme.SUCCESS_TEXT
-	elif state in ["searching", "connecting", "reconnecting", "waiting"]:
-		color = UiTheme.WARNING_TEXT
-	elif state in ["missing", "failed"]:
-		color = UiTheme.DANGER_TEXT
-	label.add_theme_color_override("font_color", color)
-
-
-## The role's entry in the list: the device chosen, how it is doing and its battery.
+## The role's entry in the list: the device chosen and how it is doing; its batteries under its
+## sketch.
 func _show_item(role: String) -> void:
 	var option: OptionButton = _options[role]
 	var chosen: String = ""
@@ -901,7 +905,7 @@ func _show_item(role: String) -> void:
 	var state: String = _states[role]
 	if state.is_empty() and _from_trainer.get(role, false):
 		state = "connected"
-	_items[role].show_device(chosen, device, state, batteries, _state_labels[role].text)
+	_items[role].show_device(chosen, device, state, _state_labels[role].text)
 	if _sketches.has(role):
 		_sketches[role].show_batteries(batteries)
 
@@ -962,18 +966,13 @@ func _select_cadence_source() -> void:
 			_cadence.select(i)
 
 
-## The buttons matter only with a shifter chosen: the pen opens the chosen shifter's.
+## The buttons can be set only with a shifter chosen (#139): the keyboard's keys are fixed.
 func _show_buttons() -> void:
-	# Built before the options are filled, so there may be nothing chosen yet.
-	_edit_button.disabled = _chosen(CONTROLLER) == NO_SHIFTER
+	var model: String = _shifter_model()
+	_button_mapping.visible = not model.is_empty()
+	if not model.is_empty():
+		_button_mapping.show_shifter(model)
 	_show_sketches()
-
-
-## Opens what the chosen shifter's buttons do (#139), captioned for the shifter it is.
-func _on_edit_pressed() -> void:
-	var chosen: int = _chosen(CONTROLLER)
-	var model: String = _shifter_models.get(chosen, ButtonDialog.DI2)
-	_button_dialog.open(model, _shifter.get_item_text(_shifter.selected))
 
 
 func _reset_options() -> void:

@@ -73,7 +73,6 @@ func _ride_settings() -> void:
 	var wanted: Dictionary = {
 		"camera": 2,
 		"camera_angle": 6,
-		"difficulty": 75.0,
 		"flat_descents": true,
 		"time": "Evening",
 		"weather": "Rain",
@@ -90,10 +89,7 @@ func _ride_settings() -> void:
 		var caption: Label = options.get_child(i) as Label
 		if caption.visible:
 			shown.append(caption.text)
-	_check(
-		shown == PackedStringArray(["Trainer difficulty", "Descents", "Sound"]),
-		"video course options: %s" % shown
-	)
+	_check(shown == PackedStringArray(["Descents", "Sound"]), "video course options: %s" % shown)
 	_check(options.options() == wanted, "hidden options keep their values")
 	options.show_option_groups(true, false)
 	options.free()
@@ -199,7 +195,7 @@ func _workout_settings() -> void:
 	var changes: Array[Dictionary] = []
 	dialog.workout_changed.connect(func(workout: Dictionary) -> void: changes.append(workout))
 	var tabs: TabContainer = dialog.find_children("*", "TabContainer", true, false)[0]
-	var ride_options: Dictionary = {"difficulty": 50.0, "workout": wanted, "on_course": false}
+	var ride_options: Dictionary = {"workout": wanted, "on_course": false}
 	dialog.edit(ride_options, PackedStringArray(["power"]), false, false)
 	_check(tabs.current_tab == 0 and not tabs.is_tab_hidden(0), "the workout shows first")
 	_check(tabs.is_tab_hidden(1), "a workout on its own has no ride options")
@@ -214,10 +210,10 @@ func _workout_settings() -> void:
 	dialog.edit(ride_options, PackedStringArray(["power"]), false)
 	_check(not tabs.is_tab_hidden(1), "on a course, the world's options too")
 	var ride: RideOptions = dialog.find_children("*", "RideOptions", true, false)[0]
-	_check(not "Trainer difficulty" in _visible_captions(ride), "ERG leaves difficulty no part")
-	dialog.edit({"difficulty": 50.0}, PackedStringArray(["power"]), false)
+	dialog.edit({}, PackedStringArray(["power"]), false)
 	_check(tabs.is_tab_hidden(0) and tabs.current_tab == 1, "a plain ride has no workout")
-	_check("Trainer difficulty" in _visible_captions(ride), "a plain ride has difficulty")
+	# The difficulty is the trainer's, set up under Devices (R403): no ride option.
+	_check(not "Trainer difficulty" in _visible_captions(ride), "no difficulty among the options")
 	dialog.free()
 
 
@@ -681,9 +677,6 @@ func _profile_icons() -> void:
 		"id": "ann",
 		"name": "Ann",
 		"language": "de",
-		"drivetrain": "single_cog",
-		"chainring": 46,
-		"cog": 14,
 		"ftp_w": 220.0,
 		"rider_mass_kg": 60.0,
 		"max_heart_rate_bpm": 190.0
@@ -726,9 +719,12 @@ func _profile_icons() -> void:
 	for label: Node in cards.find_children("*", "Label", true, false):
 		rows.append((label as Label).text)
 	_check(
-		grids.size() == 1 and "Deutsch" in rows and "46 T" in rows and "Default" in rows,
+		grids.size() == 1 and "Deutsch" in rows and "Default" in rows,
 		"unfolded: every setting, the HUD as default or custom: %s" % [rows]
 	)
+	# The trainer's setup is the trainer's, under Devices (R403).
+	for gone: String in ["DRIVETRAIN", "Drivetrain", "Trainer difficulty", "Chainring"]:
+		_check(not gone in rows, "no %s among a rider's settings" % gone)
 	var columns: Array[Node] = grids[0].get_parent().get_children()
 	var zones: Array[String] = []
 	for column: Node in columns.slice(1):

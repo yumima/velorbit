@@ -502,7 +502,7 @@ func _run() -> void:
 	var ghost_watts: String = OS.get_environment("SCREENSHOT_GHOST")
 	if not ghost_watts.is_empty():
 		ghost = {"kind": "power", "watts": ghost_watts.to_float()}
-	_check(orqwa.start_ride(50.0, false, ghost), "ride started")
+	_check(orqwa.start_ride(false, ghost), "ride started")
 	start.ride_started.emit(start.ride_options())
 	_software_render(world)
 	var time: String = OS.get_environment("SCREENSHOT_TIME")
@@ -883,7 +883,7 @@ func _workout_screens(orqwa: OrqwaApp, start: StartPage) -> void:
 	root.get_texture().get_image().save_png(out_dir.path_join("start-workouts.png"))
 	var workout: Dictionary = tab.workout()
 	_check(orqwa.start_workout(workout, false, false), "workout started")
-	start.ride_started.emit({"workout": workout, "on_course": false, "difficulty": 50.0})
+	start.ride_started.emit({"workout": workout, "on_course": false})
 	await create_timer(maxf(OS.get_environment("SCREENSHOT_WORKOUT_S").to_float(), 20.0)).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("workout.png"))
 	var ride_screen: RideScreen = _main.get_node("RideScreen")
@@ -918,7 +918,7 @@ func _workout_screens(orqwa: OrqwaApp, start: StartPage) -> void:
 	root.get_texture().get_image().save_png(out_dir.path_join("start-structured.png"))
 	var structured: Dictionary = tab.workout()
 	_check(orqwa.start_workout(structured, false, false), "structured workout started")
-	start.ride_started.emit({"workout": structured, "on_course": false, "difficulty": 50.0})
+	start.ride_started.emit({"workout": structured, "on_course": false})
 	await create_timer(25.0).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("structured.png"))
 	print("saved structured workout")

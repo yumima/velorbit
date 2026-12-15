@@ -10,6 +10,7 @@ pub mod route_source;
 pub mod season;
 pub mod shifting;
 pub mod telemetry;
+pub mod trainer;
 pub mod units;
 pub mod upload;
 pub mod voice;

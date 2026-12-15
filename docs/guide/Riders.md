@@ -14,24 +14,32 @@ to see zones and connected accounts.
 Press the pencil to open **Rider settings**.
 
 FTP is the reference power used for your workout targets. You can find yours with an
-[FTP test](Workouts.md#ftp-test).
+[FTP test](Workouts.md#ftp-test). Your bike's weight and gears are set with the bike, and the
+trainer's drivetrain, speed and difficulty under
+[Devices → Trainer](Devices-and-riding.md#trainer-setup).
+
+Under **Rider**:
 
 | Setting | Use it for |
 |---|---|
 | Name | The name shown in velo^orbit and group rides |
-| Weight, bike weight | Calculating your speed on the course |
+| Weight | Calculating your speed and the trainer's braking |
 | FTP | Setting power zones and workout targets |
 | Max heart rate | Setting heart-rate zones |
-| Trainer difficulty | How much of a climb you feel; default 50 % |
-| Drivetrain | A cassette or single cog with virtual gears |
-| Chainring, cog | Your real tooth counts when using a single cog |
+| Age, Sex, Calories | Optional [calorie estimate settings](Ride-HUD.md#calories) |
+
+Under **Preferences**:
+
+| Setting | Use it for |
+|---|---|
 | Units | Metric or imperial |
 | Language | Your preferred interface language |
 | Rider on the bike | Your rider's appearance |
 | Ride map | A colored or dark map |
 | Voice | Cheering messages, plain facts or no milestone messages |
+| Elevation colors | A plain elevation profile or one colored by gradient |
 | Rides planned per week | An optional weekly target shown in ride summaries; 0 clears it |
-| Age, Sex, Calories | Optional [calorie estimate settings](Ride-HUD.md#calories) |
+| Pause | Pause when you stop pedalling, or only when you pause |
 
 Use the **HUD** tab to choose separate figures for rides and workouts. See
 [Ride HUD](Ride-HUD.md) for arranging them.
@@ -47,8 +55,8 @@ These zones are used in your ride figures, history and heart-rate workouts.
 ## During a ride
 
 Open **Settings → Profile** to change rider settings or zones. Changes are saved to your
-profile and apply to the current ride too. To change trainer difficulty for this ride,
-use the **Ride** tab.
+profile and apply to the current ride too. The trainer's difficulty and where your speed
+comes from are under **Devices → Trainer**.
 
 Changing FTP updates normal workout targets from the current step. An FTP test keeps the
 FTP it started with. Changing weight or calorie inputs updates the calorie estimate for
