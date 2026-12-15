@@ -14,6 +14,7 @@ B = json.load(open(f"{HERE}/bedoin.json"))
 L = json.load(open(f"{HERE}/loop.json"))["loop"]
 SH = json.load(open(f"{HERE}/shift.json"))
 LN = json.load(open(f"{HERE}/learn.json"))
+TR = json.load(open(f"{HERE}/trim.json"))
 # The closed loop as velo^orbit 0.9.7 rode it, before R382 (speed from cadence and gear at any
 # difficulty) and R400 (trainer power at the hub); kept to compare.
 L0 = {(r["difficulty"], r["bike"], r["mode"], r["power"]): r for r in json.load(open(f"{HERE}/loop_before.json"))["loop"]}
@@ -58,6 +59,11 @@ def nice_ticks(lo, hi, n=6):
         out.append(round(t, 10))
         t += step
     return out
+
+
+def hms(t):
+    t = round(t)
+    return f"{t//3600}:{(t%3600)//60:02d}:{t%60:02d}"
 
 
 def fmt(v):
@@ -390,7 +396,7 @@ S.append(f"""
 <header>
 <h1>Simulating the Road on a Smart Trainer</h1>
 <p class="subtitle">Cycling physics, exact virtual shifting, trainer calibration and the simulation modes of velo^orbit</p>
-<p class="meta">velo^orbit project · technical paper · December 2026 · the model of velo^orbit 0.10.2</p>
+<p class="meta">velo^orbit project · technical paper · December 2026 · the model of velo^orbit 0.10.3</p>
 </header>
 <section class="abstract"><h2>Abstract</h2>
 <p>velo^orbit is an open-source indoor cycling application. It moves a virtual rider along real roads at the speed their power would give
@@ -402,7 +408,9 @@ precisely the road's force in any virtual gear. Across {mm['points']:,} test poi
 3&nbsp;×&nbsp;10⁻¹⁴. Because no trainer reports the two quantities this mapping needs, its rollout and the mass it brakes
 for, we present a one-minute ride-to-calibrate procedure. In a Monte Carlo study it recovers the rollout to about 0.1&nbsp;%.
 Without it, velo^orbit learns the rollout while the rider pedals, from the trainer's own speed and cadence. A trainer's power is taken
-as measured at its hub, so the chain's loss is counted once.
+as measured at its hub, so the chain's loss is counted once. Since velo^orbit 0.10.3 the speed comes from the rider's cadence and gear by
+default, and a brake trim holds the trainer to it: it compares the power the trainer measures with the road's at the gear's speed and
+scales the resistance until they agree, so the legs cannot turn a gear faster than the rider's power would on the road.
 We then compare velo^orbit's simulation modes: the original default rider, a chosen riding position, a fully specified bike
 with chainrings and cassette driven by left and right shifters, and an option that takes speed from cadence and gear. We ride each up Mont Ventoux from Bédoin, in a closed loop through velo^orbit's own code, and set out
 how realistic each is, how accurate it can be, and what each needs from the rider.</p>
@@ -604,14 +612,16 @@ readings it takes the median ratio as the rollout once three tests pass: the rat
 the cadences' spreads at least 4&nbsp;%; and the cadences' spreads at least twice the ratios'. The last two tell a speed that follows the flywheel from one
 the trainer works out from its own physics. As the cadence wanders, a flywheel's rollout holds, while a road speed held by the power makes the ratio
 wander with the cadence. Until the tests pass, the oldest reading goes for the next. The rollout is learned once a ride. From then on the virtual gears
-are felt against it, the gear ridden staying the one nearest in feel; a calibration, when there is one, always wins.</p>
+are felt against it, the gear ridden staying the one nearest in feel; a calibration, when there is one, always wins. Since 0.10.3 the
+calibration, the learned rollout and the trainer's drivetrain are kept with the trainer, by its Bluetooth address, for every rider who rides it (R403):
+they describe the trainer, not the rider.</p>
 <p>The case behind it: a rider's profile named a {LN['named']['gear']} trainer gear ({LN['named']['rollout']:.2f}&nbsp;m a turn), while the trainer rolled {LN['truth']:.1f}&nbsp;m a turn
 by its own speed and cadence, so every virtual gear braked at {LN['named']['climb']:.2f} of the road's force on a climb and {LN['named']['wind']:.2f} into the wind.
 Table&nbsp;7 drives the application's <code>RolloutLearner</code> with the simulated rider of the study above at a true rollout of {LN['truth']:.1f}&nbsp;m, {learn_runs} runs per row of
 at most {LN['max_readings']} readings. With speed noise up to 1&nbsp;% it learns in every run, after a median of {min(learn_fine):.0f} to {max(learn_fine):.0f} readings, and comes within
 {learn_1pct['err_p95']:.1f}&nbsp;% in 95&nbsp;% of runs. Noisier speeds hold it back, as the cadence must wander twice as much as the ratio: at {learn_2pct['speed_noise']*100:.0f}&nbsp;% it learns
 in {learn_2pct['learned']} of {learn_2pct['runs']} runs, where a calibration still succeeds in {mc_2pct['done']}. A rider holding the cadence still teaches nothing, nor does a trainer whose speed does
-not follow the cadence: the profile's gear then stays. A ride on a real, uncalibrated Elite Suito, logged before 0.10.2, shows why it matters:
+not follow the cadence: the gear the trainer's setup names then stays. A ride on a real, uncalibrated Elite Suito, logged before 0.10.2, shows why it matters:
 the trainer braked what it was asked, 179&nbsp;W asked and 179&nbsp;W measured at 89&nbsp;rpm and 26.1&nbsp;km/h, yet it rolled
 {26.1 / 3.6 / (89 / 60):.2f}&nbsp;m a turn where the rider's profile named 50&nbsp;×&nbsp;14, 7.52&nbsp;m: every virtual gear braked about two thirds as hard as it should.</p>
 {table(["Rider's cadence", "Speed σ", "Learned", "Readings, median (95th)", "Rollout mean err.", "Rollout 95th"], learn_rows,
@@ -620,6 +630,28 @@ the trainer braked what it was asked, 179&nbsp;W asked and 179&nbsp;W measured a
 
 def m(n):
     return modes[n]
+
+
+def trim_chart():
+    names = {0.75: "Brakes 75 %", 0.85: "Brakes 85 %", 1.15: "Brakes 115 %", 1.3: "Brakes 130 %"}
+    series = []
+    for i, tr in enumerate(TR["traces"]):
+        pts = tr["points"]
+        series.append(dict(name=names[tr["k"]], xs=[q[0] / 60 for q in pts], ys=[q[1] for q in pts], color=C[i], dash=DASH[i]))
+        series.append(dict(name="", xs=[0, 20], ys=[1 / tr["k"]] * 2, color=C[i], dash="1 3", width=1, label=False))
+    return line_chart(series, "Time on the Bédoin climb (min), 200 W", "Trim factor", (0, 20), (0.6, 1.6), h=290)
+
+
+TRIDE = {(r["k"], r["mode"], r["trim_on"]): r for r in TR["rides"]}
+TREF = TRIDE[(1.0, "power", True)]
+TCASE = TR["case"]
+trim_rows = []
+for k in [0.5, 0.75, 0.85, 1.0, 1.15, 1.3]:
+    off, on = TRIDE[(k, "gear", False)], TRIDE[(k, "gear", True)]
+    trim_rows.append([f"{k*100:.0f} %", hms(off["time_s"]), f'{(off["time_s"]/TREF["time_s"]-1)*100:+.1f} %',
+                      hms(on["time_s"]), f'{(on["time_s"]/TREF["time_s"]-1)*100:+.1f} %',
+                      f'{on["trim"]:.2f}' + (" (bound)" if on["short_s"] > 0 else ""),
+                      f'{on["short_s"]/on["time_s"]*100:.0f} %' if on["short_s"] else "—"])
 
 
 cmp_rows = [
@@ -654,15 +686,22 @@ power, and the speed follows from power, gear and wheel. A longer crank lowers t
 <p>The last option leaves the power out of the speed: while the rider pedals, the bike goes at {mi('<mi>u</mi><mo>=</mo><mi>D</mi><mi>c</mi><mo>/</mo><mn>60</mn>')}, through a freewheel:</p>
 {mb('<msub><mi>v</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>max</mi><mo>(</mo><msub><mi>v</mi><mi>coast</mi></msub><mo>,</mo><mspace width="0.2em"/><mi>min</mi><mo>(</mo><mi>u</mi><mo>,</mo><mspace width="0.2em"/><msub><mi>v</mi><mi>n</mi></msub><mo>+</mo><msub><mi>a</mi><mi>max</mi></msub><mi>Δ</mi><mi>t</mi><mo>)</mo><mo>)</mo><mo>,</mo><mspace width="1em"/><msub><mi>a</mi><mi>max</mi></msub><mo>=</mo><mn>2</mn><mspace width="0.2em"/><mtext>m/s²</mtext>')}
 <p>where {mi('<msub><mi>v</mi><mi>coast</mi></msub>')} is one step of Section&nbsp;2 with no power. The legs can only push, so the bike rolls on when faster than the pedals.
-Workouts holding power (ERG) keep the power's speed. Because the speed is not bound to the power, these rides set no speed records.
-While the legs drive the bike, the trainer brakes the whole road whatever the trainer difficulty (R382, Section&nbsp;8.3).</p>
+On virtual gears {mi('<mi>D</mi>')} is the gear ridden; on a cassette the trainer's own speed gives it, scaled from the wheel the trainer assumes to the bike's.
+Since 0.10.3 this is the default for every trainer that brakes (R404); the simulated trainer, which cannot, keeps the power's speed.
+Workouts holding power (ERG) keep the power's speed. While the legs drive the bike, the trainer brakes the whole road (R382, Section&nbsp;8.3);
+the trainer difficulty applies only when the power decides the speed, and workouts ride at 100&nbsp;%.</p>
+<p><b>A rider's report.</b> At 180&nbsp;W and {TCASE["cadence"]}&nbsp;rpm in 52&nbsp;×&nbsp;32 on a {TCASE["grade"]}&nbsp;% climb, a rider's screen showed {TCASE["power_kmh"]:.1f}&nbsp;km/h
+({TCASE["power_kmh"]/1.609344:.1f}&nbsp;mph), the power's speed, where the gear rolls {TCASE["gear_kmh"]:.1f}&nbsp;km/h ({TCASE["gear_kmh"]/1.609344:.1f}&nbsp;mph). Both were right for their inputs.
+At {TCASE["gear_kmh"]:.1f}&nbsp;km/h the climb takes {TCASE["needed_w"]}&nbsp;W at the pedals for the default rider; the trainer braked 180&nbsp;W at that cadence,
+a third of the road, so the legs turned a gear the road would not have let them turn. It had been asked for half the grade (a 50&nbsp;% difficulty), on a
+rollout half again too long that made it brake two thirds as hard (Section&nbsp;6). Speed from cadence and gear is only as true as the trainer's brake: Section&nbsp;7.5 makes it hold.</p>
 <p><b>Agreement with the power mode.</b> With the exact mapping, the power the trainer absorbs is the road's power at {mi('<mi>u</mi>')} <em>at the wheel</em>,
 and the trainer reports that power, measured at its hub. Taking it as hub power (Section&nbsp;2.1, R400), the power mode's steady speed equals {mi('<mi>u</mi>')} exactly.
 Until 0.10.2 velo^orbit took it as the pedals' power, took η off a second time and ran slow (Table&nbsp;9). FTMS does not say where a trainer's power is
 measured, and the Suito-T does not document it; a trainer that reported crank power (hub power / η) would now run fast by the same share.</p>
 {table(["Gear", "Teeth", "Grade", "Cadence × gear", "Power mode", "Before 0.10.2", "Difference"],
        [[c["gear"], c["teeth"], f'{c["grade"]:.0f} %', f'{c["gear_kmh"]:.2f}', f'{c["power_kmh_crank"]:.2f}', f'{c["power_kmh_hub"]:.2f}', f'{(c["power_kmh_hub"]/c["gear_kmh"]-1)*100:+.1f} %'] for c in cons],
-       "Steady speeds (km/h) at 90 rpm on the Zwift Cog, 75 kg rider, default bike. The trainer reports the hub power it brakes. Power mode: velo^orbit 0.10.2 divides it by η. Before 0.10.2 it was taken as the pedals' power; the difference is that column's against cadence × gear.", "compact")}
+       "Steady speeds (km/h) at 90 rpm on the Zwift Cog, 75 kg rider, default bike. The trainer reports the hub power it brakes. Power mode: velo^orbit since 0.10.2 divides it by η. Before 0.10.2 it was taken as the pedals' power; the difference is that column's against cadence × gear.", "compact")}
 {figure(shift_chart(), "A shift from 34 × 15 to 50 × 15 at 2 s on the flat, cadence held. The trainer brakes at once as the new gear would at 37.9 km/h, so the power at the pedals rises from 98 to 270 W. The power mode then accelerates the bike for its full mass; the gear mode reaches the gear's speed in 1.7 s.")}
 <p>The transient in Figure&nbsp;14 exposes a subtle point. The exact mapping makes the trainer brake as the road would at {mi('<mi>u</mi><mo>=</mo><mi>r</mi><msub><mi>v</mi><mi>f</mi></msub>')}, the
 gear mode's speed. In the power mode the virtual bike is slower than {mi('<mi>u</mi>')} for the seconds after a harder shift. The legs then feel the resistance
@@ -670,7 +709,27 @@ of a speed the screen has not reached yet, and the trainer's flywheel inertia, n
 reproduces a real shift exactly, where cadence drops and the bike's speed is continuous. The gear mode is consistent with the trainer; the power
 mode is consistent with the energy.</p>
 {figure(accel_chart(), "Accelerating at 600 W from 20 to 45 km/h on the flat with and without the wheels' rotational inertia (Section 2.1).")}
-<h3>7.5 Pausing when the rider stops</h3>
+<h3>7.5 Keeping the brake honest</h3>
+<p>With the exact mapping, whatever the gear, the trainer should take at its hub the road's power at the bike's speed {mi('<mi>u</mi>')}: {mi('<msub><mi>P</mi><mi>exp</mi></msub><mo>=</mo><mi>η</mi><mspace width="0.1em"/><msub><mi>P</mi><mi>road</mi></msub><mo>(</mo><mi>u</mi><mo>,</mo><mi>G</mi><mo>)</mo>')}.
+It measures what it takes, {mi('<msub><mi>P</mi><mi>t</mi></msub>')}. A trainer that brakes {mi('<mi>k</mi>')} times what it is asked lets the legs settle where it absorbs their power, so
+{mi('<msub><mi>P</mi><mi>t</mi></msub>')} stays the rider's while {mi('<mi>u</mi>')} grows as {mi('<mi>k</mi>')} shrinks: the two disagree. The brake trim (R405) multiplies every force asked of the trainer
+by a factor {mi('<mi>f</mi>')} that follows their ratio:</p>
+{mb('<msub><mi>f</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>clamp</mi><mo>(</mo><msub><mi>f</mi><mi>n</mi></msub><mspace width="0.2em"/><msup><mrow><mo>(</mo><mfrac><msub><mi>P</mi><mi>exp</mi></msub><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>)</mo></mrow><mrow><mi>Δ</mi><mi>t</mi><mo>/</mo><mn>30</mn><mspace width="0.1em"/><mtext>s</mtext></mrow></msup><mo>,</mo><mspace width="0.3em"/><mn>0.67</mn><mo>,</mo><mspace width="0.3em"/><mn>1.5</mn><mo>)</mo>')}
+<p>It learns only from steady riding: 5&nbsp;s at a cadence of 50&nbsp;rpm or more that holds within 5&nbsp;rpm, a grade asked that holds within 0.5 percentage points and
+a gear that holds, with at least 30&nbsp;W expected. A shift, a climb starting or a surge starts it again, as the trainer's brake and power reading lag them.
+It runs in either mode, is kept with the trainer between rides, and starts again at 1 when the rider calibrates or changes the drivetrain. A trim held at its bound
+for 30&nbsp;s while it wants more than 5&nbsp;% beyond means a trainer that cannot brake the road. Then the speed is the power's until it can again, the gear's LIMIT mark
+lights, and the rider is asked to calibrate. Such a ride's speed records count only if the trainer fell short for at most 5&nbsp;% of the pedalling.</p>
+<p>Table&nbsp;{tab_no[0]+1} rides Bédoin at 200&nbsp;W in the closed loop of Section&nbsp;8.3 on simulated trainers that brake from half to 130&nbsp;% of what they are asked.
+Without the trim, speed from cadence and gear is as wrong as the brake: a trainer braking 85&nbsp;% rides the climb {(1-TRIDE[(0.85, "gear", False)]["time_s"]/TREF["time_s"])*100:.0f}&nbsp;% fast,
+one braking 130&nbsp;% {(TRIDE[(1.3, "gear", False)]["time_s"]/TREF["time_s"]-1)*100:.0f}&nbsp;% slow. With it, every trainer the range covers rides within
+{max(abs(TRIDE[(k, "gear", True)]["time_s"]/TREF["time_s"]-1) for k in [0.75, 0.85, 1.0, 1.15, 1.3])*100:.1f}&nbsp;% of the power's {hms(TREF["time_s"])}, the trim settling within a few minutes
+(Figure&nbsp;{fig_no[0]+1}) at {mi('<mn>1</mn><mo>/</mo><mi>k</mi>')}, and the cadence the rider's 75&nbsp;rpm. The trainer braking half is beyond the range: after the trim
+has reached its bound the speed is the power's, and the climb ends {(1-TRIDE[(0.5, "gear", True)]["time_s"]/TREF["time_s"])*100:.1f}&nbsp;% fast, from the first minutes ridden before the trim found it out.</p>
+{table(["Trainer brakes", "No trim", "vs power", "Trim", "vs power", "Trim reached", "Speed from power"], trim_rows,
+       f"Bédoin at 200 W, speed from cadence and gear, on a trainer braking a share of what it is asked; the default bike on the Zwift Cog. vs power: against the power mode's {hms(TREF['time_s'])} on a trainer braking right. Speed from power: the share of the climb ridden at the power's speed with the trainer short.", "compact")}
+{figure(trim_chart(), "The trim over the first 20 minutes of the climb for four trainers; dotted, 1/k, where it puts each right. It moves only while the riding is steady.")}
+<h3>7.6 Pausing when the rider stops</h3>
 <p>A rider who stops on the trainer, to drink or to get off, would otherwise leave the clock and the averages running. Riding alone, velo^orbit
 pauses the ride once the rider has not pedalled for 4&nbsp;s and goes on once they have pedalled for 1&nbsp;s (R398, Table&nbsp;{tab_no[0]+1}). Pedalling is a
 cadence of 15&nbsp;rpm or a power of 25&nbsp;W, the highest any device told in the last 3&nbsp;s. A trainer's flywheel running down tells less than that, and
@@ -687,11 +746,6 @@ with pedalling: the rider's pause, and one for a dialog or a world still loading
     ["Setting", "Pause: <i>When you stop pedalling</i> (default, also for profiles from before) or <i>Only when you pause</i>"],
 ], "Pausing by pedalling (R398), as <code>orqwa-app</code>'s <code>auto_pause</code> holds it.", "compact")}
 """)
-
-def hms(t):
-    t = round(t)
-    return f"{t//3600}:{(t%3600)//60:02d}:{t%60:02d}"
-
 
 def km_speeds(splits):
     out, prev = [], 0.0
@@ -756,7 +810,6 @@ p50 = L0[(50.0, "default", "power_crank", 200.0)]
 g50now = lr[(50.0, "default", "gear_hub", 200.0)]
 ghub = lr[(100.0, "default", "gear_hub", 200.0)]
 gcrank = lr[(100.0, "default", "gear_crank", 200.0)]
-assert ghub["time_s"] == gcrank["time_s"]
 hub = lr[(100.0, "default", "power_hub", 200.0)]
 meter = lr[(100.0, "default", "power_meter", 200.0)]
 crank = lr[(100.0, "default", "power_crank", 200.0)]
@@ -800,12 +853,12 @@ whole chain.</p>
 trainer, and gears from the shifter. To check that they agree, we closed the loop. A simulated FTMS trainer (Zwift Cog, braking for 75&nbsp;kg) brakes by the parameters <code>Ride</code> sends it; at a constant
 rider power its flywheel settles where the brake absorbs that power past the chain, which sets the cadence it reports, and it reports the power it absorbs,
 at its hub. In one variant a power meter also reports the rider's power at the pedals; in another the trainer reports crank power instead (hub power / η).
-A simulated rider shifts through <code>Ride</code> to keep 75–95&nbsp;rpm, the inner ring on climbs. Table&nbsp;{tab_no[0]+1} gives the results at 200&nbsp;W.</p>
+A simulated rider shifts through <code>Ride</code> to keep 75–95&nbsp;rpm, the inner ring on climbs. The brake trim of Section&nbsp;7.5 runs, as for any real trainer. Table&nbsp;{tab_no[0]+1} gives the results at 200&nbsp;W.</p>
 {table(["Difficulty", "Bike", "Speed from", "Time", "km/h", "vs power", "Cadence mean (min)", "Shifts"], loop_rows,
        "Bédoin at 200 W in the closed loop: route grade, trainer power and cadence, gears from the shifter. 200 W at the pedals is 195 W at the trainer's hub. The cadence minimum includes the start from rest.", "compact")}
 <p>Four results stand out:</p>
 <ul>
-<li><b>At 100&nbsp;% difficulty the modes agree.</b> Speed from cadence and gear rides within 0.1&nbsp;% of the power mode, as Section&nbsp;7.4 derived. This confirms
+<li><b>At 100&nbsp;% difficulty the modes agree.</b> Speed from cadence and gear rides within {abs(ghub["time_s"]/hub["time_s"]-1)*100:.1f}&nbsp;% of the power mode, as Section&nbsp;7.4 derived. This confirms
 the exact mapping end to end, on a real road and through every shift.</li>
 <li><b>The trainer's power and a power meter's ride alike.</b> Taken at the hub (R400), the trainer's power rides the climb in {hms(hub["time_s"])}, as a power meter's
 does ({hms(meter["time_s"])}). Until 0.10.2 the power mode removed η twice from the trainer's power, and the climb took {(hub0["time_s"]/crank0["time_s"]-1)*100:.1f}&nbsp;% longer
@@ -814,8 +867,9 @@ does ({hms(meter["time_s"])}). Until 0.10.2 the power mode removed η twice from
 faster, and speed from cadence and gear follows them. Before R382 this rode the climb in {hms(g50["time_s"])} against the power's {hms(p50["time_s"])} at 50&nbsp;%,
 {g50["avg_kmh"]/p50["avg_kmh"]*100-100:.0f}&nbsp;% too fast. velo^orbit now has the trainer brake the whole road while the legs drive the bike, whatever the difficulty,
 and the gear mode rides {hms(g50now["time_s"])} at 50&nbsp;% (Table&nbsp;{tab_no[0]}). The difficulty applies again as soon as the power decides the speed.</li>
-<li><b>The gear mode does not depend on the power reading.</b> Reported as hub or as crank power, it rides {hms(ghub["time_s"])}: the trainer sets the
-cadence, and the cadence the speed. Its accuracy rests on the trainer's brake instead.</li>
+<li><b>Both modes rest on the trainer's power reading.</b> Before the trim the gear mode did not: the trainer set the cadence, and the cadence the speed.
+The trim now holds the brake to the power the trainer measures, so a trainer telling crank power is trimmed to brake η less, and the gear mode rides
+{hms(gcrank["time_s"])}, as fast as the power mode with it ({hms(crank["time_s"])}). On the other side, the gear mode no longer depends on the brake (Section&nbsp;7.5).</li>
 </ul>
 <h3>8.4 The gears on the climb</h3>
 <p>Gears decide the cadence, not the speed. Table&nbsp;{tab_no[0]+1} compares the two cassettes. The 52/36 × 10–36 bike reaches 60&nbsp;km/h at 90&nbsp;rpm
@@ -838,10 +892,10 @@ S.append(f"""<h2>9. Comparison</h2>
     ["Speed realism", stars(3), stars(4), stars(5), stars(4)],
     ["Resistance realism", stars(2), stars(3), stars(5) + " with calibration", "as the bike setup"],
     ["Shifting realism", "fixed 24-step table", "fixed table", "the bike's own rings and cogs; synchronized, compensating or by hand, as Di2 and AXS", "as the bike setup"],
-    ["Main error source", "C<sub>d</sub>A and C<sub>rr</sub> fixed at typical values", "C<sub>d</sub>A by position is typical, not the rider's", "the rider's own C<sub>d</sub>A; trainer power offset; η", "trainer brake accuracy; no energy bound"],
-    ["Rider input", "weight", "+ position", "+ bike form, one-minute calibration", "+ one choice"],
-    ["Speed records", "yes", "yes", "yes", "no"],
-    ["Fails gracefully", "—", "—", "uncalibrated: rollout learned while riding, else the profile's gear; caps: LIMIT mark", "no cadence: power mode"],
+    ["Main error source", "C<sub>d</sub>A and C<sub>rr</sub> fixed at typical values", "C<sub>d</sub>A by position is typical, not the rider's", "the rider's own C<sub>d</sub>A; trainer power offset; η", "trainer power offset, through the trim; the trim's lag after a change"],
+    ["Rider input", "weight", "+ position", "+ bike form, one-minute calibration", "none: the default since 0.10.3"],
+    ["Speed records", "yes", "yes", "yes", "yes, unless the trainer fell short over 5&nbsp;% of the pedalling"],
+    ["Fails gracefully", "—", "—", "uncalibrated: rollout learned while riding, else the trainer setup's gear; caps: LIMIT mark", "no cadence, or a trainer that cannot brake the road: the power's speed, LIMIT mark"],
 ], "The modes compared. Ratings summarise Sections 2–8: realism is how closely the ride follows the same rider outdoors, given the parameters' published spread.")}
 <p><b>Realism.</b> The default mode already rides the physics that Martin et&nbsp;al. validated. Its error is the parameters: a rider who rides in the drops on
 a gravel bike is mis-modelled by {abs(m("gravel")["flat250"]-m("drops")["flat250"]):.1f}&nbsp;km/h at 250&nbsp;W (Table&nbsp;8). Positions fix the larger part of that on
@@ -851,16 +905,18 @@ the trainer's resistance is exact in every gear (Section&nbsp;4), where an uncal
 <p><b>Accuracy.</b> The mapping is exact to floating-point precision, before FTMS rounds the parameters to its steps. Calibration adds a fraction of a percent. What remains is the rider's true
 drag area (published ranges span ±15&nbsp;% around each position's value [4,5]) and the trainer's power accuracy (±1–2&nbsp;% for direct-drive units).
 Both apply to every mode alike.</p>
-<p><b>Choosing.</b> Riders who want comparable times and records should use the power mode with their bike set up and the trainer calibrated.
-Riders who want the screen to follow their gear chart, for example to train cadence in a known gear, can take speed from cadence and gear.</p>
+<p><b>Choosing.</b> With the trim, speed from cadence and gear rides as fast as the power mode (Section&nbsp;8.3) while the screen follows the legs and the gear chart,
+as a bike does: velo^orbit makes it the default. The power mode stays for trainers that cannot brake the road, for riders who want the difficulty to
+soften the climbs, and for comparing with platforms that take the speed from power. Either way, comparable times need the bike set up and the trainer
+calibrated.</p>
 """)
 
 test_rows = [
     ["orqwa-physics", "33", "speed at power; climbing and descent; wind; inertia and bearings; positions; tyres; gear ordering; derailleur shifts; the start gear on the outer ring; synchronized shift points and compensation, and each front-shifting mode; exact trainer mapping at many speeds, grades and winds; FTMS caps; mass scaling"],
-    ["orqwa-session", "133", "ride integration; the chain takes its share of a power meter's power but not of the trainer's; synchronized shifting by default, and by hand; trainer updates and throttling; virtual gears and limit presses; derailleur shifts; bike changes mid-ride; calibration (8 tests: steady minute, dropouts, no speed, no cadence, unsteady, stops; the trainer brakes by the parameters as FTMS carries them); the rollout learned once from steady pedalling, and nothing from coasting or a speed that does not follow the flywheel; speed from cadence and gear (drive, freewheel, power fallback; a trainer in the loop rides the power's speed at 0, 50 and 100&nbsp;% difficulty)"],
-    ["orqwa-storage", "163", "bikes file (unreadable bikes kept aside, legacy profiles, set-up flag; crank length and front shifting read from files kept before them); calibration per trainer id; profile fields; pausing by pedalling on for profiles from before, and off when turned off"],
-    ["orqwa-app", "455", "a bike saved mid-ride shifts its own gears at once; positions set the drag; speed-from-gears rides set no records; HUD layouts; pausing by pedalling (stop and go on, stale readings, coasting downhill and a flywheel running down, a refused resume asked again, only its own pause ended, a resume by hand)"],
-    ["Godot smoke tests", "9 suites", "ride (gears, chainring shifts and their limits, HUD flash), bike form (custom teeth, crank length, front shifting) and drawing, devices (calibration dialog, bike prompt), profile (the pause setting), settings, UI"],
+    ["orqwa-session", "141", "ride integration; the chain takes its share of a power meter's power but not of the trainer's; synchronized shifting by default, and by hand; trainer updates and throttling; virtual gears and limit presses; derailleur shifts; bike changes mid-ride; calibration (8 tests: steady minute, dropouts, no speed, no cadence, unsteady, stops; the trainer brakes by the parameters as FTMS carries them); the rollout learned once from steady pedalling, and nothing from coasting or a speed that does not follow the flywheel; speed from cadence and gear (drive, freewheel, power fallback; a trainer in the loop rides the power's speed at 0, 50 and 100&nbsp;% difficulty; on a cassette, the trainer's speed on the bike's wheel); the brake trim (a trainer braking too little trimmed until cadence, gear and power agree; one far off falls back to the power's speed; unsteady pedalling, descents and a climb starting teach nothing; a near-flat road does)"],
+    ["orqwa-storage", "165", "bikes file (unreadable bikes kept aside, legacy profiles, set-up flag; crank length and front shifting read from files kept before them); each trainer's setup (calibration, learned rollout, trim, drivetrain, speed source, difficulty) by Bluetooth id, a trainer known only by name taking the setup without what was measured; riders' settings carried over once, old defaults corrected, the rider who used a trainer last deciding, a damaged file never overwritten; profile fields; pausing by pedalling on for profiles from before, and off when turned off"],
+    ["orqwa-app", "453", "a bike saved mid-ride shifts its own gears at once; positions set the drag; another drivetrain starts the learned rollout and the trim afresh, keeping the calibration; workouts ride the whole road; speed records only from rides whose trainer fell short at most 5&nbsp;% of the pedalling; HUD layouts; pausing by pedalling (stop and go on, stale readings, coasting downhill and a flywheel running down, a refused resume asked again, only its own pause ended, a resume by hand)"],
+    ["Godot smoke tests", "11 suites", "ride (gears, chainring shifts and their limits, HUD flash), bike form (custom teeth, crank length, front shifting) and drawing, devices (calibration dialog, bike prompt, the trainer's setup, the shifter's mapping), profile (the pause setting), ride summary and history (a trainer that fell short), settings, UI"],
 ]
 S.append(f"""<h2>10. Testing</h2>
 <p>The claims of this paper are held by automated tests that run on every change (Table&nbsp;{tab_no[0]+1}). They test intended behaviour against the requirement,
@@ -874,9 +930,12 @@ them are kept with the paper's source in <code>docs/velorbit/paper</code>.</p>
 S.append(f"""<h2>11. Limitations and future work</h2>
 <ul>
 <li><b>Hub or crank power.</b> velo^orbit takes a trainer's power as measured at its hub (R400). A trainer that reported crank power would ride
-{(1-crank["time_s"]/hub["time_s"])*100:.1f}&nbsp;% fast up Bédoin (Section&nbsp;8.3). A per-trainer setting, or one derived from a power meter ridden alongside, would settle it.</li>
+{(1-crank["time_s"]/hub["time_s"])*100:.1f}&nbsp;% fast up Bédoin in either mode, the trim passing the error on to the gear mode (Section&nbsp;8.3). The trainer's setup is now kept per trainer (R403),
+so a setting there, or one derived from a power meter ridden alongside, would settle it.</li>
+<li><b>The trim trusts the trainer's power.</b> It holds the brake to what the trainer measures, so a trainer reading 3&nbsp;% high is trimmed to brake 3&nbsp;% less.
+Beyond its range (0.67–1.5) it gives the speed back to the power and asks for a calibration; it does not tell a mis-set trainer from one whose brake cannot reach the road.</li>
 <li><b>Learning the rollout</b> needs the cadence to wander a little over 40 readings, and a trainer whose speed follows its flywheel. Otherwise the
-profile's gear stays until the rider calibrates (Section&nbsp;6, Table&nbsp;7).</li>
+gear the trainer's setup names stays until the rider calibrates (Section&nbsp;6, Table&nbsp;7).</li>
 <li><b>The trainer's brake law.</b> FTMS describes the parameters, not how a trainer turns them into force. A trainer whose brake departs from the law of
 Section&nbsp;3 is still sent the best four parameters, and the calibrated mass absorbs part of the difference.</li>
 <li><b>Drag area.</b> Positions use typical values. A field estimate from a ride (regressing power on speed on the flat) would fit the rider's own.</li>
@@ -897,7 +956,7 @@ offering that is straightforward.</li>
 <li>F. Grappe, R. Candau, A. Belli, J. D. Rouillon. Aerodynamic drag in field cycling with special reference to the Obree's position. <i>Ergonomics</i> 40(12):1299–1311, 1997.</li>
 </ol>
 <p class="meta">velo^orbit is free software (GPL-3.0), a fork of ORQWA. The model is in <code>core/orqwa-physics</code> and <code>core/orqwa-session</code>; design
-records ADR&nbsp;0003, 0105, 0106, 0107 (amended); requirements R373–R382, R384–R386, R398, R400 and R402.</p>
+records ADR&nbsp;0003, 0105, 0106, 0107 (amended) and 0109; requirements R373–R382, R384–R386, R398, R400, R402 and R403–R406.</p>
 """)
 
 CSS = """
