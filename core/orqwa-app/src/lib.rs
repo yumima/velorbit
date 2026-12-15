@@ -959,6 +959,9 @@ pub struct App {
     sensor: Option<DeviceHandle>,
     /// Identifiers of the connected Bluetooth trainer and sensor, to avoid reconnecting them.
     trainer_id: Option<String>,
+    /// The setup last read or kept, with its trainer (R403): read for every telemetry packet,
+    /// so not from the file each time.
+    trainer_setup: std::sync::Mutex<Option<(profiles::RememberedDevice, TrainerSetup)>>,
     /// When the current trainer last reported itself connected; `None` while it is not. A
     /// ride started later must not wait for a report that has already come.
     trainer_connected: Option<SystemTime>,
@@ -1146,6 +1149,10 @@ impl App {
         let (jobs_tx, jobs_rx) = mpsc::channel();
         let (keys, keyboard) = orqwa_devices::shift::keyboard();
         let computer = cache_dir.join(computer::FILE);
+        // Trainers take their setups from riders' files before any of them is saved (R403).
+        if let Err(error) = trainers::carry_over(&data_dir) {
+            warn!(%error, "cannot carry the trainers' setups over");
+        }
         let profile = initial_profile(&data_dir);
         // Settings from before R78 go to the riders and this computer, once (#257).
         if let Err(error) = profiles::carry_over(&data_dir, &computer) {
@@ -1166,6 +1173,7 @@ impl App {
             trainer: None,
             sensor: None,
             trainer_id: None,
+            trainer_setup: std::sync::Mutex::new(None),
             trainer_connected: None,
             sensor_id: None,
             sensor_connected: None,
@@ -1365,8 +1373,11 @@ impl App {
             if active.ride.speed_from_gears() {
                 active.speed_from_gears = true;
             }
-            let descent = active.ride.descent();
-            active.ride.adjust(trainer.difficulty, descent);
+            // A workout's free steps ride the whole road, whatever the trainer's difficulty.
+            if !active.ride.has_workout() {
+                let descent = active.ride.descent();
+                active.ride.adjust(trainer.difficulty, descent);
+            }
             active
                 .calories
                 .update(active.ride.samples(), profile, self.calendar_year);
@@ -3465,7 +3476,46 @@ impl App {
     /// last. Every rider on it shares it.
     #[must_use]
     pub fn trainer_setup(&self) -> TrainerSetup {
-        trainers::setup(&self.data_dir, &self.setup_trainer())
+        self.read_setup(&self.setup_trainer())
+    }
+
+    /// `trainer`'s setup, as last read or kept. A file that cannot be read leaves the trainer
+    /// on its defaults meanwhile, the file as it is.
+    fn read_setup(&self, trainer: &profiles::RememberedDevice) -> TrainerSetup {
+        let mut cached = self
+            .trainer_setup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((known, setup)) = cached.as_ref()
+            && known == trainer
+        {
+            return *setup;
+        }
+        match trainers::setup(&self.data_dir, trainer) {
+            Ok(setup) => {
+                *cached = Some((trainer.clone(), setup));
+                setup
+            }
+            Err(error) => {
+                warn!(%error, "cannot read the trainers' setups");
+                TrainerSetup::new_for(&trainer.name)
+            }
+        }
+    }
+
+    /// Keeps `setup` as `trainer`'s, for every rider on it.
+    fn keep_setup(
+        &self,
+        trainer: &profiles::RememberedDevice,
+        setup: &TrainerSetup,
+    ) -> Result<(), profiles::ProfileError> {
+        trainers::set_setup(&self.data_dir, trainer, setup)?;
+        *self
+            .trainer_setup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            Some((trainer.clone(), setup.sane()));
+        Ok(())
     }
 
     /// Sets the trainer up (R403), for every rider on it; a ride under way rides it so at once:
@@ -3474,7 +3524,15 @@ impl App {
     /// # Errors
     /// [`AppError::Reported`] if it cannot be written; nothing changes then.
     pub fn set_trainer_setup(&mut self, setup: TrainerSetup) -> Result<(), AppError> {
-        trainers::set_setup(&self.data_dir, &self.setup_trainer(), &setup)
+        let trainer = self.setup_trainer();
+        let mut setup = setup;
+        // What riding learned made up for the gear as it was set up (R402, R405); another
+        // drivetrain or real gear starts it afresh. A calibration measured the trainer itself.
+        if setup.drivetrain != self.read_setup(&trainer).drivetrain {
+            setup.learned_rollout = None;
+            setup.trim = 1.0;
+        }
+        self.keep_setup(&trainer, &setup)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveProfile, e)))?;
         self.ride_changed_rider();
         Ok(())
@@ -3484,9 +3542,9 @@ impl App {
     /// to keep it is logged, as the ride goes on as it is.
     fn keep_learned(&self, learn: impl FnOnce(&mut TrainerSetup)) {
         let trainer = self.setup_trainer();
-        let mut setup = trainers::setup(&self.data_dir, &trainer);
+        let mut setup = self.read_setup(&trainer);
         learn(&mut setup);
-        if let Err(error) = trainers::set_setup(&self.data_dir, &trainer, &setup) {
+        if let Err(error) = self.keep_setup(&trainer, &setup) {
             warn!(%error, "cannot keep what the trainer learned");
         }
     }
@@ -3575,15 +3633,19 @@ impl App {
             return;
         };
         // A calibration measures what the trim and learning made up for: they start afresh.
-        let mut setup = trainers::setup(&self.data_dir, &trainer);
+        let mut setup = self.read_setup(&trainer);
         setup.calibration = Some(orqwa_domain::trainer::Calibration {
             rollout: result.rollout,
             mass: result.mass,
         });
         setup.learned_rollout = None;
         setup.trim = 1.0;
-        match trainers::set_setup(&self.data_dir, &trainer, &setup) {
-            Ok(()) => calibrating.kept = true,
+        match self.keep_setup(&trainer, &setup) {
+            Ok(()) => {
+                if let Some(calibrating) = &mut self.calibrating {
+                    calibrating.kept = true;
+                }
+            }
             Err(error) => events.push(AppEvent::Error(Failure::new(Kind::SaveProfile, error))),
         }
     }
@@ -4241,7 +4303,11 @@ impl App {
         if !self.prepare_ride() || (on_course && self.builds.failed) {
             return Err(AppError::CourseNotReady);
         }
-        let config = self.ride_config(descent);
+        // A workout's free steps ride the whole road, whatever the trainer's difficulty.
+        let config = RideConfig {
+            difficulty: Percent(100.0),
+            ..self.ride_config(descent)
+        };
         if on_course {
             let route = self.route.clone().ok_or(AppError::NoRoute)?;
             self.view = View::World;
@@ -6869,8 +6935,17 @@ mod tests {
         run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
 
         let workout = Workout::ConstantPower(Watts(220.0));
+        // A workout rides the whole road, whatever the trainer's difficulty, also as the
+        // trainer is set up anew during it.
+        set_up_trainer(&mut app, |setup| {
+            setup.speed = SpeedSource::Power;
+            setup.difficulty = Percent(40.0);
+        });
         app.start_workout(workout, false, DescentMode::Coast, "Constant power 220 W")
             .unwrap();
+        assert_eq!(app.ride.as_ref().unwrap().ride.difficulty(), Percent(100.0));
+        set_up_trainer(&mut app, |setup| setup.difficulty = Percent(30.0));
+        assert_eq!(app.ride.as_ref().unwrap().ride.difficulty(), Percent(100.0));
         for _ in 0..150 {
             std::thread::sleep(Duration::from_millis(16));
             app.update(Duration::from_millis(16));
@@ -7401,8 +7476,7 @@ mod tests {
         .unwrap();
         let mut trainer = app.current_trainer().unwrap();
         trainer.id = id.to_owned();
-        trainers::set_setup(
-            &app.data_dir,
+        app.keep_setup(
             &trainer,
             &TrainerSetup {
                 calibration: Some(orqwa_domain::trainer::Calibration {
@@ -7414,6 +7488,24 @@ mod tests {
         )
         .unwrap();
         app
+    }
+
+    #[test]
+    fn another_drivetrain_starts_what_riding_learned_afresh_but_keeps_the_calibration() {
+        let mut app = calibrated_app("drivetrain-change", "C0:31");
+        app.trainer_id = Some("C0:31".to_owned());
+        set_up_trainer(&mut app, |setup| {
+            setup.trim = 1.4;
+            setup.learned_rollout = Some(Meters(5.0));
+        });
+        // A difficulty changed keeps them.
+        set_up_trainer(&mut app, |setup| setup.difficulty = Percent(80.0));
+        assert_eq!(app.trainer_setup().trim, 1.4);
+        set_up_trainer(&mut app, |setup| setup.drivetrain = Drivetrain::Cassette);
+        let setup = app.trainer_setup();
+        assert_eq!((setup.trim, setup.learned_rollout), (1.0, None));
+        assert!(setup.calibration.is_some());
+        app.shutdown();
     }
 
     #[test]

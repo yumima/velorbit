@@ -17,7 +17,7 @@
 use std::time::Duration;
 
 use orqwa_domain::trainer::TRIM_RANGE;
-use orqwa_domain::units::{Rpm, Watts};
+use orqwa_domain::units::{GradePercent, Rpm, Watts};
 
 /// How long the trim takes to follow a lasting error, as a time constant.
 const SETTLE: Duration = Duration::from_secs(30);
@@ -26,8 +26,11 @@ const SETTLE: Duration = Duration::from_secs(30);
 const STEADY_AFTER: Duration = Duration::from_secs(5);
 /// A cadence change beyond this ends steady pedalling.
 const STEADY_CADENCE: f64 = 5.0;
-/// A change of the force asked beyond this share ends steady pedalling.
-const STEADY_FORCE: f64 = 0.1;
+/// A change of the gradient asked beyond this, in percentage points, ends steady pedalling:
+/// absolute, as a relative change of a flat road's would be any change at all.
+const STEADY_GRADE: f64 = 0.5;
+/// A change of the gear's ratio beyond this share ends steady pedalling.
+const STEADY_RATIO: f64 = 0.01;
 /// Below this cadence the rider is not pedalling steadily enough to tell.
 const MIN_CADENCE: f64 = 50.0;
 /// Below this expected power the brake's error is lost in the trainer's own friction, and on a
@@ -46,10 +49,11 @@ const SHORT_MARGIN: f64 = 0.05;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BrakeTrim {
     factor: f64,
-    /// Steady pedalling so far, with the cadence and the force asked it began at.
+    /// Steady pedalling so far, with the cadence, the gradient and the gear's ratio it began at.
     steady: Duration,
     cadence: f64,
-    force: f64,
+    grade: f64,
+    ratio: f64,
     /// How long the trim has wanted to go past its range, in steady riding.
     beyond: Duration,
 }
@@ -66,7 +70,8 @@ impl BrakeTrim {
             },
             steady: Duration::ZERO,
             cadence: 0.0,
-            force: 0.0,
+            grade: 0.0,
+            ratio: 1.0,
             beyond: Duration::ZERO,
         }
     }
@@ -91,13 +96,13 @@ impl BrakeTrim {
 
     /// Steps the trim by `dt`. `expected` is the power the trainer should take at its hub for
     /// what it was asked (`None` when it was asked for nothing to compare: a workout holding the
-    /// power, a trainer at its limits), `force` a measure of what it was asked, and `measured`
-    /// the power it measured.
+    /// power, a trainer at its limits), `grade` the gradient it was asked for and `ratio` the
+    /// gear's (1 without virtual gears), and `measured` the power it measured.
     pub fn update(
         &mut self,
         dt: Duration,
         cadence: Option<Rpm>,
-        force: f64,
+        (grade, ratio): (GradePercent, f64),
         expected: Option<Watts>,
         measured: Option<Watts>,
     ) {
@@ -106,11 +111,13 @@ impl BrakeTrim {
             return;
         };
         let changed = (cadence.0 - self.cadence).abs() > STEADY_CADENCE
-            || (force - self.force).abs() > STEADY_FORCE * self.force.abs().max(1e-6);
+            || (grade.0 - self.grade).abs() > STEADY_GRADE
+            || (ratio - self.ratio).abs() > STEADY_RATIO * self.ratio.abs().max(1e-6);
         if changed || cadence.0 < MIN_CADENCE || expected.0 < MIN_POWER || measured.0 <= 0.0 {
             self.steady = Duration::ZERO;
             self.cadence = cadence.0;
-            self.force = force;
+            self.grade = grade.0;
+            self.ratio = ratio;
             return;
         }
         self.steady += dt;
@@ -152,7 +159,7 @@ mod tests {
             trim.update(
                 step,
                 Some(Rpm(90.0)),
-                2.0,
+                (GradePercent(2.0), 1.0),
                 Some(Watts(expected)),
                 Some(Watts(measured)),
             );
@@ -192,7 +199,7 @@ mod tests {
             trim.update(
                 step,
                 Some(Rpm(cadence)),
-                2.0,
+                (GradePercent(2.0), 1.0),
                 Some(Watts(300.0)),
                 Some(Watts(200.0)),
             );
@@ -204,12 +211,48 @@ mod tests {
             trim.update(
                 step,
                 Some(Rpm(90.0)),
-                0.1,
+                (GradePercent(0.1), 1.0),
                 Some(Watts(10.0)),
                 Some(Watts(40.0)),
             );
         }
         assert_eq!(trim.factor(), 1.0);
+    }
+
+    #[test]
+    fn a_road_wandering_about_the_flat_is_steady_and_a_climb_starting_is_not() {
+        let step = Duration::from_millis(250);
+        // A near-flat road, its gradient wandering between 0.2 and 0.6 %: steady.
+        let mut trim = BrakeTrim::default();
+        for i in 0..2000 {
+            let grade = if (i / 8) % 2 == 0 { 0.2 } else { 0.6 };
+            let measured = 300.0 * 0.8 * trim.factor();
+            trim.update(
+                step,
+                Some(Rpm(90.0)),
+                (GradePercent(grade), 1.0),
+                Some(Watts(300.0)),
+                Some(Watts(measured)),
+            );
+        }
+        assert!(
+            (trim.factor() * 0.8 - 1.0).abs() < 0.02,
+            "{}",
+            trim.factor()
+        );
+        // A climb starting in a big gear: the trainer's lag after it teaches nothing.
+        let mut trim = BrakeTrim::default();
+        for i in 0..60 {
+            let grade = if i < 30 { 1.0 } else { 8.0 };
+            trim.update(
+                step,
+                Some(Rpm(90.0)),
+                (GradePercent(grade), 1.0),
+                Some(Watts(300.0)),
+                Some(Watts(150.0)),
+            );
+        }
+        assert_eq!(trim.steady, Duration::from_millis(250 * 29));
     }
 
     #[test]

@@ -902,6 +902,8 @@ fn devices(data_dir: &Path, id: &str) -> DevicesFile {
 }
 
 fn save_devices(data_dir: &Path, id: &str, devices: &DevicesFile) -> Result<(), ProfileError> {
+    // Devices no longer keep the trainer's calibration (R403): the trainers take it first.
+    crate::trainers::carry_over(data_dir)?;
     write_atomically(
         &devices_path(data_dir, id),
         &toml::to_string_pretty(devices)?,

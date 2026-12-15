@@ -524,15 +524,14 @@ impl Ride {
             .flatten()
             .map(|speed| Watts(setup.power_to_hold(speed, grade).0 * setup.drivetrain_efficiency));
         // What the trainer was asked, for telling a change of it: the gradient, and the gear.
-        let force = grade.0
-            + self
-                .config
-                .gears
-                .map_or(0.0, |gears| 100.0 * gears.ratio(self.gear));
+        let ratio = self
+            .config
+            .gears
+            .map_or(1.0, |gears| gears.ratio(self.gear));
         let short = self.trainer_short();
         let measured = self.readings.trainer_power;
         if let Some(trim) = &mut self.trim {
-            trim.update(dt, cadence, force, expected, measured);
+            trim.update(dt, cadence, (grade, ratio), expected, measured);
         }
         if self.trainer_short() != short {
             // The speed's source changes: the trainer hears at once of the difficulty it
@@ -725,6 +724,12 @@ impl Ride {
     #[must_use]
     pub const fn entry_distance(&self) -> Meters {
         self.entry_distance
+    }
+
+    /// Whether the ride follows a workout.
+    #[must_use]
+    pub fn has_workout(&self) -> bool {
+        self.workout.is_some()
     }
 
     /// Current structured-workout time, including completed plans and skipped steps.

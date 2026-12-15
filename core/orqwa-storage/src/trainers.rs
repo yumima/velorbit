@@ -129,9 +129,14 @@ fn same_unit(entry: &RememberedDevice, trainer: &RememberedDevice) -> bool {
     entry.id == trainer.id && (!trainer.id.is_empty() || entry.name == trainer.name)
 }
 
-fn read(data_dir: &Path) -> Option<TrainersFile> {
-    let text = std::fs::read_to_string(data_dir.join(FILE)).ok()?;
-    Some(toml::from_str(&text).unwrap_or_default())
+/// The trainers' file, `None` before there is one. A file that cannot be read is an error, not
+/// an empty one: written back with one trainer, it would lose every other's.
+fn read(data_dir: &Path) -> Result<Option<TrainersFile>, ProfileError> {
+    match std::fs::read_to_string(data_dir.join(FILE)) {
+        Ok(text) => Ok(Some(toml::from_str(&text)?)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 fn write(data_dir: &Path, file: &TrainersFile) -> Result<(), ProfileError> {
@@ -143,17 +148,20 @@ fn write(data_dir: &Path, file: &TrainersFile) -> Result<(), ProfileError> {
 /// A trainer known only by its name, as the identifier differs on another computer, or as
 /// another unit of its model, takes how it was set up but not what measuring that unit found:
 /// its calibration, learned rollout and trim fit that unit alone.
-#[must_use]
-pub fn setup(data_dir: &Path, trainer: &RememberedDevice) -> TrainerSetup {
-    let file = read(data_dir).unwrap_or_else(|| carried_over(data_dir));
+///
+/// # Errors
+/// When the file there cannot be read; it is left as it is.
+pub fn setup(data_dir: &Path, trainer: &RememberedDevice) -> Result<TrainerSetup, ProfileError> {
+    let file = read(data_dir)?.unwrap_or_else(|| carried_over(data_dir));
     if let Some(entry) = file
         .trainers
         .iter()
         .find(|e| same_unit(&e.trainer(), trainer))
     {
-        return entry.setup();
+        return Ok(entry.setup());
     }
-    file.trainers
+    Ok(file
+        .trainers
         .iter()
         .rev()
         .find(|entry| !trainer.name.is_empty() && entry.name == trainer.name)
@@ -165,19 +173,20 @@ pub fn setup(data_dir: &Path, trainer: &RememberedDevice) -> TrainerSetup {
                 trim: 1.0,
                 ..entry.setup()
             },
-        )
+        ))
 }
 
 /// Keeps `trainer`'s setup, for every rider on it.
 ///
 /// # Errors
-/// On file system errors.
+/// On file system errors, and when the file there cannot be read: it is left as it is rather
+/// than overwritten with this trainer alone.
 pub fn set_setup(
     data_dir: &Path,
     trainer: &RememberedDevice,
     setup: &TrainerSetup,
 ) -> Result<(), ProfileError> {
-    let mut file = read(data_dir).unwrap_or_else(|| carried_over(data_dir));
+    let mut file = read(data_dir)?.unwrap_or_else(|| carried_over(data_dir));
     let entry = TrainerFile::new(trainer.clone(), &setup.sane());
     match file
         .trainers
@@ -291,7 +300,7 @@ mod tests {
     #[test]
     fn a_new_trainer_has_the_defaults_and_keeps_what_is_set() {
         let data = temp_dir("new");
-        assert_eq!(setup(&data, &suito()), TrainerSetup::default());
+        assert_eq!(setup(&data, &suito()).unwrap(), TrainerSetup::default());
         let set = TrainerSetup {
             drivetrain: Drivetrain::Cassette,
             speed: SpeedSource::Power,
@@ -300,14 +309,17 @@ mod tests {
             ..TrainerSetup::default()
         };
         set_setup(&data, &suito(), &set).unwrap();
-        assert_eq!(setup(&data, &suito()), set);
+        assert_eq!(setup(&data, &suito()).unwrap(), set);
         // On another computer the identifier differs: the name finds how it is set up, but
         // what measuring the unit found stays that unit's.
         let elsewhere = RememberedDevice {
             id: "uuid".to_owned(),
             ..suito()
         };
-        assert_eq!(setup(&data, &elsewhere), TrainerSetup { trim: 1.0, ..set });
+        assert_eq!(
+            setup(&data, &elsewhere).unwrap(),
+            TrainerSetup { trim: 1.0, ..set }
+        );
         let calibrated = TrainerSetup {
             calibration: Some(Calibration {
                 rollout: Meters(4.9),
@@ -316,15 +328,15 @@ mod tests {
             ..set
         };
         set_setup(&data, &suito(), &calibrated).unwrap();
-        assert_eq!(setup(&data, &elsewhere).calibration, None);
-        assert_eq!(setup(&data, &suito()), calibrated);
+        assert_eq!(setup(&data, &elsewhere).unwrap().calibration, None);
+        assert_eq!(setup(&data, &suito()).unwrap(), calibrated);
         // The fake trainer is a trainer of its own, and brakes nothing: its speed is the power's.
         let fake = RememberedDevice {
             id: String::new(),
             name: orqwa_domain::trainer::FAKE_TRAINER.to_owned(),
         };
         assert_eq!(
-            setup(&data, &fake),
+            setup(&data, &fake).unwrap(),
             TrainerSetup {
                 speed: SpeedSource::Power,
                 ..TrainerSetup::default()
@@ -347,7 +359,7 @@ mod tests {
             devices,
         );
         carry_over(&data).unwrap();
-        let set = setup(&data, &suito());
+        let set = setup(&data, &suito()).unwrap();
         assert_eq!(
             set.drivetrain,
             Drivetrain::SingleCog {
@@ -389,13 +401,13 @@ mod tests {
             devices,
         );
         carry_over(&data).unwrap();
-        let set = setup(&data, &suito());
+        let set = setup(&data, &suito()).unwrap();
         assert_eq!(set.drivetrain, Drivetrain::Cassette);
         assert_eq!(set.difficulty, Percent(70.0));
         // Once only: the file stands from then on.
         set_setup(&data, &suito(), &TrainerSetup::default()).unwrap();
         carry_over(&data).unwrap();
-        assert_eq!(setup(&data, &suito()), TrainerSetup::default());
+        assert_eq!(setup(&data, &suito()).unwrap(), TrainerSetup::default());
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -412,7 +424,47 @@ mod tests {
         crate::profiles::save(&data, "dan", &profile).unwrap();
         let text = std::fs::read_to_string(data.join("profiles/dan/profile.toml")).unwrap();
         assert!(!text.contains("drivetrain"), "{text}");
-        assert_eq!(setup(&data, &suito()).drivetrain, Drivetrain::Cassette);
+        assert_eq!(
+            setup(&data, &suito()).unwrap().drivetrain,
+            Drivetrain::Cassette
+        );
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn devices_saved_before_the_carry_over_keep_the_calibration() {
+        let data = temp_dir("devices-saved");
+        rider(
+            &data,
+            "eva",
+            "name = \"Eva\"\n",
+            "[trainer]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n\n\
+             [trainer_calibration]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n\
+             rollout_m = 4.9\nmass_kg = 80.0\n",
+        );
+        // The trainer reconnecting at start is remembered again before any profile is saved.
+        crate::profiles::remember_device(
+            &data,
+            "eva",
+            crate::profiles::DeviceRole::Trainer,
+            suito(),
+        )
+        .unwrap();
+        let calibration = setup(&data, &suito()).unwrap().calibration.unwrap();
+        assert_eq!(calibration.rollout, Meters(4.9));
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_file_is_an_error_and_is_not_overwritten() {
+        let data = temp_dir("damaged");
+        std::fs::write(data.join(FILE), "[[trainer]\nid = ").unwrap();
+        assert!(setup(&data, &suito()).is_err());
+        assert!(set_setup(&data, &suito(), &TrainerSetup::default()).is_err());
+        assert_eq!(
+            std::fs::read_to_string(data.join(FILE)).unwrap(),
+            "[[trainer]\nid = "
+        );
         std::fs::remove_dir_all(data).unwrap();
     }
 }
