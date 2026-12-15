@@ -206,7 +206,12 @@ pub fn set_setup(
 /// # Errors
 /// On file system errors.
 pub fn carry_over(data_dir: &Path) -> Result<(), ProfileError> {
-    if data_dir.join(FILE).exists() || !data_dir.join("profiles").exists() {
+    // Not before the settings from before R82 have reached riders' devices files: the trainer
+    // they remembered is among those riders used, and this is done once.
+    if data_dir.join(FILE).exists()
+        || !data_dir.join("profiles").exists()
+        || crate::profiles::settings_keep_devices(data_dir)
+    {
         return Ok(());
     }
     write(data_dir, &carried_over(data_dir))
@@ -215,16 +220,18 @@ pub fn carry_over(data_dir: &Path) -> Result<(), ProfileError> {
 /// The trainers' setups as riders' files had them (R403). Riders go in the order they last
 /// used their devices, so where two set up one trainer differently, the last one's stands.
 fn carried_over(data_dir: &Path) -> TrainersFile {
-    let mut riders: Vec<LegacyTrainer> = std::fs::read_dir(data_dir.join("profiles"))
+    let mut riders: Vec<(LegacyTrainer, String)> = std::fs::read_dir(data_dir.join("profiles"))
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
                 .filter_map(|entry| entry.file_name().to_str().map(str::to_owned))
-                .map(|id| legacy_trainer(data_dir, &id))
-                .collect()
+                .map(|id| (legacy_trainer(data_dir, &id), id))
+                .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    riders.sort_by_key(|rider| rider.used);
+    // Riders used at the same time go in name order, whatever order the folder lists them in.
+    riders.sort_by(|(a, a_id), (b, b_id)| a.used.cmp(&b.used).then_with(|| a_id.cmp(b_id)));
+    let riders: Vec<LegacyTrainer> = riders.into_iter().map(|(rider, _)| rider).collect();
     let mut file = TrainersFile::default();
     for rider in riders {
         let set_up = |file: &mut TrainersFile, trainer: &RememberedDevice| -> usize {
@@ -493,6 +500,9 @@ mod tests {
             "active_profile = \"fay\"\n\n[trainer]\nid = \"AA:BB\"\nname = \"SUITO-T 1234\"\n",
         )
         .unwrap();
+        // Not before the settings have reached the riders, as when carrying them failed.
+        carry_over(&data).unwrap();
+        assert!(!data.join(FILE).exists());
         // As velo^orbit starts: the settings first, then the trainers.
         crate::profiles::carry_over(&data, &data.join("computer.toml")).unwrap();
         carry_over(&data).unwrap();

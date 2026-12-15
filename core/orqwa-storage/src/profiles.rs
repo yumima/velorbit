@@ -885,10 +885,11 @@ pub fn carry_over(data_dir: &Path, file: &Path) -> Result<(), ProfileError> {
                 } else {
                     used - std::time::Duration::from_secs(1)
                 };
-                std::fs::File::options()
+                // Best effort: a folder that keeps no times leaves the riders in name order.
+                let _ = std::fs::File::options()
                     .write(true)
-                    .open(devices_path(data_dir, &rider.id))?
-                    .set_modified(used)?;
+                    .open(devices_path(data_dir, &rider.id))
+                    .and_then(|file| file.set_modified(used));
             }
         }
     }
@@ -1142,6 +1143,12 @@ pub fn set_courses_view(data_dir: &Path, view: &CoursesView) -> Result<(), Profi
     let mut settings = settings(data_dir);
     settings.courses_view = Some(view.clone());
     save_settings(data_dir, &settings)
+}
+
+/// Whether the settings still keep devices for every rider, as before R82: they have not
+/// reached riders' devices files yet (R403).
+pub(crate) fn settings_keep_devices(data_dir: &Path) -> bool {
+    settings(data_dir).take_devices().is_some()
 }
 
 fn settings(data_dir: &Path) -> Settings {
