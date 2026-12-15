@@ -7,6 +7,8 @@ extends PanelContainer
 ## width, so its cards share the row; the route grows with it.
 
 signal pressed
+## The card came into view, for what only a card that is seen needs: its map (R408).
+signal seen
 
 ## The narrowest a card gets.
 const WIDTH: float = 300.0
@@ -16,6 +18,7 @@ const MAP_ASPECT: float = 640.0 / 1072.0
 var _path_card: PathCard = PathCard.new()
 var _title: Label = Label.new()
 var _press_attempt: bool = false
+var _seen: VisibleOnScreenNotifier2D = VisibleOnScreenNotifier2D.new()
 
 
 func _init(course: Dictionary, imperial: bool, interactive: bool = true) -> void:
@@ -41,6 +44,9 @@ func _init(course: Dictionary, imperial: bool, interactive: bool = true) -> void
 	rows.add_child(_path_card)
 	# A library route (R346) tells whether the rider has it or has ridden it.
 	var about: Dictionary = course.get("library", {})
+	_seen.screen_entered.connect(seen.emit)
+	add_child(_seen)
+	resized.connect(func() -> void: _seen.rect = Rect2(Vector2.ZERO, size))
 	if course.get("in_progress", false):
 		_path_card.add_child(_corner_badge(tr("In progress")))
 	elif not about.is_empty() and course.get("last_ridden_unix_s") != null:
@@ -97,7 +103,10 @@ static func _corner_badge(text: String) -> MarginContainer:
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	badge.add_theme_stylebox_override("panel", UiTheme.chip(true))
+	var chip: StyleBoxFlat = UiTheme.chip(true)
+	# Opaque: it lies on the map, whose colours and names would show through (R408).
+	chip.bg_color = UiTheme.RAISED.blend(chip.bg_color)
+	badge.add_theme_stylebox_override("panel", chip)
 	var label: Label = Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", 12)

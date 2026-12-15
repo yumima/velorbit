@@ -199,6 +199,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   shift (R397)
 - [x] 57. A device back after a drop reconnects at once; the ride pauses when the rider stops
   pedalling and goes on as they pedal (R398)
+- [x] 58. Bright maps on the course cards, and maps on the Public library's cards, which had none;
+  courses' dark pictures are redrawn as their cards are seen (R408)
 
 ## Needs the rider or the maintainer
 

@@ -421,6 +421,7 @@ pub fn catalogue_entry(route: &Route, countries: Vec<CourseCountry>, about: Abou
         place: about.place,
         shape,
         route_key: Some(route.key()),
+        start: Some(start_of(route.origin())),
         track: rounded(&view::track(route, PREVIEW_POINTS)),
         profile: rounded(&view::elevation_profile(route, PREVIEW_POINTS)),
         added: about.added,
@@ -428,6 +429,12 @@ pub fn catalogue_entry(route: &Route, countries: Vec<CourseCountry>, about: Abou
         prepared_with: orqwa_storage::route_library::PREPARATION,
         collections: about.collections,
     }
+}
+
+/// Where a route starts, as the catalogue keeps it: to about a metre, as its track is.
+#[must_use]
+pub fn start_of((lat, lon): (f64, f64)) -> [f64; 2] {
+    [lat, lon].map(|degrees| (degrees * 1e5).round() / 1e5)
 }
 
 /// `points` thinned as a course card's are, to the metre: enough for a card, and the
@@ -466,6 +473,7 @@ mod tests {
             place: "Sóller".to_owned(),
             shape: Some(Shape::OutAndBack),
             route_key: None,
+            start: None,
             track: vec![[0.0, 0.0], [100.0, 100.0]],
             #[allow(clippy::cast_possible_truncation)] // a test's whole kilometres and metres
             profile: vec![[0.0, 10.0], [(km * 1000.0) as f32, 10.0 + gain as f32]],

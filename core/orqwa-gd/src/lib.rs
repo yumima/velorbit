@@ -572,6 +572,10 @@ impl OrqwaApp {
     #[signal]
     fn route_library_failed(message: GString);
 
+    /// The map `want_card_map` asked for `id` is there to draw (R408): `take_card_map` has it.
+    #[signal]
+    fn card_map_ready(id: GString);
+
     /// The regions Geofabrik offers for map detail (ADR 0033), asked for with
     /// `load_region_offers`: `[{id, name, parent}]`, `parent` "" for a continent.
     #[signal]
@@ -2397,8 +2401,8 @@ impl OrqwaApp {
             .unwrap_or_default()
     }
 
-    /// Whether the course at `path` is to get a new map picture (#203): it has none, or one of
-    /// its route's corridor only.
+    /// Whether the course at `path` is to get a new map picture (#203): it has none, one of
+    /// its route's corridor only, or a dark one (R408).
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     #[allow(clippy::unused_self)] // a #[func] is called on the node
@@ -2407,8 +2411,9 @@ impl OrqwaApp {
     }
 
     /// The map to draw the picture of the course at `path` from (#203), when it is the loaded
-    /// course and its map came with it; empty otherwise. `{size, frame, background, vertices,
-    /// colors, lines, labels}`: the picture's `size` in pixels; the `frame` of land it shows
+    /// course and its map came with it; empty otherwise. `{size, frame, bright, background,
+    /// vertices, colors, lines, labels}`: the picture's `size` in pixels; whether it is `bright`
+    /// (R408), for what is drawn over it to stand out; the `frame` of land it shows
     /// and everything on it in metres east/north of the route start (as in `track()`); woods,
     /// towns and lakes as coloured triangles (`vertices`, `colors`); `lines` as
     /// `[{points, width, color}]` in drawing order, `width` in pixels; `labels` as
@@ -2422,7 +2427,9 @@ impl OrqwaApp {
         self.app
             .as_ref()
             .and_then(|app| app.course_map(&path))
-            .map_or_else(VarDictionary::new, |map| course_map_dict(map, map.frame))
+            .map_or_else(VarDictionary::new, |map| {
+                course_map_dict(map, map.frame, true)
+            })
     }
 
     /// What a ride's summary card (R366) shows of the loaded course, without its ends near the
@@ -2447,7 +2454,8 @@ impl OrqwaApp {
             .and_then(|(map, _)| map)
             .zip(orqwa_world::course_map::Frame::around(&track))
             .map_or_else(VarDictionary::new, |(map, frame)| {
-                course_map_dict(map, frame)
+                // The summary card is dark.
+                course_map_dict(map, frame, false)
             });
         let vectors = |points: Vec<(f64, f64)>| -> PackedVector2Array {
             points.into_iter().map(|(a, b)| vector2(a, b)).collect()
@@ -2466,6 +2474,55 @@ impl OrqwaApp {
         let bytes = png.to_vec();
         let path = PathBuf::from(path.to_string());
         self.command(|app| app.set_course_preview(&path, &bytes));
+    }
+
+    /// Asks for the map to draw a card's picture from (R408): `id` is the path of a course whose
+    /// picture is outdated, or the id of a library route without one. `card_map_ready` follows
+    /// once it is there; nothing where no map can be had.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn want_card_map(&mut self, id: GString) {
+        if let Some(app) = self.app.as_mut() {
+            app.want_card_map(&id.to_string());
+        }
+    }
+
+    /// The map `card_map_ready` told of for `id`, once: `{map, track, profile}`, as
+    /// `course_map()`, `track()` and a library card give them, `profile` empty for a course;
+    /// empty otherwise.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn take_card_map(&mut self, id: GString) -> VarDictionary {
+        let id = id.to_string();
+        let Some(found) = self.app.as_mut().and_then(|app| app.take_card_map(&id)) else {
+            return VarDictionary::new();
+        };
+        let track: PackedVector2Array = found.track.iter().map(|&(e, n)| vector2(e, n)).collect();
+        vdict! {
+            "map" => &course_map_dict(&found.map, found.map.frame, true),
+            "track" => &track,
+            "profile" => &points(&found.profile),
+        }
+    }
+
+    /// The map picture kept for the library's route `id` (R408): a PNG, empty without one.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn library_picture(&mut self, id: GString) -> PackedByteArray {
+        self.app
+            .as_mut()
+            .and_then(|app| app.library_picture(&id.to_string()))
+            .map(|png| PackedByteArray::from(png.as_slice()))
+            .unwrap_or_default()
+    }
+
+    /// Keeps `png`, the map picture the app drew, for the library's route `id` (R408).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn set_library_picture(&mut self, id: GString, png: PackedByteArray) {
+        if let Some(app) = self.app.as_mut() {
+            app.set_library_picture(&id.to_string(), &png.to_vec());
+        }
     }
 
     /// Whether the ride view's control bar is folded away to its corner (#189).
@@ -5010,14 +5067,14 @@ impl OrqwaApp {
         };
         let style = app.profile().profile.map_style;
         let mesh = |flat: &orqwa_world::FlatMap| {
-            let (vertices, colors) = flat_map_arrays(flat, style);
+            let (vertices, colors) = flat_map_arrays(flat, |f| f.color(style));
             vdict! { "vertices" => &vertices, "colors" => &colors }
         };
         let empty = orqwa_world::FlatMap::default();
         vdict! {
-            "background" => map_color(MapFeature::Land, style),
+            "background" => map_color(MapFeature::Land.color(style)),
             "land" => &mesh(land.map_or(&empty, |l| &l.areas)),
-            "lines" => &map_lines(land.map_or(&[][..], |l| &l.lines[..]), style),
+            "lines" => &map_lines(land.map_or(&[][..], |l| &l.lines[..]), |f| f.color(style)),
             "corridor" => &mesh(corridor),
         }
     }
@@ -5512,6 +5569,9 @@ impl OrqwaApp {
                     .course_added()
                     .emit(&GString::from(path.as_str()));
             }
+            AppEvent::CardMapReady(id) => {
+                self.signals().card_map_ready().emit(&GString::from(&id));
+            }
             AppEvent::CoursesChanged => self.signals().courses_changed().emit(),
             AppEvent::Moment(moment) => self.signals().moment().emit(&moment_dict(&moment)),
             AppEvent::RememberedMissing(names) => {
@@ -5842,14 +5902,22 @@ fn country_name_or_godots(code: &str) -> String {
     }
 }
 
-/// `map` for drawing within `frame`, as `OrqwaApp.course_map()` describes it.
+/// `map` for drawing within `frame`, as `OrqwaApp.course_map()` describes it, in the cards'
+/// bright colours (R408) or, not `bright`, in black and greys, for a dark picture.
 fn course_map_dict(
     map: &orqwa_world::course_map::CourseMap,
     frame: orqwa_world::course_map::Frame,
+    bright: bool,
 ) -> VarDictionary {
     use orqwa_world::course_map::{PICTURE, PlaceKind};
-    // The cards' pictures are dark whatever the rider's minimap.
-    let style = MapStyle::Dark;
+    // Their own colours, whatever the rider's minimap.
+    let color = |feature: MapFeature| {
+        if bright {
+            feature.picture_color()
+        } else {
+            feature.color(MapStyle::Dark)
+        }
+    };
     let mut labels = VarArray::new();
     for label in &map.labels {
         let kind = match label.kind {
@@ -5872,14 +5940,15 @@ fn course_map_dict(
         i32::try_from(PICTURE[0]).unwrap_or(i32::MAX),
         i32::try_from(PICTURE[1]).unwrap_or(i32::MAX),
     );
-    let (vertices, colors) = flat_map_arrays(&map.areas, style);
+    let (vertices, colors) = flat_map_arrays(&map.areas, color);
     vdict! {
         "size" => size,
         "frame" => frame,
-        "background" => map_color(MapFeature::Land, style),
+        "bright" => bright,
+        "background" => map_color(color(MapFeature::Land)),
         "vertices" => &vertices,
         "colors" => &colors,
-        "lines" => &map_lines(&map.lines, style),
+        "lines" => &map_lines(&map.lines, color),
         "labels" => &labels,
     }
 }
@@ -6300,22 +6369,25 @@ fn sync_marks(marks: &PackedVector2Array) -> Vec<orqwa_app::SyncMark> {
         .collect()
 }
 
-/// A flat map's triangles and their colours in `style`, for an `ArrayMesh`.
+/// A flat map's triangles and the `color` of each, for an `ArrayMesh`.
 fn flat_map_arrays(
     flat: &orqwa_world::FlatMap,
-    style: MapStyle,
+    color: impl Fn(MapFeature) -> [f32; 4],
 ) -> (PackedVector2Array, PackedColorArray) {
     let vertices = flat
         .vertices
         .iter()
         .map(|&[x, y]| Vector2::new(x, y))
         .collect();
-    let colors = flat.features.iter().map(|&f| map_color(f, style)).collect();
+    let colors = flat.features.iter().map(|&f| map_color(color(f))).collect();
     (vertices, colors)
 }
 
-/// A course map's rivers and roads as `[{points, width, color}]`, coloured in `style`.
-fn map_lines(lines: &[orqwa_world::course_map::Line], style: MapStyle) -> VarArray {
+/// A course map's rivers and roads as `[{points, width, color}]`, each in its feature's `color`.
+fn map_lines(
+    lines: &[orqwa_world::course_map::Line],
+    color: impl Fn(MapFeature) -> [f32; 4],
+) -> VarArray {
     let mut array = VarArray::new();
     for line in lines {
         let points: PackedVector2Array = line
@@ -6327,7 +6399,7 @@ fn map_lines(lines: &[orqwa_world::course_map::Line], style: MapStyle) -> VarArr
             &vdict! {
                 "points" => &points,
                 "width" => line.width,
-                "color" => map_color(line.feature, style),
+                "color" => map_color(color(line.feature)),
             }
             .to_variant(),
         );
@@ -6335,8 +6407,7 @@ fn map_lines(lines: &[orqwa_world::course_map::Line], style: MapStyle) -> VarArr
     array
 }
 
-fn map_color(feature: MapFeature, style: MapStyle) -> Color {
-    let [r, g, b, a] = feature.color(style);
+fn map_color([r, g, b, a]: [f32; 4]) -> Color {
     Color::from_rgba(r, g, b, a)
 }
 

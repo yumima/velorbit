@@ -151,3 +151,10 @@ never rebuilt, are a file of their own, `.oqx` ([ADR 0042](0042-world-files.md))
 prepared from, as `<platform>:<route id>` (e.g. `rwgps:12345`). Picking that route again opens
 the course instead of fetching and preparing it a second time, whatever the course has been
 renamed to. Older releases ignore the entry, so the format stays 1.
+
+## Amendment 2026-12-15: bright map pictures (R408)
+
+`map.png` is drawn in bright colours. Its zip entry says so in its comment (`bright-1`); a picture
+without that comment is from before and is drawn again, when its card is seen or its course opened,
+from the map tiles in the file. The name stays, so earlier versions show the new picture, and so
+does what identifies a course in group rides (#435), which leaves `map.png` out. The format stays 1.

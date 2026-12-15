@@ -70,6 +70,10 @@ var _empty: Label = Label.new()
 var _no_match: VBoxContainer = VBoxContainer.new()
 ## Each course's map picture by path, read once from its file rather than on every keystroke.
 var _maps: Dictionary[String, PackedByteArray] = {}
+## Draws the maps of the cards in view that have none, or a dark one (R408).
+var _card_maps: CardMaps = CardMaps.new()
+## The gallery's cards by path or library id, to give each its map once it is drawn.
+var _cards: Dictionary[String, CourseCard] = {}
 var _import_button: Button = Button.new()
 ## Routes from Ride with GPS (R324, R335).
 var _rwgps: RwgpsFinder = RwgpsFinder.new()
@@ -111,6 +115,9 @@ func bind(orqwa: OrqwaApp) -> void:
 	# A file is given once: only take it while it can be prepared, here and now.
 	_rwgps.can_take = func() -> bool: return is_visible_in_tree() and not _is_busy()
 	_orqwa.courses_changed.connect(refresh)
+	_card_maps.bind(_orqwa)
+	_card_maps.drawn.connect(_on_map_drawn)
+	_library.map_wanted = _map_of
 	_orqwa.failed.connect(_on_failed)
 	_library.bind(_orqwa)
 	_library.route_ready.connect(_take_route)
@@ -144,6 +151,7 @@ func refresh() -> void:
 		_build_chips()
 	for child: Node in _gallery.get_children():
 		child.queue_free()
+	_cards.clear()
 	var library: Dictionary = (
 		_orqwa.route_library(query()) if _public_view else _orqwa.course_library(query())
 	)
@@ -216,6 +224,7 @@ func _init() -> void:
 	# A child from the start, so that it goes with the tab even when the tab is never bound.
 	add_child(_rwgps)
 	add_child(_library)
+	add_child(_card_maps)
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 24)
 	header.add_child(_heading)
@@ -568,22 +577,38 @@ func _add_group(group: Dictionary) -> void:
 		var card: CourseCard = CourseCard.new(course, imperial)
 		card.custom_minimum_size.x = width
 		var course_path: String = course["path"]
+		_cards[course_path] = card
+		card.set_map(_map_of(course))
 		if _public_view:
-			# A library route has no map picture: its line is drawn on the card.
 			card.pressed.connect(_library.open.bind(course))
-			cards.add_child(card)
-			continue
-		if not _maps.has(course_path):
-			# A world's card shows its cover; each route's own picture is on its page.
-			_maps[course_path] = (
-				_orqwa.world_preview(course_path)
-				if course.has("routes")
-				else _orqwa.course_preview(course_path)
-			)
-		card.set_map(_maps[course_path])
-		card.pressed.connect(_open_card.bind(course))
+		else:
+			card.pressed.connect(_open_card.bind(course))
+		if not course.has("routes"):
+			card.seen.connect(_card_maps.want.bind(course))
 		cards.add_child(card)
 	_gallery.add_child(cards)
+
+
+## The map picture of `course`, a card of either collection; empty until it has one.
+func _map_of(course: Dictionary) -> PackedByteArray:
+	var path: String = course["path"]
+	if not _maps.has(path):
+		if course.has("library"):
+			_maps[path] = _orqwa.library_picture(path)
+		elif course.has("routes"):
+			# A world's card shows its cover; each route's own picture is on its page.
+			_maps[path] = _orqwa.world_preview(path)
+		else:
+			_maps[path] = _orqwa.course_preview(path)
+	return _maps[path]
+
+
+## A card's map was drawn: shown at once where its card, or the route's dialog, still is.
+func _on_map_drawn(id: String, png: PackedByteArray) -> void:
+	_maps[id] = png
+	if _cards.has(id):
+		_cards[id].set_map(png)
+	_library.show_map(id, png)
 
 
 func _open_card(card: Dictionary) -> void:

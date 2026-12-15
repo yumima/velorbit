@@ -20,7 +20,7 @@ use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use zip::write::SimpleFileOptions;
+use zip::write::{FullFileOptions, SimpleFileOptions};
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 pub mod shared;
@@ -38,6 +38,10 @@ const PREVIEW: &str = "map.png";
 /// The picture of courses prepared before #203: the route's corridor only. Shown until the
 /// course gets a new one.
 const CORRIDOR_PREVIEW: &str = "preview.png";
+/// The zip comment of a [`PREVIEW`] drawn in bright colours (R408). In the comment rather than
+/// under another name, so that an earlier Velorbit shows the picture too and a course stays the
+/// same course to [`key_material`]. Raise it when the pictures are to be drawn anew.
+const PREVIEW_STYLE: &str = "bright-1";
 
 /// Reading or writing a course file failed.
 #[derive(Debug, thiserror::Error)]
@@ -313,6 +317,15 @@ pub fn route_gpx(path: &Path) -> Result<String, CourseError> {
 /// [`CourseError::NewerFormat`] for files from a newer ORQWA, [`CourseError::UnsafePath`] for
 /// entries that would land outside `data_root`, or an I/O, zip or manifest error.
 pub fn unpack(path: &Path, data_root: &Path) -> Result<Unpacked, CourseError> {
+    unpack_under(path, data_root, Path::new(""))
+}
+
+/// Like [`unpack`], but only the data files below the directory `under` of `data_root`, for
+/// what needs a few of a course's files.
+///
+/// # Errors
+/// As for [`unpack`].
+pub fn unpack_under(path: &Path, data_root: &Path, under: &Path) -> Result<Unpacked, CourseError> {
     let mut zip = ZipArchive::new(BufReader::new(File::open(path)?))?;
     let manifest = manifest_of(&mut zip)?;
     let mut gpx = String::new();
@@ -336,7 +349,7 @@ pub fn unpack(path: &Path, data_root: &Path) -> Result<Unpacked, CourseError> {
             return Err(CourseError::UnsafePath(entry_name));
         }
         let target = data_root.join(relative);
-        if target.exists() {
+        if !relative.starts_with(under) || target.exists() {
             continue;
         }
         if let Some(parent) = target.parent() {
@@ -386,11 +399,23 @@ pub fn preview(path: &Path) -> Option<Vec<u8>> {
 /// Whether the course lacks a map picture of the land around its whole route (#203): it has
 /// none, or one of its corridor only.
 #[must_use]
+pub fn preview_lacks_land(path: &Path) -> bool {
+    preview_style(path).is_none()
+}
+
+/// Whether the course is to get a new map picture: it lacks one of its land, or has one in the
+/// dark colours of before R408.
+#[must_use]
 pub fn preview_outdated(path: &Path) -> bool {
-    File::open(path)
-        .ok()
-        .and_then(|file| ZipArchive::new(BufReader::new(file)).ok())
-        .is_none_or(|zip| zip.index_for_name(PREVIEW).is_none())
+    preview_style(path).is_none_or(|style| style != PREVIEW_STYLE)
+}
+
+/// The style the course's map picture says it was drawn in, empty for one from before R408;
+/// `None` without a picture of its land.
+fn preview_style(path: &Path) -> Option<String> {
+    let mut zip = ZipArchive::new(BufReader::new(File::open(path).ok()?)).ok()?;
+    let entry = zip.by_name(PREVIEW).ok()?;
+    Some(entry.comment().to_owned())
 }
 
 /// What the 3D world of the course at `path` is built from (#237), as a short text: its track
@@ -508,7 +533,9 @@ pub fn set_preview(path: &Path, png: &[u8]) -> Result<(), CourseError> {
             // A PNG is compressed already.
             out.start_file(
                 PREVIEW,
-                SimpleFileOptions::default().compression_method(CompressionMethod::Stored),
+                FullFileOptions::default()
+                    .compression_method(CompressionMethod::Stored)
+                    .with_file_comment(PREVIEW_STYLE),
             )?;
             out.write_all(png)?;
             Ok(())
@@ -778,6 +805,61 @@ mod tests {
         assert!(!preview_outdated(&path));
         let mut zip = ZipArchive::new(File::open(&path).unwrap()).unwrap();
         assert!(zip.by_name(CORRIDOR_PREVIEW).is_err());
+    }
+
+    #[test]
+    fn a_dark_picture_shows_until_the_course_gets_a_bright_one() {
+        // R408: the pictures of before were black and greys, and say nothing of their style.
+        let dir = temp_dir("dark-preview");
+        let path = dir.join("lake.oqc");
+        write(&path, &manifest(), "<gpx/>", &dir, &[]).unwrap();
+        rewrite(
+            &path,
+            |_| false,
+            |out| {
+                out.start_file(PREVIEW, SimpleFileOptions::default())?;
+                out.write_all(b"PNG dark")?;
+                Ok(())
+            },
+        )
+        .unwrap();
+        let key = key_material(&path).unwrap();
+
+        assert_eq!(preview(&path).as_deref(), Some(&b"PNG dark"[..]));
+        assert!(preview_outdated(&path));
+        assert!(!preview_lacks_land(&path), "its land came with it");
+
+        set_preview(&path, b"PNG bright").unwrap();
+
+        assert!(!preview_outdated(&path));
+        assert_eq!(key_material(&path).unwrap(), key, "the same course");
+        // Writing the course again for another reason leaves the picture what it is.
+        rewrite_manifest(&path, &manifest()).unwrap();
+        assert!(!preview_outdated(&path));
+    }
+
+    #[test]
+    fn only_the_files_asked_for_are_unpacked() {
+        let dir = temp_dir("unpack-under");
+        let root = dir.join("cache");
+        let files: Vec<PathBuf> = ["osm/v1/10/1/2.pbf", "osm/v1/14/3/4.pbf", "terrain/5.png"]
+            .iter()
+            .map(|name| {
+                let file = root.join(name);
+                std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+                std::fs::write(&file, b"tile").unwrap();
+                file
+            })
+            .collect();
+        let path = dir.join("lake.oqc");
+        write(&path, &manifest(), "<gpx/>", &root, &files).unwrap();
+        let out = dir.join("out");
+
+        let unpacked = unpack_under(&path, &out, Path::new("osm/v1/10")).unwrap();
+
+        assert_eq!(unpacked.gpx, "<gpx/>");
+        assert!(out.join("osm/v1/10/1/2.pbf").exists());
+        assert!(!out.join("osm/v1/14").exists() && !out.join("terrain").exists());
     }
 
     #[test]

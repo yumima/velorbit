@@ -59,8 +59,8 @@ func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 
 
-## Shows `card`, a card of `OrqwaApp.route_library()`.
-func open(card: Dictionary) -> void:
+## Shows `card`, a card of `OrqwaApp.route_library()`, on its map `png` (R408), empty for none.
+func open(card: Dictionary, png: PackedByteArray = PackedByteArray()) -> void:
 	_card = card
 	var about: Dictionary = card.get("library", {})
 	title = card["name"]
@@ -85,6 +85,7 @@ func open(card: Dictionary) -> void:
 	_path_card.set_track(track)
 	var profile: PackedVector2Array = card.get("profile", PackedVector2Array())
 	_path_card.set_profile(profile)
+	_path_card.set_map(png)
 	_profile.gradient_colours = _orqwa.profile().get("gradient_colours", false)
 	_profile.set_profile(profile)
 	_profile.visible = not profile.is_empty()
@@ -106,6 +107,12 @@ func open(card: Dictionary) -> void:
 	_add.visible = own.is_empty()
 	popup_centered()
 	get_ok_button().grab_focus()
+
+
+## Puts the map `png` under the route if it is `id`'s, as it was drawn while the dialog is open.
+func show_map(id: String, png: PackedByteArray) -> void:
+	if visible and _card.get("path", "") == id:
+		_path_card.set_map(png)
 
 
 func _on_confirmed() -> void:

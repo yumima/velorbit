@@ -1,7 +1,7 @@
 //! A course's map (#192, #203): the land around the whole route with its waters, roads and the
 //! names of its towns, framed for the course's card, from map tiles as detailed as the frame
-//! needs. The card's picture is drawn from it once, in the dark [`MapStyle`] (after CARTO's
-//! Dark Matter), and kept in the course file; the tiles are kept too, so the ride's minimap
+//! needs. The card's picture is drawn from it once, in bright colours
+//! ([`MapFeature::picture_color`], R408), and kept in the course file; the tiles are kept too, so the ride's minimap
 //! shows the same land around the whole route in the rider's style (R70).
 //!
 //! [`MapStyle`]: orqwa_domain::profile::MapStyle
