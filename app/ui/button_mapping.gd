@@ -17,16 +17,24 @@ var _orqwa: OrqwaApp
 var _grid: GridContainer = GridContainer.new()
 var _press_headings: Array[Label] = []
 var _channel_captions: Array[Label] = []
+## A heading row per half of a pair (R407): its caption, then a spacer under each press.
+var _group_rows: Array[Array] = []
 var _assignments: Array[OptionButton] = []
 ## The shifter shown, by the core's name.
 var _model: String = ButtonDialog.DI2
+## The side of a pair of shifters whose buttons it shows, "left" or "right", beside the pair's
+## drawing with the other side's across it; empty for every button. Another shifter's buttons
+## all show, whatever the side.
+var _side: String = ""
+var _note: Label = Label.new()
 
 
 ## `compact` keeps the choices narrow, for beside a drawing; else they are wide enough for any
-## action's name.
-func _init(compact: bool = false) -> void:
+## action's name. `side` shows only the "left" or "right" buttons of a pair of shifters.
+func _init(compact: bool = false, side: String = "") -> void:
+	_side = side
 	add_theme_constant_override("separation", 12)
-	var note: Label = Label.new()
+	var note: Label = _note
 	note.text = tr("One action per press: shifting, view, music, workout or nothing.")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", UiTheme.MUTED)
@@ -68,6 +76,13 @@ func _init(compact: bool = false) -> void:
 			)
 			_assignments.append(option)
 			_grid.add_child(option)
+	for group: int in range(2):
+		var row: Array[Control] = [UiTheme.caption("")]
+		for press: int in range(ButtonDialog.PRESSES.size()):
+			row.append(Control.new())
+		for cell: Control in row:
+			_grid.add_child(cell)
+		_group_rows.append(row)
 	add_child(_grid)
 	_label_actions()
 	_layout()
@@ -108,7 +123,6 @@ func _notification(what: int) -> void:
 ## Shows the rows and columns of the shifter's buttons and presses, captioned for it.
 func _layout() -> void:
 	var captions: Array[String] = _captions()
-	var buttons: int = captions.size()
 	var presses: int = ButtonDialog.PRESSES.size()
 	if _model in [ButtonDialog.ZWIFT_CLICK, ButtonDialog.ZWIFT_CLICK_V2, ButtonDialog.ZWIFT_RIDE]:
 		presses = ButtonDialog.CLICK_PRESSES
@@ -119,20 +133,84 @@ func _layout() -> void:
 	for press: int in range(ButtonDialog.PRESSES.size()):
 		_press_headings[press].text = tr(ButtonDialog.PRESSES[press])
 		_press_headings[press].visible = press < presses
+	var shown: Array[int] = _order_rows(captions)
+	# Two sides of a pair stand either side of its drawing: the note would say itself twice.
+	_note.visible = _groups().size() != 1
 	for channel: int in range(ButtonDialog.BUTTON_ROWS):
-		var caption: Label = _channel_captions[channel]
-		caption.visible = channel < buttons
-		if channel < buttons:
-			caption.text = captions[channel]
+		_channel_captions[channel].visible = channel in shown
 		for press: int in range(ButtonDialog.PRESSES.size()):
 			var option: OptionButton = _assignments[channel * ButtonDialog.PRESSES.size() + press]
-			option.visible = channel < buttons and press < presses
+			option.visible = channel in shown and press < presses
 			# The remote's page ends the ride from its header, held: never on one tap.
 			for i: int in range(option.item_count):
 				var action: String = option.get_item_metadata(i)
 				option.set_item_disabled(
 					i, _model == ButtonDialog.PHONE_REMOTE and action == "finish_ride"
 				)
+
+
+## The halves of a pair whose buttons show, each with its heading and rows: both, or the one
+## of this mapping's side; none for a shifter in one piece.
+func _groups() -> Array[Dictionary]:
+	var groups: Array[Dictionary] = []
+	if _model == ButtonDialog.ZWIFT_RIDE:
+		groups = ButtonDialog.RIDE_GROUPS
+	elif _model == ButtonDialog.ZWIFT_CLICK_V2:
+		groups = ButtonDialog.CLICK_V2_GROUPS
+	if groups.is_empty() or _side.is_empty():
+		return groups
+	# The right half comes first in both.
+	return [groups[0 if _side == "right" else 1]]
+
+
+## Puts the rows in the order shown and names them: a pair's buttons grouped under the half
+## they are on (R407), any other shifter's in the core's order. Returns the buttons shown,
+## counted from 0.
+func _order_rows(captions: Array[String]) -> Array[int]:
+	var groups: Array[Dictionary] = _groups()
+	var shown: Array[int] = []
+	var cells: int = 1 + ButtonDialog.PRESSES.size()
+	# After the corner and the presses' headings.
+	var at: int = cells
+	for group: int in range(_group_rows.size()):
+		var used: bool = group < groups.size()
+		# A heading's row is as many cells as the grid has columns now: one more would push
+		# every row after it a cell along.
+		for cell: int in range(_group_rows[group].size()):
+			var filler: Control = _group_rows[group][cell]
+			filler.visible = used and cell < _grid.columns
+		if used:
+			var heading: Label = _group_rows[group][0]
+			heading.text = groups[group]["heading"]
+			at = _place_row(_group_rows[group], at)
+			for row: Array in groups[group]["rows"]:
+				var channel: int = row[0]
+				var name: String = row[1]
+				_channel_captions[channel].text = tr(name)
+				at = _place_row(_channel_row(channel), at)
+				shown.append(channel)
+	if groups.is_empty():
+		for channel: int in range(captions.size()):
+			_channel_captions[channel].text = captions[channel]
+			at = _place_row(_channel_row(channel), at)
+			shown.append(channel)
+	return shown
+
+
+## The caption and choices of the button `channel`, counted from 0.
+func _channel_row(channel: int) -> Array[Control]:
+	var row: Array[Control] = [_channel_captions[channel]]
+	for press: int in range(ButtonDialog.PRESSES.size()):
+		row.append(_assignments[channel * ButtonDialog.PRESSES.size() + press])
+	return row
+
+
+## Moves `row`'s cells to the grid's place `at`; where the next row goes.
+func _place_row(row: Array[Control], at: int) -> int:
+	for cell: Control in row:
+		_grid.move_child(cell, at)
+		at += 1
+	return at
 
 
 ## What the shifter's buttons are called, in the core's numbering.

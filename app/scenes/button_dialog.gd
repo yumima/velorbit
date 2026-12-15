@@ -4,7 +4,7 @@ extends AcceptDialog
 ## opened from the pen on its page under Devices (#228). The names of the shifters, their
 ## buttons, presses and actions are kept here for [ButtonMapping], which a shifter's page shows
 ## beside its drawing: a Di2's four D-Fly channels, a Zwift Click's + and −, a Click v2's ten, a
-## Zwift Ride's fourteen.
+## Zwift Ride's sixteen.
 
 ## The kinds of press, in the core's order.
 # i18n-begin
@@ -26,7 +26,8 @@ const CLICK_V2_BUTTONS: Array[String] = [
 	"Right (left pod)",
 ]
 ## The Zwift Ride's controllers' buttons (R337), in the core's numbering: the Click v2's, then
-## the shift-down paddles and the side buttons.
+## the shift-down paddles, the drop buttons at the levers' tips and the two levers Zwift
+## steers and brakes with (R407).
 const RIDE_BUTTONS: Array[String] = [
 	"Right shift up",
 	"Left shift up",
@@ -40,8 +41,50 @@ const RIDE_BUTTONS: Array[String] = [
 	"Right (left)",
 	"Right shift down",
 	"Left shift down",
-	"Right side button",
-	"Left side button",
+	"Right drop button (RB)",
+	"Left drop button (LB)",
+	"Right lever (ZR)",
+	"Left lever (ZL)",
+]
+## How the shifter's page groups a pair's buttons (R407): by the half they are on, so a
+## rider finds a lever's two directions together, shifting first. Each row is a button in the
+## core's numbering, counted from 0, and its name on that half.
+const RIDE_GROUPS: Array[Dictionary] = [
+	{
+		"heading": "Right shifter",
+		"rows":
+		[
+			[0, "Shift up"],
+			[10, "Shift down"],
+			[12, "Drop button (RB)"],
+			[14, "Lever (ZR)"],
+			[2, "Y"],
+			[3, "Z"],
+			[4, "A"],
+			[5, "B"]
+		],
+	},
+	{
+		"heading": "Left shifter",
+		"rows":
+		[
+			[1, "Shift up"],
+			[11, "Shift down"],
+			[13, "Drop button (LB)"],
+			[15, "Lever (ZL)"],
+			[6, "Up"],
+			[7, "Down"],
+			[8, "Left"],
+			[9, "Right"]
+		],
+	},
+]
+const CLICK_V2_GROUPS: Array[Dictionary] = [
+	{"heading": "Right pod", "rows": [[0, "Plus (+)"], [2, "Y"], [3, "Z"], [4, "A"], [5, "B"]]},
+	{
+		"heading": "Left pod",
+		"rows": [[1, "Minus (−)"], [6, "Up"], [7, "Down"], [8, "Left"], [9, "Right"]],
+	},
 ]
 ## The phone remote's buttons (#228), in the core's numbering: the two big ones, then the
 ## grid below them row by row.
@@ -82,14 +125,14 @@ const ACTION_LABELS: Dictionary[String, String] = {
 	"intensity_up": "Workout intensity +5 %",
 	"intensity_down": "Workout intensity −5 %",
 	"skip_step": "Workout: skip step",
-	"finish_ride": "Finish & save",
+	"finish_ride": "Finish ride & save",
 }
 # i18n-end
 ## A Di2's buttons are its four D-Fly channels.
 const CHANNELS: int = 4
-## The most buttons a shifter has, a Zwift Ride's fourteen: the rows built, shown as far as
+## The most buttons a shifter has, a Zwift Ride's sixteen: the rows built, shown as far as
 ## needed.
-const BUTTON_ROWS: int = 14
+const BUTTON_ROWS: int = 16
 ## A Zwift Click, original or v2, and the Ride tell presses and holds apart, not double presses.
 const CLICK_PRESSES: int = 2
 ## The core's names for the shifters.

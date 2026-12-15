@@ -466,6 +466,10 @@ targets, fixed resistance, release on pause, virtual gears and reconnection. A m
 passes joins the guides' tested devices. Existing device screenshots still apply; the
 adapter adds no controls or layout changes.
 
+The app writes its core's log to `velorbit.log` in its cache folder (R359) at `info`. Start it
+with `VELORBIT_LOG=debug` (or `trace`) to record what a device sends in full, such as each
+button report of a shifter, without another build.
+
 ## Refreshing screenshots
 
 For separate HUD layouts (R207, #483), `SCREENSHOT_HUD_LAYOUTS_ONLY=1 scripts/screenshots.sh`

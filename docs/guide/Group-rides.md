@@ -114,7 +114,7 @@ under **Ride organizer**. Everyone returns to the **Group Rides** lobby, and eac
 recorded effort is saved in **History**.
 
 The group also returns to the lobby when the organizer finishes their course or workout,
-or uses **Finish & save**. A workout on a course still lets you ride on to the course's finish.
+or uses **Finish ride & save**. A workout on a course still lets you ride on to the course's finish.
 Finishing your own ride as a participant does not end your friends' rides.
 
 Everyone stays connected, including voice chat with each microphone as it was. The organizer
@@ -129,7 +129,7 @@ without new invitations or replies.
 Press the **Group Rides** icon, showing two riders, in the bottom-left controls to open the
 group window. Use it to invite friends, control the workout, manage voice or **Leave group**.
 
-Leaving the group keeps your own ride running. Use the normal **Finish & save** controls
+Leaving the group keeps your own ride running. Use the normal **Finish ride & save** controls
 when you want to finish.
 
 To check a friend's connection, look for **Ping** beside their name in the group roster.

@@ -84,7 +84,7 @@ impl App {
         }
     }
 
-    /// Whether Finish & save should offer to remember this unfinished solo course ride.
+    /// Whether Finish ride & save should offer to remember this unfinished solo course ride.
     #[must_use]
     pub fn can_save_continuation(&self) -> bool {
         self.ride.as_ref().is_some_and(|active| {

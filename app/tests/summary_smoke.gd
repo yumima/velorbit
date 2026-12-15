@@ -301,8 +301,8 @@ func _finish_and_abort_from_settings(
 		"ride actions have their own column beside the settings"
 	)
 	_check(
-		settings._abort.position.y < settings._back.position.y,
-		"Back stays separate from the actions that end the ride"
+		settings._back.position.y < settings._finish.position.y - settings._back.size.y,
+		"Back comes first, apart from the actions that end the ride"
 	)
 	var abort_ring: StyleBoxFlat = settings._abort.get_theme_stylebox("focus") as StyleBoxFlat
 	_check(abort_ring.border_color == UiTheme.DANGER, "Abort uses a matching red focus ring")

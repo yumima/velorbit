@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use orqwa_domain::battery::Battery;
-use orqwa_domain::shifting::ButtonPress;
+use orqwa_domain::shifting::{ButtonPress, SideState};
 use orqwa_domain::telemetry::{Telemetry, TrainerControl};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -28,13 +28,14 @@ pub enum DeviceEvent {
     /// How full the device's batteries are now, told when connected and whenever a level
     /// changes (R97).
     Battery(Battery),
-    /// Which halves of a pair of controllers (a Zwift Ride's, a Click v2's pods) work now:
-    /// told when connected and when a half joins (R399).
+    /// How the halves of a pair of controllers (a Zwift Ride's, a Click v2's pods) are doing
+    /// now: told when connected, when a half joins and when one's lock shows or is ruled out
+    /// (R399, R407).
     Sides {
-        /// The left half's buttons work.
-        left: bool,
-        /// The right half's buttons work.
-        right: bool,
+        /// The left half's buttons.
+        left: SideState,
+        /// The right half's buttons.
+        right: SideState,
     },
 }
 
@@ -75,6 +76,9 @@ pub struct Identity {
     pub manufacturer: Option<String>,
     /// The model, e.g. "SUITO-T".
     pub model: Option<String>,
+    /// The firmware's version, e.g. "1.3.0" (R407): a shifter's, which decides whether Zwift
+    /// locks it.
+    pub firmware: Option<String>,
 }
 
 /// A running device. Dropping the handle stops its driver and disconnects the device in the

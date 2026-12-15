@@ -28,7 +28,7 @@ use orqwa_devices::fake::{FakeHeart, FakeRider};
 use orqwa_domain::profile::{
     Avatar, CalorieEffort, CalorieProfile, CalorieSex, MapStyle, Profile, UnitSystem, Voice,
 };
-use orqwa_domain::shifting::{BUTTONS, ButtonAction, Control, Press, Shift};
+use orqwa_domain::shifting::{BUTTONS, ButtonAction, Control, Press, Shift, SideState};
 use orqwa_domain::telemetry::CadenceSource;
 use orqwa_domain::trainer::{Drivetrain, SpeedSource, TrainerSetup};
 use orqwa_domain::units::{
@@ -796,17 +796,29 @@ impl OrqwaApp {
     /// between rides (R80): `{power, cadence, heart_rate, speed_kmh}`, each null when the
     /// device does not report it, and how full its batteries are (R97): `battery` in percent
     /// for most devices, `battery_left` and `battery_right` for a pair such as the Zwift Click
-    /// v2's pods, null while untold. Empty when nothing came or the kind is unknown.
+    /// v2's pods, null while untold. A shifter also tells how its sides are doing (R407):
+    /// `side_left` and `side_right`, each "off", "checking", "locked" or "working", and its
+    /// `firmware` version, null while untold, and `locks`, whether Zwift locks its left side.
+    /// Empty when nothing came or the kind is unknown.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     fn device_reading(&self, kind: GString) -> VarDictionary {
         let (Some(kind), Some(app)) = (kind_of(&kind.to_string()), self.app.as_ref()) else {
             return VarDictionary::new();
         };
+        let shifter = (kind == DeviceKind::Controller)
+            .then(|| app.bluetooth_shifter_sides())
+            .flatten();
         let (reading, battery) = match (app.device_reading(kind), app.device_battery(kind)) {
-            (None, None) => return VarDictionary::new(),
+            (None, None) if shifter.is_none() => return VarDictionary::new(),
             (reading, battery) => (reading.unwrap_or_default(), battery.unwrap_or_default()),
         };
+        let side = |state: Option<SideState>| {
+            state.map_or_else(Variant::nil, |state| state.name().to_variant())
+        };
+        let firmware = shifter
+            .and_then(|_| app.shifter_firmware())
+            .map_or_else(Variant::nil, |firmware| firmware.to_variant());
         let optional = |value: Option<f64>| value.map_or_else(Variant::nil, |v| v.to_variant());
         let percent = |level: Option<u8>| level.map_or_else(Variant::nil, |l| l.to_variant());
         vdict! {
@@ -817,6 +829,10 @@ impl OrqwaApp {
             "battery" => &percent(battery.level),
             "battery_left" => &percent(battery.left),
             "battery_right" => &percent(battery.right),
+            "side_left" => &side(shifter.map(|(left, _)| left)),
+            "side_right" => &side(shifter.map(|(_, right)| right)),
+            "firmware" => &firmware,
+            "locks" => shifter.is_some() && app.shifter_locks(),
         }
     }
 
@@ -3148,6 +3164,15 @@ impl OrqwaApp {
         }
     }
 
+    /// The model (the core's name) of a shifter listed as `name`, "" where the name does not
+    /// tell: for one used last that the scan has not found yet (R407).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn shifter_model_named(name: GString) -> GString {
+        orqwa_devices::shift::model_named(&name.to_string())
+            .map_or_else(GString::new, |model| GString::from(model.name()))
+    }
+
     /// The name the phone remote's connection is reported by.
     #[func]
     fn phone_remote_name() -> GString {
@@ -3668,8 +3693,8 @@ impl OrqwaApp {
 
     /// What the buttons of the shifter `model` (`"di2"`, `"zwift_click"`, `"zwift_click_v2"`,
     /// `"zwift_ride"` or the phone remote's `"phone_remote"`) do (#139, R84, #228, R337): for
-    /// each button 1–14 (a Di2's D-Fly channels 1–4; a Zwift Click's + is 1 and its − 2, with no
-    /// double press; a Click v2's ten, a Zwift Ride's fourteen; the phone's presses only), the action names of a press, a hold and a double press, "" where
+    /// each button 1–16 (a Di2's D-Fly channels 1–4; a Zwift Click's + is 1 and its − 2, with no
+    /// double press; a Click v2's ten, a Zwift Ride's sixteen, its two levers last; the phone's presses only), the action names of a press, a hold and a double press, "" where
     /// it does nothing. Empty for an unknown model.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
@@ -3693,7 +3718,7 @@ impl OrqwaApp {
             .collect()
     }
 
-    /// Gives `press` (0 a press, 1 a hold, 2 a double press) of button `channel` (1–10) of
+    /// Gives `press` (0 a press, 1 a hold, 2 a double press) of button `channel` (1–16) of
     /// the shifter `model` the action called `action`, or nothing with ""; the other models'
     /// buttons stay as they are (R84). False for an unknown model, press or action.
     #[func]
@@ -5554,9 +5579,20 @@ fn shares(data: &VarDictionary, key: &str) -> Vec<f64> {
         .unwrap_or_default()
 }
 
+/// How a shifter's side is doing as the gear figure's dots take it (R399, R407): 0 not
+/// connected, 1 working, 2 connected and not yet known to work, 3 locked by Zwift.
+fn side_code(state: SideState) -> u8 {
+    match state {
+        SideState::Off => 0,
+        SideState::Working => 1,
+        SideState::Checking => 2,
+        SideState::Locked => 3,
+    }
+}
+
 /// The gear ridden for Godot: its number, teeth and the bike's drivetrain (R363, R378), and
-/// whether the shifter's left and right buttons work (R399), absent without a shifter.
-fn gear_state(g: &orqwa_session::Gear, sides: Option<(bool, bool)>) -> Variant {
+/// how the shifter's left and right buttons are doing (R399, R407), absent without a shifter.
+fn gear_state(g: &orqwa_session::Gear, sides: Option<(SideState, SideState)>) -> Variant {
     let teeth =
         |teeth: &[u8]| -> PackedInt32Array { teeth.iter().map(|t| i32::from(*t)).collect() };
     vdict! {
@@ -5574,7 +5610,7 @@ fn gear_state(g: &orqwa_session::Gear, sides: Option<(bool, bool)>) -> Variant {
         "limit_harder" => g.limit_harder,
         "holds_power" => g.holds_power,
         "shifter" => &sides.map_or_else(Variant::nil, |(left, right)| {
-            PackedByteArray::from(&[u8::from(left), u8::from(right)][..]).to_variant()
+            PackedByteArray::from(&[side_code(left), side_code(right)][..]).to_variant()
         }),
     }
     .to_variant()

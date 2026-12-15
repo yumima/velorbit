@@ -5,7 +5,7 @@ For trends across several rides, see [Analysis](Analysis.md).
 
 ## Quick summary
 
-The summary opens at the finish, or when you choose **Finish & save** in Ride settings.
+The summary opens at the finish, or when you choose **Finish ride & save** in Ride settings.
 It shows your time, distance, climbing and available power, heart-rate and cadence readings.
 It also shows your
 times and average power on completed

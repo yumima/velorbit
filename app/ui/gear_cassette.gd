@@ -25,6 +25,11 @@ const CASSETTE_SIZE: Vector2 = Vector2(132.0, 56.0)
 ## The row under the drivetrain the shifter's dots sit in, and their radius.
 const DOT_ROW: float = 10.0
 const DOT_RADIUS: float = 3.0
+## The core's codes for how a shifter's side is doing (R407).
+const SIDE_OFF: int = 0
+const SIDE_WORKING: int = 1
+const SIDE_CHECKING: int = 2
+const SIDE_LOCKED: int = 3
 const CHAINRING_WIDTH: float = 6.0
 const COG_WIDTH: float = 5.0
 const COG_GAP: float = 2.0
@@ -43,7 +48,9 @@ var _chainrings: PackedInt32Array = []
 var _cogs: PackedInt32Array = []
 var _chainring_index: int = -1
 var _cog_index: int = -1
-## Whether the shifter's left and right buttons work (1 or 0); empty without a shifter.
+## How the shifter's left and right buttons are doing, as the core's codes (R399, R407): 0 not
+## connected, 1 working, 2 connected and not yet known to work, 3 locked by Zwift; empty without
+## a shifter.
 var _sides: PackedByteArray = []
 var _cassette: Control = Control.new()
 var _content: Array[Control] = []
@@ -278,7 +285,9 @@ func _draw_cassette() -> void:
 
 ## The shifter's dots: the left buttons' under the chainrings, which end at `rings_end` (0
 ## where the drivetrain is drawn as one cassette, its easy end then the left's), the right's
-## under the cassette.
+## under the cassette. Red is not connected, green connected and working, amber connected but
+## not working: a padlock where Zwift locks that side, a dot while it is not yet known to work
+## (R407).
 func _draw_sides(area: Vector2, rings_end: float) -> void:
 	if _sides.size() != 2:
 		return
@@ -289,15 +298,28 @@ func _draw_sides(area: Vector2, rings_end: float) -> void:
 	)
 	for pair: Array in [[left_x, _sides[0]], [right_x, _sides[1]]]:
 		var x: float = pair[0]
-		var works: bool = pair[1] == 1
-		_cassette.draw_circle(
-			Vector2(x, y),
-			DOT_RADIUS,
-			UiTheme.SUCCESS if works else UiTheme.DANGER,
-			true,
-			-1.0,
-			true
-		)
+		var code: int = pair[1]
+		if code == SIDE_LOCKED:
+			_draw_padlock(Vector2(x, y))
+		else:
+			_cassette.draw_circle(Vector2(x, y), DOT_RADIUS, side_color(code), true, -1.0, true)
+
+
+## A padlock in the amber of a side connected but not working, as tall as the dots' row.
+func _draw_padlock(at: Vector2) -> void:
+	var body: Rect2 = Rect2(at.x - 3.5, at.y - 0.5, 7.0, 5.0)
+	_cassette.draw_rect(body, UiTheme.WARNING)
+	_cassette.draw_arc(Vector2(at.x, at.y - 0.5), 2.2, PI, TAU, 10, UiTheme.WARNING, 1.4, true)
+
+
+## The colour of a shifter's side by the core's code: red not connected, green working, amber
+## connected but not working.
+static func side_color(code: int) -> Color:
+	if code == SIDE_WORKING:
+		return UiTheme.SUCCESS
+	if code == SIDE_OFF:
+		return UiTheme.DANGER
+	return UiTheme.WARNING
 
 
 ## Whether the shifter's left and right buttons work, as drawn: empty without a shifter.

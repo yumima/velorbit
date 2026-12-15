@@ -110,7 +110,7 @@ world built for each ride, even if you keep worlds. To add a video to a course, 
 
 Save your place in a solo 3D or video course and ride the rest another day:
 
-1. Before the finish, open **Ride settings** with the gear button and choose **Finish & save**.
+1. Before the finish, open **Ride settings** with the gear button and choose **Finish ride & save**.
 2. When asked **Continue another day?**, choose **Yes** to save your place.
 3. Next time, open the course marked **In progress** and press **Continue ride**.
 

@@ -71,7 +71,7 @@ uninstalling deletes velo^orbit's data on the tablet.
    the bike** under **Drivetrain**.
 4. Open **Courses → Twann – Chasseral**. Wait until it is ready, then press **Ride**.
 5. Pedal to ride. Press **P** or space to pause or resume. Use the gear button or **S** to open **Ride settings**.
-6. In **Ride settings**, choose **Finish & save**, then **Done** on the summary. Find the saved ride on **History**.
+6. In **Ride settings**, choose **Finish ride & save**, then **Done** on the summary. Find the saved ride on **History**.
 
 To try velo^orbit without hardware, enable **Fake trainer** under **Devices**.
 See [Devices and riding](Devices-and-riding.md) for controls
@@ -114,9 +114,9 @@ course needs. Free some up, for example under
 
 If Android reports that it could not store the 3D world, check that storage is available,
 then return to the course gallery and open the course again. If this happens during a ride,
-your ride pauses and stays paused. Use **Finish & save** in Ride settings to keep what you
+your ride pauses and stays paused. Use **Finish ride & save** in Ride settings to keep what you
 have ridden before reopening the course. The error pauses only your ride. If you are the organizer,
-**Finish & save** also ends the shared activity.
+**Finish ride & save** also ends the shared activity.
 
 Android also checks the available memory before preparing a 3D ride. If there is too little,
 the error shows the estimated additional need, what is available after a reserve for Android,
@@ -124,7 +124,7 @@ and that reserve, all in **GB**. Close other apps, reduce
 [View distance](Settings.md#graphics-details), or choose a
 smaller course, then return to the gallery and reopen the course. Kept courses still need
 memory to ride. If memory runs short during preparation or riding, your ride pauses and stays
-paused. Use **Finish & save** in Ride settings before reopening the course. If the memory
+paused. Use **Finish ride & save** in Ride settings before reopening the course. If the memory
 check itself fails, reopen velo^orbit and try again.
 
 The pencil beside the name renames the course or adds a video. The bin deletes it; your

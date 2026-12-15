@@ -271,13 +271,26 @@ func _run() -> void:
 	root.add_child(cassette)
 	cassette.show_gear(_orqwa.ride_state()["gear"])
 	_check(cassette.visible and cassette.gear() == second_gear, "the cassette shows the gear")
-	# The shifter's dots (R399): none with the keyboard alone; a Ride on its right half alone.
+	# The shifter's dots (R399, R407): none with the keyboard alone; a Ride on its right half
+	# alone; red not connected, green working, amber connected but not working.
 	_check(cassette.shifter_sides().is_empty(), "no shifter dots without a shifter")
 	var in_gear: Dictionary = _orqwa.ride_state()["gear"]
 	var half: Dictionary = in_gear.duplicate()
 	half["shifter"] = PackedByteArray([0, 1])
 	cassette.show_gear(half)
 	_check(cassette.shifter_sides() == PackedByteArray([0, 1]), "left red, right green")
+	_check(
+		(
+			GearCassette.side_color(GearCassette.SIDE_OFF) == UiTheme.DANGER
+			and GearCassette.side_color(GearCassette.SIDE_WORKING) == UiTheme.SUCCESS
+			and GearCassette.side_color(GearCassette.SIDE_CHECKING) == UiTheme.WARNING
+			and GearCassette.side_color(GearCassette.SIDE_LOCKED) == UiTheme.WARNING
+		),
+		"red off, green working, amber connected but not working"
+	)
+	half["shifter"] = PackedByteArray([GearCassette.SIDE_LOCKED, GearCassette.SIDE_WORKING])
+	cassette.show_gear(half)
+	_check(cassette.shifter_sides() == PackedByteArray([3, 1]), "left locked, right green")
 	# A trainer that cannot brake the gear (R404): told once as it starts, on a cassette too,
 	# and the gear marked as at the trainer's limit meanwhile.
 	var told: Array[int] = [0]

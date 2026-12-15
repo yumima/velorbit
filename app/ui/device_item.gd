@@ -2,7 +2,9 @@ class_name DeviceItem
 extends Button
 ## One kind of device in the Devices list (R393): its icon, what it is, the device chosen and
 ## how it is doing at a glance: a dot in the state's colour and the state in words while it is
-## not connected. Its batteries are under its drawing in the details (R395). Pressed, the list
+## not connected and working. Red is not found or failed, amber connected but not working or
+## on its way, green connected and working; a side Zwift locks shows a padlock for the dot
+## (R407). Its batteries are under its drawing in the details (R395). Pressed, the list
 ## shows its details.
 
 const HEIGHT: int = 64
@@ -22,6 +24,8 @@ var _caption: Label = Label.new()
 var _name: Label = Label.new()
 var _state: Label = Label.new()
 var _dot: Panel = Panel.new()
+## The padlock that stands for the dot while the device is locked (R407).
+var _lock: TextureRect = TextureRect.new()
 var _icon_name: String
 
 
@@ -69,6 +73,11 @@ func _init(icon: String, caption: String) -> void:
 	_dot.custom_minimum_size = Vector2(10, 10)
 	_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_dot)
+	_lock.custom_minimum_size = Vector2(14, 14)
+	_lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_lock.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_lock.visible = false
+	row.add_child(_lock)
 	for child: Control in row.find_children("*", "Control", true, false):
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
@@ -84,6 +93,10 @@ func show_device(device_name: String, device: bool, state: String, tip: String) 
 	# Connected says itself by the green dot; the other states in words, so they are noticed.
 	var word: String = DevicesTab.STATE_LABELS.get(state, "") if state != "connected" else ""
 	paint_state(_state, state, tr(word) if not word.is_empty() else "")
+	_lock.visible = state == "locked"
+	_dot.visible = not _lock.visible
+	if _lock.visible:
+		_lock.texture = UiIcons.texture("lock", 14, UiTheme.WARNING_TEXT)
 	_state.visible = not _state.text.is_empty()
 	var dot: StyleBoxFlat = StyleBoxFlat.new()
 	dot.set_corner_radius_all(5)
@@ -114,7 +127,7 @@ func _fit_sides() -> void:
 		size.x
 		- 2.0 * PADDING
 		- _icon.custom_minimum_size.x
-		- _dot.custom_minimum_size.x
+		- (_lock.custom_minimum_size.x if _lock.visible else _dot.custom_minimum_size.x)
 		- 3.0 * GAP
 		- _caption.get_combined_minimum_size().x
 	)
@@ -136,13 +149,43 @@ static func battery_levels(reading: Dictionary) -> Dictionary:
 	return levels
 
 
+## What a device in `role` (the Devices tab's name for it) measures or tells of itself, from
+## its `reading`, in the units of its kind (R80): a trainer's and a power meter's power and
+## cadence, a strap's heart rate, a shifter's firmware version (R407).
+static func reading_text(role: String, reading: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if role in [DevicesTab.TRAINER, DevicesTab.POWER_METER] and reading.get("power") != null:
+		var power: float = reading["power"]
+		parts.append(TranslationServer.translate("%d W") % roundi(power))
+	var turns: bool = role in [DevicesTab.TRAINER, DevicesTab.POWER_METER, DevicesTab.CADENCE]
+	if turns and reading.get("cadence") != null:
+		var cadence: float = reading["cadence"]
+		parts.append(TranslationServer.translate("%d rpm") % roundi(cadence))
+	if role == DevicesTab.HEART_RATE and reading.get("heart_rate") != null:
+		var heart_rate: float = reading["heart_rate"]
+		parts.append(TranslationServer.translate("%d bpm") % roundi(heart_rate))
+	if role == DevicesTab.CONTROLLER and reading.get("firmware") != null:
+		var firmware: String = reading["firmware"]
+		parts.append(TranslationServer.translate(ShifterStatus.FIRMWARE) % firmware)
+	return " · ".join(parts)
+
+
+## The first scanned device in a choice (the nearest: the scan lists them by signal), or −1.
+static func first_scanned(option: OptionButton) -> int:
+	for i: int in range(option.item_count):
+		var index: int = option.get_item_metadata(i)
+		if index >= 0:
+			return i
+	return -1
+
+
 ## Writes `text` into `label` in the colour of `state`.
 static func paint_state(label: Label, state: String, text: String) -> void:
 	label.text = text
 	var color: Color = UiTheme.MUTED
 	if state == "connected":
 		color = UiTheme.SUCCESS_TEXT
-	elif state in ["searching", "connecting", "reconnecting", "waiting"]:
+	elif state in ["searching", "connecting", "reconnecting", "waiting", "locked", "limited"]:
 		color = UiTheme.WARNING_TEXT
 	elif state in ["missing", "failed"]:
 		color = UiTheme.DANGER_TEXT

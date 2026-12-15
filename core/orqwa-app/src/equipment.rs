@@ -74,6 +74,7 @@ mod tests {
         Identity {
             manufacturer: manufacturer.map(str::to_owned),
             model: model.map(str::to_owned),
+            firmware: None,
         }
     }
 

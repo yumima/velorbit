@@ -7,8 +7,11 @@
 3. Press **Search**, or choose it from the list beside **Search**.
 4. Wait for **Connected** and check that readings appear.
 
-The list on the left shows each device at a glance: a green dot when it's connected, and its
-state in words when it isn't. Press one to see its details: its choice on top, then a sketch of
+The list on the left shows each device at a glance: a green dot when it's connected and working,
+an amber one when it's connected but not working or still connecting, a red one when it isn't
+found, and its state in words unless it's green. A padlock for the dot means Zwift has locked
+part of a shifter; see [Zwift's lock](#zwifts-lock). Press one to see its details: its choice
+on top, then a sketch of
 the device beside its settings. Hover over or tap a marked part or button in the sketch to see
 what it is or does. Battery levels are written under the sketch, for each side of a Zwift Ride
 or Click v2. On a small screen, and in **Ride settings**, the details open over the list; press
@@ -32,7 +35,7 @@ one. To try a ride without hardware, choose **Fake trainer**.
 | Tacx NEO 2 Smart | Trainer, power and cadence |
 | Elite Direto X | Trainer, power and cadence |
 | Zwift Click (original) | Virtual shifting |
-| Zwift Click v2 | Shifting and buttons; see the left-pod setup below |
+| Zwift Click v2 | Shifting and buttons; see [Zwift's lock](#zwifts-lock) |
 
 Other compatible Bluetooth trainers and sensors may work too. Trainers connect through
 Bluetooth FTMS or Tacx FE-C over Bluetooth. An ANT+ dongle is not needed.
@@ -116,17 +119,8 @@ shifts down. Close Zwift and Zwift Companion before connecting it to velo^orbit.
 For **Click v2**, wake both pods, then select **Zwift Click v2**. **+** and **−** shift by
 default; all ten buttons can be assigned a press and hold action.
 
-The v2 **left pod** needs unlocking through Zwift about every 24 hours to work reliably.
-If **−** and the arrows stop working while the device still says **Connected**:
-
-1. Close velo^orbit and any command-line trainer test.
-2. Open the Zwift app and log in. A free account is enough.
-3. Connect your trainer and Click v2 on Zwift's connection screen. Leave them connected for
-   10–30 seconds and try a button.
-4. Quit Zwift, reopen velo^orbit and reconnect the Click v2.
-
-To use virtual shifting without Zwift, keep **+ → Shift up** and assign the right pod's
-**B → Shift down** under the shifter's pencil. The right pod works without unlocking.
+Zwift locks the v2's **left pod**; see [Zwift's lock](#zwifts-lock). While it is locked,
+**+** shifts up and **B** shifts down, unless you gave **B** another action.
 
 ### Zwift Ride
 
@@ -142,16 +136,70 @@ bike:
 
 Press **Shifter** under **Devices** to see your shifter with each button in the colour of
 what it does on the bike you ride: orange for the chainring, blue for the cassette. Hover over
-or tap a button to see its action. What each button does is listed beside the sketch, where
-you can change it.
+or tap a button to see its action. What the left controller's buttons do is listed left of the
+sketch and the right controller's right of it, where you can change them; on a narrower window
+both lists are under the sketch.
 
-While you ride, a dot under the chainrings in the gear figure shows whether the shifter's left
-buttons work, and a dot under the cassette its right buttons: green when they work, red when
-they don't. If the left dot is red, the left controller was asleep when velo^orbit connected:
-press any button on it. velo^orbit adds it within a few seconds, without dropping the right one.
-Both controllers' battery levels show under the shifter's sketch once both are connected.
+The other buttons start out as follows; give any of them another action on the same page:
+
+| Button | Press | Hold |
+|---|---|---|
+| **B** | Pause or resume | |
+| **Y** | | Skip the workout's step |
+| Right drop button (RB) | Workout intensity +5 % | |
+| Left drop button (LB) | Workout intensity −5 % | |
+| **←** and **→** | Turn the camera | |
+| **↓** | Next camera | |
+| **Z**, **A**, **↑**, the levers (ZL, ZR) | Nothing until you choose | |
+
+A lever counts as one button whichever way you push it.
+
+Zwift locks the **left controller** of a Ride on firmware 1.3.0 or later; see
+[Zwift's lock](#zwifts-lock). While it is locked, the right paddles shift through every gear.
 
 Zwift Play is not supported.
+
+### The shifter's dots while you ride
+
+Under the gear figure, a dot under the chainrings stands for the shifter's left buttons and a
+dot under the cassette for its right buttons:
+
+| Dot | Meaning | What to do |
+|---|---|---|
+| Green | Connected and working | Nothing |
+| Amber | Connected, but no button press has arrived yet | Press a button on that side |
+| Amber padlock | Connected, but locked by Zwift | Shift with the right side; see [Zwift's lock](#zwifts-lock) |
+| Red | Not connected | Press a button on that side to wake it; velo^orbit adds it within a few seconds |
+
+### Zwift's lock
+
+Zwift locks the left controller of a Zwift Ride (firmware 1.3.0 or later) and the left pod of a
+Click v2 to its own apps. A locked left side works for about half a minute after it is switched
+on, then stops, though it stays connected. velo^orbit shows this as an amber padlock, says
+**Left shifter locked by Zwift** under **Devices**, and puts a red note under the shifter's
+sketch as soon as a shifter that locks is connected. The shifter's firmware version is beside
+its state.
+
+You can keep riding with the right side alone:
+
+- **Zwift Ride**: the right paddles shift through every gear, changing chainring where the
+  cassette runs out, as with [synchronized shifting](#your-bikes-gears). Set your bike to
+  **Synchronized** under **Profile** so it shifts the same way once the left side works again.
+- **Click v2**: **+** shifts up and **B** shifts down.
+
+Buttons you assigned yourself keep their actions. The left side's other buttons do nothing
+until it is unlocked.
+
+To unlock the left side for about a day:
+
+1. Close velo^orbit.
+2. Open the Zwift app and log in. A free account is enough.
+3. Connect your trainer and the shifter on Zwift's connection screen. Leave them connected for
+   10 to 30 seconds and try a left button.
+4. Quit Zwift without switching the shifter off, then open velo^orbit.
+
+The unlock doesn't always take, and switching the shifter off may undo it. velo^orbit can't
+unlock the shifter itself: only Zwift's servers can.
 
 ## During a ride
 
@@ -202,12 +250,12 @@ Use **Profile** to change rider settings during a ride. **Devices** has everythi
 page's Devices tab has: choose or search for a trainer, sensor or shifter, set up the shifter's
 buttons, and see each device's state. A device you choose connects at once and
 serves the ride under way. **Scan for devices** reconnects any that dropped, then looks for
-others. Choose **Finish & save** in Ride settings to end the ride and open the summary. If you stop a solo course early, velo^orbit first asks whether
+others. Choose **Finish ride & save** in Ride settings to end the ride and open the summary. If you stop a solo course early, velo^orbit first asks whether
 you'd like to [continue another day](Courses.md#continue-another-day).
-To end without saving, choose **Abort without saving** in Ride settings, then confirm.
+To end without saving, choose **Discard ride** in Ride settings, then confirm.
 
 If you close velo^orbit on a computer during a recording, it asks before quitting. Choose
-**Cancel** to return to the ride, then use **Finish & save** in Ride settings to keep it.
+**Cancel** to return to the ride, then use **Finish ride & save** in Ride settings to keep it.
 
 To change the trainer's difficulty or where your speed comes from during a ride, open
 **Ride settings → Devices → Trainer**.
@@ -282,7 +330,7 @@ opposite direction. **Camera nearer** looks up and **Camera further away** looks
 
 Between rides, use the arrows, **OK** and **Back** to choose and start a course or workout.
 
-To end the ride, hold **Finish & save** for one second, until the red bar fills.
+To end the ride, hold **Finish ride & save** for one second, until the red bar fills.
 
 ![The remote between rides and during a ride](../images/app/remote-pages.png)
 

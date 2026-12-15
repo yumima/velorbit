@@ -134,10 +134,11 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   the size), committed under `docs/images/gear-cassette/`; a version's highlights
   (`docs/releases/<version>.md`) go above the packages in its release notes, the clips in
   0.9.4's
-- [ ] 31. Zwift Ride: ridden on 2026-12-09, it connected (right half first, the left as its
+- [x] 31. Zwift Ride: ridden on 2026-12-09, it connected (right half first, the left as its
   partner, R337) and both halves' paddles shifted; the left half failed once
-  (`le-connection-abort-by-local`) and joined on the retry. Left: tell the rider, beside the
-  device, when a half is locked by Zwift (today only the log says so)
+  (`le-connection-abort-by-local`) and joined on the retry. A half locked by Zwift is told
+  beside the device and in the HUD, and the right side shifts alone meanwhile (R407, ridden
+  2026-12-14)
 - [ ] 32. Optional, after 29 is ridden: read the trainer's supported grade range (FTMS
   `0x2AD5`) and shade the gears that would only meet the trainer's limit on the climb ahead
 - [ ] 33. Long courses start sooner: a ride already starts once the start's surroundings are
