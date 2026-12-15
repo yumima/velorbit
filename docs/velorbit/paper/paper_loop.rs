@@ -76,6 +76,8 @@ fn ride(route: &Route, bike: &Bike, gear_mode: bool, power: f64, source: Source,
         trainer_mass: Some(Kilograms(TRAINER_MASS)),
         speed_from_gears: gear_mode,
         difficulty: Percent(difficulty),
+        // A real trainer's brake is trimmed (R405), from where a trainer braking right keeps it.
+        trim: Some(1.0),
         ..RideConfig::default()
     };
     let mut ride = Ride::new(route.clone(), config);
