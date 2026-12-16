@@ -107,6 +107,14 @@ sound stays in the course options.
 
 Find your velo^orbit version and licences under **About**. When reporting a problem, press **Copy**
 and paste the version details into your [bug report](https://github.com/yumima/velorbit/issues).
+Attach the log of the run that went wrong too, `velorbit.log`, or `velorbit.log.1` if you have
+started velo^orbit again since:
+
+| Device | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\velorbit` |
+| macOS | `~/Library/Caches/velorbit` |
+| Linux | `~/.cache/velorbit` |
 
 ### Updates
 
