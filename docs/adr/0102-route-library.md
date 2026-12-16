@@ -85,7 +85,7 @@ Requirements (2026-12-07), from a survey of existing route-library implementatio
 - No new dependency: the catalogue is JSON read with serde and drawn with what Courses already
   uses, and the conditional download uses the update checker's HTTP client.
 - One more server, `raw.githubusercontent.com`, at most daily and only for riders who opened
-  the library, listed in the README's network table.
+  the library, listed in the guide's network table.
 - The workflow reads Ride with GPS's undocumented public JSON, as R341 does. If that changes,
   the weekly sync fails visibly and the catalogue already published keeps working.
 - Seeding showed one-sided terrain spikes at a route's first and last samples. Smoothing kept

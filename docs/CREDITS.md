@@ -202,11 +202,10 @@ under other licences; each is listed here with its own.
 
 - `docs/images/cycling-orca.png`, the cycling-orca illustration on ORQWA's wiki homepage, was
   supplied by the project owner for the welcome and naming story.
-- `docs/images/readme/twann-chasseral-climb.jpg`, `chasseral-drone-evening.jpg` and
-  `page-mill-climb.jpg` are Velorbit renders of real routes (Twann to the Chasseral; Page Mill
-  Road, from a public Ride with GPS route). Their roads, buildings and land cover come from OpenStreetMap
+- `docs/images/readme/ride.jpg` is a Velorbit render of a real route (the Furka pass), and
+  `route-library.jpg` shows the maps of the public library's routes. Their roads, buildings and land cover come from OpenStreetMap
   (© OpenStreetMap contributors, ODbL) through OpenFreeMap and OpenMapTiles, their terrain from
-  Mapterhorn, as credited above and shown in each picture's corner.
+  Mapterhorn, as credited above.
 - `docs/images/readme/video-course.jpg` shows a frame of
   [“Le petit Menglonnais”](https://cycling.vangestel.online/indoor/videos/france/le-petit-menglonnais/) by **Fred Van Gestel**,
   **CC BY-NC-SA 4.0** ([licence](https://creativecommons.org/licenses/by-nc-sa/4.0/)). The

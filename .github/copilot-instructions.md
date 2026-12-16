@@ -9,7 +9,8 @@ only presents it. Review against the project's rules in `CLAUDE.md`, and look fi
 - a change that would stop a released world (`.oqx`) or course (`.oqc`) from opening or riding
   as before;
 - user-facing text not passed through `tr()`, or missing from the German translation;
-- new network calls missing from the README's "When Velorbit needs the internet" list;
+- new network calls missing from the list under "When velo^orbit needs the internet" in
+  `docs/guide/Getting-started.md`;
 - new dependencies, and versions that are not the latest stable release;
 - docs the change makes wrong (README, `docs/`, ADRs, `docs/velorbit/PLAN.md`).
 

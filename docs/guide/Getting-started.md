@@ -56,10 +56,20 @@ Allow these permissions when asked:
 - **Photos and videos** for synced course videos on Android 16 or newer: press
   **Allow videos** on the course page and choose **Allow all**.
 
+In the few countries where Google already enforces developer verification, velo^orbit installs only
+on devices its developer has authorised: ask by
+[opening an issue](https://github.com/yumima/velorbit/issues).
+
 Open a newer `.apk` to update manually, or use
 [Update now](Settings.md#updates) in velo^orbit.
 Before uninstalling on Android, export rides you want to keep and stop any data syncing:
 uninstalling deletes velo^orbit's data on the tablet.
+
+### Uninstalling
+
+Choose **Settings → About → Uninstall Velorbit…**, or use your system's own uninstaller. On Linux,
+`velorbit --uninstall` does it from a terminal. Your rides and settings are kept unless you choose
+to remove them; on Android they are deleted with the app.
 
 ## Your first ride
 
