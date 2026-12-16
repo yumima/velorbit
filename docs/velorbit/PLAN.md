@@ -203,6 +203,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   courses' dark pictures are redrawn as their cards are seen (R408)
 - [x] 59. A course's hills come from its file where the terrain model is coarse, as in China: it
   climbed up to 3.8 times too much there (R409)
+- [x] 60. No slopes impossible for a road where the terrain is coarse: gorge roads no longer climb
+  the cliff beside them (R410)
 
 ## Needs the rider or the maintainer
 

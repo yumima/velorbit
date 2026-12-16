@@ -68,6 +68,13 @@ const FILE_LEVEL_WINDOW: f64 = 2000.0;
 /// The stretch over which the road passes from the file's hills to a detailed model's, where
 /// detailed terrain begins or ends along the route.
 const DETAIL_TRANSITION: f64 = 400.0;
+/// The steepest a road is taken to be over [`STEEPEST_OVER_M`] where the terrain is coarse
+/// (R410). In a gorge the model and a planner's file, itself made from such a model, both read
+/// the cliff beside the road; what they say beyond this is the cliff, not the road.
+const COARSE_ROAD_GRADE: f64 = 0.2;
+/// A cliff read as road: up a wall and down another within this, the road went past it (R410).
+/// Wider than a spike, as no road has even one such wall.
+const CLIFF_WIDTH: f64 = 1500.0;
 const EARTH_RADIUS: f64 = 6_371_000.0;
 /// How far either side of a position the curve is looked at for its direction and bend: short
 /// against the 10 m between points, long enough to be steady.
@@ -309,23 +316,25 @@ impl Route {
         // ground below it.
         let mut surfaces = structures::surfaces(&points, &snapped.structures);
         structures::keep_real(&points, &mut surfaces, on_terrain);
-        let mut smoothed = profile(&points, &surfaces, source, &file_elevations);
+        let mut detailed = vec![true; points.len()];
         if on_terrain && let Some(model) = model {
-            let mut detailed = Vec::with_capacity(points.len());
-            for point in &points {
-                detailed.push(model.is_detailed(point.lat, point.lon).await);
+            for (point, known) in points.iter().zip(&mut detailed) {
+                *known = model.is_detailed(point.lat, point.lon).await;
             }
-            if let Some(hills) = with_the_files_hills(&points, &file_elevations, &detailed) {
-                // Where the file tells the hills, it is no check on itself.
-                let check: Vec<Option<f64>> = file_elevations
-                    .iter()
-                    .zip(&detailed)
-                    .map(|(file, detailed)| file.filter(|_| *detailed))
-                    .collect();
-                let from_file = profile(&hills, &surfaces, source, &check);
-                if climbing(&from_file) < climbing(&smoothed) {
-                    smoothed = from_file;
-                }
+        }
+        let mut smoothed = profile(&points, &surfaces, source, &file_elevations, &detailed);
+        if on_terrain
+            && let Some(hills) = with_the_files_hills(&points, &file_elevations, &detailed)
+        {
+            // Where the file tells the hills, it is no check on itself.
+            let check: Vec<Option<f64>> = file_elevations
+                .iter()
+                .zip(&detailed)
+                .map(|(file, detailed)| file.filter(|_| *detailed))
+                .collect();
+            let from_file = profile(&hills, &surfaces, source, &check, &detailed);
+            if climbing(&from_file) < climbing(&smoothed) {
+                smoothed = from_file;
             }
         }
 
@@ -762,12 +771,14 @@ impl ElevationModel for Terrain {
 
 /// The road's heights along the `points`: straight over bridges and through tunnels, without
 /// what the terrain model gets wrong, and smoothed as their `source` needs. `file` holds the
-/// file's own elevations to check the model against, where it has any.
+/// file's own elevations to check the model against, where it has any; `detailed` is where the
+/// terrain knows the road from the cliff beside it.
 fn profile(
     points: &[RawPoint],
     surfaces: &[Surface],
     source: ElevationSource,
     file: &[Option<f64>],
+    detailed: &[bool],
 ) -> Vec<f64> {
     let mut points = points.to_vec();
     structures::bridge_elevations(&mut points, surfaces);
@@ -778,6 +789,7 @@ fn profile(
     if source == ElevationSource::Terrain {
         trust_the_file_where_the_model_jumps(&mut raw, file);
         cut_spikes(&mut raw);
+        pass_cliffs(&mut raw, detailed);
     }
     if source != ElevationSource::World {
         level_ends(&mut raw);
@@ -905,15 +917,99 @@ fn cut_spikes(values: &mut [f64]) {
             i += 1;
             continue;
         };
-        let (from, to) = (values[i], values[j]);
-        #[allow(clippy::cast_precision_loss)] // a few dozen samples
-        let span = (j - i) as f64;
-        for (k, value) in values[i..=j].iter_mut().enumerate() {
-            #[allow(clippy::cast_precision_loss)]
-            let t = k as f64 / span;
-            *value = from + (to - from) * t;
-        }
+        straighten(&mut values[i..=j]);
         i = j;
+    }
+}
+
+/// A stretch steeper than [`COARSE_ROAD_GRADE`]: its first and last sample, and its way.
+#[derive(Debug, Clone, Copy)]
+struct Wall {
+    from: usize,
+    to: usize,
+    up: bool,
+}
+
+/// The first wall at or after `start` where the terrain is not `detailed`.
+fn next_wall(values: &[f64], detailed: &[bool], start: usize) -> Option<Wall> {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a positive count
+    let window = (STEEPEST_OVER_M / SPACING).round() as usize;
+    // A hair over the limit is a wall already drawn at it.
+    let room = COARSE_ROAD_GRADE * STEEPEST_OVER_M + 0.01;
+    let rise = |i: usize| {
+        let there = i + window < values.len() && !detailed[i] && !detailed[i + window];
+        Some(values[i + window] - values[i]).filter(|rise| there && rise.abs() > room)
+    };
+    let last = values.len().checked_sub(window)?;
+    let from = (start..last).find(|&i| rise(i).is_some())?;
+    let up = rise(from)? > 0.0;
+    let mut end = from;
+    while end + 1 < last && rise(end + 1).is_some_and(|rise| (rise > 0.0) == up) {
+        end += 1;
+    }
+    Some(Wall {
+        from,
+        to: end + window,
+        up,
+    })
+}
+
+/// Takes the road past the cliffs coarse terrain puts in its way (R410): up one wall and down
+/// another within [`CLIFF_WIDTH`], or down and up, it runs straight from the foot of the first
+/// to the foot of the second. A wall on its own keeps its height, climbed from as far before it
+/// to as far after it as a road at [`COARSE_ROAD_GRADE`] needs. Where the terrain is `detailed`
+/// nothing changes.
+fn pass_cliffs(values: &mut [f64], detailed: &[bool]) {
+    if values.len() != detailed.len() || values.len() < 2 {
+        return;
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a positive count
+    let width = (CLIFF_WIDTH / SPACING).round() as usize;
+    let last = values.len() - 1;
+    // Each pass straightens at least one wall; the bound only guards against rounding.
+    for _ in 0..values.len() {
+        let Some(wall) = next_wall(values, detailed, 0) else {
+            return;
+        };
+        let (mut from, mut to) = (wall.from, wall.to);
+        let mut next = next_wall(values, detailed, to);
+        while let Some(other) = next.filter(|other| other.to - from <= width) {
+            if other.up != wall.up {
+                to = other.to;
+                break;
+            }
+            next = next_wall(values, detailed, other.to);
+        }
+        // Out to where a road could run between the two ends.
+        #[allow(clippy::cast_precision_loss)] // a few hundred samples
+        let room = |from: usize, to: usize| COARSE_ROAD_GRADE * SPACING * (to - from) as f64;
+        while (values[to] - values[from]).abs() > room(from, to) {
+            let (before, after) = (from, to);
+            if from > 0 && !detailed[from - 1] {
+                from -= 1;
+            }
+            if to < last && !detailed[to + 1] {
+                to += 1;
+            }
+            if (before, after) == (from, to) {
+                break;
+            }
+        }
+        straighten(&mut values[from..=to]);
+    }
+}
+
+/// Runs `values` straight from the first to the last.
+fn straighten(values: &mut [f64]) {
+    let (Some(&from), Some(&to)) = (values.first(), values.last()) else {
+        return;
+    };
+    #[allow(clippy::cast_precision_loss)] // far below 2^52 samples
+    let span = (values.len() - 1).max(1) as f64;
+    for (k, value) in values.iter_mut().enumerate() {
+        #[allow(clippy::cast_precision_loss)]
+        let t = k as f64 / span;
+        *value = from + (to - from) * t;
     }
 }
 
@@ -1694,6 +1790,65 @@ mod tests {
         let before = climb.clone();
         cut_spikes(&mut climb);
         assert_eq!(climb, before);
+    }
+
+    /// The steepest of `values` over [`STEEPEST_OVER_M`], up or down.
+    fn steepest(values: &[f64]) -> f64 {
+        values
+            .windows(11)
+            .map(|w| (w[10] - w[0]).abs() / STEEPEST_OVER_M)
+            .fold(0.0, f64::max)
+    }
+
+    /// 4 km climbing at 2 %, with `extra` metres on top by the distance along it.
+    fn gorge_road(extra: impl Fn(f64) -> f64) -> Vec<f64> {
+        (0..=400)
+            .map(|i| f64::from(i) * SPACING)
+            .map(|along| 1800.0 + along / 50.0 + extra(along))
+            .collect()
+    }
+
+    #[test]
+    fn the_road_goes_past_a_cliff_the_terrain_reads_as_road() {
+        // R410: 200 m up the gorge's wall at 50 %, along its top, and down again; then the same
+        // into the gorge.
+        for sign in [1.0, -1.0] {
+            let road = gorge_road(|_| 0.0);
+            let mut heights = gorge_road(|along| {
+                sign * ((600.0 - (along - 2000.0).abs()) / 2.0).clamp(0.0, 200.0)
+            });
+            let coarse = vec![false; heights.len()];
+            pass_cliffs(&mut heights, &coarse);
+            for (height, road) in heights.iter().zip(&road) {
+                assert!((height - road).abs() < 15.0, "{height} on a road at {road}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_lone_wall_keeps_its_height_at_a_grade_a_road_has() {
+        // R410: 100 m up at 50 %, and the road stays up there.
+        let mut values = gorge_road(|along| ((along - 2000.0) / 2.0).clamp(0.0, 100.0));
+        let (first, last) = (values[0], values[values.len() - 1]);
+        let coarse = vec![false; values.len()];
+        pass_cliffs(&mut values, &coarse);
+        assert!(steepest(&values) < 0.201, "{}", steepest(&values));
+        assert!((climbing(&values) - (last - first)).abs() < 0.1);
+        assert!((last - first - 180.0).abs() < 0.1);
+    }
+
+    #[test]
+    fn steep_roads_stay_where_the_terrain_knows_them() {
+        // R410: a 30 % ramp and a tall knoll on detailed terrain, an 18 % ramp on coarse.
+        let ramp = |grade: f64| {
+            gorge_road(move |along| (along - 2000.0).clamp(0.0, 300.0) * (grade - 0.02))
+        };
+        let knoll = gorge_road(|along| (300.0 - (along - 2000.0).abs()).max(0.0) / 2.0);
+        for (before, detailed) in [(ramp(0.3), true), (knoll, true), (ramp(0.18), false)] {
+            let mut after = before.clone();
+            pass_cliffs(&mut after, &vec![detailed; before.len()]);
+            assert_eq!(after, before);
+        }
     }
 
     #[tokio::test]

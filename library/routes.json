@@ -1743,7 +1743,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786572553",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -3416,7 +3416,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786572415",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -5113,7 +5113,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786572185",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -6818,7 +6818,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786572491",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -6830,7 +6830,7 @@
       "creator": "Yuming",
       "length_m": 59142.0,
       "elevation_gain_m": 1723.0,
-      "max_grade_percent": 21.2,
+      "max_grade_percent": 20.1,
       "countries": [
         {
           "code": "CN",
@@ -8174,11 +8174,11 @@
         ],
         [
           34035.0,
-          2359.0
+          2353.0
         ],
         [
           34335.0,
-          2290.0
+          2294.0
         ],
         [
           34633.0,
@@ -8186,7 +8186,7 @@
         ],
         [
           34930.0,
-          2203.0
+          2205.0
         ],
         [
           35226.0,
@@ -8206,7 +8206,7 @@
         ],
         [
           36419.0,
-          2051.0
+          2050.0
         ],
         [
           36716.0,
@@ -8515,7 +8515,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786572447",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -8527,7 +8527,7 @@
       "creator": "Yuming",
       "length_m": 81096.0,
       "elevation_gain_m": 1400.0,
-      "max_grade_percent": 22.4,
+      "max_grade_percent": 20.0,
       "countries": [
         {
           "code": "CN",
@@ -10220,7 +10220,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786655014",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -11925,7 +11925,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786655389",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -11936,7 +11936,7 @@
       "name": "格姆山",
       "creator": "Yuming",
       "length_m": 60077.0,
-      "elevation_gain_m": 1134.0,
+      "elevation_gain_m": 1133.0,
       "max_grade_percent": 16.0,
       "countries": [
         {
@@ -13598,7 +13598,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786655767",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -13609,8 +13609,8 @@
       "name": "泸沽湖-永宁-石佛山",
       "creator": "Yuming",
       "length_m": 105388.0,
-      "elevation_gain_m": 2467.0,
-      "max_grade_percent": 23.4,
+      "elevation_gain_m": 2458.0,
+      "max_grade_percent": 17.9,
       "countries": [
         {
           "code": "CN",
@@ -14918,7 +14918,7 @@
         ],
         [
           54478.0,
-          3070.0
+          3069.0
         ],
         [
           55007.0,
@@ -15294,7 +15294,7 @@
         ],
         [
           104211.0,
-          2794.0
+          2793.0
         ],
         [
           104740.0,
@@ -15311,7 +15311,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786655954",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -15322,8 +15322,8 @@
       "name": "环玉龙雪山 - 100/15K",
       "creator": "Yuming",
       "length_m": 168123.0,
-      "elevation_gain_m": 4347.0,
-      "max_grade_percent": 45.4,
+      "elevation_gain_m": 4302.0,
+      "max_grade_percent": 20.4,
       "countries": [
         {
           "code": "CN",
@@ -16639,7 +16639,7 @@
         ],
         [
           89906.0,
-          2035.0
+          2025.0
         ],
         [
           90745.0,
@@ -16647,7 +16647,7 @@
         ],
         [
           91594.0,
-          1954.0
+          1959.0
         ],
         [
           92443.0,
@@ -16819,7 +16819,7 @@
         ],
         [
           128070.0,
-          2205.0
+          2207.0
         ],
         [
           128900.0,
@@ -16847,11 +16847,11 @@
         ],
         [
           133955.0,
-          2724.0
+          2729.0
         ],
         [
           134798.0,
-          2899.0
+          2898.0
         ],
         [
           135644.0,
@@ -16875,7 +16875,7 @@
         ],
         [
           139866.0,
-          3214.0
+          3161.0
         ],
         [
           140705.0,
@@ -17016,7 +17016,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786656204",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -18729,7 +18729,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786656536",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -18740,8 +18740,8 @@
       "name": "环玉龙雪山-120/14K",
       "creator": "Yuming",
       "length_m": 200113.0,
-      "elevation_gain_m": 4072.0,
-      "max_grade_percent": 28.0,
+      "elevation_gain_m": 4031.0,
+      "max_grade_percent": 19.0,
       "countries": [
         {
           "code": "CN",
@@ -19997,7 +19997,7 @@
         ],
         [
           91792.0,
-          1716.0
+          1717.0
         ],
         [
           92802.0,
@@ -20017,7 +20017,7 @@
         ],
         [
           96838.0,
-          1861.0
+          1866.0
         ],
         [
           97846.0,
@@ -20049,7 +20049,7 @@
         ],
         [
           104909.0,
-          2035.0
+          2023.0
         ],
         [
           105908.0,
@@ -20057,7 +20057,7 @@
         ],
         [
           106917.0,
-          1907.0
+          1912.0
         ],
         [
           107926.0,
@@ -20069,7 +20069,7 @@
         ],
         [
           109944.0,
-          1990.0
+          1959.0
         ],
         [
           110953.0,
@@ -20434,7 +20434,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786656911",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -22123,7 +22123,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786657562",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -22134,8 +22134,8 @@
       "name": "丽江-宝山石头城",
       "creator": "Yuming",
       "length_m": 116268.0,
-      "elevation_gain_m": 2879.0,
-      "max_grade_percent": 20.7,
+      "elevation_gain_m": 2878.0,
+      "max_grade_percent": 18.8,
       "countries": [
         {
           "code": "CN",
@@ -23783,7 +23783,7 @@
         ],
         [
           111898.0,
-          2474.0
+          2475.0
         ],
         [
           112487.0,
@@ -23803,7 +23803,7 @@
         ],
         [
           114845.0,
-          2266.0
+          2267.0
         ],
         [
           115434.0,
@@ -23811,7 +23811,7 @@
         ],
         [
           116021.0,
-          2191.0
+          2192.0
         ],
         [
           116268.0,
@@ -23820,7 +23820,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786657859",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -25493,7 +25493,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786658315",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -27198,7 +27198,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1790127836",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -27210,7 +27210,7 @@
       "creator": "Yuming",
       "length_m": 72053.0,
       "elevation_gain_m": 1635.0,
-      "max_grade_percent": 22.7,
+      "max_grade_percent": 18.9,
       "countries": [
         {
           "code": "CN",
@@ -28494,7 +28494,7 @@
         ],
         [
           37146.0,
-          3236.0
+          3238.0
         ],
         [
           37511.0,
@@ -28879,7 +28879,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786658827",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -28891,7 +28891,7 @@
       "creator": "Yuming",
       "length_m": 79462.0,
       "elevation_gain_m": 1820.0,
-      "max_grade_percent": 19.9,
+      "max_grade_percent": 19.0,
       "countries": [
         {
           "code": "CN",
@@ -30592,7 +30592,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1786659161",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -30603,8 +30603,8 @@
       "name": "虎跳峡",
       "creator": "Yuming",
       "length_m": 50989.0,
-      "elevation_gain_m": 1680.0,
-      "max_grade_percent": 47.9,
+      "elevation_gain_m": 1640.0,
+      "max_grade_percent": 19.8,
       "countries": [
         {
           "code": "CN",
@@ -31564,11 +31564,11 @@
         ],
         [
           4938.0,
-          1954.0
+          1938.0
         ],
         [
           5198.0,
-          1985.0
+          1982.0
         ],
         [
           5458.0,
@@ -31604,7 +31604,7 @@
         ],
         [
           7538.0,
-          1931.0
+          1932.0
         ],
         [
           7798.0,
@@ -31648,7 +31648,7 @@
         ],
         [
           10395.0,
-          1976.0
+          1977.0
         ],
         [
           10655.0,
@@ -31676,7 +31676,7 @@
         ],
         [
           12214.0,
-          1953.0
+          1955.0
         ],
         [
           12473.0,
@@ -31728,7 +31728,7 @@
         ],
         [
           15590.0,
-          1979.0
+          1986.0
         ],
         [
           15849.0,
@@ -31776,7 +31776,7 @@
         ],
         [
           18705.0,
-          1988.0
+          1989.0
         ],
         [
           18965.0,
@@ -31872,11 +31872,11 @@
         ],
         [
           24939.0,
-          1852.0
+          1874.0
         ],
         [
           25195.0,
-          1852.0
+          1875.0
         ],
         [
           25455.0,
@@ -32281,7 +32281,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1790128377",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "云南 - 丽江"
       ]
@@ -32292,8 +32292,8 @@
       "name": "Hong Kong Island 港島",
       "creator": "Yuming",
       "length_m": 87459.0,
-      "elevation_gain_m": 2258.0,
-      "max_grade_percent": 24.5,
+      "elevation_gain_m": 2255.0,
+      "max_grade_percent": 18.3,
       "countries": [
         {
           "code": "CN",
@@ -33245,7 +33245,7 @@
         ],
         [
           6147.0,
-          62.0
+          58.0
         ],
         [
           6587.0,
@@ -33994,7 +33994,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1790873827",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Hong Kong"
       ]
@@ -34005,8 +34005,8 @@
       "name": "Hong Kong Peak & Stanley",
       "creator": "Yuming",
       "length_m": 63653.0,
-      "elevation_gain_m": 1687.0,
-      "max_grade_percent": 29.8,
+      "elevation_gain_m": 1649.0,
+      "max_grade_percent": 25.8,
       "countries": [
         {
           "code": "CN",
@@ -34910,19 +34910,19 @@
         ],
         [
           639.0,
-          82.0
+          57.0
         ],
         [
           958.0,
-          90.0
+          59.0
         ],
         [
           1278.0,
-          92.0
+          60.0
         ],
         [
           1598.0,
-          95.0
+          62.0
         ],
         [
           1917.0,
@@ -35054,15 +35054,15 @@
         ],
         [
           12121.0,
-          398.0
+          393.0
         ],
         [
           12433.0,
-          399.0
+          395.0
         ],
         [
           12752.0,
-          409.0
+          406.0
         ],
         [
           13071.0,
@@ -35094,7 +35094,7 @@
         ],
         [
           15291.0,
-          397.0
+          394.0
         ],
         [
           15611.0,
@@ -35274,7 +35274,7 @@
         ],
         [
           29662.0,
-          34.0
+          37.0
         ],
         [
           29982.0,
@@ -35707,7 +35707,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1794187540",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Hong Kong"
       ]
@@ -35718,8 +35718,8 @@
       "name": "Hong Kong Island (36)",
       "creator": "Yuming",
       "length_m": 57793.0,
-      "elevation_gain_m": 1281.0,
-      "max_grade_percent": 21.0,
+      "elevation_gain_m": 1230.0,
+      "max_grade_percent": 16.0,
       "countries": [
         {
           "code": "CN",
@@ -36767,23 +36767,23 @@
         ],
         [
           10999.0,
-          17.0
+          51.0
         ],
         [
           11288.0,
-          11.0
+          50.0
         ],
         [
           11578.0,
-          18.0
+          50.0
         ],
         [
           11863.0,
-          22.0
+          50.0
         ],
         [
           12148.0,
-          31.0
+          50.0
         ],
         [
           12438.0,
@@ -36827,7 +36827,7 @@
         ],
         [
           15336.0,
-          49.0
+          48.0
         ],
         [
           15626.0,
@@ -37420,7 +37420,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1790874007",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Hong Kong"
       ]
@@ -37431,8 +37431,8 @@
       "name": "Hong Kong Island circumnavigate",
       "creator": "Yuming",
       "length_m": 67801.0,
-      "elevation_gain_m": 1578.0,
-      "max_grade_percent": 24.5,
+      "elevation_gain_m": 1575.0,
+      "max_grade_percent": 18.8,
       "countries": [
         {
           "code": "CN",
@@ -38400,7 +38400,7 @@
         ],
         [
           6110.0,
-          33.0
+          34.0
         ],
         [
           6450.0,
@@ -39133,7 +39133,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1790875152",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Hong Kong"
       ]
@@ -40798,7 +40798,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793144228",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -42503,7 +42503,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793181893",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -44192,7 +44192,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793489927",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -45905,7 +45905,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793628960",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -47578,7 +47578,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793698028",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -49251,7 +49251,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793714645",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -50932,7 +50932,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793748498",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -52621,7 +52621,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1793921686",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Japan 2026"
       ]
@@ -52633,7 +52633,7 @@
       "creator": "Yuming",
       "length_m": 51627.0,
       "elevation_gain_m": 1819.0,
-      "max_grade_percent": 23.8,
+      "max_grade_percent": 20.0,
       "countries": [
         {
           "code": "CN",
@@ -53777,7 +53777,7 @@
         ],
         [
           16362.0,
-          291.0
+          292.0
         ],
         [
           16622.0,
@@ -53785,27 +53785,27 @@
         ],
         [
           16882.0,
-          324.0
+          328.0
         ],
         [
           17141.0,
-          268.0
+          294.0
         ],
         [
           17400.0,
-          214.0
+          240.0
         ],
         [
           17660.0,
-          169.0
+          189.0
         ],
         [
           17919.0,
-          132.0
+          145.0
         ],
         [
           18178.0,
-          105.0
+          110.0
         ],
         [
           18437.0,
@@ -53921,7 +53921,7 @@
         ],
         [
           25711.0,
-          50.0
+          51.0
         ],
         [
           25971.0,
@@ -53985,7 +53985,7 @@
         ],
         [
           29865.0,
-          418.0
+          417.0
         ],
         [
           30125.0,
@@ -54017,7 +54017,7 @@
         ],
         [
           31936.0,
-          417.0
+          416.0
         ],
         [
           32195.0,
@@ -54326,7 +54326,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1794235855",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Hong Kong"
       ]
@@ -54338,7 +54338,7 @@
       "creator": "Yuming",
       "length_m": 60799.0,
       "elevation_gain_m": 2043.0,
-      "max_grade_percent": 22.4,
+      "max_grade_percent": 19.8,
       "countries": [
         {
           "code": "CN",
@@ -55342,7 +55342,7 @@
         ],
         [
           9289.0,
-          324.0
+          323.0
         ],
         [
           9599.0,
@@ -55434,7 +55434,7 @@
         ],
         [
           16412.0,
-          301.0
+          302.0
         ],
         [
           16722.0,
@@ -55442,23 +55442,23 @@
         ],
         [
           17032.0,
-          290.0
+          316.0
         ],
         [
           17340.0,
-          232.0
+          254.0
         ],
         [
           17650.0,
-          170.0
+          191.0
         ],
         [
           17959.0,
-          126.0
+          137.0
         ],
         [
           18268.0,
-          93.0
+          96.0
         ],
         [
           18577.0,
@@ -55722,11 +55722,11 @@
         ],
         [
           38693.0,
-          359.0
+          360.0
         ],
         [
           39003.0,
-          411.0
+          412.0
         ],
         [
           39313.0,
@@ -55754,7 +55754,7 @@
         ],
         [
           41162.0,
-          402.0
+          404.0
         ],
         [
           41472.0,
@@ -55786,7 +55786,7 @@
         ],
         [
           43638.0,
-          181.0
+          182.0
         ],
         [
           43948.0,
@@ -56015,7 +56015,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1794257216",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Hong Kong"
       ]
@@ -57712,7 +57712,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1695912209",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -59477,7 +59477,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1695997427",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -61158,7 +61158,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696085236",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -62847,7 +62847,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696191239",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -64560,7 +64560,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696247300",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -66201,7 +66201,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696424058",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -67850,7 +67850,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696503600",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -69563,7 +69563,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696517658",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -71252,7 +71252,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696685517",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -72909,7 +72909,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696772689",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -74446,7 +74446,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696939053",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -76159,7 +76159,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696939063",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -77872,7 +77872,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1696940397",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -79661,7 +79661,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1697030771",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -81278,7 +81278,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1697106293",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2023"
       ]
@@ -82975,7 +82975,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727183854",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -84656,7 +84656,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727272771",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -86305,7 +86305,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727439263",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -87922,7 +87922,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727441003",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -89635,7 +89635,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727545157",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -91324,7 +91324,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727625618",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -92957,7 +92957,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727713909",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -94630,7 +94630,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727795816",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -96327,7 +96327,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1727883014",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -98068,7 +98068,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1728039151",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -99857,7 +99857,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1728138263",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -101498,7 +101498,7 @@
       ],
       "added": "2026-12-10",
       "revision": "1728215706",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "France 2024"
       ]
@@ -103195,7 +103195,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1758471865",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -104908,7 +104908,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1758549797",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -106589,7 +106589,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1758721262",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -108278,7 +108278,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1758897271",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -109983,7 +109983,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1758983489",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -111664,7 +111664,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1759244052",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -113353,7 +113353,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1759335849",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -115018,7 +115018,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1759415594",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -116731,7 +116731,7 @@
       ],
       "added": "2026-12-07",
       "revision": "1759497265",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "Girona-Mallorca 2025"
       ]
@@ -118388,7 +118388,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1788946184",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -120101,7 +120101,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789027457",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -121798,7 +121798,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789122626",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -123511,7 +123511,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789194151",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -125176,7 +125176,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789276961",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -126857,7 +126857,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789378331",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -128482,7 +128482,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789432483",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -130187,7 +130187,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789452873",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -131788,7 +131788,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789516804",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -133493,7 +133493,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789558583",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -135206,7 +135206,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789629994",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -136895,7 +136895,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789795356",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -138568,7 +138568,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1789900900",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -140257,7 +140257,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1790140071",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
@@ -141938,7 +141938,7 @@
       ],
       "added": "2026-12-16",
       "revision": "1790234237",
-      "prepared_with": 2,
+      "prepared_with": 3,
       "collections": [
         "China 2026"
       ]
