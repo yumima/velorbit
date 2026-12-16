@@ -36,17 +36,12 @@ Group rides on the Chasseral and the Furka pass, Switzerland
 |---|---|---|
 | [Windows 10/11 x86-64](https://github.com/yumima/velorbit/releases/latest) | `.msi` | Run it. SmartScreen: **More info → Run anyway**. |
 | [macOS 11+ (arm64, x86-64)](https://github.com/yumima/velorbit/releases/latest) | `.dmg` | Copy to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. |
-| [Linux x86-64, arm64](https://github.com/yumima/velorbit/releases/latest) | `.AppImage` | `chmod +x`, run, choose **Install**. Or the command below. |
+| [Linux x86-64, arm64](https://github.com/yumima/velorbit/releases/latest) | `.AppImage` | `chmod +x`, run, choose **Install**. Or from a terminal: `curl -fsSL https://yumima.github.io/velorbit/install.sh \| sh` |
 | [Android 10+, 64-bit tablet (phones at Low)](https://github.com/yumima/velorbit/releases/latest) | `.apk` | Open it on the device and allow your browser to **install unknown apps**, then **Install**. Play Protect: **More details → Install anyway**. |
+| Update | | Linux: by itself, ready at the next start.<br>Windows: by itself when you quit; allow it when Windows asks.<br>Android: **Settings → About → Check for updates → Update now**, allow the install, open velo^orbit again.<br>macOS: download the new `.dmg` and replace the app in Applications. |
 
-Linux, from a terminal:
-
-```sh
-curl -fsSL https://yumima.github.io/velorbit/install.sh | sh
-```
-
-Needs Bluetooth LE, a Vulkan or Metal GPU and 3 GB of disk; on Android also 3 GB of RAM. Updates
-and uninstall: **Settings → About**.
+Needs Bluetooth LE, a Vulkan or Metal GPU and 3 GB of disk; on Android also 3 GB of RAM.
+Uninstall: **Settings → About**.
 
 [Build from source](docs/development.md#native-build-on-linux) · [Contributing](CONTRIBUTING.md) ·
 [Report a problem](https://github.com/yumima/velorbit/issues)
