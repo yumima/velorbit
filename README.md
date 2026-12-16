@@ -41,12 +41,9 @@ Group rides on the Chasseral and the Furka pass, Switzerland
 
 | | |
 |---|---|
-| **Bluetooth** | Low Energy (LE). |
-| **GPU** | Vulkan or Metal. |
-| **Storage** | 3 GB of disk. |
-| **Memory** | On Android, 3 GB of RAM. |
-| **Update** | Linux: by itself, ready at the next start.<br>Windows: by itself when you quit; allow it when Windows asks.<br>Android: **Settings → About → Check for updates → Update now**, allow the install, open velo^orbit again.<br>macOS: download the new `.dmg` and replace the app in Applications. |
-| **Uninstall** | **Settings → About**. |
+| **System** | Bluetooth LE, Vulkan or Metal GPU, 3 GB of disk; on Android 3 GB of RAM. |
+| **Update** | **Settings → About → Check for updates**. |
+| **Uninstall** | **Settings → About → Uninstall**. |
 
 [Build from source](docs/development.md#native-build-on-linux) · [Contributing](CONTRIBUTING.md) ·
 [Report a problem](https://github.com/yumima/velorbit/issues)
