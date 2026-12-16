@@ -57,10 +57,10 @@ scripts/velorbit.sh build
 scripts/velorbit.sh start
 ```
 
-[Plan](docs/velorbit/PLAN.md) · [Contributing](CONTRIBUTING.md) · [Licence: GPL-3.0](LICENSE)
+[Plan](docs/velorbit/PLAN.md) · [Contributing](CONTRIBUTING.md)
 
-## Small print
+## License and trademarks
 
-Derived from [ORQWA](https://github.com/ORQWA/ORQWA). Not affiliated with Ride with GPS, Strava,
-Zwift, Wahoo or Elite. Map data © OpenStreetMap contributors; terrain: Mapterhorn. Written with AI
-assistance; no warranty.
+[GPL-3.0](LICENSE). Derived from [ORQWA](https://github.com/ORQWA/ORQWA). Not affiliated with Ride
+with GPS, Strava, Zwift, Wahoo or Elite. Map data © OpenStreetMap contributors; terrain:
+Mapterhorn. Written with AI assistance; no warranty.
