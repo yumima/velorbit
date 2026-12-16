@@ -8,7 +8,7 @@
 **Open-source indoor cycling.** Real routes in 3D on your smart trainer. Free, no account.
 Windows, macOS, Linux, Android.
 
-**[Download](https://yumima.github.io/velorbit/)** ·
+**[Download](#install)** ·
 [All packages and changes](https://github.com/yumima/velorbit/releases) ·
 [Guide](docs/guide/README.md)
 
@@ -34,10 +34,10 @@ Group rides on the Chasseral and the Furka pass, Switzerland
 
 | System | Package | Install |
 |---|---|---|
-| Windows 10/11 x86-64 | `.msi` | Run it. SmartScreen: **More info → Run anyway**. |
-| macOS 11+ (arm64, x86-64) | `.dmg` | Copy to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. |
-| Linux x86-64, arm64 | `.AppImage` | `chmod +x`, run, choose **Install**. Or the command below. |
-| Android 10+, 64-bit tablet (phones at Low) | `.apk` | Open it on the device and allow your browser to **install unknown apps**, then **Install**. Play Protect: **More details → Install anyway**. |
+| [Windows 10/11 x86-64](https://github.com/yumima/velorbit/releases/latest) | `.msi` | Run it. SmartScreen: **More info → Run anyway**. |
+| [macOS 11+ (arm64, x86-64)](https://github.com/yumima/velorbit/releases/latest) | `.dmg` | Copy to Applications. First start: **System Settings → Privacy & Security → Open Anyway**. |
+| [Linux x86-64, arm64](https://github.com/yumima/velorbit/releases/latest) | `.AppImage` | `chmod +x`, run, choose **Install**. Or the command below. |
+| [Android 10+, 64-bit tablet (phones at Low)](https://github.com/yumima/velorbit/releases/latest) | `.apk` | Open it on the device and allow your browser to **install unknown apps**, then **Install**. Play Protect: **More details → Install anyway**. |
 
 Linux, from a terminal:
 
