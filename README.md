@@ -9,9 +9,9 @@ Last summer's climb, on this winter's trainer. Paste a Ride with GPS link and ve
 the road and the country around it in 3D. The trainer takes on its hills, and you shift through
 the chainrings and cassette of the bike you ride outdoors.
 
-[![A group on the Furka pass, riding a 34 × 27; press to watch the video](docs/images/readme/ride.jpg)](https://yumima.github.io/velorbit/)
+[![The ride video: groups on the Chasseral and the Furka pass, the gear changing on the screen as the road eases](docs/images/readme/ride.webp)](https://yumima.github.io/velorbit/)
 
-**[Watch the video and download](https://yumima.github.io/velorbit/)** ·
+**[Download](https://yumima.github.io/velorbit/#download)** ·
 [Guide](docs/guide/README.md) ·
 [What's new](https://github.com/yumima/velorbit/releases)
 

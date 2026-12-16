@@ -91,13 +91,6 @@ func _initialize() -> void:
 	):
 		quit(1)
 		return
-	var overlay: Image = Image.load_from_file(source.path_join("app/overlay.png"))
-	var backdrop: Image = Image.create(800, 720, false, Image.FORMAT_RGBA8)
-	backdrop.fill(Color(0.12, 0.14, 0.18))
-	backdrop.blend_rect(overlay, Rect2i(Vector2i.ZERO, overlay.get_size()), Vector2i(200, 45))
-	if backdrop.save_jpg(target.path_join("readme/overlay.jpg"), 0.88) != OK:
-		quit(1)
-		return
 	print("Exported app and world screenshots to ", target)
 	quit(0)
 

@@ -202,7 +202,8 @@ under other licences; each is listed here with its own.
 
 - `docs/images/cycling-orca.png`, the cycling-orca illustration on ORQWA's wiki homepage, was
   supplied by the project owner for the welcome and naming story.
-- `docs/images/readme/ride.jpg` is a Velorbit render of a real route (the Furka pass), and
+- `docs/images/readme/ride.webp` is the website's video, Velorbit renders of real routes (the
+  Chasseral and the Furka pass), and
   `route-library.jpg` shows the maps of the public library's routes. Their roads, buildings and land cover come from OpenStreetMap
   (© OpenStreetMap contributors, ODbL) through OpenFreeMap and OpenMapTiles, their terrain from
   Mapterhorn, as credited above.
