@@ -201,6 +201,8 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
   pedalling and goes on as they pedal (R398)
 - [x] 58. Bright maps on the course cards, and maps on the Public library's cards, which had none;
   courses' dark pictures are redrawn as their cards are seen (R408)
+- [x] 59. A course's hills come from its file where the terrain model is coarse, as in China: it
+  climbed up to 3.8 times too much there (R409)
 
 ## Needs the rider or the maintainer
 

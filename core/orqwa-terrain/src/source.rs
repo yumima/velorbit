@@ -97,6 +97,13 @@ impl TileSource {
         ]
     }
 
+    /// Whether its heights come from high-resolution surveys, fine enough for a road's own
+    /// shape; the worldwide sources hold 30 m cells, however finely their tiles are drawn.
+    #[must_use]
+    pub fn is_detailed(&self) -> bool {
+        self.zoom >= Self::mapterhorn_detail().zoom
+    }
+
     /// Metres per pixel at latitude `lat` (degrees).
     #[must_use]
     pub fn resolution(&self, lat: f64) -> f64 {

@@ -60,6 +60,14 @@ const FILE_DISAGREEMENT: f64 = 30.0;
 const FILE_OFFSET_REACH: f64 = 500.0;
 /// ...and the model wrong out to where it agrees with the file again, within this.
 const FILE_AGREEMENT: f64 = 5.0;
+/// Where the terrain is the worldwide 30 m model, the file tells the road's hills and the model
+/// only how high the land lies: their difference averaged over this much road (R409). Long
+/// against the cells, which put a shore road on the hillside above it and down in the lake by
+/// turns; short enough to follow a barometer's drift.
+const FILE_LEVEL_WINDOW: f64 = 2000.0;
+/// The stretch over which the road passes from the file's hills to a detailed model's, where
+/// detailed terrain begins or ends along the route.
+const DETAIL_TRANSITION: f64 = 400.0;
 const EARTH_RADIUS: f64 = 6_371_000.0;
 /// How far either side of a position the curve is looked at for its direction and bend: short
 /// against the 10 m between points, long enough to be steady.
@@ -256,7 +264,7 @@ impl Route {
     /// [`RouteError`] if the file is invalid, too short, or no elevations are available.
     pub async fn from_gpx_with<M: ElevationModel>(
         xml: &str,
-        model: Option<&mut M>,
+        mut model: Option<&mut M>,
         map: &MapData,
     ) -> Result<Self, RouteError> {
         let gpx = gpx::parse(xml)?;
@@ -273,7 +281,7 @@ impl Route {
         // sparse points a straight line can cut across a hillside, so elevations there are
         // interpolated rather than sampled.
         let mut source = None;
-        if let Some(model) = model {
+        if let Some(model) = model.as_deref_mut() {
             match model_elevations(&track, model).await {
                 Ok(elevations) => {
                     for (point, elevation) in track.iter_mut().zip(elevations) {
@@ -290,33 +298,36 @@ impl Route {
             None if track.len() < 2 => return Err(RouteError::TooShort),
             None => return Err(RouteError::NoElevation),
         };
-        let mut points = resample(&track)?;
-        let mut surfaces = structures::surfaces(&points, &snapped.structures);
-        structures::keep_real(&points, &mut surfaces, source == ElevationSource::Terrain);
-        structures::bridge_elevations(&mut points, &surfaces);
-        let file_elevations: Vec<Option<f64>> = if source == ElevationSource::Terrain {
+        let points = resample(&track)?;
+        let on_terrain = source == ElevationSource::Terrain;
+        let file_elevations: Vec<Option<f64>> = if on_terrain {
             resample(&file_track)?.iter().map(|p| p.elevation).collect()
         } else {
             Vec::new()
         };
-
-        let window = match source {
-            ElevationSource::Terrain => TERRAIN_SMOOTHING,
-            ElevationSource::File | ElevationSource::World => GPX_SMOOTHING,
-        };
-        let mut raw: Vec<f64> = points
-            .iter()
-            .map(|p| p.elevation.unwrap_or_default())
-            .collect();
-        if source == ElevationSource::Terrain {
-            trust_the_file_where_the_model_jumps(&mut raw, &file_elevations);
-            cut_spikes(&mut raw);
+        // From the model's heights: a bridge the road runs level across shows only in the
+        // ground below it.
+        let mut surfaces = structures::surfaces(&points, &snapped.structures);
+        structures::keep_real(&points, &mut surfaces, on_terrain);
+        let mut smoothed = profile(&points, &surfaces, source, &file_elevations);
+        if on_terrain && let Some(model) = model {
+            let mut detailed = Vec::with_capacity(points.len());
+            for point in &points {
+                detailed.push(model.is_detailed(point.lat, point.lon).await);
+            }
+            if let Some(hills) = with_the_files_hills(&points, &file_elevations, &detailed) {
+                // Where the file tells the hills, it is no check on itself.
+                let check: Vec<Option<f64>> = file_elevations
+                    .iter()
+                    .zip(&detailed)
+                    .map(|(file, detailed)| file.filter(|_| *detailed))
+                    .collect();
+                let from_file = profile(&hills, &surfaces, source, &check);
+                if climbing(&from_file) < climbing(&smoothed) {
+                    smoothed = from_file;
+                }
+            }
         }
-        if source != ElevationSource::World {
-            level_ends(&mut raw);
-        }
-        let mut smoothed = smooth(&raw, window);
-        passes::join(&points, &surfaces, &mut smoothed);
 
         let mut distance = 0.0;
         let points = points
@@ -725,6 +736,16 @@ pub trait ElevationModel {
         lat: f64,
         lon: f64,
     ) -> impl std::future::Future<Output = Result<f64, String>> + Send;
+
+    /// Whether the model is fine enough there for a road's own hills, rather than cells wider
+    /// than the road and its banks (R409).
+    fn is_detailed(
+        &mut self,
+        _lat: f64,
+        _lon: f64,
+    ) -> impl std::future::Future<Output = bool> + Send {
+        std::future::ready(true)
+    }
 }
 
 impl ElevationModel for Terrain {
@@ -733,6 +754,81 @@ impl ElevationModel for Terrain {
             .await
             .map_err(|e| e.to_string())
     }
+
+    async fn is_detailed(&mut self, lat: f64, lon: f64) -> bool {
+        Terrain::is_detailed(self, lat, lon).await
+    }
+}
+
+/// The road's heights along the `points`: straight over bridges and through tunnels, without
+/// what the terrain model gets wrong, and smoothed as their `source` needs. `file` holds the
+/// file's own elevations to check the model against, where it has any.
+fn profile(
+    points: &[RawPoint],
+    surfaces: &[Surface],
+    source: ElevationSource,
+    file: &[Option<f64>],
+) -> Vec<f64> {
+    let mut points = points.to_vec();
+    structures::bridge_elevations(&mut points, surfaces);
+    let mut raw: Vec<f64> = points
+        .iter()
+        .map(|p| p.elevation.unwrap_or_default())
+        .collect();
+    if source == ElevationSource::Terrain {
+        trust_the_file_where_the_model_jumps(&mut raw, file);
+        cut_spikes(&mut raw);
+    }
+    if source != ElevationSource::World {
+        level_ends(&mut raw);
+    }
+    let window = match source {
+        ElevationSource::Terrain => TERRAIN_SMOOTHING,
+        ElevationSource::File | ElevationSource::World => GPX_SMOOTHING,
+    };
+    let mut smoothed = smooth(&raw, window);
+    passes::join(&points, surfaces, &mut smoothed);
+    smoothed
+}
+
+/// The sum of all rises along `heights`.
+fn climbing(heights: &[f64]) -> f64 {
+    heights
+        .windows(2)
+        .map(|pair| (pair[1] - pair[0]).max(0.0))
+        .sum()
+}
+
+/// The `points`, at the model's elevations, with the hills of the `file` instead where the
+/// terrain is not `detailed`, at the level of the model (R409). `None` where it is detailed all
+/// along, or the file cannot tell: it lacks elevations or has the same one throughout.
+fn with_the_files_hills(
+    points: &[RawPoint],
+    file: &[Option<f64>],
+    detailed: &[bool],
+) -> Option<Vec<RawPoint>> {
+    if file.len() != points.len() || detailed.iter().all(|detailed| *detailed) {
+        return None;
+    }
+    let file: Vec<f64> = file.iter().copied().collect::<Option<_>>()?;
+    let model: Vec<f64> = points.iter().map(|p| p.elevation).collect::<Option<_>>()?;
+    let level = *file.first()?;
+    if file.iter().all(|e| (e - level).abs() < 0.5) {
+        return None;
+    }
+    let differences: Vec<f64> = model.iter().zip(&file).map(|(m, f)| m - f).collect();
+    let offset = smooth(&differences, FILE_LEVEL_WINDOW);
+    let coarse: Vec<f64> = detailed
+        .iter()
+        .map(|detailed| if *detailed { 0.0 } else { 1.0 })
+        .collect();
+    let share = smooth(&coarse, DETAIL_TRANSITION);
+    let recorded = smooth(&file, GPX_SMOOTHING);
+    let mut hills = points.to_vec();
+    for (i, point) in hills.iter_mut().enumerate() {
+        point.elevation = Some(model[i] + (recorded[i] + offset[i] - model[i]) * share[i]);
+    }
+    Some(hills)
 }
 
 async fn model_elevations<M: ElevationModel>(
@@ -1416,6 +1512,121 @@ mod tests {
             let rise = (1.0 - (north - 1000.0).abs() / 1000.0).max(0.0);
             std::future::ready(Ok(500.0 + 80.0 * rise))
         }
+    }
+
+    /// A shore road at about 100 m in 30 m cells (R409): the model has it 12 m up the bank and
+    /// down again every 200 m, beside a hill from 4 km to 6 km, 60 m high. Detailed from
+    /// `detailed_from` metres north.
+    struct Shore {
+        detailed_from: f64,
+    }
+
+    /// The shore road's own height.
+    fn shore_road(north: f64) -> f64 {
+        100.0 + 60.0 * (1.0 - (north - 5000.0).abs() / 1000.0).max(0.0)
+    }
+
+    fn north_of(lat: f64) -> f64 {
+        (lat - 46.0) * EARTH_RADIUS.to_radians()
+    }
+
+    impl ElevationModel for Shore {
+        fn elevation(
+            &mut self,
+            lat: f64,
+            _lon: f64,
+        ) -> impl std::future::Future<Output = Result<f64, String>> + Send {
+            let north = north_of(lat);
+            let bank = if north < self.detailed_from {
+                6.0 * (1.0 - (north / 100.0 * std::f64::consts::PI).cos())
+            } else {
+                0.0
+            };
+            std::future::ready(Ok(shore_road(north) + bank))
+        }
+
+        fn is_detailed(
+            &mut self,
+            lat: f64,
+            _lon: f64,
+        ) -> impl std::future::Future<Output = bool> + Send {
+            std::future::ready(north_of(lat) >= self.detailed_from)
+        }
+    }
+
+    async fn along_the_shore(detailed_from: f64, file: impl Fn(f64) -> Option<f64>) -> Route {
+        let elevations: Vec<_> = (0..=1000).map(|i| file(f64::from(i) * 10.0)).collect();
+        Route::from_gpx_with(
+            &gpx_north(&elevations, 10.0),
+            Some(&mut Shore { detailed_from }),
+            &MapData::default(),
+        )
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn the_file_tells_the_hills_where_the_terrain_is_coarse() {
+        // R409: recorded 40 m too high, as a barometer is, drifting by another 20 m.
+        let route = along_the_shore(f64::INFINITY, |north| {
+            Some(shore_road(north) + 40.0 + north / 500.0)
+        })
+        .await;
+
+        let gain = route.elevation_gain().0;
+        assert!((50.0..80.0).contains(&gain), "climbs {gain} m, the hill 60");
+        // At the level of the land, not the recorder's.
+        for point in route.points() {
+            let off = point.elevation.0 - shore_road(point.distance.0);
+            assert!((-5.0..15.0).contains(&off), "{off} at {:?}", point.distance);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_terrain_stays_where_the_file_climbs_more() {
+        // R409: a file 15 m up and down every 300 m, against the bank's 12 m.
+        let terrain = along_the_shore(f64::INFINITY, |_| None).await;
+        let noisy = along_the_shore(f64::INFINITY, |north| {
+            Some(shore_road(north) + 15.0 * (north / 300.0 * std::f64::consts::TAU).sin())
+        })
+        .await;
+
+        assert!(terrain.elevation_gain().0 > 150.0, "the hill is 60 m");
+        assert_eq!(noisy.points(), terrain.points());
+    }
+
+    #[test]
+    fn a_file_without_all_its_heights_tells_no_hills() {
+        let points = [RawPoint {
+            lat: 46.0,
+            lon: 7.0,
+            elevation: Some(100.0),
+            time: None,
+        }; 3];
+        let hills = |file: [Option<f64>; 3]| with_the_files_hills(&points, &file, &[false; 3]);
+        assert!(hills([Some(1.0), Some(2.0), Some(3.0)]).is_some());
+        assert!(hills([Some(1.0), None, Some(3.0)]).is_none());
+        // Some apps write the same height all along.
+        assert!(hills([Some(0.0); 3]).is_none());
+    }
+
+    #[tokio::test]
+    async fn detailed_terrain_keeps_its_own_hills() {
+        // R409: the file misses the hill, which lies where the terrain is detailed. The road
+        // passes from one to the other without a step.
+        let route = along_the_shore(3000.0, |north| Some(100.0 + north / 10_000.0)).await;
+
+        let top = route
+            .points()
+            .iter()
+            .map(|p| p.elevation.0)
+            .fold(0.0, f64::max);
+        assert!((155.0..161.0).contains(&top), "the hill is {top} m high");
+        assert!(
+            route.max_grade().0 < 8.0,
+            "steepest {:?}",
+            route.max_grade()
+        );
     }
 
     #[test]

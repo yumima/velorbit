@@ -126,6 +126,18 @@ impl Terrain {
         }))
     }
 
+    /// Whether the elevation given at a position comes from a high-resolution survey
+    /// ([`TileSource::is_detailed`]) rather than the worldwide 30 m model; `false` where there
+    /// is none.
+    pub async fn is_detailed(&mut self, lat: f64, lon: f64) -> bool {
+        for index in 0..self.sources.len() {
+            if self.elevation_from(index, lat, lon).await.is_ok() {
+                return self.sources[index].is_detailed();
+            }
+        }
+        false
+    }
+
     async fn elevation_from(
         &mut self,
         source: usize,
