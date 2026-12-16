@@ -45,3 +45,20 @@ heights (R16). The source must be free, need no account, allow local caching for
   is kept, however steep.
 - Mapterhorn is served via Cloudflare; no usage policy is published, so caching aggressively is
   also a courtesy.
+
+## Amendment 2026-12-16: the file's hills on coarse terrain (R409)
+
+Where Mapterhorn has no zoom 15, its zoom 12 is Copernicus GLO-30, and the 30 m departures
+checked for above are too coarse a test: errors of 5 to 25 m, alternating along the road, pass
+it. Lake shore rides near Hangzhou climbed 2769 m instead of 871 m.
+
+There the profile is now the file's, smoothed as a file's is without any model, raised by the
+difference between model and file averaged twice over 2 km. That averages the cells' errors out
+and follows a barometer's drift. It is decided per sample by the source that gave the elevation
+(`Terrain::is_detailed`), with a 400 m transition where detailed terrain begins. The file is not
+used if an elevation is missing or all are the same. Both profiles are finished, spikes cut and
+smoothed, and the one that climbs less is kept: a planned route's heights come from a coarse model
+too, and over Hong Kong's towers they were the noisier of the two. Which bridges and tunnels are
+real is still judged on the model's ground.
+
+Raises `orqwa_world::GENERATOR` to 55 and the library's `PREPARATION` to 2.

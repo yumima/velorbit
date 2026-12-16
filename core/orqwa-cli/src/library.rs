@@ -342,6 +342,11 @@ async fn prepare(
     let countries = orqwa_app::countries(&points, &cache, offline, &mut |_, _, _| {})
         .await
         .unwrap_or_default();
+    // Found none this time: a route does not leave its country.
+    let countries = match listed {
+        Some(route) if countries.is_empty() => route.countries.clone(),
+        _ => countries,
+    };
     let today = stored::date_of(SystemTime::now());
     let about = route_library::About {
         id: id_of(link),
