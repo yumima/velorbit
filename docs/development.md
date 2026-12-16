@@ -23,20 +23,6 @@ files back to you afterwards (Docker Desktop and rootless setups need nothing an
 The VS Code devcontainer does not; after working in it on such a host, one `scripts/dev.sh true`
 does the same.
 
-### Native build on Linux
-
-To build and start the app without the container, tested on Ubuntu 26.04 x86-64:
-
-```sh
-git clone https://github.com/yumima/velorbit.git && cd velorbit
-scripts/velorbit.sh setup    # once: system packages (sudo), Rust, FFmpeg, Godot under ~/.local
-scripts/velorbit.sh build
-scripts/velorbit.sh start
-```
-
-`scripts/velorbit.sh scan` lists nearby Bluetooth devices; `scripts/velorbit.sh gears` tests a
-trainer's virtual gears.
-
 ## Tasks
 
 | Task | Command (inside the container) |
