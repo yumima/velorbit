@@ -62,3 +62,15 @@ too, and over Hong Kong's towers they were the noisier of the two. Which bridges
 real is still judged on the model's ground.
 
 Raises `orqwa_world::GENERATOR` to 55 and the library's `PREPARATION` to 2.
+
+## Amendment 2026-12-16: past the cliffs of coarse terrain (R410)
+
+In Tiger Leaping Gorge both the model and the planner's file are wrong, and alike, so neither
+corrects the other, and the cut of spikes left steps of 25 to 50 m. After it, on samples without
+detailed terrain only, every stretch steeper than 20 % over 100 m is taken as a wall. With an
+opposite one ending within 1.5 km the road is drawn straight between their feet; alone it is
+widened on both sides until its ends are 20 % apart, which keeps the height climbed. 20 % leaves
+the steepest public roads of these regions as they are; a steeper one on coarse terrain is
+ridden at 20 % for longer.
+
+Raises `orqwa_world::GENERATOR` to 56 and the library's `PREPARATION` to 3.
