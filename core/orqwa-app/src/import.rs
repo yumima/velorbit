@@ -355,6 +355,10 @@ impl<M: ElevationModel + Send> ElevationModel for Counting<'_, M> {
         (self.progress)(LoadStage::Elevation, self.done.min(self.total), self.total);
         result
     }
+
+    async fn is_detailed(&mut self, lat: f64, lon: f64) -> bool {
+        self.inner.is_detailed(lat, lon).await
+    }
 }
 
 /// A route or control file's text. Route and video libraries also ship Windows-1252 files;

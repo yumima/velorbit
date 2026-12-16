@@ -19,7 +19,8 @@ pub const FORMAT: u32 = 1;
 
 /// How Velorbit prepares a route's figures for the catalogue: raised when that changes, so the
 /// next sync prepares every route again. 1: the steepest grade over 100 m of road.
-pub const PREPARATION: u32 = 1;
+/// 2: the file's hills where the terrain is coarse (R409).
+pub const PREPARATION: u32 = 2;
 
 /// The folder under the data directory that holds the library's copy.
 const DIR: &str = "library";
