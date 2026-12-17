@@ -261,9 +261,4 @@ func _top_value() -> float:
 
 ## A round step between grid lines giving about four of them.
 func _value_step() -> float:
-	var rough: float = _highest / 4.0
-	var magnitude: float = pow(10.0, floorf(log(rough) / log(10.0)))
-	for factor: float in [1.0, 2.0, 2.5, 5.0, 10.0]:
-		if rough <= factor * magnitude:
-			return factor * magnitude
-	return 10.0 * magnitude
+	return ChartKit.value_step(_highest)

@@ -3,8 +3,8 @@ extends VBoxContainer
 ## The Analysis tab (R61): the active rider's power across their rides, for a period and in
 ## watts or watts per kilogram. The power curve (R62) shows the best power over every duration
 ## among the period's rides, against all rides or the period before, with the model fitted to it
-## and the durations riders compare under their marks (R411); beside it the power profile (R63)
-## sets the period against the rider's best.
+## and the durations riders compare under their marks (R411); beside it the power profile (R414)
+## sets the rider against a typical one. Under them, what each ride took (R415).
 ## Above them the period's totals against the period before (R412). Below: fitness, fatigue
 ## and form over the period's days (R64), the split of easy, moderate and hard riding (R412),
 ## the weeks' totals (R64), the progress of the best efforts and the FTP, with the FTP the rides
@@ -64,6 +64,15 @@ var _totals: ReflowGrid = ReflowGrid.new()
 ## What the totals' ▲ and ▼ compare with, beside the period's choice.
 var _totals_about: Label = Label.new()
 var _radar: RadarChart = RadarChart.new()
+var _profile_legend: HFlowContainer = HFlowContainer.new()
+## Where the rider is strongest and weakest.
+var _profile_about: Label = Label.new()
+## The rides' powers (R415), hidden without any, and the figures of the one pointed at.
+var _rides_card: PanelContainer
+var _rides: RideBars = RideBars.new()
+var _ride_title: Label = Label.new()
+var _ride_figures: HFlowContainer = HFlowContainer.new()
+var _ride_powers: Array[Dictionary] = []
 var _fitness: FitnessChart = FitnessChart.new()
 ## Fitness, fatigue and form today.
 var _today: GridContainer = GridContainer.new()
@@ -109,6 +118,9 @@ func refresh() -> void:
 		compared = []
 	_empty.visible = current.is_empty() and compared.is_empty()
 	_content.visible = not _empty.visible
+	# Where the period holds every best, the two curves are one.
+	if compared == current:
+		compared = []
 	_chart.unit = "W/kg" if per_kg else "W"
 	_chart.clear()
 	_chart.add_efforts(current, ChartKit.blue(), per_kg)
@@ -120,8 +132,9 @@ func refresh() -> void:
 	var compare_name: String = "" if compared.is_empty() else comparison[1]
 	_fill_legend(period_name, compare_name, not model.is_empty())
 	_fill_figures(current, compared, per_kg)
-	_fill_radar(_orqwa.power_profile(days, per_kg), per_kg)
+	_fill_profile(_orqwa.power_profile(days, per_kg), period_name, per_kg)
 	var bias_minutes: int = Time.get_time_zone_from_system().get("bias", 0)
+	_fill_rides(_orqwa.ride_powers(days, bias_minutes, per_kg), per_kg)
 	var loads: Dictionary = _orqwa.fitness(days, bias_minutes)
 	var overview: Dictionary = _orqwa.training_overview(days, bias_minutes)
 	_imperial = _orqwa.profile().get("units", "metric") == "imperial"
@@ -184,6 +197,8 @@ func _init() -> void:
 	_totals.add_theme_constant_override("v_separation", 12)
 	_content.add_child(_card(_totals))
 	_content.add_child(_power_card())
+	_rides_card = _powers_card()
+	_content.add_child(_rides_card)
 	_content.add_child(_fitness_card())
 	_intensity_card = _split_card()
 	_content.add_child(_intensity_card)
@@ -193,7 +208,7 @@ func _init() -> void:
 	_content.add_child(_efficiency_card)
 
 
-## Power in one card (R62, R63): a row with what the curve is compared with and whether power is
+## Power in one card (R62, R414): a row with what the curve is compared with and whether power is
 ## per kilogram, then the curve and the profile side by side.
 func _power_card() -> PanelContainer:
 	var rows: VBoxContainer = VBoxContainer.new()
@@ -246,20 +261,56 @@ func _curve_column() -> VBoxContainer:
 	return rows
 
 
-## The power profile (R63): the period's best against the rider's best of all.
+## The power profile (R414): the rider's best per kilogram against a typical keen rider's.
 func _profile_column() -> VBoxContainer:
 	var rows: VBoxContainer = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 12)
 	rows.add_child(UiTheme.caption(tr("Power profile")))
 	var about: Label = Label.new()
 	# On one line: it sets the column's width, the curve beside it takes the rest.
-	about.text = tr("Your best of the period as a share of your best of all time.")
+	about.text = tr("Your best W/kg as a share of a typical keen cyclist's.")
 	about.add_theme_color_override("font_color", UiTheme.MUTED)
 	rows.add_child(about)
-	_radar.custom_minimum_size = Vector2(380, 340)
+	_profile_legend.add_theme_constant_override("h_separation", 18)
+	rows.add_child(_profile_legend)
+	_radar.custom_minimum_size = Vector2(380, 350)
 	_radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(_radar)
+	_profile_about.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_profile_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_profile_about.add_theme_color_override("font_color", UiTheme.MUTED)
+	rows.add_child(_profile_about)
 	return rows
+
+
+## What each ride took (R415): average and normalized power against the FTP, and the figures of
+## the ride pointed at, else of the latest.
+func _powers_card() -> PanelContainer:
+	var rows: VBoxContainer = VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 12)
+	rows.add_child(UiTheme.caption(tr("Power of each ride")))
+	var about: Label = Label.new()
+	about.text = tr(
+		"Normalized power counts hard stretches more. Near the average, you rode steadily."
+	)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.add_theme_color_override("font_color", UiTheme.MUTED)
+	rows.add_child(about)
+	var legend: HBoxContainer = HBoxContainer.new()
+	legend.add_theme_constant_override("separation", 18)
+	legend.add_child(ChartKit.legend_key(tr("Average power"), ChartKit.blue()))
+	legend.add_child(ChartKit.legend_key(tr("Normalized power"), ChartKit.crimson()))
+	legend.add_child(ChartKit.legend_key(tr("FTP"), UiTheme.MUTED, true))
+	rows.add_child(legend)
+	_rides.custom_minimum_size = Vector2(0, 220)
+	_rides.pointed.connect(_show_ride)
+	rows.add_child(_rides)
+	_ride_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_ride_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	rows.add_child(_ride_title)
+	_ride_figures.add_theme_constant_override("h_separation", 40)
+	rows.add_child(_ride_figures)
+	return _card(rows)
 
 
 ## Fitness, fatigue and form (R64) over the period's days, and where they stand today.
@@ -543,20 +594,101 @@ func _fill_figures(current: Array, compared: Array, per_kg: bool) -> void:
 	_figures.set_figures(figures)
 
 
-## Each spoke's share of the rider's best and the period's value, as `OrqwaApp.power_profile()`
-## gives them.
-func _fill_radar(axes: Array, per_kg: bool) -> void:
-	var labels: PackedStringArray = PackedStringArray()
-	var shares: PackedFloat64Array = PackedFloat64Array()
-	var values: PackedStringArray = PackedStringArray()
-	for axis: Dictionary in axes:
+## The profile's shape and what it says, as `OrqwaApp.power_profile()` gives it.
+func _fill_profile(profile: Dictionary, period_name: String, per_kg: bool) -> void:
+	var spokes: Array[Dictionary] = []
+	var complete: bool = true
+	var improved: bool = true
+	for axis: Dictionary in profile.get("axes", []):
 		var duration_s: float = axis["duration_s"]
-		labels.append(PowerCurveChart.duration_label(duration_s))
 		var share: float = axis["share"] if axis["share"] != null else -1.0
-		shares.append(share)
-		var value: Variant = axis["period"]
-		values.append(_number_text(value, per_kg))
-	_radar.set_spokes(labels, shares, values)
+		var best: float = axis["best_share"] if axis["best_share"] != null else -1.0
+		complete = complete and share >= 0.0
+		improved = improved and is_equal_approx(share, best)
+		(
+			spokes
+			. append(
+				{
+					"label": PowerCurveChart.duration_label(duration_s),
+					"share": share,
+					"best_share": best,
+					"value": _number_text(axis["power"], per_kg),
+				}
+			)
+		)
+	_radar.set_spokes(spokes)
+	ChartKit.clear(_profile_legend)
+	_profile_legend.add_child(ChartKit.legend_key(period_name, ChartKit.blue()))
+	if not improved:
+		_profile_legend.add_child(ChartKit.legend_key(tr("All time"), UiTheme.MUTED))
+	_profile_legend.add_child(ChartKit.legend_key(tr("Typical cyclist"), UiTheme.TEXT, true))
+	var strongest_s: float = profile.get("strongest_s", 0.0)
+	var weakest_s: float = profile.get("weakest_s", 0.0)
+	if not complete:
+		_profile_about.text = tr("Ride 20 minutes without a pause to complete your profile.")
+	elif strongest_s <= 0.0:
+		_profile_about.text = tr("You are about as strong over every length.")
+	else:
+		_profile_about.text = (
+			(
+				tr("Strongest over %s, weakest over %s.")
+				% [
+					PowerCurveChart.duration_label(strongest_s),
+					PowerCurveChart.duration_label(weakest_s)
+				]
+			)
+			+ " "
+			+ tr("A length you never rode all out shows as a weakness.")
+		)
+
+
+## The rides' powers, as `OrqwaApp.ride_powers()` gives them.
+func _fill_rides(rides: Array, per_kg: bool) -> void:
+	_ride_powers.assign(rides)
+	_rides_card.visible = not rides.is_empty()
+	_rides.unit = "W/kg" if per_kg else "W"
+	_rides.set_rides(_ride_powers)
+	if not rides.is_empty():
+		_show_ride(rides.size() - 1)
+
+
+## The figures of ride `index` of those on the chart.
+func _show_ride(index: int) -> void:
+	var ride: Dictionary = _ride_powers[index]
+	var per_kg: bool = _rides.unit == "W/kg"
+	var start: int = ride["start_unix_s"]
+	var elapsed_s: float = ride["elapsed_s"]
+	_ride_title.text = (
+		"%s  ·  %s  ·  %s" % [UiTheme.date(start), UiTheme.duration(elapsed_s), ride["name"]]
+	)
+	var intensity: String = "--"
+	if ride["intensity"] != null:
+		var share: float = ride["intensity"]
+		intensity = "%d %%" % roundi(share * 100.0)
+	var stress: String = "--"
+	if ride["stress"] != null:
+		var tss: float = ride["stress"]
+		stress = "%d" % roundi(tss)
+	var variability: String = "--"
+	if ride["variability"] != null:
+		var ratio: float = ride["variability"]
+		variability = "%.2f" % ratio
+	ChartKit.clear(_ride_figures)
+	# i18n-begin
+	for figure: Array in [
+		["Average power", _number_text(ride["average"], per_kg), ""],
+		["Normalized power", _number_text(ride["normalized"], per_kg), ""],
+		["Variability", variability, "1.00 is perfectly steady"],
+		["Intensity", intensity, "of your FTP then"],
+		["Training stress", stress, ""],
+	]:
+		# i18n-end
+		var caption: String = figure[0]
+		var value: String = figure[1]
+		var note: String = figure[2]
+		_ride_figures.add_child(
+			ChartKit.figure(caption, value, tr(note) if not note.is_empty() else "")
+		)
 
 
 ## Today's fitness, fatigue and form, the last of `loads` (`OrqwaApp.fitness()`), and `ramp`,

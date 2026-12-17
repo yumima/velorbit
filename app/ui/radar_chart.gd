@@ -1,28 +1,35 @@
 class_name RadarChart
 extends Control
-## The power profile (R63): one spoke per duration, the rim the rider's best of all, and the
-## period's best as a filled shape inside, each corner labelled with its share and value.
+## The power profile (R414): one spoke per duration, how strong the rider is over it against a
+## typical keen rider. The dashed shape is that rider, the filled one the period's best and the
+## thin one the rider's best of all rides. Its shape shows strengths and weaknesses: round is
+## even, a corner further out is a strength.
 
-const FONT_SIZE: int = 12
+const FONT_SIZE: int = 13
 ## Room around the rim for the labels.
-const MARGIN: float = 56.0
-const RINGS: Array[float] = [0.25, 0.5, 0.75, 1.0]
+const MARGIN: float = 62.0
+## Rings are this far apart, as shares of the typical rider.
+const RING: float = 0.25
 
-## Per spoke: `label`, `share` (0–1, negative without data) and `value` (text under the share).
+## Per spoke: `label`, `share` and `best_share` of the typical rider (1 is as strong, negative
+## without a ride) and `value` (text under the share).
 var _spokes: Array[Dictionary] = []
 
 
-## One spoke per entry of `labels` (clockwise from the top), with the period's `shares` of the
-## rider's best (negative where there is none) and `values` written beside them.
-func set_spokes(
-	labels: PackedStringArray, shares: PackedFloat64Array, values: PackedStringArray
-) -> void:
-	_spokes.clear()
-	for i: int in range(labels.size()):
-		var share: float = shares[i] if i < shares.size() else -1.0
-		var value: String = values[i] if i < values.size() else ""
-		_spokes.append({"label": labels[i], "share": share, "value": value})
+## Shows `spokes`, clockwise from the top.
+func set_spokes(spokes: Array[Dictionary]) -> void:
+	_spokes = spokes
 	queue_redraw()
+
+
+## The share at the rim: the typical rider's, or further out for a rider beyond that.
+func rim() -> float:
+	var furthest: float = 1.0
+	for spoke: Dictionary in _spokes:
+		var share: float = spoke["share"]
+		var best: float = spoke["best_share"]
+		furthest = maxf(furthest, maxf(share, best))
+	return ceilf(furthest / RING - 0.001) * RING
 
 
 func _draw() -> void:
@@ -31,37 +38,56 @@ func _draw() -> void:
 		return
 	var center: Vector2 = size / 2.0
 	var radius: float = maxf(minf(size.x, size.y) / 2.0 - MARGIN, 10.0)
-	for ring: float in RINGS:
-		var outline: PackedVector2Array = PackedVector2Array()
-		for i: int in range(count + 1):
-			outline.append(center + _direction(i % count, count) * radius * ring)
-		draw_polyline(
-			outline, Color(UiTheme.INK, 0.3) if ring == 1.0 else ChartKit.grid(), 1.0, true
-		)
+	var rim_share: float = rim()
+	for ring: int in range(1, roundi(rim_share / RING) + 1):
+		draw_polyline(_even(center, radius * ring * RING / rim_share), ChartKit.grid(), 1.0, true)
 	for i: int in range(count):
 		draw_line(center, center + _direction(i, count) * radius, ChartKit.grid())
-	var corners: PackedVector2Array = PackedVector2Array()
-	for i: int in range(count):
-		var share: float = _spokes[i]["share"]
-		corners.append(center + _direction(i, count) * radius * clampf(share, 0.0, 1.0))
-	var fill: Color = Color(ChartKit.blue(), 0.3)
+	var period: PackedVector2Array = _shape("share", center, radius / rim_share)
+	var fill: Color = Color(ChartKit.blue(), 0.22)
 	# A fan of triangles from the centre: a share of zero would break a triangulated polygon.
 	for i: int in range(count):
-		var next: int = (i + 1) % count
 		draw_primitive(
-			PackedVector2Array([center, corners[i], corners[next]]),
+			PackedVector2Array([center, period[i], period[i + 1]]),
 			PackedColorArray([fill, fill, fill]),
 			PackedVector2Array()
 		)
-	corners.append(corners[0])
-	draw_polyline(corners, ChartKit.blue(), 2.0, true)
-	var font: Font = get_theme_default_font()
+	var typical: PackedVector2Array = _even(center, radius / rim_share)
 	for i: int in range(count):
-		_draw_label(font, center + _direction(i, count) * (radius + 12.0), i, count)
+		draw_dashed_line(typical[i], typical[i + 1], UiTheme.TEXT, 1.5, 5.0, true, true)
+	var best: PackedVector2Array = _shape("best_share", center, radius / rim_share)
+	if best != period:
+		draw_polyline(best, UiTheme.MUTED, 1.5, true)
+	draw_polyline(period, ChartKit.blue(), 2.5, true)
+	for i: int in range(count):
+		var share: float = _spokes[i]["share"]
+		if share >= 0.0:
+			draw_circle(period[i], 4.0, ChartKit.blue())
+	for i: int in range(count):
+		_draw_label(center + _direction(i, count) * (radius + 12.0), i, count)
+
+
+## The closed shape `distance` from the centre on every spoke.
+func _even(center: Vector2, distance: float) -> PackedVector2Array:
+	var corners: PackedVector2Array = PackedVector2Array()
+	for i: int in range(_spokes.size() + 1):
+		corners.append(center + _direction(i % _spokes.size(), _spokes.size()) * distance)
+	return corners
+
+
+## The closed shape of the spokes' `key`, `scale_px` from the centre for a share of 1.
+func _shape(key: String, center: Vector2, scale_px: float) -> PackedVector2Array:
+	var corners: PackedVector2Array = PackedVector2Array()
+	for i: int in range(_spokes.size() + 1):
+		var spoke: int = i % _spokes.size()
+		var share: float = _spokes[spoke][key]
+		corners.append(center + _direction(spoke, _spokes.size()) * scale_px * maxf(share, 0.0))
+	return corners
 
 
 ## The spoke's duration, share and value beside its end, pushed outward from the centre.
-func _draw_label(font: Font, at: Vector2, index: int, count: int) -> void:
+func _draw_label(at: Vector2, index: int, count: int) -> void:
+	var font: Font = get_theme_default_font()
 	var spoke: Dictionary = _spokes[index]
 	var share: float = spoke["share"]
 	var label: String = spoke["label"]

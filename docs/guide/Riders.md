@@ -26,7 +26,7 @@ Under **Rider**:
 | Weight | Calculating your speed and the trainer's braking |
 | FTP | Setting power zones and workout targets |
 | Max heart rate | Setting heart-rate zones |
-| Age, Sex, Calories | Optional [calorie estimate settings](Ride-HUD.md#calories) |
+| Age, Sex, Calories | Optional [calorie estimate settings](Ride-HUD.md#calories); sex also sets whom your [power profile](Analysis.md#power-curve-and-profile) is compared with |
 
 Under **Preferences**:
 
