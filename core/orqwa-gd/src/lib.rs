@@ -1669,8 +1669,8 @@ impl OrqwaApp {
 
     /// The active rider's rides, newest first: `[{path, route, name, start_unix_s, elapsed_s,
     /// distance_m, elevation_gain_m, avg_speed_kmh, avg_power, max_power, normalized_power,
-    /// intensity_factor, training_stress, work_kj, avg_cadence, avg_heart_rate,
-    /// max_heart_rate, route_time_s, route_record, assisted, simulated, ftp_estimate_w, climbs,
+    /// intensity_factor, training_stress, variability, heart_rate_drift, work_kj,
+    /// avg_cadence, avg_heart_rate, max_heart_rate, route_time_s, route_record, assisted, simulated, ftp_estimate_w, climbs,
     /// segments, power_curve, power_records, uploads}]`; values the ride did not record are
     /// `null`, and
     /// `ftp_estimate_w` for all but FTP tests (R22). `power_curve` holds `(duration s, W)`
@@ -1700,6 +1700,8 @@ impl OrqwaApp {
                     "normalized_power" => &optional(s.normalized_power.map(|v| v.0)),
                     "intensity_factor" => &optional(s.intensity_factor),
                     "training_stress" => &optional(s.training_stress),
+                    "variability" => &optional(orqwa_app::analysis::variability(&entry.record)),
+                    "heart_rate_drift" => &optional(orqwa_app::analysis::drift(&entry.record)),
                     "work_kj" => &optional(s.work.map(|w| w.0 / 1000.0)),
                     "avg_cadence" => &optional(s.avg_cadence.map(|v| v.0)),
                     "avg_heart_rate" => &optional(s.avg_heart_rate.map(|v| v.0)),
@@ -1832,8 +1834,9 @@ impl OrqwaApp {
 
     /// What each ride of the last `period_days` (all for 0) of at least 10 minutes took (R415),
     /// oldest first, local time `utc_offset_minutes` ahead of UTC: `[{start_unix_s, name,
-    /// elapsed_s, average, normalized, variability, ftp, intensity, stress}]`, powers in W or with
-    /// `per_kg` in W/kg; what a ride does not have is `null`.
+    /// elapsed_s, average, normalized, variability, ftp, intensity, stress, heart_rate, cadence,
+    /// drift}]`, powers in W or with `per_kg` in W/kg, the drift (R416) a share; what a ride does
+    /// not have is `null`.
     #[func]
     fn ride_powers(&self, period_days: i64, utc_offset_minutes: i64, per_kg: bool) -> VarArray {
         let Some(app) = self.app.as_ref() else {
@@ -1853,11 +1856,75 @@ impl OrqwaApp {
                     "ftp" => &optional(ride.ftp),
                     "intensity" => &optional(ride.intensity()),
                     "stress" => &optional(ride.stress),
+                    "heart_rate" => &optional(ride.heart_rate.map(|h| h.0)),
+                    "cadence" => &optional(ride.cadence.map(|c| c.0)),
+                    "drift" => &optional(ride.drift),
                 }
                 .to_variant(),
             );
         }
         array
+    }
+
+    /// The active rider's highest heart rates (R418): `{period, compare}`, each
+    /// `[{duration_s, heart_rate, start_unix_s}]`, shortest first, for the rides of the last
+    /// `period_days` (all for 0) and all rides or, with `previous`, the period before.
+    #[func]
+    fn heart_rate_curves(&self, period_days: i64, previous: bool) -> VarDictionary {
+        let Some(app) = self.app.as_ref() else {
+            return VarDictionary::new();
+        };
+        let comparison = if previous {
+            Comparison::PreviousPeriod
+        } else {
+            Comparison::AllTime
+        };
+        let (period, compare) = app.heart_rate_curves(period_of(period_days), comparison);
+        let curve = |highest: &[orqwa_app::analysis::HighestHeartRate]| {
+            let mut array = VarArray::new();
+            for held in highest {
+                array.push(
+                    &vdict! {
+                        "duration_s" => held.duration.as_secs_f64(),
+                        "heart_rate" => held.heart_rate.0,
+                        "start_unix_s" => unix_seconds(held.start),
+                    }
+                    .to_variant(),
+                );
+            }
+            array
+        };
+        vdict! {
+            "period" => &curve(&period),
+            "compare" => &curve(&compare),
+        }
+    }
+
+    /// The cadence at each power (R418) of the active rider's rides of the last `period_days`
+    /// (all for 0), local time `utc_offset_minutes` ahead of UTC: `{cadence, power, seconds,
+    /// cadence_step, power_step, easy, moderate, hard, ftp}`. The first three are arrays with one
+    /// entry per step of cadence (rpm) and power (W) ridden, named by its lower end; `easy`,
+    /// `moderate` and `hard` the average cadence there, `null` without any.
+    #[func]
+    fn cadence_use(&self, period_days: i64, utc_offset_minutes: i64) -> VarDictionary {
+        use orqwa_domain::recording::CadencePower;
+        let Some(app) = self.app.as_ref() else {
+            return VarDictionary::new();
+        };
+        let optional = |value: Option<f64>| value.map_or_else(Variant::nil, |v| v.to_variant());
+        let used = app.cadence_use(period_of(period_days), utc_offset_minutes * 60);
+        let [easy, moderate, hard] = used.by_intensity;
+        vdict! {
+            "cadence" => &used.cells.iter().map(|c| i64::from(c.cadence)).collect::<PackedInt64Array>(),
+            "power" => &used.cells.iter().map(|c| i64::from(c.power)).collect::<PackedInt64Array>(),
+            "seconds" => &used.cells.iter().map(|c| c.seconds).collect::<PackedFloat64Array>(),
+            "cadence_step" => i64::from(CadencePower::CADENCE_STEP),
+            "power_step" => i64::from(CadencePower::POWER_STEP),
+            "easy" => &optional(easy),
+            "moderate" => &optional(moderate),
+            "hard" => &optional(hard),
+            "ftp" => app.profile().profile.ftp.0,
+        }
     }
 
     /// The active rider's fitness, fatigue and form (R64) for each day of the last
@@ -1924,9 +1991,10 @@ impl OrqwaApp {
 
     /// The active rider's progress (R65) over the last `period_days` (since the first ride for
     /// 0), local time `utc_offset_minutes` ahead of UTC: `{monthly, start_unix_s, one_minute,
-    /// five_minutes, twenty_minutes, ftp, test, efficiency}`, one entry per week or month (months for
-    /// periods over 13 weeks) in each array, in W or with `per_kg` in W/kg, -1 where a week or
-    /// month has none; `efficiency` (R413) is always in W per heartbeat a minute.
+    /// five_minutes, twenty_minutes, ftp, test, efficiency, drift}`, one entry per week or month
+    /// (months for periods over 13 weeks) in each array, in W or with `per_kg` in W/kg, -1 where a
+    /// week or month has none; `efficiency` (R413) is always in W per heartbeat a minute, `drift`
+    /// (R416) in percent, which may be negative, and NaN where there is none.
     #[func]
     fn progress(&self, period_days: i64, utc_offset_minutes: i64, per_kg: bool) -> VarDictionary {
         let Some(app) = self.app.as_ref() else {
@@ -1954,6 +2022,7 @@ impl OrqwaApp {
             "ftp" => &series(&|point| point.ftp),
             "test" => &series(&|point| point.test),
             "efficiency" => &series(&|point| point.efficiency),
+            "drift" => &series(&|point| Some(point.drift.map_or(f64::NAN, |d| d * 100.0))),
         }
     }
 
@@ -2064,7 +2133,12 @@ impl OrqwaApp {
 
     /// Charts of one ride as `(elapsed_s, value)` points — `power`, `heart_rate`, `cadence`,
     /// `speed_kmh`, `elevation_m` — and seconds per zone of the active rider in `power_zones`
-    /// (7) and `heart_rate_zones` (5). Empty (and emits `failed`) if the file cannot be read.
+    /// (7) and `heart_rate_zones` (5). `effort` (R417) is `{critical_power, w_prime_kj, assumed,
+    /// lowest_kj, balance_kj, intervals}`, empty for a ride without power or FTP: the reserve left
+    /// as `(elapsed_s, kJ)` points, below zero where the rider did more than the model allows, and
+    /// the hard efforts `[{start_s, duration_s, power, share, heart_rate, max_heart_rate,
+    /// cadence}]`, `share` that of the rider's FTP (of the time for rides older than 90 days). Empty (and emits `failed`) if the file cannot
+    /// be read.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     fn ride_detail(&mut self, path: GString, max_points: i64) -> VarDictionary {
@@ -2099,6 +2173,11 @@ impl OrqwaApp {
             "elevation_m" => &series(|s| s.location.map(|l| l.elevation.0)),
             "power_zones" => &seconds(&detail.power_zones),
             "heart_rate_zones" => &seconds(&detail.heart_rate_zones),
+            "effort" => &detail
+                .effort
+                .as_ref()
+                .filter(|effort| !effort.balance.is_empty())
+                .map_or_else(VarDictionary::new, |effort| effort_dict(effort, max_points)),
         }
     }
 
@@ -6324,6 +6403,47 @@ fn device_array(devices: Vec<orqwa_app::DeviceInfo>) -> VarArray {
         );
     }
     array
+}
+
+/// A ride's reserve and hard efforts as `ride_detail` gives them, the reserve as at most
+/// `max_points` points.
+fn effort_dict(effort: &orqwa_app::effort::RideEffort, max_points: usize) -> VarDictionary {
+    let optional = |value: Option<f64>| value.map_or_else(Variant::nil, |v| v.to_variant());
+    let balance: Vec<(Duration, f64)> = effort
+        .balance
+        .iter()
+        .map(|(elapsed, left)| (*elapsed, left.0 / 1000.0))
+        .collect();
+    let lowest = balance
+        .iter()
+        .map(|(_, left)| *left)
+        .fold(f64::INFINITY, f64::min);
+    let mut intervals = VarArray::new();
+    for interval in &effort.intervals {
+        intervals.push(
+            &vdict! {
+                "start_s" => interval.start.as_secs_f64(),
+                "duration_s" => interval.duration.as_secs_f64(),
+                "power" => interval.avg_power.0,
+                "share" => interval.avg_power.0 / effort.ftp.0,
+                "heart_rate" => &optional(interval.avg_heart_rate.map(|h| h.0)),
+                "max_heart_rate" => &optional(interval.max_heart_rate.map(|h| h.0)),
+                "cadence" => &optional(interval.avg_cadence.map(|c| c.0)),
+            }
+            .to_variant(),
+        );
+    }
+    vdict! {
+        "critical_power" => effort.capacity.critical_power.0,
+        "w_prime_kj" => effort.capacity.w_prime.0 / 1000.0,
+        "assumed" => effort.assumed,
+        "lowest_kj" => lowest,
+        "balance_kj" => &view::lowest_series(&balance, max_points)
+            .into_iter()
+            .map(|(a, b)| vector2(a, b))
+            .collect::<PackedVector2Array>(),
+        "intervals" => &intervals,
+    }
 }
 
 /// A history entry's climb times: `[{start_m, end_m, length_m, time_s, avg_power, record}]`.

@@ -27,7 +27,7 @@ msgstr ""
 msgid "%d W  ·  %.1f W/kg"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/device_item.gd
+#: app/scenes/analysis_tab.gd app/scenes/profile_tab.gd app/ui/device_item.gd
 msgid "%d bpm"
 msgstr ""
 
@@ -55,7 +55,7 @@ msgstr ""
 msgid "%d of %d figures. The first one is shown large. Values are examples."
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/device_item.gd app/ui/trainer_calibration_dialog.gd
+#: app/scenes/analysis_tab.gd app/scenes/devices_tab.gd app/ui/device_item.gd app/ui/trainer_calibration_dialog.gd
 msgid "%d rpm"
 msgstr ""
 
@@ -463,7 +463,7 @@ msgstr ""
 msgid "Aero road"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd
+#: app/ui/aerobic_card.gd
 msgid "Aerobic efficiency"
 msgstr ""
 
@@ -559,6 +559,10 @@ msgstr ""
 msgid "Anaerobic"
 msgstr ""
 
+#: app/ui/ride_effort.gd
+msgid "Anaerobic reserve and hard efforts"
+msgstr ""
+
 #: app/scenes/start_page.gd
 msgid "Analysis"
 msgstr ""
@@ -641,6 +645,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Assisted rides count for training, but do not set speed records."
+msgstr ""
+
+#: app/ui/ride_effort.gd
+msgid "Assumes %.0f kJ above your FTP of %d W: hard efforts of 2 to 20 minutes show yours."
 msgstr ""
 
 #: app/ui/group_voice_dialog.gd
@@ -839,12 +847,16 @@ msgstr ""
 msgid "CR2032 coin cell inside the sensor."
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_effort.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
 msgid "Cadence"
 msgstr ""
 
 #: app/ui/trainer_setup_panel.gd
 msgid "Cadence and gear: your legs drive the bike through the gear, as on a bike. Power: your watts over the road."
+msgstr ""
+
+#: app/ui/sensors_card.gd
+msgid "Cadence and power"
 msgstr ""
 
 #: app/scenes/devices_tab.gd app/ui/device_sketch.gd
@@ -1819,6 +1831,10 @@ msgstr ""
 msgid "Drag to resize the overlay"
 msgstr ""
 
+#: app/ui/aerobic_card.gd
+msgid "Drift"
+msgstr ""
+
 #: app/ui/trainer_setup_panel.gd
 msgid "Drivetrain"
 msgstr ""
@@ -1887,7 +1903,7 @@ msgstr ""
 msgid "Edit…"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd
+#: app/ui/aerobic_card.gd
 msgid "Efficiency"
 msgstr ""
 
@@ -2015,7 +2031,7 @@ msgstr ""
 msgid "FIT activities"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/analysis_tab.gd app/scenes/profile_tab.gd app/ui/profile_form.gd app/ui/sensors_card.gd
 msgid "FTP"
 msgstr ""
 
@@ -2271,6 +2287,10 @@ msgstr ""
 msgid "From trainer"
 msgstr ""
 
+#: app/ui/ride_effort.gd
+msgid "From your best efforts: %.1f kJ above a critical power of %d W."
+msgstr ""
+
 #: app/scenes/ride_camera.gd
 msgid "Front"
 msgstr ""
@@ -2411,7 +2431,7 @@ msgstr ""
 msgid "Hard (Z5–7)"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/profile_form.gd app/ui/ride_effort.gd
 msgid "Hard effort"
 msgstr ""
 
@@ -2431,7 +2451,7 @@ msgstr ""
 msgid "Headphones"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/workout_options.gd app/ui/workout_panel.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_effort.gd app/ui/workout_options.gd app/ui/workout_panel.gd core/orqwa-app/src/hud.rs
 msgid "Heart rate"
 msgstr ""
 
@@ -2441,6 +2461,10 @@ msgstr ""
 
 #: app/ui/workout_options.gd
 msgid "Heart rate %d bpm"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/ui/aerobic_card.gd
+msgid "Heart-rate drift"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
@@ -2487,6 +2511,10 @@ msgstr ""
 msgid "High risk"
 msgstr ""
 
+#: app/ui/sensors_card.gd
+msgid "Highest heart rate"
+msgstr ""
+
 #: app/ui/workout_options.gd
 msgid "Highest power"
 msgstr ""
@@ -2525,6 +2553,10 @@ msgstr ""
 
 #: app/scenes/course_detail.gd
 msgid "How do you want to ride?"
+msgstr ""
+
+#: app/ui/aerobic_card.gd
+msgid "How much those watts per heartbeat fell by the second half. Up to 5 %: good endurance."
 msgstr ""
 
 #: app/ui/group_add_row.gd app/ui/group_invite_card.gd
@@ -2955,6 +2987,10 @@ msgstr ""
 msgid "Lowest power"
 msgstr ""
 
+#: app/ui/ride_effort.gd
+msgid "Lowest: %d %%."
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "MSAA 2×"
 msgstr ""
@@ -2983,7 +3019,7 @@ msgstr ""
 msgid "Mark ready"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/history_screen.gd app/scenes/profile_tab.gd app/ui/profile_form.gd app/ui/ride_effort.gd
 msgid "Max heart rate"
 msgstr ""
 
@@ -3263,6 +3299,10 @@ msgstr ""
 msgid "No estimate"
 msgstr ""
 
+#: app/ui/ride_effort.gd
+msgid "No hard efforts: none of 30 s near your FTP, nor a sprint of 10 s."
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "No limit"
 msgstr ""
@@ -3449,6 +3489,10 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "Oct"
+msgstr ""
+
+#: app/ui/ride_effort.gd
+msgid "Of FTP"
 msgstr ""
 
 #: app/scenes/devices_tab.gd app/scenes/profile_tab.gd app/ui/graphics_settings.gd app/ui/group_voice_dialog.gd app/ui/profile_form.gd
@@ -3747,7 +3791,7 @@ msgstr ""
 msgid "Position on the route"
 msgstr ""
 
-#: app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/workout_editor.gd app/ui/workout_options.gd core/orqwa-app/src/hud.rs
+#: app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_effort.gd app/ui/workout_editor.gd app/ui/workout_options.gd core/orqwa-app/src/hud.rs
 msgid "Power"
 msgstr ""
 
@@ -3989,6 +4033,10 @@ msgstr ""
 
 #: app/scenes/library_route_dialog.gd
 msgid "Report a problem"
+msgstr ""
+
+#: app/ui/ride_effort.gd
+msgid "Reserve left (W′)"
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -4583,7 +4631,7 @@ msgstr ""
 msgid "Standard zones"
 msgstr ""
 
-#: app/scenes/workouts_tab.gd app/ui/video_align_dialog.gd
+#: app/scenes/workouts_tab.gd app/ui/ride_effort.gd app/ui/video_align_dialog.gd
 msgid "Start"
 msgstr ""
 
@@ -4831,6 +4879,10 @@ msgstr ""
 msgid "The file's full path is copied, ready to paste."
 msgstr ""
 
+#: app/ui/sensors_card.gd
+msgid "The highest heart rate you held for each length of time."
+msgstr ""
+
 #: app/scenes/analysis_tab.gd
 msgid "The model fitted to your best efforts: critical power %s, W′ %.1f kJ."
 msgstr ""
@@ -5019,7 +5071,7 @@ msgstr ""
 msgid "Thu"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/ride_card.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/ride_card.gd app/ui/ride_effort.gd core/orqwa-app/src/hud.rs
 msgid "Time"
 msgstr ""
 
@@ -5291,7 +5343,7 @@ msgstr ""
 msgid "VO2max"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd
+#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd
 msgid "Variability"
 msgstr ""
 
@@ -5547,7 +5599,7 @@ msgstr ""
 msgid "Warm-up: easy at first, then a little harder"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd
+#: app/ui/aerobic_card.gd
 msgid "Watts per heartbeat on your endurance rides. Rising: the same effort costs you less."
 msgstr ""
 
@@ -5597,6 +5649,10 @@ msgstr ""
 
 #: app/ui/group_connection_dialog.gd
 msgid "Where will everyone ride?"
+msgstr ""
+
+#: app/ui/sensors_card.gd
+msgid "Where you pedal: rpm along, watts up. The stronger the color, the longer."
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -5713,6 +5769,10 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "You can download the new version from the release page."
+msgstr ""
+
+#: app/ui/ride_effort.gd
+msgid "You did more than that allows, so you are stronger than it assumes."
 msgstr ""
 
 #: app/scenes/library_route_dialog.gd
@@ -5965,6 +6025,10 @@ msgstr ""
 
 #: app/translations/extra-msgids.txt
 msgid "tiles"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "up to 5 % is good"
 msgstr ""
 
 #: app/ui/moment_lines.gd

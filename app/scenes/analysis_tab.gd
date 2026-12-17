@@ -8,7 +8,8 @@ extends VBoxContainer
 ## Above them the period's totals against the period before (R412). Below: fitness, fatigue
 ## and form over the period's days (R64), the split of easy, moderate and hard riding (R412),
 ## the weeks' totals (R64), the progress of the best efforts and the FTP, with the FTP the rides
-## show (R65), and aerobic efficiency (R413).
+## show (R65), aerobic efficiency (R413) with the heart-rate drift (R416), and the highest heart
+## rates beside the cadence at each power (R418).
 
 ## The periods to choose from, in days (0: all rides).
 # i18n-begin
@@ -89,9 +90,8 @@ var _zone_legend: HFlowContainer = HFlowContainer.new()
 var _weeks: Array = []
 var _imperial: bool = false
 var _trend: TrendChart = TrendChart.new()
-## Power per heartbeat (R413), hidden without endurance rides with heart rate.
-var _efficiency_card: PanelContainer
-var _efficiency: TrendChart = TrendChart.new()
+var _aerobic: AerobicCard = AerobicCard.new()
+var _sensors: SensorsCard = SensorsCard.new()
 ## The FTP the best efforts show, and taking it as the rider's FTP.
 var _estimate_row: HBoxContainer = HBoxContainer.new()
 var _estimate_text: Label = Label.new()
@@ -151,7 +151,12 @@ func refresh() -> void:
 	_fill_weekly()
 	var progress: Dictionary = _orqwa.progress(days, bias_minutes, per_kg)
 	_fill_progress(progress, per_kg)
-	_fill_efficiency(progress)
+	_aerobic.show_progress(progress)
+	var highest: Dictionary = _orqwa.heart_rate_curves(days, previous)
+	if days == 0 and not previous:
+		highest["compare"] = []
+	var other_name: String = comparison[1]
+	_sensors.show_period(highest, _orqwa.cadence_use(days, bias_minutes), period_name, other_name)
 	_show_estimate(_orqwa.ftp_estimate())
 
 
@@ -204,8 +209,8 @@ func _init() -> void:
 	_content.add_child(_intensity_card)
 	_content.add_child(_weekly_card())
 	_content.add_child(_progress_card())
-	_efficiency_card = _heart_card()
-	_content.add_child(_efficiency_card)
+	_content.add_child(_aerobic)
+	_content.add_child(_sensors)
 
 
 ## Power in one card (R62, R414): a row with what the curve is compared with and whether power is
@@ -553,36 +558,6 @@ func _fill_intensity(overview: Dictionary) -> void:
 	_zones.set_zones(UiTheme.POWER_ZONES, seconds)
 
 
-## Power per heartbeat on endurance rides, week by week or month by month (R413).
-func _heart_card() -> PanelContainer:
-	var rows: VBoxContainer = VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 12)
-	rows.add_child(UiTheme.caption(tr("Aerobic efficiency")))
-	var about: Label = Label.new()
-	about.text = tr(
-		"Watts per heartbeat on your endurance rides. Rising: the same effort costs you less."
-	)
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	about.add_theme_color_override("font_color", UiTheme.MUTED)
-	rows.add_child(about)
-	_efficiency.unit = "W/bpm"
-	_efficiency.custom_minimum_size = Vector2(0, 200)
-	rows.add_child(_efficiency)
-	return _card(rows)
-
-
-func _fill_efficiency(progress: Dictionary) -> void:
-	var values: PackedFloat64Array = progress.get("efficiency", PackedFloat64Array())
-	var known: bool = false
-	for value: float in values:
-		known = known or value >= 0.0
-	_efficiency_card.visible = known
-	var starts: PackedInt64Array = progress.get("start_unix_s", PackedInt64Array())
-	var monthly: bool = progress.get("monthly", false)
-	_efficiency.set_periods(starts, monthly)
-	_efficiency.add_series(values, ChartKit.blue(), tr("Efficiency"), false, false)
-
-
 ## The period's best over each key duration, the comparison's under it, below their marks on
 ## the curve's time axis (R411).
 func _fill_figures(current: Array, compared: Array, per_kg: bool) -> void:
@@ -673,6 +648,10 @@ func _show_ride(index: int) -> void:
 	if ride["variability"] != null:
 		var ratio: float = ride["variability"]
 		variability = "%.2f" % ratio
+	var drift: String = ""
+	if ride["drift"] != null:
+		var lost: float = ride["drift"]
+		drift = "%.1f %%" % (lost * 100.0)
 	ChartKit.clear(_ride_figures)
 	# i18n-begin
 	for figure: Array in [
@@ -681,11 +660,16 @@ func _show_ride(index: int) -> void:
 		["Variability", variability, "1.00 is perfectly steady"],
 		["Intensity", intensity, "of your FTP then"],
 		["Training stress", stress, ""],
+		["Heart rate", _rounded(ride["heart_rate"], "%d bpm"), ""],
+		["Heart-rate drift", drift, "up to 5 % is good"],
+		["Cadence", _rounded(ride["cadence"], "%d rpm"), ""],
 	]:
 		# i18n-end
 		var caption: String = figure[0]
 		var value: String = figure[1]
 		var note: String = figure[2]
+		if caption == "Heart-rate drift" and ride["drift"] == null:
+			continue
 		_ride_figures.add_child(
 			ChartKit.figure(caption, value, tr(note) if not note.is_empty() else "")
 		)
@@ -845,6 +829,14 @@ func _use_estimate() -> void:
 			tr("Your FTP is now %d W: zones and workouts follow it.") % roundi(watts)
 		)
 		_estimate_button.hide()
+
+
+## `value` rounded in `format`; "--" for `null`.
+static func _rounded(value: Variant, format: String) -> String:
+	if value == null:
+		return "--"
+	var number: float = value
+	return format % roundi(number)
 
 
 static func _effort(efforts: Array, seconds: int) -> Dictionary:

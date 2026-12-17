@@ -2,7 +2,7 @@ extends SceneTree
 ## Captures the Analysis tab section by section in the dark or light appearance, from the rides
 ## in the data directory (`orqwa-cli sample-rides`), without building a world.
 ## Run: godot --path app -s res://tests/analysis_screenshots.gd -- <out dir> dark|light [en|de]
-## [kg]
+## [watts|kg] [ride in the history, from 0]
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 
@@ -31,7 +31,7 @@ func _run() -> void:
 	var period: OptionButton = analysis.get("_period")
 	period.select(1)
 	var per_kg: CheckBox = analysis.get("_per_kg")
-	per_kg.set_pressed_no_signal(args.size() > 3)
+	per_kg.set_pressed_no_signal(args.size() > 3 and args[3] == "kg")
 	var metric: OptionButton = analysis.get("_weekly_metric")
 	metric.select(5)
 	analysis.refresh()
@@ -56,4 +56,21 @@ func _run() -> void:
 		var file: String = "analysis-%s-%d.png" % [mode, card.get_index()]
 		root.get_texture().get_image().save_png(out.path_join(file))
 		print("saved " + file)
+	tabs.current_tab = StartPage.Tab.HISTORY
+	await create_timer(1.0).timeout
+	var history: HistoryScreen = start.get("_history")
+	if args.size() > 4:
+		var ride: int = args[4].to_int()
+		var list: Control = history.get("_list")
+		var entry: Button = list.get_child(ride)
+		entry.button_pressed = true
+		entry.pressed.emit()
+		await create_timer(1.0).timeout
+	root.get_texture().get_image().save_png(out.path_join("history-%s-top.png" % mode))
+	var effort: RideEffort = history.get("_effort")
+	var detail: Control = history.get("_detail")
+	var details: ScrollContainer = detail.get_parent()
+	details.scroll_vertical = int(effort.position.y)
+	await create_timer(0.4).timeout
+	root.get_texture().get_image().save_png(out.path_join("history-%s-effort.png" % mode))
 	quit(0)

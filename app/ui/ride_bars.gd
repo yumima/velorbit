@@ -34,14 +34,10 @@ func set_rides(rides: Array[Dictionary]) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var mouse: InputEventMouse = event as InputEventMouse
-	if mouse == null or _rides.is_empty():
+	var at: Vector2 = ChartKit.pointed(event)
+	if not at.is_finite() or _rides.is_empty():
 		return
-	# A tap on a touch screen is a press without any motion before it.
-	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button != null and not (button.pressed and button.button_index == MOUSE_BUTTON_LEFT):
-		return
-	var share: float = clampf((mouse.position.x - LEFT) / maxf(_plot().size.x, 1.0), 0.0, 0.999)
+	var share: float = clampf((at.x - LEFT) / maxf(_plot().size.x, 1.0), 0.0, 0.999)
 	_point(int(share * _rides.size()))
 
 

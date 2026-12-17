@@ -18,7 +18,7 @@ func _run() -> void:
 	_power_curve_chart()
 	await _curve_figures()
 	_training_overview()
-	_radar_chart()
+	await _radar_chart()
 	_fitness_and_weeks()
 	_progress_chart()
 	await _analysis_tab()
@@ -147,14 +147,6 @@ func _training_overview() -> void:
 	_check(card.visible and pattern.text == "Polarized", "the split is named: " + pattern.text)
 	tab.call("_fill_intensity", {})
 	_check(not card.visible, "no split without power")
-	var weeks: PackedInt64Array = PackedInt64Array([_local_day(20738)])
-	tab.call("_fill_efficiency", {"start_unix_s": weeks, "efficiency": PackedFloat64Array([-1.0])})
-	var heart: Control = tab.get("_efficiency_card")
-	_check(not heart.visible, "no efficiency without endurance rides with heart rate")
-	tab.call("_fill_efficiency", {"start_unix_s": weeks, "efficiency": PackedFloat64Array([1.2])})
-	var trend: TrendChart = tab.get("_efficiency")
-	var efficiency: String = trend.call("_format", 1.234, true)
-	_check(heart.visible and efficiency == "1.23 W/bpm", "efficiency: " + efficiency)
 	tab.free()
 
 
@@ -194,6 +186,10 @@ func _radar_chart() -> void:
 	_check(legend.get_child_count() == 2, "no older best where the period holds them all")
 	_ride_powers(tab)
 	tab.free()
+	_aerobic_card()
+	_sensors_card()
+	_ride_effort()
+	await _tapped_charts()
 
 
 ## The rides' powers (R415): the latest ride's figures, then those of the one pointed at.
@@ -211,12 +207,16 @@ func _ride_powers(tab: AnalysisTab) -> void:
 		"ftp": 232.0,
 		"intensity": 0.62,
 		"stress": 40.0,
+		"heart_rate": 128.0,
+		"cadence": 71.6,
+		"drift": null,
 	}
 	var steady: Dictionary = surgy.duplicate()
 	steady["name"] = "Steady"
 	steady["ftp"] = null
 	steady["intensity"] = null
 	steady["variability"] = null
+	steady["drift"] = -0.012
 	tab.call("_fill_rides", [surgy, steady], false)
 	var title: Label = tab.get("_ride_title")
 	_check(card.visible and title.text.ends_with("Steady"), "the latest ride first: " + title.text)
@@ -230,13 +230,164 @@ func _ride_powers(tab: AnalysisTab) -> void:
 	var written: PackedStringArray = PackedStringArray()
 	for cell: Node in figures.get_children():
 		written.append((cell.get_child(1) as Label).text)
-	_expect(written, ["122 W", "145 W", "1.19", "62 %", "40"], "a ride's figures")
+	_expect(
+		written, ["122 W", "145 W", "1.19", "62 %", "40", "128 bpm", "72 rpm"], "a ride's figures"
+	)
 	var tap: InputEventMouseButton = InputEventMouseButton.new()
 	tap.button_index = MOUSE_BUTTON_LEFT
 	tap.pressed = true
 	tap.position = Vector2(700.0, 100.0)
 	bars.call("_gui_input", tap)
 	_check(title.text.ends_with("Steady"), "or tapped: " + title.text)
+
+
+## Efficiency with the drift under it (R416), which may be negative and may be unknown.
+func _aerobic_card() -> void:
+	var card: AerobicCard = AerobicCard.new()
+	root.add_child(card)
+	var rows: Control = card.get("_drift_rows")
+	var starts: PackedInt64Array = PackedInt64Array([0, 604800])
+	var progress: Dictionary = {
+		"monthly": false,
+		"start_unix_s": starts,
+		"efficiency": PackedFloat64Array([-1.0, 1.1]),
+		"drift": PackedFloat64Array([NAN, NAN]),
+	}
+	card.show_progress(progress)
+	_check(card.visible and not rows.visible, "no drift without long rides")
+	var trend: TrendChart = card.get("_efficiency")
+	var efficiency: String = trend.call("_format", 1.234, true)
+	_check(efficiency == "1.23 W/bpm", "efficiency: " + efficiency)
+	progress["drift"] = PackedFloat64Array([-1.5, NAN])
+	card.show_progress(progress)
+	var chart: TrendChart = card.get("_drift")
+	var span: Vector2 = chart.call("_value_range")
+	_check(rows.visible and span.x < -1.5 and span.y > 0.0, "a negative drift: %s" % span)
+	progress["efficiency"] = PackedFloat64Array([-1.0, -1.0])
+	card.show_progress(progress)
+	_check(not card.visible, "no card without endurance rides")
+	card.free()
+
+
+## The highest heart rates and the cadence at each power (R418), each only with its sensor.
+func _sensors_card() -> void:
+	var card: SensorsCard = SensorsCard.new()
+	root.add_child(card)
+	var highest: Dictionary = {
+		"period":
+		[
+			{"duration_s": 5.0, "heart_rate": 171.0, "start_unix_s": 0},
+			{"duration_s": 3600.0, "heart_rate": 148.4, "start_unix_s": 0},
+		],
+		"compare": [],
+	}
+	var use: Dictionary = {
+		"cadence": PackedInt64Array([70, 85]),
+		"power": PackedInt64Array([180, 240]),
+		"seconds": PackedFloat64Array([600.0, 60.0]),
+		"cadence_step": 5,
+		"power_step": 20,
+		"easy": null,
+		"moderate": 71.8,
+		"hard": 87.0,
+		"ftp": 232.0,
+	}
+	card.show_period(highest, use, "Last 6 weeks", "All time")
+	_check(card.visible, "both shown")
+	var chart: PowerCurveChart = card.get("_heart_rate")
+	_check(chart.base > 0.0 and chart.base < 148.0, "from near the lowest: %s" % chart.base)
+	var cadence: CadenceChart = card.get("_cadence")
+	# Twelve columns of 50 from 50 rpm and thirteen rows of 20.
+	cadence.size = Vector2(650.0, 302.0)
+	cadence.call("_gui_input", _tap(Vector2(40.0 + 4.5 * 50.0, 282.0 - 9.5 * 20.0)))
+	var cell_tapped: Vector2i = cadence.get("_hover")
+	_check(cell_tapped == Vector2i(4, 9), "the cell tapped: %s" % cell_tapped)
+	var written: PackedStringArray = PackedStringArray()
+	var figures: Control = card.get("_cadence_figures")
+	for cell: Node in figures.get_children():
+		written.append((cell.get_child(1) as Label).text)
+	_expect(written, ["--", "72 rpm", "87 rpm"], "cadence by intensity")
+	highest["period"] = []
+	use["seconds"] = PackedFloat64Array()
+	card.show_period(highest, use, "Last 6 weeks", "All time")
+	_check(not card.visible, "neither without sensors")
+	card.free()
+
+
+## A ride's reserve and hard efforts (R417).
+func _ride_effort() -> void:
+	var effort: RideEffort = RideEffort.new()
+	root.add_child(effort)
+	var interval: Dictionary = {
+		"start_s": 600.0,
+		"duration_s": 300.0,
+		"power": 262.0,
+		"share": 1.13,
+		"heart_rate": null,
+		"max_heart_rate": null,
+		"cadence": 88.0,
+	}
+	var ride: Dictionary = {
+		"critical_power": 232.0,
+		"w_prime_kj": 20.0,
+		"assumed": true,
+		"lowest_kj": 11.0,
+		"balance_kj": PackedVector2Array([Vector2(0, 20), Vector2(900, 11), Vector2(1800, 19)]),
+		"intervals": [interval],
+	}
+	effort.show_effort(ride)
+	var about: Label = effort.get("_about")
+	_check(about.text.contains("232 W") and about.text.contains("55 %"), about.text)
+	var table: GridContainer = effort.get("_table")
+	_check(table.columns == 5, "no heart-rate columns without a strap")
+	_check((table.get_child(6) as Label).text == "5 min", "the effort's length")
+	ride["lowest_kj"] = -0.5
+	effort.show_effort(ride)
+	_check(about.text.contains(" 0 %"), "about empty is empty: " + about.text)
+	ride["lowest_kj"] = -2.0
+	ride["intervals"] = []
+	effort.show_effort(ride)
+	_check(not about.text.contains("-"), "never below empty: " + about.text)
+	_check(not table.visible, "no table without efforts")
+	effort.show_effort({})
+	_check(not effort.visible, "nothing without power")
+	effort.free()
+
+
+## A tap reads a chart off, and it stays read once the finger lifts (R419).
+func _tapped_charts() -> void:
+	var chart: PowerCurveChart = PowerCurveChart.new()
+	chart.size = Vector2(600.0, 300.0)
+	root.add_child(chart)
+	chart.add_curve(PackedVector2Array([Vector2(1, 900), Vector2(3600, 200)]), Color.BLUE)
+	await process_frame
+	for pressed: bool in [true, false]:
+		var touch: InputEventScreenTouch = InputEventScreenTouch.new()
+		touch.pressed = pressed
+		touch.position = Vector2(300.0, 150.0)
+		Input.parse_input_event(touch)
+		await process_frame
+		await process_frame
+	var hover_s: float = chart.get("_hover_s")
+	_check(hover_s > 1.0, "a tap reads the curve: %s" % hover_s)
+	chart.notification(Control.NOTIFICATION_MOUSE_EXIT)
+	hover_s = chart.get("_hover_s")
+	_check(hover_s > 1.0, "still read after the finger lifts")
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = Vector2(300.0, 150.0)
+	chart.call("_gui_input", motion)
+	chart.notification(Control.NOTIFICATION_MOUSE_EXIT)
+	hover_s = chart.get("_hover_s")
+	_check(hover_s < 0.0, "a mouse that leaves ends it")
+	chart.free()
+
+
+static func _tap(at: Vector2) -> InputEventMouseButton:
+	var tap: InputEventMouseButton = InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = at
+	return tap
 
 
 ## Form's bands as intervals.icu names them, and the weeks' bars for each metric (R64).

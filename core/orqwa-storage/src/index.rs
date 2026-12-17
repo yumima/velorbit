@@ -18,8 +18,11 @@ use crate::rides::{self, RideRecord};
 /// The index file's name, in the cache directory.
 pub const FILE: &str = "history.sqlite";
 /// The index's layout; an index of another layout is thrown away and built afresh.
-/// Layout 2 added the segment times file's state, and the segment times to the record.
-const SCHEMA: i64 = 2;
+/// Layout 2 added the segment times file's state, and the segment times to the record. The
+/// analysis version is part of it: the index knows a ride by its files, which an update leaves
+/// as they were, and would go on giving it without the analysis the new version needs.
+const LAYOUT: i64 = 2;
+const SCHEMA: i64 = LAYOUT * 1000 + rides::ANALYSIS_VERSION as i64;
 
 /// The index could not be read or written; the ride files are still there to read.
 #[derive(Debug, thiserror::Error)]
@@ -145,7 +148,15 @@ impl HistoryIndex {
             };
             if let Some(state) = RideState::of(&fit) {
                 self.memory.insert(fit.clone(), (state, record.clone()));
-                changed.push((fit.clone(), state, record.clone()));
+                // Without an up-to-date analysis its FIT file could not be read, which a sync
+                // client may only fetch later: asked for again in the next session.
+                if record
+                    .analysis
+                    .as_ref()
+                    .is_some_and(|a| a.outdated.is_none())
+                {
+                    changed.push((fit.clone(), state, record.clone()));
+                }
             }
             records.push((fit, record));
         }
@@ -250,7 +261,7 @@ mod tests {
     use std::collections::BTreeMap;
     use std::time::{Duration, SystemTime};
 
-    use orqwa_domain::recording::RideSummary;
+    use orqwa_domain::recording::{RideAnalysis, RideSummary};
 
     use super::*;
 
@@ -279,7 +290,7 @@ mod tests {
             trainer_short: false,
             trainer: None,
             shifter: None,
-            analysis: None,
+            analysis: Some(RideAnalysis::default()),
             uploads: BTreeMap::new(),
         }
     }
@@ -333,6 +344,28 @@ mod tests {
         let later = index.records(&dir.join("rides"), counting(&reads)).unwrap();
         assert_eq!(reads.get(), 2);
         assert_eq!(later, first);
+    }
+
+    #[test]
+    fn a_ride_not_analysed_yet_is_asked_for_again_in_the_next_session() {
+        let dir = temp_dir("outdated");
+        let file = dir.join("cache").join(FILE);
+        let mut outdated = record("Gurten", 1_700_000_000);
+        outdated.analysis = Some(RideAnalysis {
+            outdated: Some(rides::ANALYSIS_VERSION - 1),
+            ..RideAnalysis::default()
+        });
+        ride(&dir, "orqwa-20260301-100000", &outdated);
+        let reads = Cell::new(0);
+
+        for session in 1..=2 {
+            let mut index = HistoryIndex::open(&file).unwrap();
+            for _ in 0..2 {
+                let records = index.records(&dir.join("rides"), counting(&reads)).unwrap();
+                assert_eq!(records[0].1, outdated, "with what is known");
+            }
+            assert_eq!(reads.get(), session, "once a session");
+        }
     }
 
     #[test]

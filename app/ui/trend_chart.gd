@@ -9,8 +9,11 @@ const RIGHT: float = 10.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
 
-## The values' unit; "W/kg" shows them with one decimal, "W/bpm" with two.
+## The values' unit; "W/kg" and "%" show them with one decimal, "W/bpm" with two.
 var unit: String = "W"
+
+## Whether values may be negative; there is none where one is NaN, then, and zero is drawn.
+var signed_values: bool = false
 
 ## The start of each week or month (Unix seconds) and whether they are months.
 var _starts: PackedInt64Array = PackedInt64Array()
@@ -19,6 +22,7 @@ var _monthly: bool = false
 var _series: Array[Dictionary] = []
 ## The week or month under the pointer; -1 when the pointer is elsewhere.
 var _hover: int = -1
+var _touched: bool = false
 
 
 func _init() -> void:
@@ -34,7 +38,7 @@ func set_periods(starts: PackedInt64Array, monthly: bool) -> void:
 	queue_redraw()
 
 
-## A series of one value per week or month (negative where there is none), named `name` in
+## A series of one value per week or month (none where `_is_missing()`), named `name` in
 ## the readout: a line, dashed if asked, or with `dots` single marks.
 func add_series(
 	values: PackedFloat64Array, color: Color, series_name: String, dashed: bool, dots: bool
@@ -46,16 +50,17 @@ func add_series(
 
 
 func _gui_input(event: InputEvent) -> void:
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion == null or _starts.is_empty():
+	var at: Vector2 = ChartKit.pointed(event)
+	if not at.is_finite() or _starts.is_empty():
 		return
-	var share: float = clampf((motion.position.x - LEFT) / maxf(_plot().size.x, 1.0), 0.0, 0.999)
+	_touched = ChartKit.is_touch(event)
+	var share: float = clampf((at.x - LEFT) / maxf(_plot().size.x, 1.0), 0.0, 0.999)
 	_hover = int(share * _starts.size())
 	queue_redraw()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT:
+	if what == NOTIFICATION_MOUSE_EXIT and not _touched:
 		_hover = -1
 		queue_redraw()
 
@@ -79,6 +84,11 @@ func _draw() -> void:
 			FONT_SIZE,
 			UiTheme.MUTED
 		)
+	if signed_values:
+		var zero: float = _y(0.0, span)
+		draw_line(
+			Vector2(plot.position.x, zero), Vector2(plot.end.x, zero), Color(UiTheme.INK, 0.35)
+		)
 	for series: Dictionary in _series:
 		_draw_series(series, span)
 	_draw_periods(font)
@@ -93,7 +103,7 @@ func _draw_series(series: Dictionary, span: Vector2) -> void:
 	var dots: bool = series["dots"]
 	var previous: Vector2 = Vector2(-1.0, -1.0)
 	for i: int in range(mini(values.size(), _starts.size())):
-		if values[i] < 0.0:
+		if _is_missing(values[i]):
 			previous = Vector2(-1.0, -1.0)
 			continue
 		var point: Vector2 = Vector2(_x(i), _y(values[i], span))
@@ -141,7 +151,7 @@ func _draw_readout(plot: Rect2) -> void:
 	var parts: Array[Array] = [[_period_name(_hover, true), Color.TRANSPARENT]]
 	for series: Dictionary in _series:
 		var values: PackedFloat64Array = series["values"]
-		if _hover < values.size() and values[_hover] >= 0.0:
+		if _hover < values.size() and not _is_missing(values[_hover]):
 			var series_name: String = series["name"]
 			parts.append(["%s %s" % [series_name, _format(values[_hover], true)], series["color"]])
 	ChartKit.draw_readout(self, plot.position.x, parts)
@@ -157,9 +167,13 @@ func _period_name(index: int, full: bool) -> String:
 	return "%s %s" % [parts[2], parts[3]] if full else parts[2]
 
 
+func _is_missing(value: float) -> bool:
+	return is_nan(value) or (value < 0.0 and not signed_values)
+
+
 func _format(value: float, with_unit: bool) -> String:
 	var number: String = "%d" % roundi(value)
-	if unit == "W/kg":
+	if unit in ["W/kg", "%"]:
 		number = "%.1f" % value
 	elif unit == "W/bpm":
 		number = "%.2f" % value
@@ -173,12 +187,15 @@ func _value_range() -> Vector2:
 	for series: Dictionary in _series:
 		var values: PackedFloat64Array = series["values"]
 		for value: float in values:
-			if value >= 0.0:
+			if not _is_missing(value):
 				low = minf(low, value)
 				high = maxf(high, value)
 	if high < low:
 		return Vector2.ZERO
-	var margin: float = maxf((high - low) * 0.15, high * 0.05)
+	var margin: float = maxf((high - low) * 0.15, maxf(absf(low), absf(high)) * 0.05)
+	if signed_values:
+		# Around zero, which the drift is read against.
+		return Vector2(minf(low - margin, -1.0), maxf(high + margin, 1.0))
 	return Vector2(maxf(low - margin, 0.0), high + margin)
 
 

@@ -4625,3 +4625,51 @@ msgstr "deiner damaligen FTP"
 
 msgid "Normalized power counts hard stretches more. Near the average, you rode steadily."
 msgstr "Die normalisierte Leistung gewichtet harte Abschnitte stärker. Nahe am Durchschnitt bist du gleichmässig gefahren."
+
+msgid "Anaerobic reserve and hard efforts"
+msgstr "Anaerobe Reserve und hohe Belastungen"
+
+msgid "Assumes %.0f kJ above your FTP of %d W: hard efforts of 2 to 20 minutes show yours."
+msgstr "Angenommen: %.0f kJ über deiner FTP von %d W. Hohe Belastungen von 2 bis 20 Minuten zeigen deinen Wert."
+
+msgid "Cadence and power"
+msgstr "Trittfrequenz und Leistung"
+
+msgid "Drift"
+msgstr "Drift"
+
+msgid "From your best efforts: %.1f kJ above a critical power of %d W."
+msgstr "Aus deinen Bestleistungen: %.1f kJ über einer kritischen Leistung von %d W."
+
+msgid "Heart-rate drift"
+msgstr "Herzfrequenzdrift"
+
+msgid "Highest heart rate"
+msgstr "Höchste Herzfrequenz"
+
+msgid "How much those watts per heartbeat fell by the second half. Up to 5 %: good endurance."
+msgstr "So stark sanken diese Watt pro Herzschlag in der zweiten Hälfte. Bis 5 %: gute Ausdauer."
+
+msgid "Lowest: %d %%."
+msgstr "Tiefster Stand: %d %%."
+
+msgid "No hard efforts: none of 30 s near your FTP, nor a sprint of 10 s."
+msgstr "Keine hohen Belastungen: keine von 30 s nahe deiner FTP und kein Sprint von 10 s."
+
+msgid "Of FTP"
+msgstr "Von FTP"
+
+msgid "Reserve left (W′)"
+msgstr "Verbleibende Reserve (W′)"
+
+msgid "The highest heart rate you held for each length of time."
+msgstr "Die höchste Herzfrequenz, die du über jede Dauer gehalten hast."
+
+msgid "Where you pedal: rpm along, watts up. The stronger the color, the longer."
+msgstr "So trittst du: waagrecht rpm, senkrecht Watt. Je kräftiger die Farbe, desto länger."
+
+msgid "You did more than that allows, so you are stronger than it assumes."
+msgstr "Du hast mehr geleistet, als das zulässt: Du bist stärker als angenommen."
+
+msgid "up to 5 % is good"
+msgstr "bis 5 % ist gut"

@@ -1052,8 +1052,9 @@ summary ([ADR 0014](adr/0014-ride-analysis-data.md)). One step per analysis:
   efficiency, and chart colours that read on light and dark screens
 - [x] The power profile against a typical keen rider instead of the rider's own best (R414), and
   each ride's average and normalized power against the FTP of the time (R415)
-- [ ] Per ride: power-to-heart-rate decoupling, W′ balance and detected intervals (analysis
-  version 3)
+- [x] Heart-rate drift (R416), a ride's anaerobic reserve and hard efforts (R417), the highest
+  heart rates and the cadence at each power (R418) (analysis version 3); charts read by touch
+  (R419)
 - **Exit:** a season of real rides shows where the rider got stronger, and how fit and fresh
   they are, without leaving ORQWA
 

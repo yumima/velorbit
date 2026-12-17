@@ -100,7 +100,8 @@ allows was added; the `analysis` object stays at version 2 and no ride is analys
   summary.
 
 Not possible from the summaries, and left for a version 3 of the object, which would read every
-FIT file once: power-to-heart-rate decoupling, W′ balance and detected intervals.
+FIT file once: power-to-heart-rate decoupling, W′ balance and detected intervals (since done, see
+below).
 
 ## Amendment — 2026-12-16: the power profile's reference (R414) and each ride's power (R415)
 
@@ -118,3 +119,27 @@ until there are older rides: every spoke read 100 %. The profile now compares wi
 - **Sex** comes from the optional calorie setting (ADR 0038); without it, the mean of both medians.
 - **Strongest and weakest** are named from a difference of 15 %, ORQWA's own limit.
 - **Each ride's power** comes from the summaries; nothing is analysed again.
+
+## Amendment — 2026-12-16: heart rate, cadence and the single ride (R416–R418), version 3
+
+- **The `analysis` object is at version 3.** It adds `heart_rate_curve_bpm` (as the power curve),
+  `cadence_power_s` (seconds per step of 5 rpm and, in it, of 20 W) and `heart_rate_drift`. Rides
+  analysed before are analysed again once from their FIT files.
+- **The history index is rebuilt with it.** It knows a ride by its files' sizes and times, which an
+  update leaves as they were, so it went on giving old rides without the new data. The analysis
+  version is now part of the index's schema number.
+- **An older analysis stays until the new one is made.** A FIT file a sync client has not fetched
+  yet cannot be read; the ride keeps the curve it had, stays out of the index and is tried again
+  in the next session.
+- **The drift** leaves out 10 minutes of warm-up and rides whose halves differ by over 10 % in
+  normalized power. A two-hour ride with a tempo block in its first half otherwise showed 7 %
+  without any drift. Both limits are ORQWA's own.
+- **The reserve** follows the differential equation GoldenCheetah offers,
+  `dW/dt = (CP − P) · (W′ − W) / W′` below critical power, solved exactly over each interval so that
+  a pause of any length is safe. It needs no time constant fitted to other riders.
+- **Nothing of the reserve or the efforts is stored.** They depend on the FTP and the model, which
+  change, and reading one FIT file when its page opens is quick.
+- **An assumed W′ of 20 kJ** stands in where the best efforts show none: riders who never go all out
+  would otherwise get a model of their easy riding, and an empty reserve on every steady ride.
+  For the same reason a model's W′ below 8 kJ is not taken: an hour of steady climbing as the best
+  effort gave 5.2 kJ, and a reserve that ran out on it.
