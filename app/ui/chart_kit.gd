@@ -79,6 +79,16 @@ static func draw_readout(canvas: Control, left: float, parts: Array[Array]) -> v
 		left += (font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, READOUT_SIZE).x + 20.0)
 
 
+## A round step between grid lines, giving about four of them up to `highest`.
+static func value_step(highest: float) -> float:
+	var rough: float = maxf(highest, 0.1) / 4.0
+	var magnitude: float = pow(10.0, floorf(log(rough) / log(10.0)))
+	for factor: float in [1.0, 2.0, 2.5, 5.0, 10.0]:
+		if rough <= factor * magnitude:
+			return factor * magnitude
+	return 10.0 * magnitude
+
+
 ## Which of `count` weeks or months to name under a chart `width` wide, the widest name taking
 ## `widest`: every one if they fit, else every second, third and so on, ending with the latest.
 static func label_indices(count: int, width: float, widest: float) -> Array[int]:

@@ -1791,31 +1791,68 @@ impl OrqwaApp {
         }
     }
 
-    /// The active rider's power profile (R63): per duration of 5 s, 1, 5, 20 and 60 min,
-    /// `{duration_s, period, best, share}` with the best of the rides of the last `period_days`
-    /// (all rides for 0) and of all rides, in W or with `per_kg` in W/kg, and the first as a
-    /// share of the second (0–1); values without rides are `null`.
+    /// The active rider's power profile (R414): `{axes, strongest_s, weakest_s}`. `axes` has per
+    /// duration of 5 s, 1, 5 and 20 min `{duration_s, power, share, best_share, typical}`: the
+    /// best power per kilogram of the rides of the last `period_days` (all rides for 0), in W or
+    /// with `per_kg` in W/kg, that and the best of all rides as shares of a typical keen rider's
+    /// (1 is as strong), and that rider's in W/kg; values without rides are `null`. The durations
+    /// the rider is strongest and weakest over are 0 for an even or incomplete profile.
     #[func]
-    fn power_profile(&self, period_days: i64, per_kg: bool) -> VarArray {
+    fn power_profile(&self, period_days: i64, per_kg: bool) -> VarDictionary {
+        let Some(app) = self.app.as_ref() else {
+            return VarDictionary::new();
+        };
+        let optional = |value: Option<f64>| value.map_or_else(Variant::nil, |v| v.to_variant());
+        let profile = app.power_profile(period_of(period_days));
+        let mut axes = VarArray::new();
+        for axis in &profile {
+            let power = axis
+                .period
+                .as_ref()
+                .map(|e| if per_kg { e.watts_per_kg } else { e.power.0 });
+            axes.push(
+                &vdict! {
+                    "duration_s" => axis.duration.as_secs_f64(),
+                    "power" => &optional(power),
+                    "share" => &optional(axis.period.as_ref().map(|e| axis.share(e))),
+                    "best_share" => &optional(axis.best.as_ref().map(|e| axis.share(e))),
+                    "typical" => axis.typical,
+                }
+                .to_variant(),
+            );
+        }
+        let (strongest, weakest) =
+            orqwa_app::analysis::strongest_and_weakest(&profile).unwrap_or_default();
+        vdict! {
+            "axes" => &axes,
+            "strongest_s" => strongest.as_secs_f64(),
+            "weakest_s" => weakest.as_secs_f64(),
+        }
+    }
+
+    /// What each ride of the last `period_days` (all for 0) of at least 10 minutes took (R415),
+    /// oldest first, local time `utc_offset_minutes` ahead of UTC: `[{start_unix_s, name,
+    /// elapsed_s, average, normalized, variability, ftp, intensity, stress}]`, powers in W or with
+    /// `per_kg` in W/kg; what a ride does not have is `null`.
+    #[func]
+    fn ride_powers(&self, period_days: i64, utc_offset_minutes: i64, per_kg: bool) -> VarArray {
         let Some(app) = self.app.as_ref() else {
             return VarArray::new();
         };
         let optional = |value: Option<f64>| value.map_or_else(Variant::nil, |v| v.to_variant());
-        let value = |effort: &Option<BestEffort>| {
-            optional(
-                effort
-                    .as_ref()
-                    .map(|e| if per_kg { e.watts_per_kg } else { e.power.0 }),
-            )
-        };
         let mut array = VarArray::new();
-        for axis in app.power_profile(period_of(period_days), per_kg) {
+        for ride in app.ride_powers(period_of(period_days), utc_offset_minutes * 60, per_kg) {
             array.push(
                 &vdict! {
-                    "duration_s" => axis.duration.as_secs_f64(),
-                    "period" => &value(&axis.period),
-                    "best" => &value(&axis.best),
-                    "share" => &optional(axis.share),
+                    "start_unix_s" => unix_seconds(ride.start),
+                    "name" => ride.name.as_str(),
+                    "elapsed_s" => ride.elapsed.as_secs_f64(),
+                    "average" => ride.average,
+                    "normalized" => ride.normalized,
+                    "variability" => &optional(ride.variability),
+                    "ftp" => &optional(ride.ftp),
+                    "intensity" => &optional(ride.intensity()),
+                    "stress" => &optional(ride.stress),
                 }
                 .to_variant(),
             );

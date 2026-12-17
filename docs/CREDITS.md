@@ -191,6 +191,12 @@ Optional assumed efforts use stationary-cycling MET values from Herrmann et al.'
 [2024 Compendium of Physical Activities](https://pacompendium.com/bicycling/).
 The implementation and assumptions are described in [ADR 0038](adr/0038-calories.md).
 
+## Power profile
+
+The typical rider's best efforts are the medians David Johnstone published in
+[*How does your cycling power output compare?*](https://www.cyclinganalytics.com/blog/2018/06/how-does-your-cycling-power-output-compare)
+(Cycling Analytics, 2018). Their use is described in [ADR 0014](adr/0014-ride-analysis-data.md).
+
 ## Documentation images
 
 The Alpenbrevet river comparison screenshots are ORQWA renders of the project owner's

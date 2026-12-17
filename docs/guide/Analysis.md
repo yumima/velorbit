@@ -11,14 +11,34 @@ number of days before it.
 
 The blue **power curve** shows your best power over different durations. Compare it with
 your all-time best or the previous period in grey. The figures below stand under their
-durations: yours first, the comparison under it.
+durations; where the comparison differs, it follows in grey.
 
 The dashed line is a model fitted to your best efforts. Where your curve lies below it, you
 have probably not gone all out for that long. It needs several hard efforts of 2 to
-20 minutes. The **power profile** compares your best
-5-second, 1-minute, 5-minute, 20-minute and 60-minute efforts.
+20 minutes.
+
+The **power profile** shows your strengths and weaknesses: your best 5-second, 1-minute,
+5-minute and 20-minute efforts in W/kg, as a share of those of a typical keen cyclist (dashed,
+100 %). A corner further out is a strength. A duration you never rode all out shows as a
+weakness. Set your sex under [Rider settings](Riders.md#profile) to be compared with women or
+men; without it, the comparison lies between the two.
 
 ![Power curve and profile](../images/app/analysis.png)
+
+## Power of each ride
+
+Each bar is a ride's average power, the dot its **normalized power**, which counts hard
+stretches more, and the dashed line your FTP at the time. Point at or tap a ride for its figures:
+
+| Figure | Shows |
+|---|---|
+| **Variability** | Normalized over average power: 1.00 is perfectly steady, higher is more uneven |
+| **Intensity** | Normalized power as a share of your FTP at the time |
+| **Training stress** | The ride's training load (TSS) |
+
+Rides under 10 minutes are left out.
+
+![Power of each ride](../images/app/analysis-rides.png)
 
 ## Fitness, fatigue and form
 
