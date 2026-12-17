@@ -2,10 +2,13 @@ class_name AnalysisTab
 extends VBoxContainer
 ## The Analysis tab (R61): the active rider's power across their rides, for a period and in
 ## watts or watts per kilogram. The power curve (R62) shows the best power over every duration
-## among the period's rides, against all rides or the period before, with the durations riders
-## compare below; beside it the power profile (R63) sets the period against the rider's best.
-## Below them: fitness, fatigue and form over the period's days and its weeks' totals (R64),
-## then the progress of the best efforts and the FTP, with the FTP the rides show (R65).
+## among the period's rides, against all rides or the period before, with the model fitted to it
+## and the durations riders compare under their marks (R411); beside it the power profile (R63)
+## sets the period against the rider's best.
+## Above them the period's totals against the period before (R412). Below: fitness, fatigue
+## and form over the period's days (R64), the split of easy, moderate and hard riding (R412),
+## the weeks' totals (R64), the progress of the best efforts and the FTP, with the FTP the rides
+## show (R65), and aerobic efficiency (R413).
 
 ## The periods to choose from, in days (0: all rides).
 # i18n-begin
@@ -26,6 +29,15 @@ const WEEKLY: Array[String] = [
 	"Time in power zones",
 	"Time in heart-rate zones",
 ]
+## How the time splits over intensities (`OrqwaApp.training_overview()`): name and meaning.
+const PATTERNS: Dictionary[String, Array] = {
+	"base": ["Base", "Nearly all of your riding was easy."],
+	"pyramidal": ["Pyramidal", "More easy riding than moderate, and more moderate than hard."],
+	"polarized": ["Polarized", "Easy riding first, and the rest hard rather than moderate."],
+	"threshold": ["Threshold", "More moderate riding than easy or hard."],
+	"high_intensity": ["High intensity", "More hard riding than easy or moderate."],
+	"mixed": ["Mixed", "Easy riding first, with the rest split between moderate and hard."],
+}
 # i18n-end
 const KM_PER_MILE: float = 1.609344
 const METERS_PER_FOOT: float = 0.3048
@@ -44,11 +56,23 @@ var _content: VBoxContainer = VBoxContainer.new()
 var _empty: Label = Label.new()
 var _chart: PowerCurveChart = PowerCurveChart.new()
 var _legend: HBoxContainer = HBoxContainer.new()
-var _figures: GridContainer = GridContainer.new()
+var _figures: CurveFigures = CurveFigures.new(_chart)
+## The fitted model's critical power and W′ (R411).
+var _model: Label = Label.new()
+## The period's totals (R412).
+var _totals: ReflowGrid = ReflowGrid.new()
+## What the totals' ▲ and ▼ compare with, beside the period's choice.
+var _totals_about: Label = Label.new()
 var _radar: RadarChart = RadarChart.new()
 var _fitness: FitnessChart = FitnessChart.new()
 ## Fitness, fatigue and form today.
 var _today: GridContainer = GridContainer.new()
+## The split of the period's time over intensities (R412), hidden without power.
+var _intensity_card: PanelContainer
+var _pattern: Label = Label.new()
+var _pattern_about: Label = Label.new()
+var _intensity: IntensityBar = IntensityBar.new()
+var _zones: ZoneRows = ZoneRows.new()
 var _weekly_metric: OptionButton = OptionButton.new()
 var _weekly: WeeklyBars = WeeklyBars.new()
 var _zone_legend: HFlowContainer = HFlowContainer.new()
@@ -56,6 +80,9 @@ var _zone_legend: HFlowContainer = HFlowContainer.new()
 var _weeks: Array = []
 var _imperial: bool = false
 var _trend: TrendChart = TrendChart.new()
+## Power per heartbeat (R413), hidden without endurance rides with heart rate.
+var _efficiency_card: PanelContainer
+var _efficiency: TrendChart = TrendChart.new()
 ## The FTP the best efforts show, and taking it as the rider's FTP.
 var _estimate_row: HBoxContainer = HBoxContainer.new()
 var _estimate_text: Label = Label.new()
@@ -84,22 +111,34 @@ func refresh() -> void:
 	_content.visible = not _empty.visible
 	_chart.unit = "W/kg" if per_kg else "W"
 	_chart.clear()
-	_chart.add_efforts(current, UiTheme.POWER_COLOR, per_kg)
+	_chart.add_efforts(current, ChartKit.blue(), per_kg)
 	_chart.add_efforts(compared, UiTheme.MUTED, per_kg)
+	var model: Dictionary = {} if current.is_empty() else _orqwa.power_model(days, per_kg)
+	_show_model(model, per_kg)
 	var period_name: String = period[0]
 	var comparison: Array = COMPARISONS[_compare.selected]
 	var compare_name: String = "" if compared.is_empty() else comparison[1]
-	_fill_legend(period_name, compare_name)
+	_fill_legend(period_name, compare_name, not model.is_empty())
 	_fill_figures(current, compared, per_kg)
 	_fill_radar(_orqwa.power_profile(days, per_kg), per_kg)
 	var bias_minutes: int = Time.get_time_zone_from_system().get("bias", 0)
 	var loads: Dictionary = _orqwa.fitness(days, bias_minutes)
-	_fitness.set_days(loads)
-	_fill_today(loads)
+	var overview: Dictionary = _orqwa.training_overview(days, bias_minutes)
 	_imperial = _orqwa.profile().get("units", "metric") == "imperial"
+	var before: Dictionary = overview.get("before", {})
+	var totals: Dictionary = overview.get("period", {})
+	if days == 0:
+		before = {}
+	_fill_totals(totals, before)
+	_fill_intensity(overview)
+	_fitness.set_days(loads)
+	var ramp: float = overview.get("ramp", 0.0)
+	_fill_today(loads, ramp)
 	_weeks = _orqwa.weekly(days, bias_minutes)
 	_fill_weekly()
-	_fill_progress(_orqwa.progress(days, bias_minutes, per_kg), per_kg)
+	var progress: Dictionary = _orqwa.progress(days, bias_minutes, per_kg)
+	_fill_progress(progress, per_kg)
+	_fill_efficiency(progress)
 	_show_estimate(_orqwa.ftp_estimate())
 
 
@@ -116,7 +155,11 @@ func _init() -> void:
 	page.add_theme_constant_override("separation", 16)
 	_scroll.add_child(page)
 	var header: HBoxContainer = HBoxContainer.new()
-	header.alignment = BoxContainer.ALIGNMENT_END
+	header.add_theme_constant_override("separation", 16)
+	_totals_about.text = tr("▲▼ Change from the same number of days before")
+	_totals_about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_totals_about.add_theme_color_override("font_color", UiTheme.MUTED)
+	header.add_child(_totals_about)
 	for period: Array in PERIODS:
 		var period_name: String = period[0]
 		_period.add_item(tr(period_name))
@@ -136,10 +179,18 @@ func _init() -> void:
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", 16)
 	page.add_child(_content)
+	_totals.max_columns = 6
+	_totals.add_theme_constant_override("h_separation", 24)
+	_totals.add_theme_constant_override("v_separation", 12)
+	_content.add_child(_card(_totals))
 	_content.add_child(_power_card())
 	_content.add_child(_fitness_card())
+	_intensity_card = _split_card()
+	_content.add_child(_intensity_card)
 	_content.add_child(_weekly_card())
 	_content.add_child(_progress_card())
+	_efficiency_card = _heart_card()
+	_content.add_child(_efficiency_card)
 
 
 ## Power in one card (R62, R63): a row with what the curve is compared with and whether power is
@@ -186,9 +237,12 @@ func _curve_column() -> VBoxContainer:
 	rows.add_child(_legend)
 	_chart.custom_minimum_size = Vector2(0, 320)
 	rows.add_child(_chart)
-	_figures.columns = KEY_DURATIONS.size()
-	_figures.add_theme_constant_override("h_separation", 40)
+	_chart.marked = KEY_DURATIONS
 	rows.add_child(_figures)
+	_model.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_model.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_model.add_theme_color_override("font_color", UiTheme.MUTED)
+	rows.add_child(_model)
 	return rows
 
 
@@ -226,21 +280,19 @@ func _fitness_card() -> PanelContainer:
 	legend.add_theme_constant_override("separation", 18)
 	# i18n-begin
 	for entry: Array in [
-		["Fitness", FitnessChart.FITNESS_COLOR],
-		["Fatigue", FitnessChart.FATIGUE_COLOR],
-		["Form", FitnessChart.FORM_COLOR],
+		["Fitness", ChartKit.blue()],
+		["Fatigue", ChartKit.crimson()],
+		["Form", ChartKit.amber()],
 		["Daily TSS", UiTheme.MUTED],
 	]:
 		# i18n-end
 		var key_name: String = entry[0]
-		var key: Label = UiTheme.caption(key_name)
 		var color: Color = entry[1]
-		key.add_theme_color_override("font_color", color)
-		legend.add_child(key)
+		legend.add_child(ChartKit.legend_key(key_name, color))
 	rows.add_child(legend)
 	_fitness.custom_minimum_size = Vector2(0, 320)
 	rows.add_child(_fitness)
-	_today.columns = 3
+	_today.columns = 4
 	_today.add_theme_constant_override("h_separation", 40)
 	rows.add_child(_today)
 	return _card(rows)
@@ -282,10 +334,9 @@ func _progress_card() -> PanelContainer:
 	legend.add_theme_constant_override("separation", 18)
 	for entry: Array in _trend_series():
 		var key_name: String = entry[1]
-		var key: Label = UiTheme.caption(key_name)
 		var color: Color = entry[2]
-		key.add_theme_color_override("font_color", color)
-		legend.add_child(key)
+		var dashed: bool = entry[0] == "ftp"
+		legend.add_child(ChartKit.legend_key(key_name, color, dashed))
 	rows.add_child(legend)
 	_trend.custom_minimum_size = Vector2(0, 260)
 	rows.add_child(_trend)
@@ -305,11 +356,11 @@ func _progress_card() -> PanelContainer:
 ## The progress chart's series: the key of `OrqwaApp.progress()`, the name and the colour.
 static func _trend_series() -> Array[Array]:
 	return [
-		["one_minute", PowerCurveChart.duration_label(60), UiTheme.POWER_ZONES[5][1]],
-		["five_minutes", PowerCurveChart.duration_label(300), UiTheme.POWER_ZONES[4][1]],
-		["twenty_minutes", PowerCurveChart.duration_label(1200), UiTheme.POWER_ZONES[3][1]],
+		["one_minute", PowerCurveChart.duration_label(60), ChartKit.crimson()],
+		["five_minutes", PowerCurveChart.duration_label(300), ChartKit.amber()],
+		["twenty_minutes", PowerCurveChart.duration_label(1200), ChartKit.blue()],
 		["ftp", TranslationServer.translate("FTP"), UiTheme.TEXT],
-		["test", TranslationServer.translate("FTP test"), UiTheme.ACCENT],
+		["test", TranslationServer.translate("FTP test"), UiTheme.MUTED],
 	]
 
 
@@ -320,38 +371,176 @@ static func _card(content: Control) -> PanelContainer:
 	return card
 
 
-func _fill_legend(period_name: String, compare_name: String) -> void:
-	for child: Node in _legend.get_children():
-		child.queue_free()
-	for entry: Array in [[period_name, UiTheme.POWER_COLOR], [compare_name, UiTheme.MUTED]]:
-		var entry_name: String = entry[0]
-		if entry_name.is_empty():
-			continue
-		var key: Label = UiTheme.caption(entry_name)
+func _fill_legend(period_name: String, compare_name: String, with_model: bool) -> void:
+	ChartKit.clear(_legend)
+	_legend.add_child(ChartKit.legend_key(period_name, ChartKit.blue()))
+	if not compare_name.is_empty():
+		_legend.add_child(ChartKit.legend_key(compare_name, UiTheme.MUTED))
+	if with_model:
+		_legend.add_child(ChartKit.legend_key(tr("Model"), ChartKit.amber(), true))
+
+
+## The model fitted to the period's best efforts (`OrqwaApp.power_model()`) on the curve and in
+## words; nothing where it does not fit.
+func _show_model(model: Dictionary, per_kg: bool) -> void:
+	_model.visible = not model.is_empty()
+	if model.is_empty():
+		return
+	var curve: PackedVector2Array = model["curve"]
+	_chart.add_curve(curve, ChartKit.amber(), PackedStringArray(), true)
+	var w_prime_kj: float = model["w_prime_kj"]
+	_model.text = (
+		(
+			tr("The model fitted to your best efforts: critical power %s, W′ %.1f kJ.")
+			+ " "
+			+ tr("Where your curve lies below it, you have probably not gone all out yet.")
+		)
+		% [_number_text(model["critical_power"], per_kg), w_prime_kj]
+	)
+
+
+## The period's totals (`OrqwaApp.training_overview()`), each with its change from `before`, the
+## days just before; without a note if there is nothing to compare with.
+func _fill_totals(period: Dictionary, before: Dictionary) -> void:
+	ChartKit.clear(_totals)
+	# Kept in the row, which it spreads, so the period's choice stays at the right.
+	_totals_about.modulate.a = 0.0 if before.is_empty() else 1.0
+	if period.is_empty():
+		return
+	var far: float = KM_PER_MILE * 1000.0 if _imperial else 1000.0
+	var high: float = METERS_PER_FOOT if _imperial else 1.0
+	var distance: String = "%d mi" if _imperial else "%d km"
+	var climbing: String = "%d ft" if _imperial else "%d m"
+	# The captions are texts of `WEEKLY`, but for the work.
+	var entries: Array[Array] = [
+		["Rides", "rides", 1.0, "%d"],
+		["Time", "time_s", 3600.0, ""],
+		["Distance", "distance_m", far, distance],
+		["Climbing", "climbing_m", high, climbing],
+		["Training stress", "stress", 1.0, "%d"],
+		["Work", "work_kj", 1.0, "%d kJ"],
+	]
+	for entry: Array in entries:
+		var caption: String = entry[0]
+		var key: String = entry[1]
+		var unit: float = entry[2]
+		var format: String = entry[3]
+		var total: float = period[key]
+		var text: String = _hours(total / unit)
+		if not format.is_empty():
+			text = format % roundi(total / unit)
+		var note: String = ""
+		if not before.is_empty():
+			var earlier: float = before[key]
+			note = _change(total, earlier)
+		var cell: VBoxContainer = ChartKit.figure(caption, text, note)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_totals.add_child(cell)
+
+
+## "▲ 12 %" from `earlier` to `now`; "" where nothing was there to grow from.
+static func _change(now: float, earlier: float) -> String:
+	if earlier <= 0.0:
+		return ""
+	var percent: int = roundi((now / earlier - 1.0) * 100.0)
+	if percent == 0:
+		return "= 0 %"
+	return "%s %d %%" % ["▲" if percent > 0 else "▼", absi(percent)]
+
+
+## Easy, moderate and hard riding in one bar with what such a split is called, beside the time
+## in each power zone (R412).
+func _split_card() -> PanelContainer:
+	var grid: ReflowGrid = ReflowGrid.new()
+	grid.add_theme_constant_override("h_separation", 40)
+	grid.add_theme_constant_override("v_separation", 20)
+	var left: VBoxContainer = VBoxContainer.new()
+	left.custom_minimum_size = Vector2(380, 0)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 10)
+	left.add_child(UiTheme.caption(tr("Training intensity")))
+	_pattern.add_theme_font_size_override("font_size", 22)
+	left.add_child(_pattern)
+	_pattern_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pattern_about.add_theme_color_override("font_color", UiTheme.MUTED)
+	left.add_child(_pattern_about)
+	left.add_child(_intensity)
+	var legend: HFlowContainer = HFlowContainer.new()
+	legend.add_theme_constant_override("h_separation", 18)
+	# i18n-begin
+	for entry: Array in [
+		["Easy (Z1–2)", ChartKit.blue()],
+		["Moderate (Z3–4)", ChartKit.amber()],
+		["Hard (Z5–7)", ChartKit.crimson()],
+	]:
+		# i18n-end
+		var key_name: String = entry[0]
 		var color: Color = entry[1]
-		key.add_theme_color_override("font_color", color)
-		_legend.add_child(key)
+		legend.add_child(ChartKit.legend_key(key_name, color))
+	left.add_child(legend)
+	grid.add_child(left)
+	var right: VBoxContainer = VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 10)
+	right.add_child(UiTheme.caption(tr("Time in power zones")))
+	right.add_child(_zones)
+	grid.add_child(right)
+	return _card(grid)
 
 
-## The period's best over each key duration, the comparison's under it.
+func _fill_intensity(overview: Dictionary) -> void:
+	var shares: PackedFloat64Array = overview.get("shares", PackedFloat64Array())
+	_intensity_card.visible = not shares.is_empty()
+	if shares.is_empty():
+		return
+	var key: String = overview["pattern"]
+	var pattern: Array = PATTERNS[key]
+	_pattern.text = pattern[0]
+	_pattern_about.text = pattern[1]
+	_intensity.set_shares(shares, [ChartKit.blue(), ChartKit.amber(), ChartKit.crimson()])
+	var seconds: PackedFloat64Array = overview["power_zones"]
+	_zones.set_zones(UiTheme.POWER_ZONES, seconds)
+
+
+## Power per heartbeat on endurance rides, week by week or month by month (R413).
+func _heart_card() -> PanelContainer:
+	var rows: VBoxContainer = VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 12)
+	rows.add_child(UiTheme.caption(tr("Aerobic efficiency")))
+	var about: Label = Label.new()
+	about.text = tr(
+		"Watts per heartbeat on your endurance rides. Rising: the same effort costs you less."
+	)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.add_theme_color_override("font_color", UiTheme.MUTED)
+	rows.add_child(about)
+	_efficiency.unit = "W/bpm"
+	_efficiency.custom_minimum_size = Vector2(0, 200)
+	rows.add_child(_efficiency)
+	return _card(rows)
+
+
+func _fill_efficiency(progress: Dictionary) -> void:
+	var values: PackedFloat64Array = progress.get("efficiency", PackedFloat64Array())
+	var known: bool = false
+	for value: float in values:
+		known = known or value >= 0.0
+	_efficiency_card.visible = known
+	var starts: PackedInt64Array = progress.get("start_unix_s", PackedInt64Array())
+	var monthly: bool = progress.get("monthly", false)
+	_efficiency.set_periods(starts, monthly)
+	_efficiency.add_series(values, ChartKit.blue(), tr("Efficiency"), false, false)
+
+
+## The period's best over each key duration, the comparison's under it, below their marks on
+## the curve's time axis (R411).
 func _fill_figures(current: Array, compared: Array, per_kg: bool) -> void:
-	for child: Node in _figures.get_children():
-		child.queue_free()
+	var figures: Array[Array] = []
 	for seconds: int in KEY_DURATIONS:
-		var cell: VBoxContainer = VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
-		cell.add_child(UiTheme.caption(PowerCurveChart.duration_label(seconds)))
-		var value: Label = UiTheme.value(22)
-		value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		value.text = _value_text(_effort(current, seconds), per_kg)
-		cell.add_child(value)
 		var other: Dictionary = _effort(compared, seconds)
-		var below: Label = Label.new()
-		below.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		below.text = "" if other.is_empty() else _value_text(other, per_kg)
-		below.add_theme_color_override("font_color", UiTheme.MUTED)
-		cell.add_child(below)
-		_figures.add_child(cell)
+		var below: String = "" if other.is_empty() else _value_text(other, per_kg)
+		figures.append([seconds, _value_text(_effort(current, seconds), per_kg), below])
+	_figures.set_figures(figures)
 
 
 ## Each spoke's share of the rider's best and the period's value, as `OrqwaApp.power_profile()`
@@ -370,10 +559,10 @@ func _fill_radar(axes: Array, per_kg: bool) -> void:
 	_radar.set_spokes(labels, shares, values)
 
 
-## Today's fitness, fatigue and form, the last of `loads` (`OrqwaApp.fitness()`).
-func _fill_today(loads: Dictionary) -> void:
-	for child: Node in _today.get_children():
-		child.queue_free()
+## Today's fitness, fatigue and form, the last of `loads` (`OrqwaApp.fitness()`), and `ramp`,
+## how much fitness changed over the last seven days (R412).
+func _fill_today(loads: Dictionary, ramp: float) -> void:
+	ChartKit.clear(_today)
 	var fitness: PackedFloat64Array = loads.get("fitness", PackedFloat64Array())
 	var fatigue: PackedFloat64Array = loads.get("fatigue", PackedFloat64Array())
 	var form: PackedFloat64Array = loads.get("form", PackedFloat64Array())
@@ -385,23 +574,14 @@ func _fill_today(loads: Dictionary) -> void:
 		["Fitness", "%d" % roundi(fitness[last]), ""],
 		["Fatigue", "%d" % roundi(fatigue[last]), ""],
 		["Form", "%+d" % roundi(form[last]), FitnessChart.band(form[last])],
+		["Fitness change", "%+.1f" % ramp, "over 7 days"],
 	]
 	# i18n-end
 	for figure: Array in figures:
-		var cell: VBoxContainer = VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
 		var caption: String = figure[0]
-		cell.add_child(UiTheme.caption(caption))
-		var value: Label = UiTheme.value(22)
-		value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		value.text = figure[1]
-		cell.add_child(value)
-		var note: Label = Label.new()
-		var band_name: String = figure[2]
-		note.text = tr(band_name) if not band_name.is_empty() else ""
-		note.add_theme_color_override("font_color", UiTheme.MUTED)
-		cell.add_child(note)
-		_today.add_child(cell)
+		var value: String = figure[1]
+		var note: String = figure[2]
+		_today.add_child(ChartKit.figure(caption, value, tr(note) if not note.is_empty() else ""))
 
 
 ## The weeks' bars for the metric chosen, from `_weeks`.
@@ -413,7 +593,7 @@ func _fill_weekly() -> void:
 		var start: int = week["start_unix_s"]
 		starts.append(start)
 		stacks.append(_week_values(week, metric))
-	var colors: Array[Color] = [UiTheme.POWER_COLOR]
+	var colors: Array[Color] = [ChartKit.blue()]
 	var names: PackedStringArray = PackedStringArray()
 	var zones: Array[Array] = []
 	if metric == 5:
@@ -473,17 +653,11 @@ func _week_format(metric: int) -> Callable:
 
 ## The zones' names in their colours under stacked bars; nothing for totals.
 func _fill_zone_legend(zones: Array[Array]) -> void:
-	for child: Node in _zone_legend.get_children():
-		child.queue_free()
+	ChartKit.clear(_zone_legend)
 	for i: int in range(zones.size()):
 		var zone_name: String = zones[i][0]
-		var key: Label = Label.new()
-		key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		key.text = "Z%d %s" % [i + 1, tr(zone_name)]
 		var color: Color = zones[i][1]
-		key.add_theme_color_override("font_color", color)
-		key.add_theme_font_size_override("font_size", 12)
-		_zone_legend.add_child(key)
+		_zone_legend.add_child(ChartKit.legend_key("Z%d %s" % [i + 1, tr(zone_name)], color))
 
 
 ## Hours as "4:12 h".

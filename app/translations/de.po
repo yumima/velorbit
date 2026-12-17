@@ -4520,3 +4520,75 @@ msgstr "Hebel (ZR)"
 
 msgid "Lever (ZL)"
 msgstr "Hebel (ZL)"
+
+msgid "Aerobic efficiency"
+msgstr "Aerobe Effizienz"
+
+msgid "Base"
+msgstr "Grundlagentraining"
+
+msgid "Easy (Z1–2)"
+msgstr "Locker (Z1–2)"
+
+msgid "Efficiency"
+msgstr "Effizienz"
+
+msgid "Fitness change"
+msgstr "Veränderung der Fitness"
+
+msgid "Hard (Z5–7)"
+msgstr "Hart (Z5–7)"
+
+msgid "High intensity"
+msgstr "Hochintensiv"
+
+msgid "Mixed"
+msgstr "Gemischt"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Moderate (Z3–4)"
+msgstr "Mittel (Z3–4)"
+
+msgid "More hard riding than easy or moderate."
+msgstr "Mehr hartes als lockeres oder mittleres Training."
+
+msgid "More moderate riding than easy or hard."
+msgstr "Mehr mittleres als lockeres oder hartes Training."
+
+msgid "Easy riding first, and the rest hard rather than moderate."
+msgstr "Zuerst lockeres Training, der Rest eher hart als mittel."
+
+msgid "More easy riding than moderate, and more moderate than hard."
+msgstr "Mehr lockeres als mittleres Training und mehr mittleres als hartes."
+
+msgid "Easy riding first, with the rest split between moderate and hard."
+msgstr "Zuerst lockeres Training, der Rest verteilt auf mittel und hart."
+
+msgid "Nearly all of your riding was easy."
+msgstr "Du bist fast nur locker gefahren."
+
+msgid "Polarized"
+msgstr "Polarisiert"
+
+msgid "Pyramidal"
+msgstr "Pyramidal"
+
+msgid "The model fitted to your best efforts: critical power %s, W′ %.1f kJ."
+msgstr "Das Modell zu deinen Bestleistungen: kritische Leistung %s, W′ %.1f kJ."
+
+msgid "Training intensity"
+msgstr "Trainingsintensität"
+
+msgid "Watts per heartbeat on your endurance rides. Rising: the same effort costs you less."
+msgstr "Watt pro Herzschlag auf deinen Grundlagenfahrten. Steigt der Wert, kostet dich dieselbe Leistung weniger."
+
+msgid "Where your curve lies below it, you have probably not gone all out yet."
+msgstr "Wo deine Kurve darunter liegt, bist du wahrscheinlich noch nicht ans Limit gegangen."
+
+msgid "over 7 days"
+msgstr "in 7 Tagen"
+
+msgid "▲▼ Change from the same number of days before"
+msgstr "▲▼ Veränderung gegenüber gleich vielen Tagen davor"

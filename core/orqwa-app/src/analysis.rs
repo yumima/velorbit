@@ -1,7 +1,8 @@
 //! The rider's power across rides (R62): the best power held over every duration among the
 //! rides of a period, compared with all rides or the period before, and the records it sets;
 //! the power profile of a period against the rider's best (R63); fitness, fatigue and form and
-//! the weekly totals (R64); the best efforts and FTP week by week or month by month (R65).
+//! the weekly totals (R64); the best efforts and FTP week by week or month by month (R65),
+//! and with them the power the rider gets out of a heartbeat (R413).
 
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -175,6 +176,40 @@ pub struct ProgressPoint {
     pub ftp: Option<f64>,
     /// The highest FTP an FTP test of it showed.
     pub test: Option<f64>,
+    /// Watts of normalized power per heartbeat a minute on its endurance rides (R413), longer
+    /// rides counting for more. Never per kilogram.
+    pub efficiency: Option<f64>,
+}
+
+/// The longest intensity (normalized power over FTP) of an endurance ride: above it, power and
+/// heart rate no longer rise together.
+const ENDURANCE_INTENSITY: f64 = 0.8;
+/// The shortest endurance ride whose heart rate has settled.
+const ENDURANCE_TIME: Duration = Duration::from_mins(30);
+
+/// The share of an endurance ride its heart rate must be known for: the average of a strap that
+/// dropped out early is the warm-up's, not the ride's.
+const HEART_RATE_COVERAGE: f64 = 0.9;
+
+/// The watts of normalized power per heartbeat a minute of an endurance ride; `None` for other
+/// rides, which compare with neither it nor each other, and without heart rate for most of it.
+fn efficiency(record: &RideRecord) -> Option<f64> {
+    let summary = &record.summary;
+    if summary.elapsed < ENDURANCE_TIME || summary.intensity_factor? > ENDURANCE_INTENSITY {
+        return None;
+    }
+    let known: f64 = record
+        .analysis
+        .as_ref()?
+        .heart_rate_histogram
+        .0
+        .values()
+        .sum();
+    if known < summary.elapsed.as_secs_f64() * HEART_RATE_COVERAGE {
+        return None;
+    }
+    let heart_rate = summary.avg_heart_rate.filter(|bpm| bpm.0 > 0.0)?;
+    Some(summary.normalized_power?.0 / heart_rate.0)
 }
 
 /// The rider's progress over a period of local days.
@@ -226,12 +261,15 @@ pub fn progress(
         .filter(|entry| !entry.record.simulated)
         .collect();
     rides.sort_by_key(|entry| entry.record.start);
+    // Per point, the endurance rides' seconds and their efficiency times those.
+    let mut endurance = vec![(0.0, 0.0); points.len()];
     for entry in rides {
         let record = &entry.record;
         let day = fitness::day_of(unix_seconds(record.start), utc_offset_s);
-        let Some(point) = points
+        let Some((point, (seconds, weighted))) = points
             .iter_mut()
-            .find(|point| point.start == bucket_start(day))
+            .zip(&mut endurance)
+            .find(|(point, _)| point.start == bucket_start(day))
             .filter(|_| (first..=last).contains(&day))
         else {
             continue;
@@ -260,6 +298,12 @@ pub fn progress(
             && point.test.is_none_or(|held| test > held)
         {
             point.test = Some(test);
+        }
+        if let Some(efficiency) = efficiency(record) {
+            let time = record.summary.elapsed.as_secs_f64();
+            *seconds += time;
+            *weighted += efficiency * time;
+            point.efficiency = Some(*weighted / *seconds);
         }
     }
     Progress { monthly, points }
@@ -364,6 +408,11 @@ pub fn weekly(
     weeks
 }
 
+/// The local day of `time`, counted from 1970-01-01, local time `utc_offset_s` ahead of UTC.
+pub(crate) fn local_day(time: SystemTime, utc_offset_s: i64) -> i64 {
+    fitness::day_of(unix_seconds(time), utc_offset_s)
+}
+
 fn unix_seconds(time: SystemTime) -> i64 {
     time.duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
@@ -444,6 +493,23 @@ pub fn best_efforts<'a>(
         }
     }
     best.into_iter().flatten().collect()
+}
+
+/// `efforts` as the power model is fitted to them: in watts or, for a curve per kilogram, in what
+/// each effort's watts per kilogram are at `mass`. Divided by `mass`, the model then lies on that
+/// curve whatever the rider weighed on each ride.
+#[must_use]
+pub fn model_efforts(
+    efforts: &[BestEffort],
+    per_kg_at: Option<Kilograms>,
+) -> Vec<(Duration, Watts)> {
+    efforts
+        .iter()
+        .map(|effort| {
+            let power = per_kg_at.map_or(effort.power, |mass| Watts(effort.watts_per_kg * mass.0));
+            (effort.duration, power)
+        })
+        .collect()
 }
 
 /// The rider's best power over each of the [`RECORD_DURATIONS`] among `rides`, leaving out
@@ -760,6 +826,63 @@ mod tests {
             (this_week.bests[0].unwrap() - 6.0).abs() < 1e-9,
             "420 W at 70 kg today"
         );
+    }
+
+    #[test]
+    fn the_model_per_kilogram_follows_the_mass_on_each_ride() {
+        // 280 W at 80 kg is 3.5 W/kg, also for a rider who weighs 70 kg today.
+        let history = [ride(90, &[(300, 280.0)], Some(80.0))];
+        let today = Kilograms(70.0);
+        let efforts = best_efforts(&history, today, true);
+
+        let (_, scaled) = model_efforts(&efforts, Some(today))[0];
+
+        assert!((scaled.0 / today.0 - 3.5).abs() < 1e-9, "{scaled:?}");
+        assert_eq!(model_efforts(&efforts, None)[0].1, Watts(280.0));
+    }
+
+    #[test]
+    fn efficiency_compares_endurance_rides_only() {
+        use orqwa_domain::recording::Histogram;
+        use std::collections::BTreeMap;
+
+        let today = fitness::day_of(unix_seconds(now()), 0);
+        // (hours, normalized power, intensity, heart rate, seconds it was known): two endurance
+        // rides, then intervals, a short spin, a ride without a heart-rate strap and one whose
+        // strap dropped out after the warm-up.
+        let rides = [
+            (3, 150.0, 0.65, Some(125.0), 10_800.0),
+            (1, 160.0, 0.70, Some(160.0), 3600.0),
+            (1, 230.0, 0.95, Some(160.0), 3600.0),
+            (0, 100.0, 0.45, Some(100.0), 0.0),
+            (2, 150.0, 0.65, None, 0.0),
+            (2, 150.0, 0.65, Some(100.0), 600.0),
+        ];
+        let history: Vec<HistoryEntry> = rides
+            .into_iter()
+            .map(|(hours, power, intensity, heart_rate, known)| {
+                let mut entry = ride(0, &[], Some(70.0));
+                let summary = &mut entry.record.summary;
+                summary.elapsed = Duration::from_hours(hours);
+                summary.normalized_power = Some(Watts(power));
+                summary.intensity_factor = Some(intensity);
+                summary.avg_heart_rate = heart_rate.map(BeatsPerMinute);
+                entry.record.analysis = Some(RideAnalysis {
+                    heart_rate_histogram: Histogram(BTreeMap::from([(120, known)])),
+                    ..RideAnalysis::default()
+                });
+                entry
+            })
+            .collect();
+
+        let of = |per_kg| {
+            let weeks = progress(&history, today - 6, today, 0, Kilograms(70.0), per_kg);
+            weeks.points.last().unwrap().efficiency.unwrap()
+        };
+
+        // 1.2 W/bpm for three hours and 1.0 for one.
+        assert!((of(false) - 1.15).abs() < 1e-9);
+        assert!((of(true) - 1.15).abs() < 1e-9, "not per kilogram");
     }
 
     #[test]

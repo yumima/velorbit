@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless checks of the analysis across rides: the Analysis tab (R61), the power curve and a
 ## ride's power records on its summary (R62), the power profile (R63), fitness, fatigue and form
-## and the weekly bars (R64), the progress and the FTP the rides show (R65).
+## and the weekly bars (R64), the progress and the FTP the rides show (R65), the figures under the
+## curve's marks (R411) and the period's totals and intensity (R412).
 ## Run: godot --headless --path app -s res://tests/analysis_smoke.gd
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
@@ -15,6 +16,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_power_curve_chart()
+	await _curve_figures()
+	_training_overview()
 	_radar_chart()
 	_fitness_and_weeks()
 	_progress_chart()
@@ -57,6 +60,97 @@ func _power_curve_chart() -> void:
 	chart.free()
 
 
+## The figures stand centred under their durations on the curve's time axis (R411), wide or
+## narrow, in watts or per kilogram, without running into each other: too narrow a column grows.
+func _curve_figures() -> void:
+	for width: float in [1400.0, 620.0, 450.0]:
+		var column: VBoxContainer = VBoxContainer.new()
+		column.size = Vector2(width, 500.0)
+		root.add_child(column)
+		var chart: PowerCurveChart = PowerCurveChart.new()
+		chart.custom_minimum_size = Vector2(0.0, 300.0)
+		column.add_child(chart)
+		chart.add_curve(PackedVector2Array([Vector2(1, 14), Vector2(10800, 3)]), Color.WHITE)
+		var figures: CurveFigures = CurveFigures.new(chart)
+		column.add_child(figures)
+		var shown: Array[Array] = []
+		for seconds: int in AnalysisTab.KEY_DURATIONS:
+			shown.append([seconds, "12.4 W/kg", "11.8 W/kg"])
+		figures.set_figures(shown)
+		await process_frame
+		await process_frame
+		var spans: PackedVector2Array = figures.spans()
+		_check(spans.size() == 5, "a figure per duration")
+		var end: float = 0.0
+		for i: int in range(spans.size()):
+			var seconds: int = AnalysisTab.KEY_DURATIONS[i]
+			var middle: float = spans[i].x + spans[i].y / 2.0
+			var mark: float = chart.axis_x(seconds, chart.size.x)
+			_check(absf(middle - mark) < 1.0, "%d s: %.1f under %.1f" % [seconds, middle, mark])
+			_check(spans[i].x >= end, "%d s clear of the one before at %d" % [seconds, width])
+			end = spans[i].x + spans[i].y
+		_check(end <= column.size.x, "the last figure inside the card")
+		# A curve that ends at 20 minutes has no mark for the hour.
+		chart.clear()
+		chart.add_curve(PackedVector2Array([Vector2(1, 9), Vector2(1200, 3)]), Color.WHITE)
+		figures.set_figures(shown)
+		_check(figures.spans().size() == 4, "no figure without a mark")
+		column.free()
+
+
+## The period's totals against the period before, and how its time splits (R412).
+func _training_overview() -> void:
+	var tab: AnalysisTab = AnalysisTab.new()
+	root.add_child(tab)
+	var week: Dictionary = {
+		"rides": 3,
+		"time_s": 4.5 * 3600.0,
+		"distance_m": 120000.0,
+		"climbing_m": 900.0,
+		"stress": 240.0,
+		"work_kj": 2600.0,
+	}
+	var before: Dictionary = week.duplicate()
+	before["time_s"] = 3.0 * 3600.0
+	before["stress"] = 300.0
+	before["climbing_m"] = 0.0
+	tab.call("_fill_totals", week, before)
+	var totals: ReflowGrid = tab.get("_totals")
+	var written: PackedStringArray = PackedStringArray()
+	for cell: Node in totals.get_children():
+		written.append(
+			"%s %s" % [(cell.get_child(1) as Label).text, (cell.get_child(2) as Label).text]
+		)
+	_expect(
+		written,
+		["3 = 0 %", "4:30 h ▲ 50 %", "120 km = 0 %", "900 m ", "240 ▼ 20 %", "2600 kJ = 0 %"],
+		"totals and their change"
+	)
+	tab.call("_fill_totals", week, {})
+	var first: Label = totals.get_child(0).get_child(2)
+	_check(first.text.is_empty(), "no change without a period before")
+	var split: Dictionary = {
+		"shares": PackedFloat64Array([0.8, 0.05, 0.15]),
+		"pattern": "polarized",
+		"power_zones": PackedFloat64Array([3600.0, 7200.0, 0.0, 0.0, 600.0, 0.0, 0.0]),
+	}
+	tab.call("_fill_intensity", split)
+	var card: Control = tab.get("_intensity_card")
+	var pattern: Label = tab.get("_pattern")
+	_check(card.visible and pattern.text == "Polarized", "the split is named: " + pattern.text)
+	tab.call("_fill_intensity", {})
+	_check(not card.visible, "no split without power")
+	var weeks: PackedInt64Array = PackedInt64Array([_local_day(20738)])
+	tab.call("_fill_efficiency", {"start_unix_s": weeks, "efficiency": PackedFloat64Array([-1.0])})
+	var heart: Control = tab.get("_efficiency_card")
+	_check(not heart.visible, "no efficiency without endurance rides with heart rate")
+	tab.call("_fill_efficiency", {"start_unix_s": weeks, "efficiency": PackedFloat64Array([1.2])})
+	var trend: TrendChart = tab.get("_efficiency")
+	var efficiency: String = trend.call("_format", 1.234, true)
+	_check(heart.visible and efficiency == "1.23 W/bpm", "efficiency: " + efficiency)
+	tab.free()
+
+
 ## The power profile (R63): a spoke per duration, rides missing on some of them.
 func _radar_chart() -> void:
 	var tab: AnalysisTab = AnalysisTab.new()
@@ -87,6 +181,11 @@ func _fitness_and_weeks() -> void:
 	for monday: int in [20738, 20724]:
 		weeks.append(FitnessChart.week_dates(_local_day(monday)))
 	_expect(weeks, ["12–18 Oct", "28 Sep – 4 Oct"], "a week's days, Monday to Sunday (R140)")
+	_check(ChartKit.label_indices(4, 900.0, 60.0) == [0, 1, 2, 3], "every week named if it fits")
+	_check(
+		ChartKit.label_indices(14, 900.0, 78.0) == [1, 3, 5, 7, 9, 11, 13],
+		"else evenly spread up to the latest"
+	)
 	var tab: AnalysisTab = AnalysisTab.new()
 	root.add_child(tab)
 	var week: Dictionary = {
@@ -173,6 +272,9 @@ func _analysis_tab() -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box: StyleBox = theme.get_stylebox(state, "CheckBox")
 		_check(box.get_minimum_size() == Vector2.ZERO, "no margins on a %s check box" % state)
+	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		var ink: Color = theme.get_color(state, "CheckBox")
+		_check(ink == UiTheme.TEXT, "a ticked box's text reads on light and dark: %s" % state)
 	_check(empty.visible != content.visible, "the curve or why there is none")
 	var efforts: Array = [
 		{"duration_s": 5.0, "power": 812.0, "watts_per_kg": 11.6, "start_unix_s": 0},

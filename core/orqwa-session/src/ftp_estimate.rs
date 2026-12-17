@@ -42,6 +42,21 @@ pub struct FtpEstimate {
     pub max_power: Option<Watts>,
 }
 
+impl FtpEstimate {
+    /// The power the model gives for an all-out effort of `duration` (R411); `None` without the
+    /// model, and for efforts shorter than those it is fitted to, where it only guesses.
+    #[must_use]
+    pub fn power_at(&self, duration: Duration) -> Option<Watts> {
+        let (w_prime, max_power) = self.w_prime.zip(self.max_power)?;
+        // The estimate is kept to the watt, so the curve is off by at most half of one.
+        let above = max_power.0 - self.ftp.0;
+        (duration >= SHORTEST && above > 0.0).then(|| {
+            let k = -w_prime.0 / above;
+            Watts(self.ftp.0 + w_prime.0 / (duration.as_secs_f64() - k))
+        })
+    }
+}
+
 /// The FTP shown by `efforts`, the best average power over each duration, e.g. a power curve of
 /// the last 90 days. Morton's model `P(t) = CP + W′ / (t − k)` (with `k < 0`, so power stays
 /// finite at the start) is fitted to the efforts of 2 to 20 minutes that look maximal by least
@@ -179,6 +194,21 @@ mod tests {
         assert!((estimate.ftp.0 - 250.0).abs() <= 5.0, "{estimate:?}");
         let w_prime = estimate.w_prime.unwrap().0;
         assert!((w_prime - 20_000.0).abs() < 1_000.0, "{estimate:?}");
+    }
+
+    #[test]
+    fn the_model_gives_back_the_efforts_it_was_fitted_to() {
+        let efforts = efforts(250.0, 20_000.0, 1000.0);
+        let estimate = estimate_ftp(&efforts).unwrap();
+
+        for (duration, power) in efforts {
+            match estimate.power_at(duration) {
+                Some(modelled) => assert!((modelled.0 - power.0).abs() < 3.0, "{duration:?}"),
+                None => assert!(duration < SHORTEST, "{duration:?}"),
+            }
+        }
+        let without_model = estimate_ftp(&[(LONGEST, Watts(250.0))]).unwrap();
+        assert_eq!(without_model.power_at(LONGEST), None);
     }
 
     #[test]

@@ -4,10 +4,18 @@ Open **Analysis** to follow your power and training across the selected rider's 
 Choose a period at the top, and point at a chart to read values. **Per kilogram** shows
 power relative to your weight, in W/kg.
 
+The figures at the top add up the period. **▲** and **▼** show the change from the same
+number of days before it.
+
 ## Power curve and profile
 
 The blue **power curve** shows your best power over different durations. Compare it with
-your all-time best or the previous period in grey. The **power profile** compares your best
+your all-time best or the previous period in grey. The figures below stand under their
+durations: yours first, the comparison under it.
+
+The dashed line is a model fitted to your best efforts. Where your curve lies below it, you
+have probably not gone all out for that long. It needs several hard efforts of 2 to
+20 minutes. The **power profile** compares your best
 5-second, 1-minute, 5-minute, 20-minute and 60-minute efforts.
 
 ![Power curve and profile](../images/app/analysis.png)
@@ -17,12 +25,21 @@ your all-time best or the previous period in grey. The **power profile** compare
 | Line | Shows |
 |---|---|
 | **Fitness**, blue | Training load over about six weeks |
-| **Fatigue**, purple | Training load over about one week |
-| **Form**, yellow | The balance between the two: positive is fresher, negative is more tired |
+| **Fatigue**, red | Training load over about one week |
+| **Form**, amber | The balance between the two: positive is fresher, negative is more tired |
+
+**Fitness change** is how much your fitness rose or fell over the last 7 days.
 
 These charts start from your first recorded ride and become more useful after several weeks.
 
 ![Fitness, fatigue and form](../images/app/analysis-fitness.png)
+
+## Training intensity
+
+See how much of your riding was easy, moderate or hard, and the time in each power zone. The
+split follows your current [zones](Riders.md#zones).
+
+![Training intensity and weekly time in zones](../images/app/analysis-weekly.png)
 
 ## Weekly
 
@@ -37,5 +54,10 @@ it is not applied automatically. To test your FTP, take an
 [FTP test](Workouts.md#ftp-test).
 
 ![Power and FTP progress](../images/app/analysis-progress.png)
+
+## Aerobic efficiency
+
+Follow your watts per heartbeat on endurance rides. Only rides of at least 30 minutes at an
+easy to moderate intensity count, and you need a heart-rate monitor.
 
 Simulated rides with the fake trainer are excluded from analysis.

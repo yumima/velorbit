@@ -38,6 +38,7 @@ mod resuming;
 pub mod route_library;
 pub mod segments;
 mod traffic;
+pub mod training;
 pub mod updates;
 pub mod uploads;
 pub mod video;
@@ -5149,23 +5150,46 @@ impl App {
         )
     }
 
+    /// The active rider's training over the last `period` (since their first ride for `None`)
+    /// at a glance (R412); local time `utc_offset_s` ahead of UTC.
+    #[must_use]
+    pub fn training_overview(
+        &self,
+        period: Option<Duration>,
+        utc_offset_s: i64,
+    ) -> training::Overview {
+        let history = self.history();
+        let (first, last) =
+            analysis::period_days(&history, period, SystemTime::now(), utc_offset_s);
+        training::overview(&history, &self.profile.profile, first, last, utc_offset_s)
+    }
+
     /// The FTP the active rider's best efforts of the last 90 days show (R65), offered and
     /// never applied by itself; `None` without an effort of 20 minutes.
     #[must_use]
     pub fn ftp_estimate(&self) -> Option<orqwa_session::ftp_estimate::FtpEstimate> {
+        self.power_model(Some(analysis::FTP_ESTIMATE_PERIOD), false)
+    }
+
+    /// The model fitted to the active rider's best efforts of the last `period` (all rides for
+    /// `None`), to draw on their power curve (R411); `None` without an effort of 20 minutes. With
+    /// `per_kg` it is fitted to the best efforts per kilogram, at the rider's mass today.
+    #[must_use]
+    pub fn power_model(
+        &self,
+        period: Option<Duration>,
+        per_kg: bool,
+    ) -> Option<orqwa_session::ftp_estimate::FtpEstimate> {
+        let mass = self.profile.profile.rider_mass;
         let curves = analysis::power_curves(
             &self.history(),
-            Some(analysis::FTP_ESTIMATE_PERIOD),
+            period,
             analysis::Comparison::AllTime,
             SystemTime::now(),
-            self.profile.profile.rider_mass,
-            false,
+            mass,
+            per_kg,
         );
-        let efforts: Vec<(Duration, Watts)> = curves
-            .period
-            .iter()
-            .map(|effort| (effort.duration, effort.power))
-            .collect();
+        let efforts = analysis::model_efforts(&curves.period, per_kg.then_some(mass));
         orqwa_session::ftp_estimate::estimate_ftp(&efforts)
     }
 

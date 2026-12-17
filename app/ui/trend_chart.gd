@@ -3,14 +3,13 @@ extends Control
 ## Values over the weeks or months of a period (R65): lines, such as the best 1, 5 and 20
 ## minutes and the FTP, and dots, such as FTP tests. Hovering reads a week or month off.
 
-const FONT_SIZE: int = 11
+const FONT_SIZE: int = ChartKit.FONT_SIZE
 const LEFT: float = 44.0
 const RIGHT: float = 10.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
-static var _grid: Color = Color(UiTheme.INK, 0.07)
 
-## The values' unit; "W/kg" shows them with one decimal.
+## The values' unit; "W/kg" shows them with one decimal, "W/bpm" with two.
 var unit: String = "W"
 
 ## The start of each week or month (Unix seconds) and whether they are months.
@@ -70,7 +69,7 @@ func _draw() -> void:
 	for share: float in [0.0, 0.5, 1.0]:
 		var value: float = lerpf(span.x, span.y, share)
 		var y: float = _y(value, span)
-		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), _grid)
+		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), ChartKit.grid())
 		draw_string(
 			font,
 			Vector2(0.0, y + FONT_SIZE * 0.35),
@@ -84,7 +83,7 @@ func _draw() -> void:
 		_draw_series(series, span)
 	_draw_periods(font)
 	if _hover >= 0 and _hover < _starts.size():
-		_draw_readout(font, plot)
+		_draw_readout(plot)
 
 
 func _draw_series(series: Dictionary, span: Vector2) -> void:
@@ -110,21 +109,17 @@ func _draw_series(series: Dictionary, span: Vector2) -> void:
 		previous = point
 
 
-## Up to eight labels under the chart, as many as fit side by side: months by name, weeks by
+## Labels under the chart, evenly spread, as many as fit side by side: months by name, weeks by
 ## their days.
 func _draw_periods(font: Font) -> void:
 	var count: int = _starts.size()
-	var labels: int = mini(8, count)
 	var widest: float = 0.0
-	for k: int in range(labels):
-		var i: int = roundi(float(k) * (count - 1) / maxf(labels - 1, 1))
+	for i: int in range(count):
 		var text: String = _period_name(i, false)
 		widest = maxf(
 			widest, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		)
-	labels = clampi(floori(_plot().size.x / (widest + 12.0)), 1, labels)
-	for k: int in range(labels):
-		var i: int = roundi(float(k) * (count - 1) / maxf(labels - 1, 1))
+	for i: int in ChartKit.label_indices(count, _plot().size.x, widest):
 		var text: String = _period_name(i, false)
 		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		var x: float = clampf(_x(i) - width / 2.0, 0.0, size.x - width)
@@ -140,23 +135,16 @@ func _draw_periods(font: Font) -> void:
 
 
 ## A line at the hovered week or month and, above the chart, each series' value there.
-func _draw_readout(font: Font, plot: Rect2) -> void:
+func _draw_readout(plot: Rect2) -> void:
 	var x: float = _x(_hover)
 	draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), Color(UiTheme.INK, 0.35))
-	var parts: Array[Array] = [[_period_name(_hover, true), UiTheme.TEXT]]
+	var parts: Array[Array] = [[_period_name(_hover, true), Color.TRANSPARENT]]
 	for series: Dictionary in _series:
 		var values: PackedFloat64Array = series["values"]
 		if _hover < values.size() and values[_hover] >= 0.0:
 			var series_name: String = series["name"]
 			parts.append(["%s %s" % [series_name, _format(values[_hover], true)], series["color"]])
-	var left: float = plot.position.x
-	for part: Array in parts:
-		var text: String = part[0]
-		var color: Color = part[1]
-		draw_string(
-			font, Vector2(left, FONT_SIZE + 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color
-		)
-		left += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 18.0
+	ChartKit.draw_readout(self, plot.position.x, parts)
 
 
 ## A month as "Oct" ("Oct 2026" in full), a week as "19–25 Oct".
@@ -170,7 +158,11 @@ func _period_name(index: int, full: bool) -> String:
 
 
 func _format(value: float, with_unit: bool) -> String:
-	var number: String = "%.1f" % value if unit == "W/kg" else "%d" % roundi(value)
+	var number: String = "%d" % roundi(value)
+	if unit == "W/kg":
+		number = "%.1f" % value
+	elif unit == "W/bpm":
+		number = "%.2f" % value
 	return "%s %s" % [number, unit] if with_unit else number
 
 
