@@ -50,6 +50,8 @@ var _legend: Dictionary[String, Button] = {}
 var _power_zones: ZoneBars = ZoneBars.new()
 var _heart_rate_zones: ZoneBars = ZoneBars.new()
 var _power_curve: PowerCurveChart = PowerCurveChart.new()
+## The reserve left along the ride and its hard efforts (R417).
+var _effort: RideEffort = RideEffort.new()
 ## The rider's best power over each duration among all rides, as `OrqwaApp.power_curves()`
 ## gives it; read with the rides.
 var _best_efforts: Array = []
@@ -252,6 +254,7 @@ func _ready() -> void:
 	_detail.add_child(legend)
 	_chart.custom_minimum_size = Vector2(0, 220)
 	_detail.add_child(_chart)
+	_detail.add_child(_effort)
 
 	var zones: ReflowGrid = ReflowGrid.new()
 	zones.add_theme_constant_override("h_separation", 32)
@@ -332,6 +335,8 @@ func _show_ride(index: int) -> void:
 	_show_power_curve(ride)
 	_show_ftp(ride)
 	var detail: Dictionary = _orqwa.ride_detail(path, CHART_POINTS)
+	var effort: Dictionary = detail.get("effort", {})
+	_effort.show_effort(effort)
 	if detail.is_empty():
 		return
 	var elevation: PackedVector2Array = detail["elevation_m"]
@@ -381,12 +386,18 @@ func _fill_stats(ride: Dictionary) -> void:
 		["Avg power", _number(ride["avg_power"], "%d"), "W"],
 		["Normalized", _number(ride["normalized_power"], "%d"), "W"],
 		["Max power", _number(ride["max_power"], "%d"), "W"],
+		["Variability", _number(ride["variability"], "%.2f"), ""],
 		["Intensity", _number(ride["intensity_factor"], "%.2f"), ""],
 		["TSS", _number(ride["training_stress"], "%d"), ""],
 		["Work", _number(ride["work_kj"], "%d"), "kJ"],
 		["Avg heart rate", _number(ride["avg_heart_rate"], "%d"), "bpm"],
+		["Max heart rate", _number(ride["max_heart_rate"], "%d"), "bpm"],
 		["Avg cadence", _number(ride["avg_cadence"], "%d"), "rpm"],
 	]
+	# Endurance rides with heart rate only (R416).
+	if ride["heart_rate_drift"] != null:
+		var lost: float = ride["heart_rate_drift"]
+		stats.append(["Heart-rate drift", "%.1f" % (lost * 100.0), "%"])
 	# i18n-end
 	for stat: Array in stats:
 		var cell: VBoxContainer = VBoxContainer.new()

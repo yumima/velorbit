@@ -1,6 +1,8 @@
 //! Data prepared for drawing: route elevation profile, a flat map of the track and charts of
 //! recorded rides.
 
+use std::time::Duration;
+
 use orqwa_domain::recording::Sample;
 use orqwa_domain::units::Meters;
 use orqwa_routes::{LocalProjection, Route};
@@ -30,6 +32,17 @@ pub fn ride_series(
                 values.iter().sum::<f64>() / count,
             ))
         })
+        .collect()
+}
+
+/// `(elapsed seconds, value)` of `series` in at most `max_points` equal groups, each at its
+/// lowest value, so a short low is never averaged away.
+#[must_use]
+pub fn lowest_series(series: &[(Duration, f64)], max_points: usize) -> Vec<(f64, f64)> {
+    series
+        .chunks(series.len().div_ceil(max_points.max(1)).max(1))
+        .filter_map(|group| group.iter().min_by(|a, b| a.1.total_cmp(&b.1)))
+        .map(|(elapsed, value)| (elapsed.as_secs_f64(), *value))
         .collect()
 }
 
@@ -165,9 +178,20 @@ mod tests {
     }
 
     #[test]
+    fn lowest_series_keeps_a_short_low() {
+        let series: Vec<(Duration, f64)> = [9.0, 8.0, 1.0, 8.0, 9.0]
+            .into_iter()
+            .zip(0..)
+            .map(|(value, second)| (Duration::from_secs(second), value))
+            .collect();
+
+        assert_eq!(lowest_series(&series, 2), [(2.0, 1.0), (3.0, 8.0)]);
+        assert_eq!(lowest_series(&[], 2), []);
+    }
+
+    #[test]
     fn ride_series_averages_buckets_and_skips_gaps() {
         use orqwa_domain::units::{Meters, MetersPerSecond, Watts};
-        use std::time::Duration;
 
         let samples: Vec<Sample> = (0..10u32)
             .map(|i| Sample {

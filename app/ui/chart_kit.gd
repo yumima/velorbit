@@ -79,6 +79,22 @@ static func draw_readout(canvas: Control, left: float, parts: Array[Array]) -> v
 		left += (font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, READOUT_SIZE).x + 20.0)
 
 
+## Where `event` points on a chart: the mouse over it, or a tap, which is a press without any
+## motion before it. `Vector2.INF` for any other event.
+static func pointed(event: InputEvent) -> Vector2:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button != null and not (button.pressed and button.button_index == MOUSE_BUTTON_LEFT):
+		return Vector2.INF
+	var mouse: InputEventMouse = event as InputEventMouse
+	return Vector2.INF if mouse == null else mouse.position
+
+
+## Whether `event` comes from a finger: what it points at stays read off once it lifts, where a
+## mouse leaving the chart ends that.
+static func is_touch(event: InputEvent) -> bool:
+	return event.device == InputEvent.DEVICE_ID_EMULATION
+
+
 ## A round step between grid lines, giving about four of them up to `highest`.
 static func value_step(highest: float) -> float:
 	var rough: float = maxf(highest, 0.1) / 4.0

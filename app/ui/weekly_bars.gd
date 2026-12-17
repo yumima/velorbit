@@ -21,6 +21,7 @@ var _names: PackedStringArray = PackedStringArray()
 var _format: Callable = func(value: float) -> String: return "%d" % roundi(value)
 ## The week under the pointer; -1 when the pointer is elsewhere.
 var _hover: int = -1
+var _touched: bool = false
 
 
 func _init() -> void:
@@ -46,16 +47,17 @@ func set_weeks(
 
 
 func _gui_input(event: InputEvent) -> void:
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion == null or _starts.is_empty():
+	var at: Vector2 = ChartKit.pointed(event)
+	if not at.is_finite() or _starts.is_empty():
 		return
-	var share: float = clampf((motion.position.x - LEFT) / maxf(_plot().size.x, 1.0), 0.0, 0.999)
+	_touched = ChartKit.is_touch(event)
+	var share: float = clampf((at.x - LEFT) / maxf(_plot().size.x, 1.0), 0.0, 0.999)
 	_hover = int(share * _starts.size())
 	queue_redraw()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT:
+	if what == NOTIFICATION_MOUSE_EXIT and not _touched:
 		_hover = -1
 		queue_redraw()
 

@@ -155,6 +155,23 @@ impl Histogram {
     }
 }
 
+/// The highest average heart rate held over each of the [`CURVE_DURATIONS`] (R418), shortest
+/// first, up to the longest the rider rode without a pause.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HeartRateCurve(pub Vec<(Duration, BeatsPerMinute)>);
+
+/// Seconds a ride spent pedalling at each cadence and power (R418): by the lower ends of steps
+/// of [`CadencePower::CADENCE_STEP`] and [`CadencePower::POWER_STEP`], cadence first.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CadencePower(pub BTreeMap<u32, BTreeMap<u32, f64>>);
+
+impl CadencePower {
+    /// Revolutions per minute in one step.
+    pub const CADENCE_STEP: u32 = 5;
+    /// Watts in one step.
+    pub const POWER_STEP: u32 = 20;
+}
+
 /// What the analysis across rides keeps of each ride (R62), derived from its samples.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RideAnalysis {
@@ -164,4 +181,15 @@ pub struct RideAnalysis {
     pub power_histogram: Histogram,
     /// Seconds at each whole beat per minute (R64).
     pub heart_rate_histogram: Histogram,
+    /// The ride's highest heart rate over each duration (R418).
+    pub heart_rate_curve: HeartRateCurve,
+    /// Seconds at each cadence and power (R418).
+    pub cadence_power: CadencePower,
+    /// How much power per heartbeat fell from the first half of the ride to the second, as a
+    /// share of the first (R416); negative if it rose. `None` for rides too short to tell or
+    /// without power and heart rate for most of both halves.
+    pub heart_rate_drift: Option<f64>,
+    /// The version of an older ORQWA's analysis, without the data added since: kept until the
+    /// ride's samples can be analysed again. `None` for one that is up to date.
+    pub outdated: Option<u32>,
 }

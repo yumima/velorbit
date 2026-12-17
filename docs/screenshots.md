@@ -171,7 +171,7 @@ During a ride, the organizer can end the course for everyone from Group Rides.
 | Before riding | After riding |
 |---|---|
 | | ![Quick finish summary](images/app/summary-quick.png) |
-| ![Course library](images/app/courses.png) | ![Ride summary](images/app/summary.png) |
+| ![Course library](images/app/courses.png) | ![Anaerobic reserve and hard efforts](images/app/ride-effort.png) |
 | ![Course detail](images/app/course.png) | ![Ride history](images/app/history.png) |
 | ![Connected devices](images/issues/devices-readings.png) | ![Power curve and profile](images/app/analysis.png) |
 | ![Rider profile](images/app/profile.png) | ![Fitness and fatigue](images/app/analysis-fitness.png) |
