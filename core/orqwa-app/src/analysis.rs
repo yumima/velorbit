@@ -1,15 +1,18 @@
 //! The rider's power across rides (R62): the best power held over every duration among the
 //! rides of a period, compared with all rides or the period before, and the records it sets;
-//! the power profile against a typical keen rider (R414) and what each ride took (R415); fitness, fatigue and form and
-//! the weekly totals (R64); the best efforts and FTP week by week or month by month (R65),
-//! and with them the power the rider gets out of a heartbeat (R413).
+//! the power profile against a typical keen rider (R414) and what each ride took (R415);
+//! fitness, fatigue and form and the weekly totals (R64); the best efforts and FTP week by week
+//! or month by month (R65), and with them the power the rider gets out of a heartbeat (R413) and
+//! how well it lasts (R416); the highest heart rates, and the cadence at each power (R418).
 
+use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use orqwa_domain::profile::{CalorieSex, Profile};
-use orqwa_domain::recording::{CURVE_DURATIONS, RECORD_DURATIONS};
-use orqwa_domain::units::{BeatsPerMinute, Kilograms, Meters, Watts};
+use orqwa_domain::recording::{CURVE_DURATIONS, CadencePower, RECORD_DURATIONS};
+use orqwa_domain::units::{BeatsPerMinute, Kilograms, Meters, Rpm, Watts};
 use orqwa_session::fitness::{self, Load};
 use orqwa_storage::rides::RideRecord;
 
@@ -139,6 +142,17 @@ pub const COMPARED_FROM: Duration = Duration::from_mins(10);
 /// without, normalized power counts them as 0 W, so with gaps the two do not compare.
 const STEADY_COVERAGE: f64 = 0.98;
 
+/// Normalized over average power of a ride, the variability index (R415): 1 for a perfectly
+/// steady one. `None` if power was missing for some of it.
+#[must_use]
+pub fn variability(record: &RideRecord) -> Option<f64> {
+    let summary = &record.summary;
+    let average = summary.avg_power.filter(|power| power.0 > 0.0)?;
+    // Work adds up the seconds with power only.
+    let covered = summary.work?.0 >= STEADY_COVERAGE * average.0 * summary.elapsed.as_secs_f64();
+    covered.then_some(summary.normalized_power?.0 / average.0)
+}
+
 /// What one ride took (R415), in watts or watts per kilogram.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RidePower {
@@ -159,6 +173,12 @@ pub struct RidePower {
     pub ftp: Option<f64>,
     /// Its training stress (TSS).
     pub stress: Option<f64>,
+    /// Its average heart rate.
+    pub heart_rate: Option<BeatsPerMinute>,
+    /// Its average cadence while pedalling.
+    pub cadence: Option<Rpm>,
+    /// Its heart-rate drift, for an endurance ride; see [`drift`].
+    pub drift: Option<f64>,
 }
 
 impl RidePower {
@@ -192,19 +212,18 @@ pub fn ride_powers(
             let scale = if per_kg { mass } else { 1.0 };
             let average = summary.avg_power.filter(|power| power.0 > 0.0)?;
             let normalized = summary.normalized_power?;
-            // Work adds up the seconds with power only.
-            let covered = summary.work.is_some_and(|work| {
-                work.0 >= STEADY_COVERAGE * average.0 * summary.elapsed.as_secs_f64()
-            });
             (scale > 0.0).then(|| RidePower {
                 start: record.start,
                 name: record.name.clone().unwrap_or_else(|| record.route.clone()),
                 elapsed: summary.elapsed,
                 average: average.0 / scale,
                 normalized: normalized.0 / scale,
-                variability: covered.then(|| normalized.0 / average.0),
+                variability: variability(record),
                 ftp: (summary.ftp.0 > 0.0).then_some(summary.ftp.0 / scale),
                 stress: summary.training_stress,
+                heart_rate: summary.avg_heart_rate,
+                cadence: summary.avg_cadence,
+                drift: drift(record),
             })
         })
         .collect();
@@ -292,6 +311,8 @@ pub struct ProgressPoint {
     /// Watts of normalized power per heartbeat a minute on its endurance rides (R413), longer
     /// rides counting for more. Never per kilogram.
     pub efficiency: Option<f64>,
+    /// The heart-rate drift of its endurance rides (R416), longer rides counting for more.
+    pub drift: Option<f64>,
 }
 
 /// The longest intensity (normalized power over FTP) of an endurance ride: above it, power and
@@ -304,11 +325,46 @@ const ENDURANCE_TIME: Duration = Duration::from_mins(30);
 /// dropped out early is the warm-up's, not the ride's.
 const HEART_RATE_COVERAGE: f64 = 0.9;
 
+/// Whether power and heart rate rise together in a ride, so one can be held against the other.
+fn is_endurance(record: &RideRecord) -> bool {
+    let summary = &record.summary;
+    summary.elapsed >= ENDURANCE_TIME
+        && summary
+            .intensity_factor
+            .is_some_and(|intensity| intensity <= ENDURANCE_INTENSITY)
+}
+
+/// How much power per heartbeat an endurance ride lost from its first half to its second
+/// (R416), as a share; `None` for other rides, whose intensity changes it more than endurance.
+#[must_use]
+pub fn drift(record: &RideRecord) -> Option<f64> {
+    let analysis = record.analysis.as_ref()?;
+    analysis.heart_rate_drift.filter(|_| is_endurance(record))
+}
+
+/// A mean of values that count by the time they were held.
+#[derive(Debug, Clone, Copy, Default)]
+struct TimedMean {
+    seconds: f64,
+    weighted: f64,
+}
+
+impl TimedMean {
+    fn add(&mut self, value: f64, seconds: f64) {
+        self.seconds += seconds;
+        self.weighted += value * seconds;
+    }
+
+    fn mean(self) -> Option<f64> {
+        (self.seconds > 0.0).then(|| self.weighted / self.seconds)
+    }
+}
+
 /// The watts of normalized power per heartbeat a minute of an endurance ride; `None` for other
 /// rides, which compare with neither it nor each other, and without heart rate for most of it.
 fn efficiency(record: &RideRecord) -> Option<f64> {
     let summary = &record.summary;
-    if summary.elapsed < ENDURANCE_TIME || summary.intensity_factor? > ENDURANCE_INTENSITY {
+    if !is_endurance(record) {
         return None;
     }
     let known: f64 = record
@@ -374,12 +430,12 @@ pub fn progress(
         .filter(|entry| !entry.record.simulated)
         .collect();
     rides.sort_by_key(|entry| entry.record.start);
-    // Per point, the endurance rides' seconds and their efficiency times those.
-    let mut endurance = vec![(0.0, 0.0); points.len()];
+    // Per point, the endurance rides' efficiency and drift.
+    let mut endurance = vec![(TimedMean::default(), TimedMean::default()); points.len()];
     for entry in rides {
         let record = &entry.record;
         let day = fitness::day_of(unix_seconds(record.start), utc_offset_s);
-        let Some((point, (seconds, weighted))) = points
+        let Some((point, (efficiencies, drifts))) = points
             .iter_mut()
             .zip(&mut endurance)
             .find(|(point, _)| point.start == bucket_start(day))
@@ -412,11 +468,14 @@ pub fn progress(
         {
             point.test = Some(test);
         }
+        let time = record.summary.elapsed.as_secs_f64();
         if let Some(efficiency) = efficiency(record) {
-            let time = record.summary.elapsed.as_secs_f64();
-            *seconds += time;
-            *weighted += efficiency * time;
-            point.efficiency = Some(*weighted / *seconds);
+            efficiencies.add(efficiency, time);
+            point.efficiency = efficiencies.mean();
+        }
+        if let Some(drift) = drift(record) {
+            drifts.add(drift, time);
+            point.drift = drifts.mean();
         }
     }
     Progress { monthly, points }
@@ -544,27 +603,193 @@ pub fn power_curves(
     mass: Kilograms,
     per_kg: bool,
 ) -> PowerCurves {
+    let (period, compare) = compared_rides(history, period, comparison, now);
+    PowerCurves {
+        period: best_efforts(period, mass, per_kg),
+        compare: best_efforts(compare, mass, per_kg),
+    }
+}
+
+/// The rides in `history` that started within `period` before `now` (all for `None`), and those
+/// `comparison` names.
+fn compared_rides(
+    history: &[HistoryEntry],
+    period: Option<Duration>,
+    comparison: Comparison,
+    now: SystemTime,
+) -> (Vec<&HistoryEntry>, Vec<&HistoryEntry>) {
     let ago = |length: Duration| now.checked_sub(length).unwrap_or(SystemTime::UNIX_EPOCH);
     let between = |from: Option<SystemTime>, until: Option<SystemTime>| {
-        history.iter().filter(move |entry| {
-            from.is_none_or(|from| entry.record.start >= from)
-                && until.is_none_or(|until| entry.record.start < until)
-        })
+        history
+            .iter()
+            .filter(|entry| {
+                from.is_none_or(|from| entry.record.start >= from)
+                    && until.is_none_or(|until| entry.record.start < until)
+            })
+            .collect()
     };
     let period_start = period.map(ago);
     let compare = match (comparison, period) {
-        (Comparison::AllTime, _) => best_efforts(history, mass, per_kg),
-        (Comparison::PreviousPeriod, Some(length)) => best_efforts(
-            between(Some(ago(length.saturating_mul(2))), period_start),
-            mass,
-            per_kg,
-        ),
+        (Comparison::AllTime, _) => between(None, None),
+        (Comparison::PreviousPeriod, Some(length)) => {
+            between(Some(ago(length.saturating_mul(2))), period_start)
+        }
         (Comparison::PreviousPeriod, None) => Vec::new(),
     };
-    PowerCurves {
-        period: best_efforts(between(period_start, None), mass, per_kg),
-        compare,
+    (between(period_start, None), compare)
+}
+
+/// The highest average heart rate over one duration among a set of rides (R418).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HighestHeartRate {
+    /// How long it was held.
+    pub duration: Duration,
+    /// The average over that time.
+    pub heart_rate: BeatsPerMinute,
+    /// When its ride started.
+    pub start: SystemTime,
+}
+
+/// The highest heart rates of the rides in `history` that started within `period` before `now`
+/// (all rides for `None`) over each of the [`CURVE_DURATIONS`], shortest first, and of those
+/// `comparison` names (R418). Simulated rides are left out.
+#[must_use]
+pub fn heart_rate_curves(
+    history: &[HistoryEntry],
+    period: Option<Duration>,
+    comparison: Comparison,
+    now: SystemTime,
+) -> (Vec<HighestHeartRate>, Vec<HighestHeartRate>) {
+    let (period, compare) = compared_rides(history, period, comparison, now);
+    (highest_heart_rates(&period), highest_heart_rates(&compare))
+}
+
+fn highest_heart_rates(rides: &[&HistoryEntry]) -> Vec<HighestHeartRate> {
+    let mut highest: BTreeMap<Duration, HighestHeartRate> = BTreeMap::new();
+    for record in rides.iter().map(|entry| &entry.record) {
+        let Some(analysis) = record.analysis.as_ref().filter(|_| !record.simulated) else {
+            continue;
+        };
+        for &(duration, heart_rate) in &analysis.heart_rate_curve.0 {
+            if highest
+                .get(&duration)
+                .is_none_or(|held| heart_rate.0 > held.heart_rate.0)
+            {
+                let start = record.start;
+                highest.insert(
+                    duration,
+                    HighestHeartRate {
+                        duration,
+                        heart_rate,
+                        start,
+                    },
+                );
+            }
+        }
     }
+    highest.into_values().collect()
+}
+
+/// The share of pedalling time at the lowest and the highest cadences, and at the highest powers,
+/// that the chart of cadence and power leaves out: single sprints and first turns of the cranks,
+/// which would squeeze the rest into a corner.
+const RARE: f64 = 0.005;
+
+/// How long a period's rides were pedalled at one cadence and power (R418).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CadenceCell {
+    /// The lower end of the step of cadence.
+    pub cadence: u32,
+    /// The lower end of the step of power, in watts.
+    pub power: u32,
+    /// The time in it.
+    pub seconds: f64,
+}
+
+/// The cadence a period was ridden at (R418).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CadenceUse {
+    /// The time at each cadence and power but the rarest; empty without any.
+    pub cells: Vec<CadenceCell>,
+    /// The average cadence riding easy (power zones 1–2), moderate (3–4) and hard (5–7).
+    pub by_intensity: [Option<f64>; 3],
+}
+
+/// The cadence at each power of the rides of `history` from local day `first` to `last`, by
+/// `profile`'s zones today; local time is `utc_offset_s` ahead of UTC. Simulated rides are left
+/// out.
+#[must_use]
+pub fn cadence_use(
+    history: &[HistoryEntry],
+    profile: &Profile,
+    first: i64,
+    last: i64,
+    utc_offset_s: i64,
+) -> CadenceUse {
+    let mut seconds: BTreeMap<(u32, u32), f64> = BTreeMap::new();
+    let rides = history
+        .iter()
+        .map(|entry| &entry.record)
+        .filter(|record| !record.simulated)
+        .filter(|record| (first..=last).contains(&local_day(record.start, utc_offset_s)));
+    for analysis in rides.filter_map(|record| record.analysis.as_ref()) {
+        for (&cadence, powers) in &analysis.cadence_power.0 {
+            for (&power, &time) in powers {
+                *seconds.entry((cadence, power)).or_default() += time.max(0.0);
+            }
+        }
+    }
+    let mut means = [TimedMean::default(); 3];
+    for (&(cadence, power), &time) in &seconds {
+        let middle = |from: u32, step: u32| f64::from(from) + f64::from(step) / 2.0;
+        let intensity = match profile.power_zone(Watts(middle(power, CadencePower::POWER_STEP))) {
+            0..=2 => 0,
+            3..=4 => 1,
+            _ => 2,
+        };
+        // A step holds whole values: 85 to 89 for 85.
+        let turning = middle(cadence, CadencePower::CADENCE_STEP - 1);
+        means[intensity].add(turning, time);
+    }
+    let usual = |value: fn((u32, u32)) -> u32| {
+        let mut along: BTreeMap<u32, f64> = BTreeMap::new();
+        for (&key, &time) in &seconds {
+            *along.entry(value(key)).or_default() += time;
+        }
+        usual_range(&along)
+    };
+    let cadences = usual(|(cadence, _)| cadence);
+    let powers = usual(|(_, power)| power);
+    CadenceUse {
+        cells: seconds
+            .into_iter()
+            .filter(|((cadence, power), _)| cadences.contains(cadence) && *power <= *powers.end())
+            .map(|((cadence, power), seconds)| CadenceCell {
+                cadence,
+                power,
+                seconds,
+            })
+            .collect(),
+        by_intensity: means.map(TimedMean::mean),
+    }
+}
+
+/// The steps of `seconds` without the [`RARE`] ones at either end.
+fn usual_range(seconds: &BTreeMap<u32, f64>) -> RangeInclusive<u32> {
+    let rare = seconds.values().sum::<f64>() * RARE;
+    first_usual(seconds.iter(), rare)..=first_usual(seconds.iter().rev(), rare)
+}
+
+/// The first of `steps` after which more than `rare` seconds have passed.
+fn first_usual<'a>(steps: impl Iterator<Item = (&'a u32, &'a f64)>, rare: f64) -> u32 {
+    let mut passed = 0.0;
+    for (step, seconds) in steps {
+        passed += seconds;
+        if passed > rare {
+            return *step;
+        }
+    }
+    0
 }
 
 /// The best effort over each of the [`CURVE_DURATIONS`] among `rides`, leaving out simulated
@@ -665,7 +890,7 @@ pub(crate) fn power_records(
 
 #[cfg(test)]
 mod tests {
-    use orqwa_domain::recording::{PowerCurve, RideAnalysis, RideSummary};
+    use orqwa_domain::recording::{HeartRateCurve, PowerCurve, RideAnalysis, RideSummary};
     use orqwa_domain::units::Joules;
 
     use super::*;
@@ -920,6 +1145,87 @@ mod tests {
             "at the ride's 80 kg"
         );
         assert!((per_kg[1].intensity().unwrap() - 0.75).abs() < 1e-9);
+    }
+
+    /// An hour's endurance ride `days_ago` with `drift`, at `cadence` and 190 W throughout.
+    fn steady_ride(days_ago: u32, drift: f64, cadence: u32) -> HistoryEntry {
+        let mut entry = ride(days_ago, &[], Some(70.0));
+        entry.record.summary.elapsed = Duration::from_hours(1);
+        entry.record.summary.intensity_factor = Some(0.7);
+        entry.record.analysis = Some(RideAnalysis {
+            heart_rate_curve: HeartRateCurve(vec![(
+                Duration::from_mins(5),
+                BeatsPerMinute(150.0 + f64::from(days_ago)),
+            )]),
+            cadence_power: CadencePower(BTreeMap::from([(
+                cadence,
+                BTreeMap::from([(180, 3600.0)]),
+            )])),
+            heart_rate_drift: Some(drift),
+            ..RideAnalysis::default()
+        });
+        entry
+    }
+
+    #[test]
+    fn drift_is_followed_on_endurance_rides_only() {
+        let mut long = steady_ride(0, 0.02, 85);
+        long.record.summary.elapsed = Duration::from_hours(3);
+        let mut hard = steady_ride(0, 0.2, 85);
+        hard.record.summary.intensity_factor = Some(0.95);
+        let history = [long, steady_ride(0, 0.06, 85), hard];
+        let today = fitness::day_of(unix_seconds(now()), 0);
+
+        let progress = progress(&history, today, today, 0, Kilograms(70.0), false);
+
+        // The three-hour ride counts three times.
+        assert!((progress.points[0].drift.unwrap() - 0.03).abs() < 1e-9);
+        assert_eq!(drift(&history[2].record), None);
+    }
+
+    #[test]
+    fn the_highest_heart_rates_keep_their_ride_and_leave_out_simulated_ones() {
+        let mut simulated = steady_ride(1, 0.0, 85);
+        simulated.record.simulated = true;
+        let history = [steady_ride(2, 0.0, 85), simulated, steady_ride(60, 0.0, 85)];
+
+        let (period, all) = heart_rate_curves(&history, Some(DAY * 42), Comparison::AllTime, now());
+
+        assert_eq!(period.len(), 1);
+        assert_eq!(period[0].heart_rate, BeatsPerMinute(152.0));
+        assert_eq!(period[0].start, history[0].record.start);
+        assert_eq!(all[0].heart_rate, BeatsPerMinute(210.0));
+    }
+
+    #[test]
+    fn cadence_is_averaged_by_how_hard_the_rider_rode() {
+        let profile = Profile {
+            ftp: Watts(200.0),
+            ..Profile::default()
+        };
+        let mut entry = steady_ride(0, 0.0, 70);
+        let used = entry.record.analysis.as_mut().unwrap();
+        used.cadence_power = CadencePower(BTreeMap::from([
+            (70, BTreeMap::from([(180, 1200.0)])),
+            (80, BTreeMap::from([(80, 2400.0), (180, 1200.0)])),
+            // A sprint and a first turn of the cranks: too rare to stretch the chart for.
+            (130, BTreeMap::from([(900, 5.0)])),
+            (5, BTreeMap::from([(20, 2.0)])),
+        ]));
+        let today = fitness::day_of(unix_seconds(now()), 0);
+
+        let used = cadence_use(&[entry], &profile, today, today, 0);
+
+        let cells: Vec<(u32, u32)> = used.cells.iter().map(|c| (c.cadence, c.power)).collect();
+        assert_eq!(cells, [(70, 180), (80, 80), (80, 180)]);
+        let [easy, moderate, hard] = used.by_intensity;
+        assert!((easy.unwrap() - 82.0).abs() < 0.2, "{easy:?}");
+        assert!((moderate.unwrap() - 77.0).abs() < 1e-9, "{moderate:?}");
+        assert!((hard.unwrap() - 132.0).abs() < 1e-9);
+        assert_eq!(
+            cadence_use(&[], &profile, today, today, 0),
+            CadenceUse::default()
+        );
     }
 
     #[test]

@@ -14,6 +14,8 @@ pub mod fitness;
 pub mod ftp_estimate;
 pub mod ghost;
 pub mod group;
+pub mod intervals;
+pub mod w_prime;
 pub mod workout;
 
 use std::time::Duration;

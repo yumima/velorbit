@@ -123,7 +123,11 @@ fn rider(data_dir: &Path) -> Result<(String, Profile)> {
     {
         return Ok((found.id, found.profile));
     }
-    let profile = Profile::default();
+    let profile = Profile {
+        // Of the latest rides.
+        ftp: Watts(232.0),
+        ..Profile::default()
+    };
     let id = profiles::new_id(data_dir, &profile.name);
     profiles::save(data_dir, &id, &profile)?;
     profiles::set_active(data_dir, &id)?;
@@ -185,10 +189,18 @@ fn ride(session: &Session, ftp: f64, noise: &mut Noise) -> Vec<Sample> {
     let mut samples = Vec::new();
     let mut distance = 0.0;
     let mut heart_rate = 95.0;
+    let creep = 1.0 + 8.0 * noise.next();
+    let mut wander = 0.0;
     for &(seconds, share) in &session.stretches {
         for _ in 0..seconds {
             let power = (ftp * share * (0.94 + 0.12 * noise.next())).round();
-            heart_rate += (95.0 + 75.0 * share.min(1.15) - heart_rate) / 40.0;
+            #[allow(clippy::cast_precision_loss)] // seconds of a ride
+            let hours = samples.len() as f64 / 3600.0;
+            // Heart rate creeps up on a long ride, less on some days than on others.
+            heart_rate += (95.0 + 75.0 * share.min(1.15) + creep * hours - heart_rate) / 40.0;
+            // Easy turning between efforts, quicker the harder it gets, and it wanders.
+            wander = wander * 0.97 + (noise.next() - 0.5) * 4.0;
+            let cadence = 68.0 + 24.0 * share.min(1.6) + wander;
             // Speed on a flat road where drag takes the power: P = 0.18 · v³.
             let speed = (power / 0.18).cbrt();
             distance += speed;
@@ -198,7 +210,7 @@ fn ride(session: &Session, ftp: f64, noise: &mut Noise) -> Vec<Sample> {
                 distance: Meters(distance),
                 speed: MetersPerSecond(speed),
                 power: Some(Watts(power)),
-                cadence: Some(Rpm((88.0 + 6.0 * noise.next()).round())),
+                cadence: Some(Rpm(cadence.round())),
                 heart_rate: Some(BeatsPerMinute(heart_rate.round())),
             });
         }

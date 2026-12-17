@@ -31,6 +31,7 @@ var _fatigue: PackedFloat64Array = PackedFloat64Array()
 var _form: PackedFloat64Array = PackedFloat64Array()
 ## The day under the pointer; -1 when the pointer is elsewhere.
 var _hover: int = -1
+var _touched: bool = false
 
 
 ## The name of the band `form` falls in.
@@ -77,17 +78,18 @@ func set_days(data: Dictionary) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion == null or _days.is_empty():
+	var at: Vector2 = ChartKit.pointed(event)
+	if not at.is_finite() or _days.is_empty():
 		return
+	_touched = ChartKit.is_touch(event)
 	var width: float = maxf(_upper().size.x, 1.0)
-	var share: float = clampf((motion.position.x - LEFT) / width, 0.0, 0.999)
+	var share: float = clampf((at.x - LEFT) / width, 0.0, 0.999)
 	_hover = int(share * _days.size())
 	queue_redraw()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT:
+	if what == NOTIFICATION_MOUSE_EXIT and not _touched:
 		_hover = -1
 		queue_redraw()
 

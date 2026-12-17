@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use orqwa_domain::profile::Profile;
 use orqwa_domain::recording::{
-    CURVE_DURATIONS, Histogram, PowerCurve, RideAnalysis, RideSummary, Sample,
+    CURVE_DURATIONS, CadencePower, HeartRateCurve, Histogram, PowerCurve, RideAnalysis,
+    RideSummary, Sample,
 };
 use orqwa_domain::units::{BeatsPerMinute, Joules, Meters, MetersPerSecond, Rpm, Watts};
 
@@ -16,7 +17,7 @@ const NP_WINDOW: usize = 30;
 const SAMPLE_TIME: Duration = Duration::from_secs(1);
 /// Gaps between samples up to this many seconds are bridged with the power before them, as a
 /// device recording only changes leaves them; longer ones are pauses no effort spans.
-const MAX_HOLD_S: u64 = 10;
+pub(crate) const MAX_HOLD_S: u64 = 10;
 
 /// Summarises a ride; intensity and training stress are relative to `ftp`.
 #[must_use]
@@ -96,9 +97,13 @@ pub fn best_average_power(samples: &[Sample], window: Duration) -> Option<Watts>
 #[must_use]
 pub fn analyse(samples: &[Sample]) -> RideAnalysis {
     RideAnalysis {
+        outdated: None,
         power_curve: power_curve(samples),
         power_histogram: histogram(samples, |s| s.power.map(|p| p.0)),
         heart_rate_histogram: histogram(samples, |s| s.heart_rate.map(|h| h.0)),
+        heart_rate_curve: heart_rate_curve(samples),
+        cadence_power: cadence_power(samples),
+        heart_rate_drift: heart_rate_drift(samples),
     }
 }
 
@@ -128,35 +133,123 @@ pub fn power_curve(samples: &[Sample]) -> PowerCurve {
     if samples.iter().all(|s| s.power.is_none()) {
         return PowerCurve::default();
     }
-    let stretches = power_stretches(samples);
+    let bests = best_means(&stretches(samples, |s| s.power.map(|p| p.0)));
     PowerCurve(
-        CURVE_DURATIONS
-            .iter()
-            .filter_map(|&duration| {
-                let window = usize::try_from(duration.as_secs()).ok()?;
-                stretches
-                    .iter()
-                    .filter_map(|stretch| best_mean(stretch, window))
-                    .reduce(f64::max)
-                    // A tenth of a watt is finer than power meters measure, and keeps the
-                    // stored curve short and the same as the one computed.
-                    .map(|best| (duration, Watts((best * 10.0).round() / 10.0)))
-            })
+        bests
+            .into_iter()
+            .map(|(d, best)| (d, Watts(best)))
             .collect(),
     )
 }
 
-/// The ride's power once per second, in stretches between pauses: samples within the same
-/// second are averaged, short gaps hold the power before them, and seconds without power count
-/// as 0 W.
-fn power_stretches(samples: &[Sample]) -> Vec<Vec<f64>> {
+/// The highest average heart rate over each of the [`CURVE_DURATIONS`] (R418), as
+/// [`power_curve`]; seconds without heart rate count as 0, so a strap that drops out never
+/// makes an average look higher.
+fn heart_rate_curve(samples: &[Sample]) -> HeartRateCurve {
+    let bests = best_means(&stretches(samples, |s| s.heart_rate.map(|h| h.0)));
+    HeartRateCurve(
+        bests
+            .into_iter()
+            .filter(|(_, best)| *best > 0.0)
+            .map(|(d, best)| (d, BeatsPerMinute(best)))
+            .collect(),
+    )
+}
+
+/// The highest mean over each of the [`CURVE_DURATIONS`] that fits in one of `stretches`.
+fn best_means(stretches: &[Vec<f64>]) -> Vec<(Duration, f64)> {
+    CURVE_DURATIONS
+        .iter()
+        .filter_map(|&duration| {
+            let window = usize::try_from(duration.as_secs()).ok()?;
+            stretches
+                .iter()
+                .filter_map(|stretch| best_mean(stretch, window))
+                .reduce(f64::max)
+                // A tenth of a watt or beat is finer than sensors measure, and keeps the
+                // stored curve short and the same as the one computed.
+                .map(|best| (duration, (best * 10.0).round() / 10.0))
+        })
+        .collect()
+}
+
+/// Seconds pedalling at each cadence and power (R418); freewheeling is neither.
+fn cadence_power(samples: &[Sample]) -> CadencePower {
+    let mut seconds = CadencePower::default();
+    for pair in samples.windows(2) {
+        let time = pair[1].elapsed.saturating_sub(pair[0].elapsed);
+        let (Some(cadence), Some(power)) = (pair[1].cadence, pair[1].power) else {
+            continue;
+        };
+        // After a pause, nobody knows what came before the sample.
+        if cadence.0 <= 0.0 || power.0 <= 0.0 || time.as_secs() > MAX_HOLD_S {
+            continue;
+        }
+        // Positive, and far below 2^32.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let step = |value: f64, step: u32| value.round() as u32 / step * step;
+        *seconds
+            .0
+            .entry(step(cadence.0, CadencePower::CADENCE_STEP))
+            .or_default()
+            .entry(step(power.0, CadencePower::POWER_STEP))
+            .or_default() += time.as_secs_f64();
+    }
+    seconds
+}
+
+/// The start of a ride the drift leaves out: heart rate is still rising to the effort.
+const WARM_UP: Duration = Duration::from_mins(10);
+/// The shortest ride after the warm-up that shows a drift.
+const DRIFT_TIME: Duration = Duration::from_mins(30);
+/// The share of each half that power and heart rate must be known for.
+const DRIFT_COVERAGE: f64 = 0.9;
+/// How far the halves' power may be apart. Power per heartbeat also changes with intensity, so
+/// after a harder first half it would fall without any drift.
+const DRIFT_STEADY: f64 = 0.1;
+
+/// How much normalized power per heartbeat fell from the first half of the ride after its
+/// [`WARM_UP`] to the second (R416), as a share of the first: aerobic decoupling.
+fn heart_rate_drift(samples: &[Sample]) -> Option<f64> {
+    let end = samples.last()?.elapsed;
+    let time = end.checked_sub(WARM_UP).filter(|t| *t >= DRIFT_TIME)?;
+    let start = samples.partition_point(|s| s.elapsed < WARM_UP);
+    let middle = samples.partition_point(|s| s.elapsed < WARM_UP + time / 2);
+    // Normalized power, and that per heartbeat a minute.
+    let half = |half: &[Sample]| {
+        let heart_rates: Vec<f64> = half
+            .iter()
+            .filter_map(|s| s.heart_rate.map(|h| h.0))
+            .filter(|&h| h > 0.0)
+            .collect();
+        let powered = half.iter().filter(|s| s.power.is_some()).count();
+        #[allow(clippy::cast_precision_loss)] // sample counts are far below 2^52
+        let known = heart_rates.len().min(powered) as f64 * SAMPLE_TIME.as_secs_f64();
+        if known < DRIFT_COVERAGE * time.as_secs_f64() / 2.0 {
+            return None;
+        }
+        let power = normalized_power(half)?.0;
+        Some((power, power / average(&heart_rates)?))
+    };
+    let (first_power, first) = half(&samples[start..middle]).filter(|(p, _)| *p > 0.0)?;
+    let (second_power, second) = half(&samples[middle..])?;
+    if (second_power / first_power - 1.0).abs() > DRIFT_STEADY {
+        return None;
+    }
+    // A tenth of a percent: no heart-rate strap tells more.
+    Some(((first - second) / first * 1000.0).round() / 1000.0)
+}
+
+/// `value` once per second, in stretches between pauses: samples within the same second are
+/// averaged, short gaps hold the value before them, and samples without one count as 0.
+fn stretches(samples: &[Sample], value: impl Fn(&Sample) -> Option<f64>) -> Vec<Vec<f64>> {
     let mut stretches = Vec::new();
     let mut stretch: Vec<f64> = Vec::new();
     // The second being filled: when, the sum of its powers and how many there were.
     let mut second: Option<(u64, f64, u32)> = None;
     for sample in samples {
         let at = sample.elapsed.as_secs();
-        let power = sample.power.map_or(0.0, |p| p.0);
+        let power = value(sample).unwrap_or(0.0);
         if let Some((current, sum, count)) = &mut second
             && at <= *current
         {
@@ -348,6 +441,8 @@ fn maximum(values: &[f64]) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use orqwa_domain::recording::Location;
     use orqwa_domain::units::GradePercent;
 
@@ -655,5 +750,87 @@ mod tests {
         // 140 of 200 bpm is the top of zone 2, for the whole ride.
         assert_eq!(heart[1], Duration::from_secs(3));
         assert_eq!(heart.iter().sum::<Duration>(), Duration::from_secs(3));
+    }
+
+    /// A ride of `minutes` whose rider holds `power`, heart rate given by the minute.
+    fn heart_ride(minutes: u64, heart_rate: impl Fn(u64) -> Option<f64>) -> Vec<Sample> {
+        let powers = vec![Some(200.0); usize::try_from(minutes * 60).unwrap()];
+        let mut samples = ride(&powers);
+        for (sample, second) in samples.iter_mut().zip(0_u64..) {
+            sample.heart_rate = heart_rate(second / 60).map(BeatsPerMinute);
+        }
+        samples
+    }
+
+    #[test]
+    fn heart_rate_drift_compares_the_halves_after_the_warm_up() {
+        // 10 minutes warming up, 25 at 140 bpm, 25 at 147.
+        let drifting = heart_ride(60, |minute| {
+            Some(match minute {
+                0..10 => 100.0,
+                10..35 => 140.0,
+                _ => 147.0,
+            })
+        });
+        let drift = analyse(&drifting).heart_rate_drift.unwrap();
+        assert!((drift - (1.0 - 140.0 / 147.0)).abs() < 0.002, "{drift}");
+
+        let falling = heart_ride(60, |minute| Some(if minute < 35 { 147.0 } else { 140.0 }));
+        assert!(analyse(&falling).heart_rate_drift.unwrap() < 0.0);
+    }
+
+    #[test]
+    fn no_drift_from_a_short_ride_or_a_strap_that_dropped_out() {
+        assert_eq!(
+            analyse(&heart_ride(39, |_| Some(140.0))).heart_rate_drift,
+            None
+        );
+        let dropped = heart_ride(60, |minute| (minute < 50).then_some(140.0));
+        assert_eq!(analyse(&dropped).heart_rate_drift, None);
+        assert_eq!(analyse(&heart_ride(60, |_| None)).heart_rate_drift, None);
+    }
+
+    #[test]
+    fn no_drift_from_a_ride_with_one_harder_half() {
+        let mut harder = heart_ride(60, |minute| Some(if minute < 35 { 150.0 } else { 140.0 }));
+        for sample in harder.iter_mut().skip(15 * 60).take(15 * 60) {
+            sample.power = Some(Watts(260.0));
+        }
+        assert_eq!(analyse(&harder).heart_rate_drift, None);
+    }
+
+    #[test]
+    fn the_heart_rate_curve_never_gains_from_a_gap() {
+        let samples = heart_ride(10, |minute| match minute {
+            2 => Some(180.0),
+            5..7 => None,
+            _ => Some(120.0),
+        });
+
+        let curve = analyse(&samples).heart_rate_curve.0;
+
+        let at = |minutes: u64| {
+            let wanted = Duration::from_mins(minutes);
+            curve.iter().find(|(d, _)| *d == wanted).map(|(_, h)| h.0)
+        };
+        assert_eq!(at(1), Some(180.0));
+        assert_eq!(at(5), Some(132.0));
+        assert_eq!(at(10), Some(102.0), "two silent minutes count as 0");
+        assert_eq!(analyse(&heart_ride(5, |_| None)).heart_rate_curve.0, []);
+    }
+
+    #[test]
+    fn cadence_and_power_count_pedalling_only() {
+        let mut samples = ride(&[Some(199.0); 61]);
+        for (sample, second) in samples.iter_mut().zip(0_u32..) {
+            sample.cadence = Some(Rpm(if second <= 40 { 89.0 } else { 0.0 }));
+        }
+
+        let seconds = analyse(&samples).cadence_power.0;
+
+        assert_eq!(
+            seconds,
+            BTreeMap::from([(85, BTreeMap::from([(180, 40.0)]))])
+        );
     }
 }

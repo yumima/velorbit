@@ -30,11 +30,12 @@ Open a ride from **History**, or choose **View details** on its finish summary. 
 - Ride figures, including average and maximum power, heart rate, cadence and climbing.
 - A chart of power, heart rate and cadence along the route. Click a label in the legend to
   hide or show that line.
+- Your [anaerobic reserve and hard efforts](#anaerobic-reserve-and-hard-efforts).
 - Time in your power and heart-rate zones.
 - Your completed segments and climbs under **Times**.
 - Your best power over different durations, compared with your all-time best.
 
-![A ride's details](../images/app/summary.png)
+![A ride's details](../images/app/history.png)
 
 | Button beside the title | Action |
 |---|---|
@@ -42,6 +43,21 @@ Open a ride from **History**, or choose **View details** on its finish summary. 
 | Up arrow, **Upload** | Send it to a [connected account](Uploading-rides.md) |
 | Down arrow, **Export FIT file** | Save a copy for backup or another training app |
 | Bin, **Delete ride** | Delete the ride |
+
+## Anaerobic reserve and hard efforts
+
+Your anaerobic reserve (W′) is the work you can do above the power you can hold for long. It
+empties while you ride above that power and refills below it. The chart shows how much you had
+left; point at or tap it to read a moment.
+
+velo^orbit takes your reserve from your best efforts of the last 90 days. Until you have ridden
+several hard efforts of 2 to 20 minutes, or while they do not match your FTP, it assumes 20 kJ
+above your FTP. If the page says you did more than that allows, your FTP may be set too low.
+
+The table lists the ride's hard efforts, shaded in the chart: 30 seconds or more near your FTP
+or above, and sprints of 10 seconds or more.
+
+![Anaerobic reserve and hard efforts](../images/app/ride-effort.png)
 
 ## Climbs and records
 

@@ -1,7 +1,7 @@
 # Analysis
 
 Open **Analysis** to follow your power and training across the selected rider's saved rides.
-Choose a period at the top, and point at a chart to read values. **Per kilogram** shows
+Choose a period at the top, and point at or tap a chart to read values. **Per kilogram** shows
 power relative to your weight, in W/kg.
 
 The figures at the top add up the period. **▲** and **▼** show the change from the same
@@ -35,6 +35,8 @@ stretches more, and the dashed line your FTP at the time. Point at or tap a ride
 | **Variability** | Normalized over average power: 1.00 is perfectly steady, higher is more uneven |
 | **Intensity** | Normalized power as a share of your FTP at the time |
 | **Training stress** | The ride's training load (TSS) |
+| **Heart rate**, **Cadence** | The ride's averages |
+| **Heart-rate drift** | See [Aerobic efficiency](#aerobic-efficiency) |
 
 Rides under 10 minutes are left out.
 
@@ -79,5 +81,22 @@ it is not applied automatically. To test your FTP, take an
 
 Follow your watts per heartbeat on endurance rides. Only rides of at least 30 minutes at an
 easy to moderate intensity count, and you need a heart-rate monitor.
+
+**Heart-rate drift** is how much those watts per heartbeat fell from the first half of the ride
+to the second, after 10 minutes of warm-up. Up to 5 % shows good endurance for that length.
+It needs a steady ride of at least 40 minutes.
+
+![Aerobic efficiency and heart-rate drift](../images/app/analysis-heart.png)
+
+## Heart rate and cadence
+
+With a heart-rate monitor, **Highest heart rate** shows the highest you held for each length of
+time, beside the period you compare with.
+
+With a cadence sensor, or a trainer that sends cadence, **Cadence and power** shows where you
+pedal: cadence along, power up, and the stronger the color, the longer you rode there. The
+dashed line is your FTP. Below are your average cadences riding easy, moderate and hard.
+
+![Highest heart rate, and cadence and power](../images/app/analysis-sensors.png)
 
 Simulated rides with the fake trainer are excluded from analysis.

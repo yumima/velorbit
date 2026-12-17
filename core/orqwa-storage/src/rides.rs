@@ -10,7 +10,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use orqwa_domain::recording::{Histogram, PowerCurve, RideAnalysis, RideSummary};
+use orqwa_domain::recording::{
+    CadencePower, HeartRateCurve, Histogram, PowerCurve, RideAnalysis, RideSummary,
+};
 use orqwa_domain::units::{BeatsPerMinute, Joules, Kilograms, Meters, MetersPerSecond, Rpm, Watts};
 use serde::{Deserialize, Serialize};
 
@@ -25,8 +27,9 @@ pub const FORMAT_VERSION: u32 = 2;
 /// grow and be computed again from the FIT file without a new [`FORMAT_VERSION`], which an older
 /// ORQWA would answer by rebuilding the metadata and losing the ride's name and times. Later
 /// versions only add to it, so a newer one still reads as this one. Version 1 held the power
-/// curve, version 2 added the power and heart-rate histograms (R64).
-pub const ANALYSIS_VERSION: u32 = 2;
+/// curve, version 2 added the power and heart-rate histograms (R64), version 3 the heart-rate
+/// curve, the time at each cadence and power (R418) and the heart-rate drift (R416).
+pub const ANALYSIS_VERSION: u32 = 3;
 
 /// The segment times format written by this version (ADR 0044). Later versions of the same
 /// format only add fields, which this one passes over; a file of a newer format is not misread.
@@ -284,12 +287,21 @@ struct AnalysisFile {
     /// Seconds per whole beat per minute.
     #[serde(default)]
     heart_rate_histogram_s: BTreeMap<u32, f64>,
+    /// Highest heart rate per duration in seconds.
+    #[serde(default)]
+    heart_rate_curve_bpm: BTreeMap<u64, f64>,
+    /// Seconds per step of cadence and, in it, of power.
+    #[serde(default)]
+    cadence_power_s: BTreeMap<u32, BTreeMap<u32, f64>>,
+    /// Share of power per heartbeat lost in the second half.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    heart_rate_drift: Option<f64>,
 }
 
 impl From<&RideAnalysis> for AnalysisFile {
     fn from(a: &RideAnalysis) -> Self {
         Self {
-            version: ANALYSIS_VERSION,
+            version: a.outdated.unwrap_or(ANALYSIS_VERSION),
             power_curve_w: a
                 .power_curve
                 .0
@@ -298,6 +310,14 @@ impl From<&RideAnalysis> for AnalysisFile {
                 .collect(),
             power_histogram_s: a.power_histogram.0.clone(),
             heart_rate_histogram_s: a.heart_rate_histogram.0.clone(),
+            heart_rate_curve_bpm: a
+                .heart_rate_curve
+                .0
+                .iter()
+                .map(|(d, h)| (d.as_secs(), h.0))
+                .collect(),
+            cadence_power_s: a.cadence_power.0.clone(),
+            heart_rate_drift: a.heart_rate_drift,
         }
     }
 }
@@ -313,6 +333,15 @@ impl From<AnalysisFile> for RideAnalysis {
             ),
             power_histogram: Histogram(f.power_histogram_s),
             heart_rate_histogram: Histogram(f.heart_rate_histogram_s),
+            heart_rate_curve: HeartRateCurve(
+                f.heart_rate_curve_bpm
+                    .into_iter()
+                    .map(|(s, h)| (Duration::from_secs(s), BeatsPerMinute(h)))
+                    .collect(),
+            ),
+            cadence_power: CadencePower(f.cadence_power_s),
+            heart_rate_drift: f.heart_rate_drift,
+            outdated: (f.version < ANALYSIS_VERSION).then_some(f.version),
         }
     }
 }
@@ -401,10 +430,7 @@ impl From<RideFile> for RideRecord {
             trainer_short: f.trainer_short,
             trainer: f.trainer,
             shifter: f.shifter,
-            analysis: f
-                .analysis
-                .filter(|a| a.version >= ANALYSIS_VERSION)
-                .map(RideAnalysis::from),
+            analysis: f.analysis.map(RideAnalysis::from),
             uploads: f.uploads,
             route_time: f.route_time_s.map(|t| Duration::from_secs_f64(t.max(0.0))),
             climbs: f
@@ -706,6 +732,7 @@ mod tests {
             trainer: None,
             shifter: None,
             analysis: Some(RideAnalysis {
+                outdated: None,
                 power_curve: PowerCurve(vec![
                     (Duration::from_secs(1), Watts(612.5)),
                     (Duration::from_mins(1), Watts(388.0)),
@@ -713,6 +740,15 @@ mod tests {
                 ]),
                 power_histogram: Histogram(BTreeMap::from([(150, 600.0), (250, 1200.0)])),
                 heart_rate_histogram: Histogram(BTreeMap::from([(141, 1800.0)])),
+                heart_rate_curve: HeartRateCurve(vec![(
+                    Duration::from_mins(5),
+                    BeatsPerMinute(171.4),
+                )]),
+                cadence_power: CadencePower(BTreeMap::from([(
+                    85,
+                    BTreeMap::from([(200, 900.0), (220, 60.0)]),
+                )])),
+                heart_rate_drift: Some(-0.012),
             }),
             uploads: BTreeMap::from([(
                 "intervals".to_owned(),
@@ -815,7 +851,7 @@ mod tests {
     }
 
     #[test]
-    fn analysis_from_an_older_orqwa_is_computed_again_and_a_newer_one_still_read() {
+    fn analysis_from_an_older_orqwa_stays_marked_and_a_newer_one_is_still_read() {
         let dir = temp_dir("analysis-versions");
         let fit = dir.join("a.fit");
         let json = |version: u32| {
@@ -830,12 +866,23 @@ mod tests {
 
         std::fs::write(dir.join("a.json"), json(ANALYSIS_VERSION - 1)).unwrap();
         let older = load(&fit).unwrap();
+        // A rename before the ride is analysed again.
+        save(&fit, &older).unwrap();
+        let renamed = load(&fit).unwrap();
         std::fs::write(dir.join("a.json"), json(99)).unwrap();
         let newer = load(&fit).unwrap();
 
         assert!(older.simulated);
-        assert_eq!(older.analysis, None);
-        let curve = newer.analysis.unwrap().power_curve;
+        let kept = older.analysis.unwrap();
+        assert_eq!(kept.outdated, Some(ANALYSIS_VERSION - 1));
+        assert_eq!(
+            kept.power_curve.at(Duration::from_secs(5)),
+            Some(Watts(700.0))
+        );
+        assert_eq!(renamed.analysis, Some(kept));
+        let newer = newer.analysis.unwrap();
+        assert_eq!(newer.outdated, None);
+        let curve = newer.power_curve;
         assert_eq!(curve.at(Duration::from_secs(5)), Some(Watts(700.0)));
         std::fs::remove_dir_all(dir).unwrap();
     }

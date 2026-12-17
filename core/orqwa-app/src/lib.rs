@@ -21,6 +21,7 @@ mod detail;
 #[cfg(test)]
 mod detail_tests;
 pub mod downloads;
+pub mod effort;
 pub mod equipment;
 pub mod hud;
 mod import;
@@ -340,6 +341,8 @@ pub struct RideDetail {
     pub power_zones: [Duration; 7],
     /// Time in each heart-rate zone of the active rider.
     pub heart_rate_zones: [Duration; 5],
+    /// The reserve left and the hard efforts (R417), for a ride saved with an FTP.
+    pub effort: Option<effort::RideEffort>,
 }
 
 /// How long a device's last reading counts as live (R80): a strap sends every second, a
@@ -5127,6 +5130,30 @@ impl App {
         )
     }
 
+    /// The highest heart rates (R418) of the active rider's rides of the last `period` (all for
+    /// `None`) and of those of `comparison`; see [`analysis::heart_rate_curves`].
+    #[must_use]
+    pub fn heart_rate_curves(
+        &self,
+        period: Option<Duration>,
+        comparison: analysis::Comparison,
+    ) -> (
+        Vec<analysis::HighestHeartRate>,
+        Vec<analysis::HighestHeartRate>,
+    ) {
+        analysis::heart_rate_curves(&self.history(), period, comparison, SystemTime::now())
+    }
+
+    /// The cadence at each power of the active rider's rides of the last `period` (all for
+    /// `None`), by their zones today (R418); local time `utc_offset_s` ahead of UTC.
+    #[must_use]
+    pub fn cadence_use(&self, period: Option<Duration>, utc_offset_s: i64) -> analysis::CadenceUse {
+        let history = self.history();
+        let (first, last) =
+            analysis::period_days(&history, period, SystemTime::now(), utc_offset_s);
+        analysis::cadence_use(&history, &self.profile.profile, first, last, utc_offset_s)
+    }
+
     /// The active rider's fitness, fatigue and form for each local day of the last `period`
     /// (since their first ride for `None`), local time `utc_offset_s` ahead of UTC (R64).
     #[must_use]
@@ -5401,7 +5428,16 @@ impl App {
         let (_, samples) =
             read_fit(fit).map_err(|e| AppError::Reported(Failure::new(Kind::LoadRide, e)))?;
         let profile = &self.profile.profile;
+        let history = self.history();
+        let effort = history
+            .iter()
+            .find(|entry| entry.fit == fit)
+            .and_then(|entry| {
+                let ftp = effort::ftp_for(&entry.record, profile.ftp, SystemTime::now());
+                effort::ride_effort(&samples, &entry.record, &history, ftp)
+            });
         Ok(RideDetail {
+            effort,
             power_zones: time_in_power_zones(&samples, profile),
             heart_rate_zones: time_in_heart_rate_zones(&samples, profile),
             samples,
@@ -6447,9 +6483,14 @@ fn activity_points(path: &Path) -> Result<Vec<orqwa_routes::TimedPoint>, Failure
 }
 
 /// `record` with what the analysis across rides keeps of it (R62): computed from the FIT file
-/// and saved with the rest if it has none yet. Every other field stays as it was.
+/// and saved with the rest if it has none yet or an older ORQWA's, which stays if the file
+/// cannot be read. Every other field stays as it was.
 fn with_analysis(fit: &Path, mut record: RideRecord) -> RideRecord {
-    if record.analysis.is_some() {
+    if record
+        .analysis
+        .as_ref()
+        .is_some_and(|a| a.outdated.is_none())
+    {
         return record;
     }
     match read_fit(fit) {

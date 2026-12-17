@@ -1,8 +1,8 @@
 class_name PowerCurveChart
 extends Control
-## Best power over the duration of an effort (R62): curves on a logarithmic time axis from a
-## second to the longest effort, the first added on top. Hovering reads every curve off at the
-## pointer.
+## Best power, or highest heart rate (R418), over the duration of an effort (R62): curves on a
+## logarithmic time axis from a second to the longest effort, the first added on top. Pointing at
+## it reads every curve off there.
 
 ## Durations marked on the time axis, in seconds.
 const TICKS: Array[int] = [1, 5, 15, 60, 300, 1200, 3600, 10800]
@@ -20,6 +20,12 @@ var unit: String = "W":
 		unit = value
 		queue_redraw()
 
+## The value at the foot of the chart.
+var base: float = 0.0:
+	set(value):
+		base = value
+		queue_redraw()
+
 ## Durations marked with a dot on the first curve, in seconds.
 var marked: Array[int] = []
 
@@ -30,6 +36,7 @@ var _longest: float = 60.0
 var _highest: float = 1.0
 ## The duration under the pointer, in seconds; negative when the pointer is elsewhere.
 var _hover_s: float = -1.0
+var _touched: bool = false
 
 
 ## "5 s", "20 min", "1 h", or m:ss and h:mm:ss between whole minutes and hours.
@@ -104,17 +111,18 @@ func width_for(from: float, to: float, room: float) -> float:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion == null:
+	var at: Vector2 = ChartKit.pointed(event)
+	if not at.is_finite():
 		return
+	_touched = ChartKit.is_touch(event)
 	var width: float = _plot().size.x
-	var share: float = clampf((motion.position.x - LEFT) / maxf(width, 1.0), 0.0, 1.0)
+	var share: float = clampf((at.x - LEFT) / maxf(width, 1.0), 0.0, 1.0)
 	_hover_s = exp(share * log(_longest))
 	queue_redraw()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT:
+	if what == NOTIFICATION_MOUSE_EXIT and not _touched:
 		_hover_s = -1.0
 		queue_redraw()
 
@@ -123,7 +131,7 @@ func _draw() -> void:
 	var plot: Rect2 = _plot()
 	var font: Font = get_theme_default_font()
 	var step: float = _value_step()
-	var value: float = 0.0
+	var value: float = base
 	while value <= _top_value():
 		var y: float = _y(value)
 		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), ChartKit.grid())
@@ -250,15 +258,16 @@ func _x(seconds: float) -> float:
 
 func _y(value: float) -> float:
 	var plot: Rect2 = _plot()
-	return plot.end.y - value / _top_value() * plot.size.y
+	var share: float = (value - base) / maxf(_top_value() - base, 0.001)
+	return plot.end.y - maxf(share, 0.0) * plot.size.y
 
 
 ## The top of the value axis: some room above the highest value, on a grid line.
 func _top_value() -> float:
 	var step: float = _value_step()
-	return ceilf(_highest * 1.08 / step) * step
+	return base + ceilf((_highest - base) * 1.08 / step) * step
 
 
 ## A round step between grid lines giving about four of them.
 func _value_step() -> float:
-	return ChartKit.value_step(_highest)
+	return ChartKit.value_step(_highest - base)
