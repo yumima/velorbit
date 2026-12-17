@@ -1050,6 +1050,8 @@ summary ([ADR 0014](adr/0014-ride-analysis-data.md)). One step per analysis:
 - [x] The period at a glance (R411–R413): the curve's figures under their marks and the model on
   it, totals against the period before, training intensity, the change of fitness, aerobic
   efficiency, and chart colours that read on light and dark screens
+- [x] The power profile against a typical keen rider instead of the rider's own best (R414), and
+  each ride's average and normalized power against the FTP of the time (R415)
 - [ ] Per ride: power-to-heart-rate decoupling, W′ balance and detected intervals (analysis
   version 3)
 - **Exit:** a season of real rides shows where the rider got stronger, and how fit and fresh

@@ -303,6 +303,10 @@ msgstr ""
 msgid "1. Import the GPX route of the ride shown in the video."
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "1.00 is perfectly steady"
+msgstr ""
+
 #: app/ui/workout_options.gd
 msgid "2 × 8-minute test"
 msgstr ""
@@ -353,6 +357,10 @@ msgstr ""
 
 #: app/ui/ghost_picker.gd
 msgid "A ghost rider on the road: your best time, a pacer or a recorded activity"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "A length you never rode all out shows as a weakness."
 msgstr ""
 
 #: app/ui/ghost_picker.gd
@@ -669,6 +677,10 @@ msgstr ""
 
 #: core/orqwa-app/src/hud.rs
 msgid "Average ascent speed over the ride so far: total climbing divided by riding time, excluding pauses. Unavailable without a course or recorded riding time."
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Average power"
 msgstr ""
 
 #: app/scenes/history_screen.gd app/scenes/ride_summary_dialog.gd app/ui/ride_card.gd
@@ -2583,7 +2595,7 @@ msgstr ""
 msgid "Installing Velorbit %s…"
 msgstr ""
 
-#: app/scenes/history_screen.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/history_screen.gd core/orqwa-app/src/hud.rs
 msgid "Intensity"
 msgstr ""
 
@@ -3339,8 +3351,12 @@ msgstr ""
 msgid "Normalized"
 msgstr ""
 
-#: core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd core/orqwa-app/src/hud.rs
 msgid "Normalized power"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Normalized power counts hard stretches more. Near the average, you rode steadily."
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -3532,7 +3548,7 @@ msgid "Optional age for heart-rate calories (18–100). Increases each New Year.
 msgstr ""
 
 #: app/ui/profile_form.gd
-msgid "Optional sex for heart-rate calories. Separate from your avatar, and not needed with power."
+msgid "Optional. For heart-rate calories and the power profile in Analysis, not for your avatar."
 msgstr ""
 
 #: app/ui/strava_upload_dialog.gd
@@ -3753,6 +3769,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd app/ui/device_sketch.gd
 msgid "Power meter"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Power of each ride"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -4009,6 +4029,10 @@ msgstr ""
 
 #: app/scenes/profile_tab.gd
 msgid "Ride"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Ride 20 minutes without a pause to complete your profile."
 msgstr ""
 
 #: app/scenes/profile_dialog.gd app/scenes/profile_tab.gd app/scenes/ride_settings_dialog.gd
@@ -4651,6 +4675,10 @@ msgstr ""
 msgid "Strong signal"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "Strongest over %s, weakest over %s."
+msgstr ""
+
 #: app/ui/workout_options.gd app/ui/workout_panel.gd
 msgid "Structured workout"
 msgstr ""
@@ -5143,6 +5171,10 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "Typical cyclist"
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Ultra"
 msgstr ""
@@ -5257,6 +5289,10 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "VO2max"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Variability"
 msgstr ""
 
 #: app/ui/desktop_install.gd
@@ -5667,6 +5703,10 @@ msgstr ""
 msgid "You"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "You are about as strong over every length."
+msgstr ""
+
 #: app/ui/group_notices.gd
 msgid "You are back with the group."
 msgstr ""
@@ -5732,7 +5772,7 @@ msgid "Your best 20 minutes of the last 90 days show an FTP of about %d W. Now %
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
-msgid "Your best of the period as a share of your best of all time."
+msgid "Your best W/kg as a share of a typical keen cyclist's."
 msgstr ""
 
 #: app/ui/ghost_picker.gd
@@ -5905,6 +5945,10 @@ msgstr ""
 
 #: app/translations/extra-msgids.txt
 msgid "no Bluetooth adapter found"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "of your FTP then"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd

@@ -5091,18 +5091,37 @@ impl App {
         )
     }
 
-    /// The active rider's power profile (R63): the best of the rides of the last `period` (all
-    /// rides for `None`) against their best of all; see [`analysis::power_profile`].
+    /// The active rider's power profile (R414) of the last `period` (all rides for `None`)
+    /// against a typical keen rider; see [`analysis::power_profile`].
     #[must_use]
-    pub fn power_profile(
-        &self,
-        period: Option<Duration>,
-        per_kg: bool,
-    ) -> Vec<analysis::ProfileAxis> {
+    pub fn power_profile(&self, period: Option<Duration>) -> Vec<analysis::ProfileAxis> {
+        let profile = &self.profile.profile;
         analysis::power_profile(
             &self.history(),
             period,
             SystemTime::now(),
+            profile.rider_mass,
+            profile.calories.sex,
+        )
+    }
+
+    /// What each of the active rider's rides of the last `period` (all for `None`) took (R415),
+    /// oldest first; local time `utc_offset_s` ahead of UTC.
+    #[must_use]
+    pub fn ride_powers(
+        &self,
+        period: Option<Duration>,
+        utc_offset_s: i64,
+        per_kg: bool,
+    ) -> Vec<analysis::RidePower> {
+        let history = self.history();
+        let (first, last) =
+            analysis::period_days(&history, period, SystemTime::now(), utc_offset_s);
+        analysis::ride_powers(
+            &history,
+            first,
+            last,
+            utc_offset_s,
             self.profile.profile.rider_mass,
             per_kg,
         )

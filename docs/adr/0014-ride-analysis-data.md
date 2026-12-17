@@ -101,3 +101,20 @@ allows was added; the `analysis` object stays at version 2 and no ride is analys
 
 Not possible from the summaries, and left for a version 3 of the object, which would read every
 FIT file once: power-to-heart-rate decoupling, W′ balance and detected intervals.
+
+## Amendment — 2026-12-16: the power profile's reference (R414) and each ride's power (R415)
+
+R63 set the period against the rider's own best, which needs no reference table but says nothing
+until there are older rides: every spoke read 100 %. The profile now compares with other riders.
+
+- **Reference:** the median best efforts of
+  [Cycling Analytics' users (2018)](https://www.cyclinganalytics.com/blog/2018/06/how-does-your-cycling-power-output-compare)
+  in W/kg, for women and men. They are efforts people did ride, from thousands of riders with
+  power meters; the source calls them "serious cyclists", the app "keen". Coggan's power profile
+  was not used: its table is in a book under copyright, and no text of it could be checked.
+- **Four spokes:** the source has 5 s, 1, 5 and 20 minutes, and none for an hour.
+- **A share of the median, not a percentile:** the published percentiles start at 5, below which
+  many new riders lie. A share works for everyone.
+- **Sex** comes from the optional calorie setting (ADR 0038); without it, the mean of both medians.
+- **Strongest and weakest** are named from a difference of 15 %, ORQWA's own limit.
+- **Each ride's power** comes from the summaries; nothing is analysed again.

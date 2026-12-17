@@ -5,16 +5,16 @@ extends Control
 ## drawn rather than laid out in labels: its size depends on the width, and labels resized while
 ## they are laid out ask to be laid out again.
 
-const SIZES: Array[int] = [22, 18, 15, 13]
-## The largest text of the compared values below.
-const SMALL: int = 14
+const SIZES: Array[int] = [14, 13]
 ## The least room between two figures.
 const GAP: float = 10.0
 const LINE: float = 1.4
 
 var _chart: PowerCurveChart
-## `[seconds, value, compared value]` each, shortest first.
+## `[seconds, value, compared value]` each, shortest first; the compared one empty if the same.
 var _figures: Array[Array] = []
+## Whether any figure has a compared value, which takes a second line.
+var _compares: bool = false
 
 
 func _init(chart: PowerCurveChart) -> void:
@@ -22,14 +22,22 @@ func _init(chart: PowerCurveChart) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Shows `figures`, `[seconds, value, compared value]` each, shortest first. Durations beyond
-## the chart's axis have no mark to stand under and are left out.
+## Shows `figures`, `[seconds, value, compared value]` each, shortest first. A compared value is
+## only shown where it differs. Durations beyond the chart's axis have no mark to stand under and
+## are left out.
 func set_figures(figures: Array[Array]) -> void:
-	_figures = figures.filter(
-		func(figure: Array) -> bool:
-			var seconds: float = figure[0]
-			return seconds <= _chart.longest()
-	)
+	_figures = []
+	_compares = false
+	for figure: Array in figures:
+		var seconds: float = figure[0]
+		if seconds > _chart.longest():
+			continue
+		var value: String = figure[1]
+		var compared: String = figure[2]
+		if compared == value:
+			compared = ""
+		_compares = _compares or not compared.is_empty()
+		_figures.append([seconds, value, compared])
 	update_minimum_size()
 	queue_redraw()
 
@@ -51,7 +59,7 @@ func _get_minimum_size() -> Vector2:
 		# A pixel more, as layouts round.
 		var room: float = (widths[i] + widths[i + 1]) / 2.0 + GAP + 1.0
 		least = maxf(least, _chart.width_for(from, to, room))
-	return Vector2(ceilf(least), (SIZES[0] + SMALL) * LINE)
+	return Vector2(ceilf(least), SIZES[0] * LINE * (2.0 if _compares else 1.0))
 
 
 func _draw() -> void:
@@ -62,8 +70,8 @@ func _draw() -> void:
 		var compared: String = _figures[i][2]
 		var baseline: float = SIZES[0] * 1.1
 		_draw_centred(value, placed[i], baseline, text_size, UiTheme.TEXT)
-		baseline += SMALL * LINE
-		_draw_centred(compared, placed[i], baseline, mini(text_size, SMALL), UiTheme.MUTED)
+		baseline += SIZES[0] * LINE
+		_draw_centred(compared, placed[i], baseline, text_size, UiTheme.MUTED)
 
 
 func _draw_centred(
@@ -106,5 +114,5 @@ func _width(figure: Array, text_size: int) -> float:
 	var compared: String = figure[2]
 	return maxf(
 		font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x,
-		font.get_string_size(compared, HORIZONTAL_ALIGNMENT_LEFT, -1, mini(text_size, SMALL)).x
+		font.get_string_size(compared, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
 	)

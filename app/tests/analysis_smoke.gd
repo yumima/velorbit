@@ -1,8 +1,8 @@
 extends SceneTree
 ## Headless checks of the analysis across rides: the Analysis tab (R61), the power curve and a
-## ride's power records on its summary (R62), the power profile (R63), fitness, fatigue and form
-## and the weekly bars (R64), the progress and the FTP the rides show (R65), the figures under the
-## curve's marks (R411) and the period's totals and intensity (R412).
+## ride's power records on its summary (R62), the power profile (R414), the rides' powers (R415),
+## fitness, fatigue and form and the weekly bars (R64), the progress and the FTP the rides show
+## (R65), the figures under the curve's marks (R411) and the period's totals and intensity (R412).
 ## Run: godot --headless --path app -s res://tests/analysis_smoke.gd
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
@@ -90,6 +90,13 @@ func _curve_figures() -> void:
 			_check(spans[i].x >= end, "%d s clear of the one before at %d" % [seconds, width])
 			end = spans[i].x + spans[i].y
 		_check(end <= column.size.x, "the last figure inside the card")
+		# The same value is not written twice; without any other there is one line.
+		var two_lines: float = figures.get_combined_minimum_size().y
+		figures.set_figures([[5, "297 W", "297 W"], [60, "199 W", "199 W"]])
+		var written: Array = figures.get("_figures")
+		var repeated: String = written[0][2]
+		_check(repeated.is_empty(), "a compared value that is the same is left out")
+		_check(figures.get_combined_minimum_size().y < two_lines, "and takes no line")
 		# A curve that ends at 20 minutes has no mark for the hour.
 		chart.clear()
 		chart.add_curve(PackedVector2Array([Vector2(1, 9), Vector2(1200, 3)]), Color.WHITE)
@@ -151,23 +158,85 @@ func _training_overview() -> void:
 	tab.free()
 
 
-## The power profile (R63): a spoke per duration, rides missing on some of them.
+## The power profile (R414): a spoke per duration against a typical rider, what it says, and a
+## rim that moves out for riders beyond that one.
 func _radar_chart() -> void:
 	var tab: AnalysisTab = AnalysisTab.new()
 	root.add_child(tab)
 	var axes: Array = [
-		{"duration_s": 5.0, "period": 800.0, "best": 1000.0, "share": 0.8},
-		{"duration_s": 60.0, "period": null, "best": 450.0, "share": null},
-		{"duration_s": 300.0, "period": 350.0, "best": 350.0, "share": 1.0},
+		{"duration_s": 5.0, "power": 800.0, "share": 0.5, "best_share": 0.6, "typical": 12.0},
+		{"duration_s": 60.0, "power": null, "share": null, "best_share": null, "typical": 6.0},
+		{"duration_s": 1200.0, "power": 250.0, "share": 0.8, "best_share": 0.8, "typical": 3.8},
 	]
-	tab.call("_fill_radar", axes, false)
+	var about: Label = tab.get("_profile_about")
+	var legend: Container = tab.get("_profile_legend")
+	tab.call("_fill_profile", {"axes": axes}, "Last 6 weeks", false)
 	var radar: RadarChart = tab.get("_radar")
 	var spokes: Array = radar.get("_spokes")
 	var shares: Array = spokes.map(func(spoke: Dictionary) -> float: return spoke["share"])
-	_check(shares == [0.8, -1.0, 1.0], "a spoke without a ride of the period: %s" % [shares])
+	_check(shares == [0.5, -1.0, 0.8], "a spoke without a ride of the period: %s" % [shares])
 	var values: Array = spokes.map(func(spoke: Dictionary) -> String: return spoke["value"])
-	_check(values == ["800 W", "--", "350 W"], "the period's values: %s" % [values])
+	_check(values == ["800 W", "--", "250 W"], "the period's values: %s" % [values])
+	_check(about.text.contains("20 minutes"), "an incomplete profile says so: " + about.text)
+	_check(legend.get_child_count() == 3, "the rider's older best named beside the period")
+	_check(radar.rim() == 1.0, "the typical rider at the rim")
+	axes[0]["share"] = 1.3
+	axes[0]["best_share"] = 1.3
+	axes[1]["share"] = 0.9
+	axes[1]["best_share"] = 0.9
+	var profile: Dictionary = {"axes": axes, "strongest_s": 5.0, "weakest_s": 1200.0}
+	tab.call("_fill_profile", profile, "All time", true)
+	_check(radar.rim() == 1.5, "room for a rider beyond the typical one: %s" % radar.rim())
+	_check(
+		about.text.begins_with("Strongest over 5 s, weakest over 20 min."),
+		"strengths in words: " + about.text
+	)
+	_check(legend.get_child_count() == 2, "no older best where the period holds them all")
+	_ride_powers(tab)
 	tab.free()
+
+
+## The rides' powers (R415): the latest ride's figures, then those of the one pointed at.
+func _ride_powers(tab: AnalysisTab) -> void:
+	var card: Control = tab.get("_rides_card")
+	tab.call("_fill_rides", [], false)
+	_check(not card.visible, "no card without rides")
+	var surgy: Dictionary = {
+		"start_unix_s": _local_day(20738),
+		"name": "Surgy",
+		"elapsed_s": 3682.0,
+		"average": 122.0,
+		"normalized": 145.0,
+		"variability": 1.19,
+		"ftp": 232.0,
+		"intensity": 0.62,
+		"stress": 40.0,
+	}
+	var steady: Dictionary = surgy.duplicate()
+	steady["name"] = "Steady"
+	steady["ftp"] = null
+	steady["intensity"] = null
+	steady["variability"] = null
+	tab.call("_fill_rides", [surgy, steady], false)
+	var title: Label = tab.get("_ride_title")
+	_check(card.visible and title.text.ends_with("Steady"), "the latest ride first: " + title.text)
+	var bars: RideBars = tab.get("_rides")
+	bars.size = Vector2(800.0, 220.0)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = Vector2(100.0, 100.0)
+	bars.call("_gui_input", motion)
+	_check(title.text.ends_with("Surgy"), "then the one pointed at: " + title.text)
+	var figures: Container = tab.get("_ride_figures")
+	var written: PackedStringArray = PackedStringArray()
+	for cell: Node in figures.get_children():
+		written.append((cell.get_child(1) as Label).text)
+	_expect(written, ["122 W", "145 W", "1.19", "62 %", "40"], "a ride's figures")
+	var tap: InputEventMouseButton = InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = Vector2(700.0, 100.0)
+	bars.call("_gui_input", tap)
+	_check(title.text.ends_with("Steady"), "or tapped: " + title.text)
 
 
 ## Form's bands as intervals.icu names them, and the weeks' bars for each metric (R64).

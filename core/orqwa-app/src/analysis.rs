@@ -1,13 +1,13 @@
 //! The rider's power across rides (R62): the best power held over every duration among the
 //! rides of a period, compared with all rides or the period before, and the records it sets;
-//! the power profile of a period against the rider's best (R63); fitness, fatigue and form and
+//! the power profile against a typical keen rider (R414) and what each ride took (R415); fitness, fatigue and form and
 //! the weekly totals (R64); the best efforts and FTP week by week or month by month (R65),
 //! and with them the power the rider gets out of a heartbeat (R413).
 
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use orqwa_domain::profile::Profile;
+use orqwa_domain::profile::{CalorieSex, Profile};
 use orqwa_domain::recording::{CURVE_DURATIONS, RECORD_DURATIONS};
 use orqwa_domain::units::{BeatsPerMinute, Kilograms, Meters, Watts};
 use orqwa_session::fitness::{self, Load};
@@ -48,55 +48,168 @@ pub struct PowerCurves {
     pub compare: Vec<BestEffort>,
 }
 
-/// One axis of the power profile (R63): the best power over one of the [`RECORD_DURATIONS`]
-/// among a period's rides, against the rider's best of all rides.
+/// The median best efforts, in watts per kilogram, of the women and of the men who analyse their
+/// power on Cycling Analytics, "serious cyclists" in its words: 5 s, 1, 5 and 20 minutes
+/// (<https://www.cyclinganalytics.com/blog/2018/06/how-does-your-cycling-power-output-compare>,
+/// 2018). It has none for an hour.
+const MEDIAN_EFFORTS: [(Duration, f64, f64); 4] = [
+    (Duration::from_secs(5), 10.03, 12.14),
+    (Duration::from_mins(1), 5.91, 6.49),
+    (Duration::from_mins(5), 4.29, 4.48),
+    (Duration::from_mins(20), 3.80, 3.80),
+];
+
+/// How much stronger the strongest duration must be than the weakest to say so: less is within
+/// what the best efforts vary by from day to day.
+const UNEVEN_FROM: f64 = 1.15;
+
+/// One axis of the power profile (R414): the rider's best power per kilogram over one duration
+/// against that of a typical keen rider.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProfileAxis {
     /// How long the efforts lasted.
     pub duration: Duration,
+    /// What a typical keen rider holds that long, in watts per kilogram.
+    pub typical: f64,
     /// The period's best effort, if a ride of it lasted that long.
     pub period: Option<BestEffort>,
     /// The rider's best effort of all rides.
     pub best: Option<BestEffort>,
-    /// The period's best as a share of the rider's best, from 0 to 1 (per kilogram if so
-    /// asked); `None` without both.
-    pub share: Option<f64>,
 }
 
-/// The power profile of the rides in `history` that started within `period` before `now`
-/// against all of them, over each of the [`RECORD_DURATIONS`]; `mass` and `per_kg` as for
-/// [`power_curves`].
+impl ProfileAxis {
+    /// `effort` as a share of the typical rider's: 1 is as strong.
+    #[must_use]
+    pub fn share(&self, effort: &BestEffort) -> f64 {
+        effort.watts_per_kg / self.typical
+    }
+}
+
+/// The power profile of the rides in `history` that started within `period` before `now`, and of
+/// all of them (R414). The best efforts are those per kilogram, `mass` as for [`power_curves`].
+/// The typical rider is of the given `sex`, between the two where the rider did not say.
 #[must_use]
 pub fn power_profile(
     history: &[HistoryEntry],
     period: Option<Duration>,
     now: SystemTime,
     mass: Kilograms,
-    per_kg: bool,
+    sex: Option<CalorieSex>,
 ) -> Vec<ProfileAxis> {
-    let curves = power_curves(history, period, Comparison::AllTime, now, mass, per_kg);
+    let curves = power_curves(history, period, Comparison::AllTime, now, mass, true);
     let at = |efforts: &[BestEffort], duration: Duration| {
-        efforts.iter().find(|e| e.duration == duration).cloned()
+        efforts
+            .iter()
+            .find(|e| e.duration == duration && e.watts_per_kg > 0.0)
+            .cloned()
     };
-    let value = |e: &BestEffort| if per_kg { e.watts_per_kg } else { e.power.0 };
-    RECORD_DURATIONS
+    MEDIAN_EFFORTS
         .into_iter()
-        .map(|duration| {
-            let period = at(&curves.period, duration);
-            let best = at(&curves.compare, duration);
-            let share = period
-                .as_ref()
-                .zip(best.as_ref())
-                .filter(|(_, b)| value(b) > 0.0)
-                .map(|(p, b)| value(p) / value(b));
-            ProfileAxis {
-                duration,
-                period,
-                best,
-                share,
-            }
+        .map(|(duration, women, men)| ProfileAxis {
+            duration,
+            typical: match sex {
+                Some(CalorieSex::Female) => women,
+                Some(CalorieSex::Male) => men,
+                None => f64::midpoint(women, men),
+            },
+            period: at(&curves.period, duration),
+            best: at(&curves.compare, duration),
         })
         .collect()
+}
+
+/// The durations over which the period of `profile` is strongest and weakest against the typical
+/// rider; `None` for an even profile, and for one missing a duration, which may be the strongest.
+#[must_use]
+pub fn strongest_and_weakest(profile: &[ProfileAxis]) -> Option<(Duration, Duration)> {
+    let shares: Vec<(Duration, f64)> = profile
+        .iter()
+        .map(|axis| Some((axis.duration, axis.share(axis.period.as_ref()?))))
+        .collect::<Option<_>>()?;
+    let strongest = shares.iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let weakest = shares.iter().min_by(|a, b| a.1.total_cmp(&b.1))?;
+    (strongest.1 >= weakest.1 * UNEVEN_FROM).then_some((strongest.0, weakest.0))
+}
+
+/// The shortest ride whose powers are compared with others' (R415): normalized power says little
+/// of a few minutes.
+pub const COMPARED_FROM: Duration = Duration::from_mins(10);
+
+/// The share of a ride that must have power for its variability: the average leaves out seconds
+/// without, normalized power counts them as 0 W, so with gaps the two do not compare.
+const STEADY_COVERAGE: f64 = 0.98;
+
+/// What one ride took (R415), in watts or watts per kilogram.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RidePower {
+    /// When it started.
+    pub start: SystemTime,
+    /// The rider's name for it, else its route.
+    pub name: String,
+    /// How long it took.
+    pub elapsed: Duration,
+    /// Its average power.
+    pub average: f64,
+    /// Its normalized power.
+    pub normalized: f64,
+    /// Normalized over average power, the variability index: 1 for a perfectly steady ride.
+    /// `None` if power was missing for some of it.
+    pub variability: Option<f64>,
+    /// The FTP it was saved with; `None` if the rider had none.
+    pub ftp: Option<f64>,
+    /// Its training stress (TSS).
+    pub stress: Option<f64>,
+}
+
+impl RidePower {
+    /// Normalized power over FTP, the intensity factor.
+    #[must_use]
+    pub fn intensity(&self) -> Option<f64> {
+        self.ftp.map(|ftp| self.normalized / ftp)
+    }
+}
+
+/// The rides of `history` with power from local day `first` to `last`, oldest first, but for
+/// simulated ones and those under [`COMPARED_FROM`] (R415); `mass` and `per_kg` as for
+/// [`progress`].
+#[must_use]
+pub fn ride_powers(
+    history: &[HistoryEntry],
+    first: i64,
+    last: i64,
+    utc_offset_s: i64,
+    mass: Kilograms,
+    per_kg: bool,
+) -> Vec<RidePower> {
+    let mut rides: Vec<RidePower> = history
+        .iter()
+        .map(|entry| &entry.record)
+        .filter(|record| !record.simulated && record.summary.elapsed >= COMPARED_FROM)
+        .filter(|record| (first..=last).contains(&local_day(record.start, utc_offset_s)))
+        .filter_map(|record| {
+            let summary = &record.summary;
+            let mass = record.rider_mass.unwrap_or(mass).0;
+            let scale = if per_kg { mass } else { 1.0 };
+            let average = summary.avg_power.filter(|power| power.0 > 0.0)?;
+            let normalized = summary.normalized_power?;
+            // Work adds up the seconds with power only.
+            let covered = summary.work.is_some_and(|work| {
+                work.0 >= STEADY_COVERAGE * average.0 * summary.elapsed.as_secs_f64()
+            });
+            (scale > 0.0).then(|| RidePower {
+                start: record.start,
+                name: record.name.clone().unwrap_or_else(|| record.route.clone()),
+                elapsed: summary.elapsed,
+                average: average.0 / scale,
+                normalized: normalized.0 / scale,
+                variability: covered.then(|| normalized.0 / average.0),
+                ftp: (summary.ftp.0 > 0.0).then_some(summary.ftp.0 / scale),
+                stress: summary.training_stress,
+            })
+        })
+        .collect();
+    rides.sort_by_key(|ride| ride.start);
+    rides
 }
 
 /// The training load of one local day (R64).
@@ -553,6 +666,7 @@ pub(crate) fn power_records(
 #[cfg(test)]
 mod tests {
     use orqwa_domain::recording::{PowerCurve, RideAnalysis, RideSummary};
+    use orqwa_domain::units::Joules;
 
     use super::*;
 
@@ -689,31 +803,123 @@ mod tests {
     }
 
     #[test]
-    fn the_profile_sets_a_period_against_the_riders_best() {
-        // Sprints were better two months ago; the 5 and 20 minutes are this month's.
+    fn the_profile_sets_the_rider_against_a_typical_one() {
+        // At 100 kg: half a typical man over 5 s, three quarters over 20 min this month; the 5 s
+        // were better two months ago, and no ride held a minute.
+        let mass = Some(100.0);
         let history = [
-            ride(3, &[(5, 800.0), (300, 350.0), (1200, 280.0)], None),
-            ride(60, &[(5, 1000.0), (300, 330.0)], None),
+            ride(3, &[(5, 607.0), (300, 224.0), (1200, 285.0)], mass),
+            ride(60, &[(5, 1214.0), (300, 200.0)], mass),
         ];
+        let profile = |sex| power_profile(&history, Some(DAY * 42), now(), Kilograms(70.0), sex);
 
-        let profile = power_profile(&history, Some(DAY * 42), now(), Kilograms(70.0), false);
+        let men = profile(Some(CalorieSex::Male));
 
-        let shares: Vec<(u64, Option<f64>)> = profile
+        let shares: Vec<(u64, Option<f64>, Option<f64>)> = men
             .iter()
-            .map(|axis| (axis.duration.as_secs(), axis.share))
+            .map(|axis| {
+                let share = |effort: &Option<BestEffort>| {
+                    effort
+                        .as_ref()
+                        .map(|e| (axis.share(e) * 100.0).round() / 100.0)
+                };
+                (
+                    axis.duration.as_secs(),
+                    share(&axis.period),
+                    share(&axis.best),
+                )
+            })
             .collect();
         assert_eq!(
             shares,
             [
-                (5, Some(0.8)),
-                (60, None),
-                (300, Some(1.0)),
-                (1200, Some(1.0)),
-                (3600, None)
+                (5, Some(0.5), Some(1.0)),
+                (60, None, None),
+                (300, Some(0.5), Some(0.5)),
+                (1200, Some(0.75), Some(0.75)),
             ]
         );
-        assert_eq!(profile[0].best.as_ref().unwrap().power, Watts(1000.0));
-        assert_eq!(profile[0].period.as_ref().unwrap().power, Watts(800.0));
+        let sprint = |sex| profile(sex)[0].typical;
+        assert!(sprint(Some(CalorieSex::Female)) < sprint(None));
+        assert!(sprint(None) < sprint(Some(CalorieSex::Male)));
+    }
+
+    #[test]
+    fn the_profile_names_strengths_only_where_they_stand_out() {
+        let strengths = |curve: &[(u64, f64)]| {
+            let history = [ride(1, curve, Some(100.0))];
+            strongest_and_weakest(&power_profile(
+                &history,
+                None,
+                now(),
+                Kilograms(70.0),
+                Some(CalorieSex::Male),
+            ))
+        };
+        let secs = Duration::from_secs;
+
+        // 30, 35, 45 and 55 % of a typical man.
+        assert_eq!(
+            strengths(&[(5, 364.0), (60, 227.0), (300, 202.0), (1200, 209.0)]),
+            Some((secs(1200), secs(5)))
+        );
+        // Half of one throughout, then without a minute.
+        assert_eq!(
+            strengths(&[(5, 607.0), (60, 325.0), (300, 224.0), (1200, 190.0)]),
+            None
+        );
+        assert_eq!(strengths(&[(5, 364.0), (300, 202.0), (1200, 209.0)]), None);
+    }
+
+    #[test]
+    fn rides_are_compared_by_what_they_took() {
+        let power = |days_ago, minutes, average: f64, normalized: f64| {
+            let mut entry = ride(days_ago, &[], Some(80.0));
+            let summary = &mut entry.record.summary;
+            summary.elapsed = Duration::from_mins(minutes);
+            summary.avg_power = Some(Watts(average));
+            summary.normalized_power = Some(Watts(normalized));
+            summary.work = Some(Joules(average * summary.elapsed.as_secs_f64()));
+            summary.ftp = Watts(200.0);
+            entry
+        };
+        let mut simulated = power(1, 60, 300.0, 300.0);
+        simulated.record.simulated = true;
+        let mut evening = power(0, 52, 160.0, 160.0);
+        evening.record.name = Some("Evening".to_owned());
+        // Half an hour of it without the power meter.
+        let mut gap = power(4, 60, 200.0, 168.0);
+        gap.record.summary.work = Some(Joules(200.0 * 1800.0));
+        // Newest first, as the history is: a steady ride, a spin of five minutes, a surgy ride.
+        let history = [
+            evening,
+            simulated,
+            power(2, 5, 100.0, 150.0),
+            power(3, 61, 120.0, 150.0),
+            gap,
+            power(30, 60, 150.0, 150.0),
+        ];
+        let today = fitness::day_of(unix_seconds(now()), 0);
+        let rides = |per_kg| ride_powers(&history, today - 6, today, 0, Kilograms(70.0), per_kg);
+
+        let watts = rides(false);
+
+        let names: Vec<&str> = watts.iter().map(|ride| ride.name.as_str()).collect();
+        assert_eq!(
+            names,
+            ["Gurten", "Gurten", "Evening"],
+            "oldest first, this week's"
+        );
+        assert_eq!(watts[0].variability, None, "power was missing");
+        assert!((watts[1].variability.unwrap() - 1.25).abs() < 1e-9);
+        assert!((watts[1].intensity().unwrap() - 0.75).abs() < 1e-9);
+        assert!((watts[2].variability.unwrap() - 1.0).abs() < 1e-9);
+        let per_kg = rides(true);
+        assert!(
+            (per_kg[2].average - 2.0).abs() < 1e-9,
+            "at the ride's 80 kg"
+        );
+        assert!((per_kg[1].intensity().unwrap() - 0.75).abs() < 1e-9);
     }
 
     #[test]
