@@ -3,31 +3,26 @@ extends Control
 ## Fitness, fatigue and form over the days of a period (R64): fitness and fatigue as lines over
 ## each day's training stress, form below them in its bands. Hovering reads a day off.
 
-const FONT_SIZE: int = 11
+const FONT_SIZE: int = ChartKit.FONT_SIZE
 const LEFT: float = 40.0
-const RIGHT: float = 70.0
+const RIGHT: float = 78.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
 ## The share of the height for fitness and fatigue; form gets the rest.
 const UPPER: float = 0.6
 const GAP: float = 16.0
-const FITNESS_COLOR: Color = UiTheme.POWER_COLOR
-const FATIGUE_COLOR: Color = Color(0.8, 0.45, 0.95)
-const FORM_COLOR: Color = Color(0.98, 0.8, 0.2)
 ## Form at least this far above and below zero, so its bands show.
 const FORM_RANGE: float = 40.0
 ## The bands of form, as intervals.icu names them: from, to, name and colour.
 # i18n-begin
 const FORM_BANDS: Array[Array] = [
-	[25.0, INF, "Transition", Color(0.98, 0.8, 0.2, 0.08)],
-	[5.0, 25.0, "Fresh", Color(0.25, 0.6, 0.95, 0.12)],
-	[-10.0, 5.0, "Grey zone", Color(1, 1, 1, 0.04)],
-	[-30.0, -10.0, "Optimal", Color(0.3, 0.8, 0.45, 0.12)],
-	[-INF, -30.0, "High risk", Color(0.95, 0.3, 0.3, 0.12)],
+	[25.0, INF, "Transition", Color(0.98, 0.7, 0.1, 0.14)],
+	[5.0, 25.0, "Fresh", Color(0.25, 0.6, 0.95, 0.16)],
+	[-10.0, 5.0, "Grey zone", Color(0.5, 0.5, 0.55, 0.12)],
+	[-30.0, -10.0, "Optimal", Color(0.2, 0.7, 0.4, 0.18)],
+	[-INF, -30.0, "High risk", Color(0.95, 0.3, 0.3, 0.16)],
 ]
 # i18n-end
-static var _stress_color: Color = Color(UiTheme.INK, 0.12)
-static var _grid: Color = Color(UiTheme.INK, 0.07)
 
 var _days: PackedInt64Array = PackedInt64Array()
 var _stress: PackedFloat64Array = PackedFloat64Array()
@@ -128,7 +123,7 @@ func _draw() -> void:
 			UiTheme.MUTED
 		)
 	var zero: float = _form_y(0.0, lower, form_range)
-	draw_line(Vector2(lower.position.x, zero), Vector2(lower.end.x, zero), _grid)
+	draw_line(Vector2(lower.position.x, zero), Vector2(lower.end.x, zero), ChartKit.grid())
 	for value: float in [-form_range, 0.0, form_range]:
 		_value_label(
 			font, "%+d" % roundi(value) if value != 0.0 else "0", _form_y(value, lower, form_range)
@@ -136,7 +131,7 @@ func _draw() -> void:
 	# Fitness and fatigue over the days' stress.
 	for value: float in [0.0, top_load / 2.0, top_load]:
 		var y: float = _load_y(value, upper, top_load)
-		draw_line(Vector2(upper.position.x, y), Vector2(upper.end.x, y), _grid)
+		draw_line(Vector2(upper.position.x, y), Vector2(upper.end.x, y), ChartKit.grid())
 		_value_label(font, "%d" % roundi(value), y)
 	var step: float = upper.size.x / _days.size()
 	for i: int in range(_days.size()):
@@ -145,28 +140,32 @@ func _draw() -> void:
 		var y: float = _load_y(_stress[i], upper, top_load)
 		draw_rect(
 			Rect2(upper.position.x + i * step, y, maxf(step - 1.0, 1.0), upper.end.y - y),
-			_stress_color
+			Color(UiTheme.INK, 0.14)
 		)
 	_draw_line(
 		_fitness,
 		upper,
 		func(v: float) -> float: return _load_y(v, upper, top_load),
-		FITNESS_COLOR,
+		ChartKit.blue(),
 		2.5
 	)
 	_draw_line(
 		_fatigue,
 		upper,
 		func(v: float) -> float: return _load_y(v, upper, top_load),
-		FATIGUE_COLOR,
+		ChartKit.crimson(),
 		1.5
 	)
 	_draw_line(
-		_form, lower, func(v: float) -> float: return _form_y(v, lower, form_range), FORM_COLOR, 2.0
+		_form,
+		lower,
+		func(v: float) -> float: return _form_y(v, lower, form_range),
+		ChartKit.amber(),
+		2.0
 	)
 	_draw_dates(font, lower)
 	if _hover >= 0 and _hover < _days.size():
-		_draw_readout(font, upper, lower)
+		_draw_readout(upper, lower)
 
 
 func _draw_line(
@@ -204,25 +203,18 @@ func _draw_dates(font: Font, pane: Rect2) -> void:
 
 
 ## A line at the hovered day and, above the chart, its date and figures.
-func _draw_readout(font: Font, upper: Rect2, lower: Rect2) -> void:
+func _draw_readout(upper: Rect2, lower: Rect2) -> void:
 	var step: float = upper.size.x / _days.size()
 	var x: float = upper.position.x + (_hover + 0.5) * step
 	draw_line(Vector2(x, upper.position.y), Vector2(x, lower.end.y), Color(UiTheme.INK, 0.35))
 	var parts: Array[Array] = [
-		[UiTheme.date(_days[_hover]).get_slice(",", 0), UiTheme.TEXT],
-		[tr("Fitness %d") % roundi(_fitness[_hover]), FITNESS_COLOR],
-		[tr("Fatigue %d") % roundi(_fatigue[_hover]), FATIGUE_COLOR],
-		[tr("Form %+d") % roundi(_form[_hover]), FORM_COLOR],
+		[UiTheme.date(_days[_hover]).get_slice(",", 0), Color.TRANSPARENT],
+		[tr("Fitness %d") % roundi(_fitness[_hover]), ChartKit.blue()],
+		[tr("Fatigue %d") % roundi(_fatigue[_hover]), ChartKit.crimson()],
+		[tr("Form %+d") % roundi(_form[_hover]), ChartKit.amber()],
 		[tr("TSS %d") % roundi(_stress[_hover]), UiTheme.MUTED],
 	]
-	var left: float = upper.position.x
-	for part: Array in parts:
-		var text: String = part[0]
-		var color: Color = part[1]
-		draw_string(
-			font, Vector2(left, FONT_SIZE + 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color
-		)
-		left += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 22.0
+	ChartKit.draw_readout(self, upper.position.x, parts)
 
 
 func _value_label(font: Font, text: String, y: float) -> void:
