@@ -125,6 +125,10 @@ static func build() -> Theme:
 		# Dialogs focus their main button: Godot draws it white, lost on light screens.
 		theme.set_color("font_focus_color", type, TEXT)
 		theme.set_color("font_disabled_color", type, Color(TEXT, 0.35))
+	# A ticked box has no fill behind its text, as a pressed button has: white was lost on light
+	# screens.
+	theme.set_color("font_pressed_color", "CheckBox", TEXT)
+	theme.set_color("font_hover_pressed_color", "CheckBox", TEXT)
 	for type: String in ["Button", "OptionButton"]:
 		theme.set_stylebox("normal", type, _button_box(SURFACE))
 		theme.set_stylebox("hover", type, _button_box(Color(INK, 0.13)))

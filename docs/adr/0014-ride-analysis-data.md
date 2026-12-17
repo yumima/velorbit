@@ -81,3 +81,23 @@ Options considered:
 - The fit is only taken if critical power lies between 50 and 600 W, `W′` between 3 and 40 kJ
   and critical power below the best 20 minutes; otherwise, or with fewer efforts, the estimate
   is 95 % of the best 20 minutes (the 20-minute test's rule). Without 20 minutes there is none.
+
+## Amendment — 2026-12-16: the period at a glance (R411–R413)
+
+The Analysis tab was compared with intervals.icu. What it lacked and the stored data already
+allows was added; the `analysis` object stays at version 2 and no ride is analysed again.
+
+- **The model on the curve** is the fit of R65 over the chosen period, drawn from 2 minutes, the
+  shortest effort it is fitted to, to an hour. Its maximal power is an extrapolation and not shown.
+- **Intensity** groups the seven power zones into easy (1–2), moderate (3–4) and hard (5–7). The
+  largest group being moderate makes it *threshold*, hard *high intensity*. Mostly easy riding is
+  *pyramidal* with more moderate than hard, and *polarized* with a polarization index,
+  `log10(easy / moderate · hard · 100)`, above 2.0
+  ([Treff et al. 2019](https://www.frontiersin.org/articles/10.3389/fphys.2019.00707/full)), else
+  *mixed*. From 95 % easy it is *base*: ORQWA's own limit, as the index says little there.
+  intervals.icu does not publish its rules, so the names may differ from its.
+- **Efficiency** divides the ride's normalized power by its average heart rate, both from the
+  summary.
+
+Not possible from the summaries, and left for a version 3 of the object, which would read every
+FIT file once: power-to-heart-rate decoupling, W′ balance and detected intervals.

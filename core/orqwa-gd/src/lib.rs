@@ -1887,9 +1887,9 @@ impl OrqwaApp {
 
     /// The active rider's progress (R65) over the last `period_days` (since the first ride for
     /// 0), local time `utc_offset_minutes` ahead of UTC: `{monthly, start_unix_s, one_minute,
-    /// five_minutes, twenty_minutes, ftp, test}`, one entry per week or month (months for
+    /// five_minutes, twenty_minutes, ftp, test, efficiency}`, one entry per week or month (months for
     /// periods over 13 weeks) in each array, in W or with `per_kg` in W/kg, -1 where a week or
-    /// month has none.
+    /// month has none; `efficiency` (R413) is always in W per heartbeat a minute.
     #[func]
     fn progress(&self, period_days: i64, utc_offset_minutes: i64, per_kg: bool) -> VarDictionary {
         let Some(app) = self.app.as_ref() else {
@@ -1916,6 +1916,91 @@ impl OrqwaApp {
             "twenty_minutes" => &series(&|point| point.bests[2]),
             "ftp" => &series(&|point| point.ftp),
             "test" => &series(&|point| point.test),
+            "efficiency" => &series(&|point| point.efficiency),
+        }
+    }
+
+    /// The active rider's training over the last `period_days` (since the first ride for 0) at
+    /// a glance (R412), local time `utc_offset_minutes` ahead of UTC: `{period, before,
+    /// power_zones, shares, pattern, ramp}`. `period` and `before` (the days just before; empty
+    /// without rides then) are `{rides, time_s, distance_m, climbing_m, stress, work_kj}`,
+    /// `power_zones` seconds, `shares` those of easy, moderate and hard riding (empty without
+    /// power), `ramp` the change of fitness over seven days.
+    #[func]
+    fn training_overview(&self, period_days: i64, utc_offset_minutes: i64) -> VarDictionary {
+        use orqwa_app::training::{Pattern, Totals};
+        let Some(app) = self.app.as_ref() else {
+            return VarDictionary::new();
+        };
+        let overview = app.training_overview(period_of(period_days), utc_offset_minutes * 60);
+        let totals = |totals: &Totals| {
+            vdict! {
+                "rides" => i64::from(totals.rides),
+                "time_s" => totals.time.as_secs_f64(),
+                "distance_m" => totals.distance.0,
+                "climbing_m" => totals.climbing.0,
+                "stress" => totals.stress,
+                "work_kj" => totals.work.0 / 1000.0,
+            }
+        };
+        let zones: PackedFloat64Array = overview
+            .period
+            .power_zones
+            .iter()
+            .map(Duration::as_secs_f64)
+            .collect();
+        let shares: PackedFloat64Array = overview
+            .intensity
+            .iter()
+            .flat_map(|intensity| intensity.shares)
+            .collect();
+        let pattern = overview
+            .intensity
+            .map_or("", |intensity| match intensity.pattern {
+                Pattern::Base => "base",
+                Pattern::Pyramidal => "pyramidal",
+                Pattern::Polarized => "polarized",
+                Pattern::Threshold => "threshold",
+                Pattern::HighIntensity => "high_intensity",
+                Pattern::Mixed => "mixed",
+            });
+        vdict! {
+            "period" => &totals(&overview.period),
+            "before" => &overview.before.as_ref().map(totals).unwrap_or_default(),
+            "power_zones" => &zones,
+            "shares" => &shares,
+            "pattern" => pattern,
+            "ramp" => overview.ramp,
+        }
+    }
+
+    /// The model fitted to the active rider's best efforts of the last `period_days` (all rides
+    /// for 0), to draw on the power curve (R411): `{critical_power, w_prime_kj, curve}`, `curve`
+    /// its `(seconds, power)` from 2 minutes to an hour, powers in W or with `per_kg` in W/kg
+    /// of the rider's mass today. Empty where the model does not fit.
+    #[func]
+    fn power_model(&self, period_days: i64, per_kg: bool) -> VarDictionary {
+        let Some(app) = self.app.as_ref() else {
+            return VarDictionary::new();
+        };
+        let Some((estimate, w_prime)) = app
+            .power_model(period_of(period_days), per_kg)
+            .and_then(|estimate| estimate.w_prime.map(|w_prime| (estimate, w_prime)))
+        else {
+            return VarDictionary::new();
+        };
+        let mass = app.profile().profile.rider_mass.0;
+        let scale = if per_kg && mass > 0.0 { mass } else { 1.0 };
+        let curve: PackedVector2Array = orqwa_domain::recording::CURVE_DURATIONS
+            .into_iter()
+            .filter(|&duration| duration <= Duration::from_hours(1))
+            .filter_map(|duration| Some((duration, estimate.power_at(duration)?)))
+            .map(|(duration, power)| vector2(duration.as_secs_f64(), power.0 / scale))
+            .collect();
+        vdict! {
+            "critical_power" => estimate.ftp.0 / scale,
+            "w_prime_kj" => w_prime.0 / 1000.0,
+            "curve" => &curve,
         }
     }
 

@@ -3,12 +3,13 @@ extends Control
 ## The weeks of a period as bars (R64): one value a week, or several stacked in their colours,
 ## such as the time in each zone. Hovering reads a week off.
 
-const FONT_SIZE: int = 11
+const FONT_SIZE: int = ChartKit.FONT_SIZE
 const LEFT: float = 52.0
 const RIGHT: float = 10.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
-static var _grid: Color = Color(UiTheme.INK, 0.07)
+## The widest a bar gets, however few weeks there are.
+const BAR: float = 40.0
 
 ## Per week: the start of its Monday (Unix seconds) and its stacked values.
 var _starts: PackedInt64Array = PackedInt64Array()
@@ -71,7 +72,7 @@ func _draw() -> void:
 		top = 1.0
 	for share: float in [0.0, 0.5, 1.0]:
 		var y: float = plot.end.y - share * plot.size.y
-		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), _grid)
+		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), ChartKit.grid())
 		var text: String = _format.call(top * share)
 		draw_string(
 			font,
@@ -83,7 +84,7 @@ func _draw() -> void:
 			UiTheme.MUTED
 		)
 	var step: float = plot.size.x / _starts.size()
-	var gap: float = clampf(step * 0.25, 1.0, 10.0)
+	var width: float = minf(step - clampf(step * 0.25, 1.0, 10.0), BAR)
 	for i: int in range(_starts.size()):
 		var bottom: float = plot.end.y
 		var stack: PackedFloat64Array = _stacks[i]
@@ -94,30 +95,26 @@ func _draw() -> void:
 			var color: Color = _colors[part % _colors.size()]
 			if _hover >= 0 and i != _hover:
 				color.a *= 0.55
-			draw_rect(
-				Rect2(plot.position.x + i * step + gap / 2.0, bottom - height, step - gap, height),
-				color
-			)
+			# A thin gap sets stacked parts apart where the part is tall enough to show one.
+			var drawn: float = height - 1.5 if height > 4.0 and part > 0 else height
+			var left: float = plot.position.x + (i + 0.5) * step - width / 2.0
+			draw_rect(Rect2(left, bottom - height, width, drawn), color)
 			bottom -= height
 	_draw_dates(font, plot, step)
 	if _hover >= 0 and _hover < _starts.size():
-		_draw_readout(font, plot)
+		_draw_readout(plot)
 
 
-## Up to six weeks' dates under the chart, evenly spread, as many as fit side by side.
+## The weeks' dates under the chart, evenly spread, as many as fit side by side.
 func _draw_dates(font: Font, plot: Rect2, step: float) -> void:
 	var count: int = _starts.size()
-	var labels: int = mini(6, count)
 	var widest: float = 0.0
-	for k: int in range(labels):
-		var i: int = roundi(float(k) * (count - 1) / maxf(labels - 1, 1))
+	for i: int in range(count):
 		var text: String = FitnessChart.week_dates(_starts[i])
 		widest = maxf(
 			widest, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		)
-	labels = clampi(floori(plot.size.x / (widest + 12.0)), 1, labels)
-	for k: int in range(labels):
-		var i: int = roundi(float(k) * (count - 1) / maxf(labels - 1, 1))
+	for i: int in ChartKit.label_indices(count, plot.size.x, widest):
 		var text: String = FitnessChart.week_dates(_starts[i])
 		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		var x: float = clampf(plot.position.x + (i + 0.5) * step - width / 2.0, 0.0, size.x - width)
@@ -133,26 +130,19 @@ func _draw_dates(font: Font, plot: Rect2, step: float) -> void:
 
 
 ## Above the chart: the week, its total and, for stacked parts, each part.
-func _draw_readout(font: Font, plot: Rect2) -> void:
+func _draw_readout(plot: Rect2) -> void:
 	var stack: PackedFloat64Array = _stacks[_hover]
 	var total: String = _format.call(_total(stack))
 	var parts: Array[Array] = [
-		[FitnessChart.week_dates(_starts[_hover]), UiTheme.TEXT],
-		[total, UiTheme.TEXT],
+		[FitnessChart.week_dates(_starts[_hover]), Color.TRANSPARENT],
+		[total, Color.TRANSPARENT],
 	]
 	if not _names.is_empty():
 		for part: int in range(mini(stack.size(), _names.size())):
 			if stack[part] > 0.0:
 				var value: String = _format.call(stack[part])
 				parts.append(["%s %s" % [_names[part], value], _colors[part % _colors.size()]])
-	var left: float = plot.position.x
-	for part: Array in parts:
-		var text: String = part[0]
-		var color: Color = part[1]
-		draw_string(
-			font, Vector2(left, FONT_SIZE + 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color
-		)
-		left += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 18.0
+	ChartKit.draw_readout(self, plot.position.x, parts)
 
 
 func _plot() -> Rect2:

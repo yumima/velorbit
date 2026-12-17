@@ -1047,6 +1047,11 @@ summary ([ADR 0014](adr/0014-ride-analysis-data.md)). One step per analysis:
   three-parameter critical power, else 95 % of 20 min) offered, never applied
 - [x] Weeks named by their days, Monday to Sunday ("19–25 Oct"), on the weekly bars and the
   progress chart (R140); the history newest first by start again, imported rides included (R139)
+- [x] The period at a glance (R411–R413): the curve's figures under their marks and the model on
+  it, totals against the period before, training intensity, the change of fitness, aerobic
+  efficiency, and chart colours that read on light and dark screens
+- [ ] Per ride: power-to-heart-rate decoupling, W′ balance and detected intervals (analysis
+  version 3)
 - **Exit:** a season of real rides shows where the rider got stronger, and how fit and fresh
   they are, without leaving ORQWA
 

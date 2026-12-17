@@ -456,6 +456,10 @@ msgid "Aero road"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
+msgid "Aerobic efficiency"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
 msgid "Against all time"
 msgstr ""
 
@@ -705,6 +709,10 @@ msgstr ""
 
 #: app/scenes/overlay_hud.gd
 msgid "Back to the whole ride screen (O or Esc)"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Base"
 msgstr ""
 
 #: app/ui/device_sketch.gd
@@ -1823,6 +1831,10 @@ msgstr ""
 msgid "ERG: the trainer holds the power; gears change only your cadence"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "Easy (Z1–2)"
+msgstr ""
+
 #: app/ui/profile_form.gd
 msgid "Easy effort"
 msgstr ""
@@ -1833,6 +1845,14 @@ msgstr ""
 
 #: core/orqwa-session/src/workout.rs
 msgid "Easy for 5 minutes before the test"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Easy riding first, and the rest hard rather than moderate."
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Easy riding first, with the rest split between moderate and hard."
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -1853,6 +1873,10 @@ msgstr ""
 
 #: app/scenes/profile_tab.gd app/scenes/workouts_tab.gd
 msgid "Edit…"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Efficiency"
 msgstr ""
 
 #: app/scenes/course_detail.gd app/scenes/history_screen.gd core/orqwa-app/src/hud.rs app/scenes/ride_screen.tscn
@@ -2120,6 +2144,10 @@ msgid "Fitness %d"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
+msgid "Fitness change"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
 msgid "Fitness, fatigue and form"
 msgstr ""
 
@@ -2367,6 +2395,10 @@ msgstr ""
 msgid "Hard"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "Hard (Z5–7)"
+msgstr ""
+
 #: app/ui/profile_form.gd
 msgid "Hard effort"
 msgstr ""
@@ -2433,6 +2465,10 @@ msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "High"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "High intensity"
 msgstr ""
 
 #: app/ui/fitness_chart.gd
@@ -2999,12 +3035,24 @@ msgstr ""
 msgid "Minus (−)"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "Mixed"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Model"
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Models and data"
 msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "Moderate"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Moderate (Z3–4)"
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -3017,6 +3065,18 @@ msgstr ""
 
 #: app/ui/group_connection_dialog.gd
 msgid "More connection options"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "More easy riding than moderate, and more moderate than hard."
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "More hard riding than easy or moderate."
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "More moderate riding than easy or hard."
 msgstr ""
 
 #: app/scenes/world.gd
@@ -3081,6 +3141,10 @@ msgstr ""
 
 #: app/scenes/ride_camera.gd app/ui/graphics_settings.gd
 msgid "Near"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Nearly all of your riding was easy."
 msgstr ""
 
 #: app/ui/ui_theme.gd
@@ -3655,6 +3719,10 @@ msgstr ""
 msgid "Points must follow each other on the route and in the video."
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "Polarized"
+msgstr ""
+
 #: app/scenes/remote_dialog.gd
 msgid "Port"
 msgstr ""
@@ -3737,6 +3805,10 @@ msgstr ""
 
 #: app/scenes/library_finder.gd
 msgid "Public library"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Pyramidal"
 msgstr ""
 
 #: app/ui/phone_remote_row.gd
@@ -4731,6 +4803,10 @@ msgstr ""
 msgid "The file's full path is copied, ready to paste."
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "The model fitted to your best efforts: critical power %s, W′ %.1f kJ."
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "The new version is downloaded in the background and opens the next time you start Velorbit"
 msgstr ""
@@ -4907,7 +4983,7 @@ msgstr ""
 msgid "This video follows its GPS data and does not need manual synchronization."
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/scenes/analysis_tab.gd app/ui/ui_theme.gd
 msgid "Threshold"
 msgstr ""
 
@@ -5017,6 +5093,10 @@ msgstr ""
 
 #: app/ui/trainer_setup_panel.gd
 msgid "Trainer setup: %s"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Training intensity"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -5431,6 +5511,10 @@ msgstr ""
 msgid "Warm-up: easy at first, then a little harder"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "Watts per heartbeat on your endurance rides. Rising: the same effort costs you less."
+msgstr ""
+
 #: app/ui/found_devices.gd
 msgid "Weak signal"
 msgstr ""
@@ -5477,6 +5561,10 @@ msgstr ""
 
 #: app/ui/group_connection_dialog.gd
 msgid "Where will everyone ride?"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "Where your curve lies below it, you have probably not gone all out yet."
 msgstr ""
 
 #: app/scenes/history_screen.gd
@@ -5819,6 +5907,10 @@ msgstr ""
 msgid "no Bluetooth adapter found"
 msgstr ""
 
+#: app/scenes/analysis_tab.gd
+msgid "over 7 days"
+msgstr ""
+
 #: app/translations/extra-msgids.txt
 msgid "points"
 msgstr ""
@@ -5913,6 +6005,10 @@ msgstr ""
 
 #: app/ui/gear_cassette.gd
 msgid "▲ hardest gear"
+msgstr ""
+
+#: app/scenes/analysis_tab.gd
+msgid "▲▼ Change from the same number of days before"
 msgstr ""
 
 #: app/ui/gear_cassette.gd

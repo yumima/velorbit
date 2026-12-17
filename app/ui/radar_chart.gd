@@ -7,8 +7,6 @@ const FONT_SIZE: int = 12
 ## Room around the rim for the labels.
 const MARGIN: float = 56.0
 const RINGS: Array[float] = [0.25, 0.5, 0.75, 1.0]
-static var _rim: Color = Color(UiTheme.INK, 0.3)
-static var _grid: Color = Color(UiTheme.INK, 0.08)
 
 ## Per spoke: `label`, `share` (0–1, negative without data) and `value` (text under the share).
 var _spokes: Array[Dictionary] = []
@@ -37,14 +35,16 @@ func _draw() -> void:
 		var outline: PackedVector2Array = PackedVector2Array()
 		for i: int in range(count + 1):
 			outline.append(center + _direction(i % count, count) * radius * ring)
-		draw_polyline(outline, _rim if ring == 1.0 else _grid, 1.0, true)
+		draw_polyline(
+			outline, Color(UiTheme.INK, 0.3) if ring == 1.0 else ChartKit.grid(), 1.0, true
+		)
 	for i: int in range(count):
-		draw_line(center, center + _direction(i, count) * radius, _grid)
+		draw_line(center, center + _direction(i, count) * radius, ChartKit.grid())
 	var corners: PackedVector2Array = PackedVector2Array()
 	for i: int in range(count):
 		var share: float = _spokes[i]["share"]
 		corners.append(center + _direction(i, count) * radius * clampf(share, 0.0, 1.0))
-	var fill: Color = Color(UiTheme.POWER_COLOR, 0.3)
+	var fill: Color = Color(ChartKit.blue(), 0.3)
 	# A fan of triangles from the centre: a share of zero would break a triangulated polygon.
 	for i: int in range(count):
 		var next: int = (i + 1) % count
@@ -54,7 +54,7 @@ func _draw() -> void:
 			PackedVector2Array()
 		)
 	corners.append(corners[0])
-	draw_polyline(corners, UiTheme.POWER_COLOR, 2.0, true)
+	draw_polyline(corners, ChartKit.blue(), 2.0, true)
 	var font: Font = get_theme_default_font()
 	for i: int in range(count):
 		_draw_label(font, center + _direction(i, count) * (radius + 12.0), i, count)

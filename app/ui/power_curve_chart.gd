@@ -6,13 +6,13 @@ extends Control
 
 ## Durations marked on the time axis, in seconds.
 const TICKS: Array[int] = [1, 5, 15, 60, 300, 1200, 3600, 10800]
-const FONT_SIZE: int = 11
-## Room for the value labels on the left, the duration labels below and the readout above.
+const FONT_SIZE: int = ChartKit.FONT_SIZE
+## Room for the value labels on the left, the duration labels below and the readout above; on the
+## right for half a figure under the last duration (`CurveFigures`).
 const LEFT: float = 40.0
-const RIGHT: float = 10.0
+const RIGHT: float = 36.0
 const TOP: float = 22.0
 const BOTTOM: float = 20.0
-static var _grid: Color = Color(UiTheme.INK, 0.07)
 
 ## The values' unit; "W/kg" shows them with one decimal.
 var unit: String = "W":
@@ -20,7 +20,11 @@ var unit: String = "W":
 		unit = value
 		queue_redraw()
 
-## Per curve: `points` `(duration s, value)`, `color` and `notes` per point for the readout.
+## Durations marked with a dot on the first curve, in seconds.
+var marked: Array[int] = []
+
+## Per curve: `points` `(duration s, value)`, `color`, `notes` per point for the readout and
+## whether it is `dashed`.
 var _curves: Array[Dictionary] = []
 var _longest: float = 60.0
 var _highest: float = 1.0
@@ -53,13 +57,17 @@ func clear() -> void:
 
 
 ## Adds a curve of `(duration s, value)` points in `color`, beneath those added before; `notes`
-## per point follow its value in the readout, e.g. the date of the ride.
+## per point follow its value in the readout, e.g. the date of the ride. A `dashed` one is a
+## model rather than rides.
 func add_curve(
-	points: PackedVector2Array, color: Color, notes: PackedStringArray = PackedStringArray()
+	points: PackedVector2Array,
+	color: Color,
+	notes: PackedStringArray = PackedStringArray(),
+	dashed: bool = false
 ) -> void:
 	if points.is_empty():
 		return
-	_curves.append({"points": points, "color": color, "notes": notes})
+	_curves.append({"points": points, "color": color, "notes": notes, "dashed": dashed})
 	for point: Vector2 in points:
 		_longest = maxf(_longest, point.x)
 		_highest = maxf(_highest, point.y)
@@ -78,6 +86,21 @@ func add_efforts(efforts: Array, color: Color, per_kg: bool = false) -> void:
 		points.append(Vector2(duration_s, value))
 		notes.append(UiTheme.date(start).get_slice(",", 0))
 	add_curve(points, color, notes)
+
+
+## The longest duration on the time axis, in seconds.
+func longest() -> float:
+	return _longest
+
+
+## Where `seconds` is on the time axis of a chart `width` wide.
+func axis_x(seconds: float, width: float) -> float:
+	return LEFT + log(maxf(seconds, 1.0)) / log(_longest) * (width - LEFT - RIGHT)
+
+
+## How wide a chart must be for the marks at `from` and `to` seconds to be `room` apart.
+func width_for(from: float, to: float, room: float) -> float:
+	return LEFT + RIGHT + room * log(_longest) / log(to / from)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -103,7 +126,7 @@ func _draw() -> void:
 	var value: float = 0.0
 	while value <= _top_value():
 		var y: float = _y(value)
-		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), _grid)
+		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), ChartKit.grid())
 		var text: String = _format(value, false)
 		draw_string(
 			font,
@@ -119,7 +142,7 @@ func _draw() -> void:
 		if tick > _longest:
 			break
 		var x: float = _x(tick)
-		draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), _grid)
+		draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), ChartKit.grid())
 		var label: String = duration_label(tick)
 		var width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		draw_string(
@@ -140,14 +163,39 @@ func _draw() -> void:
 		var color: Color = curve["color"]
 		if line.size() == 1:
 			draw_circle(line[0], 3.0, color)
-		else:
-			draw_polyline(line, color, 2.5 if i == 0 else 1.5, true)
+			continue
+		if curve["dashed"]:
+			for k: int in range(line.size() - 1):
+				draw_dashed_line(line[k], line[k + 1], color, 1.5, 5.0, true, true)
+			continue
+		if i == 0:
+			_draw_wash(line, color)
+		draw_polyline(line, color, 2.5 if i == 0 else 1.5, true)
+		if i == 0:
+			for k: int in range(points.size()):
+				if roundi(points[k].x) in marked:
+					draw_circle(line[k], 6.0, UiTheme.RAISED)
+					draw_circle(line[k], 4.0, color)
 	if _hover_s > 0.0 and not _curves.is_empty():
-		_draw_readout(font)
+		_draw_readout()
+
+
+## A light wash of `color` from `line` down to the axis, strip by strip.
+func _draw_wash(line: PackedVector2Array, color: Color) -> void:
+	var bottom: float = _plot().end.y
+	var wash: Color = Color(color, 0.1)
+	for k: int in range(line.size() - 1):
+		var a: Vector2 = line[k]
+		var b: Vector2 = line[k + 1]
+		draw_primitive(
+			PackedVector2Array([a, b, Vector2(b.x, bottom), Vector2(a.x, bottom)]),
+			PackedColorArray([wash, wash, wash, wash]),
+			PackedVector2Array()
+		)
 
 
 ## A line at the pointer's duration and, above the chart, each curve's value there.
-func _draw_readout(font: Font) -> void:
+func _draw_readout() -> void:
 	var x: float = _x(_hover_s)
 	var plot: Rect2 = _plot()
 	draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), Color(UiTheme.INK, 0.35))
@@ -168,25 +216,12 @@ func _draw_readout(font: Font) -> void:
 		parts.append([text, curve["color"]])
 	if parts.is_empty():
 		return
-	var position_x: float = plot.position.x
-	parts.push_front([duration_label(shown_s), UiTheme.TEXT])
-	for part: Array in parts:
-		var text: String = part[0]
-		var color: Color = part[1]
-		draw_string(
-			font,
-			Vector2(position_x, FONT_SIZE + 2.0),
-			text,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			13,
-			color
-		)
-		position_x += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 22.0
+	parts.push_front([duration_label(shown_s), Color.TRANSPARENT])
+	ChartKit.draw_readout(self, plot.position.x, parts)
 
 
-## The point of `points` nearest `seconds` on the logarithmic axis, if it is not far beyond the
-## curve's end; -1 otherwise.
+## The point of `points` nearest `seconds` on the logarithmic axis, if it is not far beyond
+## either end of the curve; -1 otherwise.
 func _nearest(points: PackedVector2Array, seconds: float) -> int:
 	var best: int = -1
 	var distance: float = INF
@@ -195,7 +230,7 @@ func _nearest(points: PackedVector2Array, seconds: float) -> int:
 		if gap < distance:
 			distance = gap
 			best = i
-	if best >= 0 and seconds > points[best].x * 1.5:
+	if best >= 0 and (seconds > points[best].x * 1.5 or seconds < points[best].x / 1.5):
 		return -1
 	return best
 
@@ -210,8 +245,7 @@ func _plot() -> Rect2:
 
 
 func _x(seconds: float) -> float:
-	var plot: Rect2 = _plot()
-	return plot.position.x + log(maxf(seconds, 1.0)) / log(_longest) * plot.size.x
+	return axis_x(seconds, size.x)
 
 
 func _y(value: float) -> float:
