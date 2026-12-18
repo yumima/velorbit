@@ -15,7 +15,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$out" "$work/data" "$work/cache" "$work/config" "$work/frames"
 
 godot --headless --path "$root/app" --import >/dev/null 2>&1 || true
-output="$(DEMO_DIR="$work/frames" ORQWA_RENDER_SOFTWARE=1 \
+output="$(DEMO_DIR="$work/frames" VELORBIT_RENDER_SOFTWARE=1 \
     VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
     XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config" \
     timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" \

@@ -124,8 +124,10 @@ func _on_confirmed() -> void:
 	_set_connecting(true)
 	_show_status(tr("Checking…"), UiTheme.MUTED)
 	# What the browser shows after a login.
-	var connected_page: String = tr("Velorbit is connected. You can close this page.")
-	var failed_page: String = tr("Velorbit could not connect. Go back to Velorbit to try again.")
+	var connected_page: String = tr("velo^orbit is connected. You can close this page.")
+	var failed_page: String = tr(
+		"velo^orbit could not connect. Go back to velo^orbit to try again."
+	)
 	if not _orqwa.connect_account(_rider, _platform, entered, connected_page, failed_page):
 		_set_connecting(false)
 		_show_status(tr("Cannot connect."), UiTheme.DANGER_TEXT)
@@ -139,7 +141,7 @@ func _on_open_url(url: String) -> void:
 	_show_status(
 		(
 			tr(
-				"Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
+				"Log in to %s in your browser and let velo^orbit upload your rides. Then come back here."
 			)
 			% _platform_name
 		),

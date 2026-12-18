@@ -147,7 +147,7 @@ func _run() -> void:
 	orqwa.start_ride(false, {"kind": "none"})
 	start.ride_started.emit(start.ride_options())
 	orqwa.set_paused(true)
-	if OS.get_environment("ORQWA_RENDER_SOFTWARE") == "1":
+	if OS.get_environment("VELORBIT_RENDER_SOFTWARE") == "1":
 		root.msaa_3d = Viewport.MSAA_DISABLED
 		root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		var environment: Environment = world.get("_environment")

@@ -401,7 +401,7 @@ fn read(path: &Path) -> Result<Catalogue> {
         stored::parse(&bytes).with_context(|| format!("{} is no catalogue", path.display()))?;
     if catalogue.format > stored::FORMAT {
         bail!(
-            "{} has format {}; this Velorbit writes {}",
+            "{} has format {}; this velo^orbit writes {}",
             path.display(),
             catalogue.format,
             stored::FORMAT

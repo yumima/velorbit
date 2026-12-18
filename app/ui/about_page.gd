@@ -115,13 +115,13 @@ func bind(orqwa: OrqwaApp) -> void:
 	_auto_update.disabled = not orqwa.checks_for_updates()
 	orqwa.update_ready.connect(
 		func(version: String, _page: String, _on_quit: bool) -> void:
-			_update_status.text = tr("Velorbit %s is ready.") % version
+			_update_status.text = tr("velo^orbit %s is ready.") % version
 	)
-	orqwa.up_to_date.connect(func() -> void: _update_status.text = tr("Velorbit is up to date."))
+	orqwa.up_to_date.connect(func() -> void: _update_status.text = tr("velo^orbit is up to date."))
 	orqwa.update_failed.connect(func(message: String) -> void: _update_status.text = message)
 	orqwa.update_available.connect(
 		func(version: String, _page: String, _installable: bool) -> void:
-			_update_status.text = tr("Velorbit %s is available.") % version
+			_update_status.text = tr("velo^orbit %s is available.") % version
 	)
 
 
@@ -149,15 +149,15 @@ func _translate() -> void:
 	_copy.tooltip_text = tr("Copy the version, e.g. for a bug report")
 	_check_at_start.text = tr("Look for updates")
 	_check_at_start.tooltip_text = tr(
-		"When Velorbit starts, then every few hours, never during a ride"
+		"When velo^orbit starts, then every few hours, never during a ride"
 	)
 	_auto_update.text = tr("Install updates automatically")
 	_auto_update.tooltip_text = tr(
-		"The new version is downloaded in the background and opens the next time you start Velorbit"
+		"The new version is downloaded in the background and opens the next time you start velo^orbit"
 	)
 	_check_now.text = tr("Check for updates")
-	_uninstall.text = tr("Uninstall Velorbit…")
-	_free.text = tr("Velorbit is free software under the GNU General Public License, version 3:")
+	_uninstall.text = tr("Uninstall velo^orbit…")
+	_free.text = tr("velo^orbit is free software under the GNU General Public License, version 3:")
 	var selected: PackedInt32Array = _parts.get_selected_items()
 	_parts.clear()
 	for notice: Dictionary in _notices:
@@ -170,7 +170,7 @@ func _translate() -> void:
 func _title(part: String) -> String:
 	match part:
 		"orqwa":
-			return "Velorbit"
+			return "velo^orbit"
 		"godot":
 			return "Godot Engine"
 		"ffmpeg":
@@ -195,6 +195,6 @@ func _version_report() -> String:
 	var build: String = OrqwaCore.build()
 	var orqwa: String = OrqwaCore.version() + ("" if build.is_empty() else " (%s)" % build)
 	return (
-		"Velorbit %s, Godot %s, %s %s"
+		"velo^orbit %s, Godot %s, %s %s"
 		% [orqwa, Engine.get_version_info()["string"], OS.get_name(), OS.get_version()]
 	)

@@ -400,10 +400,10 @@ mod tests {
 
     // scripts/fuzz.sh runs this before fuzzing, so the corpus always starts from current seeds.
     #[test]
-    #[ignore = "writes the fuzz corpus named by ORQWA_FUZZ_CORPUS"]
+    #[ignore = "writes the fuzz corpus named by VELORBIT_FUZZ_CORPUS"]
     fn write_fuzz_seeds() {
         let root = std::path::PathBuf::from(
-            std::env::var_os("ORQWA_FUZZ_CORPUS").expect("ORQWA_FUZZ_CORPUS"),
+            std::env::var_os("VELORBIT_FUZZ_CORPUS").expect("VELORBIT_FUZZ_CORPUS"),
         );
         for (index, (target, seed)) in seeds().into_iter().enumerate() {
             let directory = root.join(target);

@@ -26,7 +26,7 @@ fn fixture(mode: &str, contents: &str) {
             "--nocapture",
         ])
         .env("ALSA_CONFIG_PATH", &config)
-        .env("ORQWA_ALSA_FIXTURE", mode)
+        .env("VELORBIT_ALSA_FIXTURE", mode)
         .output()
         .unwrap();
     std::fs::remove_dir_all(directory).unwrap();
@@ -68,7 +68,7 @@ pcm.pulse { type null hint { show on description "Fixture PulseAudio" } }
 #[test]
 #[ignore = "launched by the parent regression in an isolated ALSA process"]
 fn isolated_alsa_selection() {
-    let mode = std::env::var("ORQWA_ALSA_FIXTURE").unwrap();
+    let mode = std::env::var("VELORBIT_ALSA_FIXTURE").unwrap();
     let host = cpal::default_host();
     assert_eq!(host.id(), cpal::HostId::Alsa);
     let default = host.default_output_device().unwrap();

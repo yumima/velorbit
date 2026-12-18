@@ -53,7 +53,7 @@ const FIELDS: &[Field] = &[
         secret: true,
     },
 ];
-const HELP: &str = "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password.";
+const HELP: &str = "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: velo^orbit keeps a sign-in token on this computer, never the password.";
 // i18n-end
 
 /// The rider's routes on Ride with GPS, and uploads there.
@@ -915,7 +915,7 @@ mod tests {
         Activity {
             fit: vec![14, 16, 0xD4, 0x08, b'.', b'F', b'I', b'T'],
             name: "Hawk Hill".to_owned(),
-            description: "Ridden indoors on Velorbit".to_owned(),
+            description: "Ridden indoors on velo^orbit".to_owned(),
             external_id: "orqwa-20261206-071500".to_owned(),
             along_route: true,
         }

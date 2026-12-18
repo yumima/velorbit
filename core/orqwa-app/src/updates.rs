@@ -741,7 +741,10 @@ mod tests {
         assert!(quiet.is_none(), "nobody asked: {quiet:?}");
         let ready = app.updates.ready.as_ref().expect("still waiting");
         assert_eq!(ready.release.version.to_string(), "98.0.0");
-        assert!(ready.on_quit.is_some(), "still installed as Velorbit quits");
+        assert!(
+            ready.on_quit.is_some(),
+            "still installed as velo^orbit quits"
+        );
         app.shutdown();
     }
 

@@ -45,7 +45,7 @@ fi
 # Another window size, e.g. SCREENSHOT_SIZE=1024x640, to check that the layouts reflow (R94).
 size="${SCREENSHOT_SIZE:-1600x900}"
 # Software rendering is slow; a broken script would otherwise leave Godot running forever.
-output="$(SCREENSHOT_DIR="$out" ORQWA_RENDER_SOFTWARE=1 timeout 1800 xvfb-run -a -s "-screen 0 ${size}x24" \
+output="$(SCREENSHOT_DIR="$out" VELORBIT_RENDER_SOFTWARE=1 timeout 1800 xvfb-run -a -s "-screen 0 ${size}x24" \
     godot --path "$root/app" --rendering-driver vulkan --audio-driver Dummy --resolution "$size" \
     -s res://tests/screenshots.gd 2>&1)" || { echo "$output"; exit 1; }
 echo "$output" | grep -E "saved|world generated|overlay window" || true

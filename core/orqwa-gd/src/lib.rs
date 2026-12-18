@@ -256,10 +256,10 @@ impl OrqwaCore {
 }
 
 /// The commit the build script found (see `build.rs`).
-const COMMIT: &str = env!("ORQWA_COMMIT");
+const COMMIT: &str = env!("VELORBIT_COMMIT");
 
 /// The branch the build script found (see `build.rs`).
-const BRANCH: &str = env!("ORQWA_BRANCH");
+const BRANCH: &str = env!("VELORBIT_BRANCH");
 
 /// As finely as the maps draw the whole route (`track(2000)` in the app), so a segment's
 /// stretch lies on its road.

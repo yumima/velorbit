@@ -1022,13 +1022,13 @@ pub(crate) mod tests {
     #[test]
     fn the_bern_download_for_tests_elsewhere_is_current() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/bern.osm.pbf");
-        if std::env::var_os("ORQWA_WRITE_DETAIL_FIXTURE").is_some() {
+        if std::env::var_os("VELORBIT_WRITE_DETAIL_FIXTURE").is_some() {
             fs::write(&path, bern_download()).unwrap();
         }
         assert_eq!(
             fs::read(&path).unwrap(),
             bern_download(),
-            "write it again with ORQWA_WRITE_DETAIL_FIXTURE=1"
+            "write it again with VELORBIT_WRITE_DETAIL_FIXTURE=1"
         );
     }
 

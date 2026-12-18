@@ -1,5 +1,5 @@
 //! The maintainers' tools for world files (ADR 0043): keys, certificates, withdrawals, sealing
-//! and checking. Private keys are only ever written encrypted with `ORQWA_KEY_PASSWORD`.
+//! and checking. Private keys are only ever written encrypted with `VELORBIT_KEY_PASSWORD`.
 
 use std::path::{Path, PathBuf};
 
@@ -31,10 +31,10 @@ pub struct SealArgs {
 }
 
 fn password() -> Result<String> {
-    std::env::var("ORQWA_KEY_PASSWORD")
+    std::env::var("VELORBIT_KEY_PASSWORD")
         .ok()
         .filter(|p| p.len() >= 12)
-        .context("set ORQWA_KEY_PASSWORD to the key's password (at least 12 characters)")
+        .context("set VELORBIT_KEY_PASSWORD to the key's password (at least 12 characters)")
 }
 
 fn read_key(path: &Path) -> Result<KeyPair> {

@@ -161,7 +161,7 @@ static func result_text(calibration: Dictionary) -> String:
 		return "\n\n".join(lines)
 	var kilograms: float = mass
 	var climbs: String = TranslationServer.translate(
-		"It brakes climbs for a %d kg rider and bike; Velorbit now sends climbs for your weight."
+		"It brakes climbs for a %d kg rider and bike; velo^orbit now sends climbs for your weight."
 	)
 	lines.append(climbs % roundi(kilograms))
 	return "\n\n".join(lines)

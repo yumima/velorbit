@@ -177,7 +177,7 @@ func _update_servers() -> void:
 		tr("Enter up to four servers, each as name or name:port, separated by commas.")
 		if wrong
 		else tr(
-			"The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
+			"The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, velo^orbit can tell whether friends can reach you."
 		)
 	)
 	_servers_help.add_theme_color_override(
@@ -205,7 +205,7 @@ func _confirm() -> void:
 		started.emit()
 	else:
 		_error.text = tr(
-			"Velorbit could not create the ride. See Technical details for more information."
+			"velo^orbit could not create the ride. See Technical details for more information."
 		)
 		_error.show()
 

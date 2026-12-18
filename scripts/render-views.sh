@@ -34,7 +34,7 @@ fi
 for route in $routes; do
     # A script error leaves Godot waiting for the world forever, hence the timeout. World files
     # render slowly in software (minutes a shot in a village): RENDER_TIMEOUT raises it.
-    output="$(ROUTE="$route" OUT_DIR="$out" ORQWA_RENDER_SOFTWARE=1 timeout "${RENDER_TIMEOUT:-1800}" xvfb-run -a -s "-screen 0 1600x900x24" \
+    output="$(ROUTE="$route" OUT_DIR="$out" VELORBIT_RENDER_SOFTWARE=1 timeout "${RENDER_TIMEOUT:-1800}" xvfb-run -a -s "-screen 0 1600x900x24" \
         godot --path "$root/app" --rendering-driver vulkan --resolution 1280x720 \
         -s res://tools/render_views.gd 2>&1)" || status=1
     echo "$output" | grep -E "^saved" || true

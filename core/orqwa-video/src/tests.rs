@@ -341,12 +341,12 @@ fn pictures_passed_over_on_the_way_to_a_frame_are_not_converted() {
 }
 
 /// Plays a real video as a ride at 1× would and reports how it keeps up, like `orqwa-cli
-/// video`: `ORQWA_VIDEO=<file> cargo test -p orqwa-video --release -- --ignored real_video
+/// video`: `VELORBIT_VIDEO=<file> cargo test -p orqwa-video --release -- --ignored real_video
 /// --nocapture`.
 #[test]
-#[ignore = "needs a real video in ORQWA_VIDEO"]
+#[ignore = "needs a real video in VELORBIT_VIDEO"]
 fn a_real_video_keeps_up_with_the_clock() {
-    let path = std::env::var("ORQWA_VIDEO").expect("ORQWA_VIDEO");
+    let path = std::env::var("VELORBIT_VIDEO").expect("VELORBIT_VIDEO");
     let report = benchmark(Path::new(&path), 8).unwrap();
     println!(
         "{:?}\n{} frames in {:.1} s ({:.1}/s), longest wait {:.2} s, median {:.3} s\nstraight decoding: {:.1} frames/s, keeps up: {}",

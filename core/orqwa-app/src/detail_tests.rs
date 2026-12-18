@@ -351,13 +351,13 @@ fn turns_round(route: &[LatLon], roads: &[Road]) -> Vec<(LatLon, f64)> {
     passes
 }
 
-/// Each mapped roundabout the course at `ORQWA_COURSE` goes round is ridden the way traffic
+/// Each mapped roundabout the course at `VELORBIT_COURSE` goes round is ridden the way traffic
 /// goes (R126, ADR 0033), with the regions downloaded into this computer's cache:
-/// `ORQWA_COURSE=… cargo test -p orqwa-app -- --ignored --nocapture roundabouts_of_a_course`.
+/// `VELORBIT_COURSE=… cargo test -p orqwa-app -- --ignored --nocapture roundabouts_of_a_course`.
 #[test]
 #[ignore = "needs a course and a region's download in the cache"]
 fn roundabouts_of_a_course_are_ridden_the_way_traffic_goes() {
-    let Some(course) = std::env::var_os("ORQWA_COURSE") else {
+    let Some(course) = std::env::var_os("VELORBIT_COURSE") else {
         return;
     };
     let cache = crate::paths::cache_dir();

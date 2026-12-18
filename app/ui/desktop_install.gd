@@ -22,14 +22,14 @@ static func run_command_line() -> int:
 		if not answer["ok"]:
 			printerr(
 				(
-					TranslationServer.translate("Velorbit could not install itself: %s")
+					TranslationServer.translate("velo^orbit could not install itself: %s")
 					% answer["error"]
 				)
 			)
 			return 1
 		print(
 			TranslationServer.translate(
-				"Velorbit is installed: open it from your applications menu."
+				"velo^orbit is installed: open it from your applications menu."
 			)
 		)
 		return 0
@@ -38,18 +38,18 @@ static func run_command_line() -> int:
 		var error: String = OrqwaCore.uninstall(remove_data, OS.get_user_data_dir())
 		print(JSON.stringify({"ok": error.is_empty(), "error": error}))
 		if not error.is_empty():
-			printerr(TranslationServer.translate("Velorbit could not be uninstalled: %s") % error)
+			printerr(TranslationServer.translate("velo^orbit could not be uninstalled: %s") % error)
 			return 1
 		if remove_data:
 			print(
 				TranslationServer.translate(
-					"Velorbit is uninstalled, and your rides, courses and settings are deleted."
+					"velo^orbit is uninstalled, and your rides, courses and settings are deleted."
 				)
 			)
 		else:
 			print(
 				TranslationServer.translate(
-					"Velorbit is uninstalled. Your rides, courses and settings are kept."
+					"velo^orbit is uninstalled. Your rides, courses and settings are kept."
 				)
 			)
 		return 0
@@ -86,21 +86,21 @@ func _notification(what: int) -> void:
 
 
 func _translate() -> void:
-	_offer.title = tr("Install Velorbit")
+	_offer.title = tr("Install velo^orbit")
 	_offer.dialog_text = (
-		tr("Install Velorbit on this computer?")
+		tr("Install velo^orbit on this computer?")
 		+ "\n\n"
 		+ tr("It is added to your applications menu and dock, and keeps itself up to date.")
 	)
 	_offer.ok_button_text = tr("Install")
 	_offer.cancel_button_text = tr("Not now")
-	_uninstall.title = tr("Uninstall Velorbit")
+	_uninstall.title = tr("Uninstall velo^orbit")
 	var text: Label = _uninstall.find_child("Text", true, false)
-	text.text = tr("Velorbit is removed from this computer and quits.")
+	text.text = tr("velo^orbit is removed from this computer and quits.")
 	_remove_data.text = tr("Also delete my rides, courses and settings")
 	_uninstall.ok_button_text = tr("Uninstall")
 	_uninstall.cancel_button_text = tr("Cancel")
-	_problem.title = tr("Velorbit")
+	_problem.title = tr("velo^orbit")
 
 
 ## Offers to install Velorbit when it runs from its downloaded AppImage.
@@ -120,7 +120,7 @@ func ask_uninstall() -> void:
 func _install() -> void:
 	var answer: Dictionary = OrqwaCore.install_into_desktop()
 	if not answer["ok"]:
-		_tell(tr("Velorbit could not install itself: %s") % answer["error"])
+		_tell(tr("velo^orbit could not install itself: %s") % answer["error"])
 		return
 	var installed: String = answer["path"]
 	OS.create_process(installed, PackedStringArray())
@@ -130,7 +130,7 @@ func _install() -> void:
 func _on_uninstall_confirmed() -> void:
 	var error: String = OrqwaCore.uninstall(_remove_data.button_pressed, OS.get_user_data_dir())
 	if not error.is_empty():
-		_tell(tr("Velorbit could not be uninstalled: %s") % error)
+		_tell(tr("velo^orbit could not be uninstalled: %s") % error)
 		return
 	get_tree().quit()
 

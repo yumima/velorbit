@@ -97,7 +97,7 @@ impl Keeper {
     pub(crate) fn store(&self, name: &str) -> std::io::Result<Building> {
         self.kept.building(name).inspect(|store| {
             if !store.locked() {
-                warn!("cannot lock the world's store; another ORQWA may tidy it once old");
+                warn!("cannot lock the world's store; another velo^orbit may tidy it once old");
             }
         })
     }

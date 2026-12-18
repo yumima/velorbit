@@ -21,8 +21,9 @@ var _hud: HudPanel = HudPanel.new()
 var _workout: WorkoutPanel = WorkoutPanel.new()
 var _gear: GearCassette = GearCassette.new()
 var _grip: Control = Control.new()
-## The bar's caption: "Velorbit", or for a while a moment of the ride (R124).
-var _title: Label = UiTheme.caption("Velorbit")
+## The bar's caption: "velo^orbit", kept in lower case as the brand is written (R421), or
+## for a while a moment of the ride (R124).
+var _title: Label = UiTheme.caption("velo^orbit")
 var _told_left: float = 0.0
 
 var _pause: Button
@@ -48,6 +49,7 @@ func _init() -> void:
 	_title.clip_text = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title.custom_minimum_size.x = 0.0
+	_title.uppercase = false
 	bar.add_child(_title)
 	var smaller: Button = _bar_button("A−", tr("Smaller (−)"))
 	smaller.pressed.connect(func() -> void: zoom_requested.emit(-1))
@@ -111,9 +113,8 @@ func _process(delta: float) -> void:
 	_told_left -= delta
 	if _told_left <= 0.0:
 		_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
-		_title.uppercase = true
 		_title.add_theme_color_override("font_color", UiTheme.MUTED)
-		_title.text = "Velorbit"
+		_title.text = "velo^orbit"
 		_title.tooltip_text = ""
 
 

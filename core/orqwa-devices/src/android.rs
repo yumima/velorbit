@@ -48,5 +48,5 @@ pub fn log(message: &str) {
     const INFO: c_int = 4;
     let text = CString::new(message.replace('\0', " ")).unwrap_or_default();
     // SAFETY: both strings are NUL-terminated and outlive the call.
-    unsafe { __android_log_write(INFO, c"ORQWA".as_ptr(), text.as_ptr()) };
+    unsafe { __android_log_write(INFO, c"velorbit".as_ptr(), text.as_ptr()) };
 }
