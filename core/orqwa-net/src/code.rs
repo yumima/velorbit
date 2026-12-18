@@ -12,6 +12,9 @@ use crate::policy::{AddressPolicy, is_public};
 pub const MAX_PAYLOAD_BYTES: usize = 512;
 /// Maximum raw pasted UTF-8 bytes, including whitespace, before decoding.
 pub const MAX_PASTE_BYTES: usize = 2048;
+/// What every invite and reply code starts with: velo^orbit's own, so codes from ORQWA, the
+/// app it derives from, are never taken for its own (ADR 0100).
+pub const CODE_PREFIX: &str = "velorbit:";
 /// Maximum UTF-8 bytes in a rider or course name.
 pub const MAX_NAME_BYTES: usize = 64;
 /// Maximum destinations in either code, also limiting probe fan-out.
@@ -370,11 +373,11 @@ pub enum CodeError {
     /// The format is malformed, truncated, padded, duplicated or semantically invalid.
     #[error("The group code is incomplete or invalid.")]
     Invalid,
-    /// A newer ORQWA made the code: this one must update to use it.
-    #[error("The group code comes from a newer ORQWA version. Update ORQWA to use it.")]
+    /// A newer velo^orbit made the code: this one must update to use it.
+    #[error("The group code comes from a newer velo^orbit version. Update velo^orbit to use it.")]
     Newer,
-    /// An older ORQWA made the code: whoever made it must update.
-    #[error("The group code comes from an older ORQWA version, which must be updated.")]
+    /// An older velo^orbit made the code: whoever made it must update.
+    #[error("The group code comes from an older velo^orbit version, which must be updated.")]
     Older,
     /// An invite was supplied where a reply belongs, or vice versa.
     #[error("An invite and a reply were mixed up.")]
