@@ -14,7 +14,7 @@ use crate::lobby::{LobbyError, Roster, WorkoutClock};
 use crate::policy::AddressPolicy;
 use crate::state::RiderId;
 
-const DOMAIN: &[u8] = b"orqwa planned handover v1\0";
+const DOMAIN: &[u8] = b"velorbit planned handover v1\0";
 
 /// Frozen group identity and membership, checked against each rider's current authenticated view.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1342,6 +1342,8 @@ main. Each step has its own PR and preserves the security limits in ADR 0035.
 - [x] Automatically choose and ask a fallback in the lobby (R239), try another after a decline,
   timeout or departure, retain manual override and consent across rides, and still replace the
   fallback during a ride after the original organizer is lost
+- [x] Group codes and connections are velo^orbit's own (R420, ADR 0100): `velorbit:` codes and
+  `velorbit-group/<n>` connections; ORQWA's codes and groups are refused
 - [ ] Rejoin with fresh codes during a local ride, continuing its recording, once a seat was
   given up or the organizer restarted (follow-up to #434)
 - [ ] Native microphone/headphone and audio-device permission/hotplug acceptance on supported desktops

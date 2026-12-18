@@ -42,7 +42,7 @@ To test a connection with a friend, one of you runs:
 ./orqwa-cli net-ping host
 ```
 
-Send the printed invite privately to your friend, who runs `./orqwa-cli net-ping join 'orqwa:…'`
+Send the printed invite privately to your friend, who runs `./orqwa-cli net-ping join 'velorbit:…'`
 with the whole invite in quotes and sends the printed reply back privately. Paste the reply
 into the host's terminal and press Enter. A reply works for ten minutes; after that, your friend
 runs the join again for a fresh one. A working connection prints ten ping times. Type `q` and
@@ -141,7 +141,7 @@ Send the printed invite privately to each rider. Each runs the following with th
 in quotes, then sends the printed reply privately back to the host:
 
 ```sh
-./orqwa-cli ride-together --route shared.gpx --name Ben --join 'orqwa:…'
+./orqwa-cli ride-together --route shared.gpx --name Ben --join 'velorbit:…'
 ```
 
 The host pastes each reply and presses Enter. A reply works for ten minutes; after that, the
@@ -175,7 +175,7 @@ Add `--voice` on each computer that wants to talk or listen:
 
 ```sh
 ./orqwa-cli ride-together --route shared.gpx --name Anna --voice
-./orqwa-cli ride-together --route shared.gpx --name Ben --voice --join 'orqwa:…'
+./orqwa-cli ride-together --route shared.gpx --name Ben --voice --join 'velorbit:…'
 ```
 
 Wait for **Voice ready; microphone muted**, then type commands and press Enter. Voice works in

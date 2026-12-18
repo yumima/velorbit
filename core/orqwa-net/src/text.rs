@@ -3,11 +3,10 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
-use crate::code::{CodeError, Invite, MAX_PASTE_BYTES, MAX_PAYLOAD_BYTES, Reply};
+use crate::code::{CODE_PREFIX, CodeError, Invite, MAX_PASTE_BYTES, MAX_PAYLOAD_BYTES, Reply};
 use crate::policy::AddressPolicy;
 
-const PREFIX: &[u8] = b"orqwa:";
-const MAX_TEXT: usize = 6 + MAX_PAYLOAD_BYTES.div_ceil(3) * 4;
+const MAX_TEXT: usize = CODE_PREFIX.len() + MAX_PAYLOAD_BYTES.div_ceil(3) * 4;
 
 fn decode(text: &str) -> Result<([u8; MAX_PAYLOAD_BYTES + 3], usize), CodeError> {
     if text.len() > MAX_PASTE_BYTES {
@@ -24,7 +23,7 @@ fn decode(text: &str) -> Result<([u8; MAX_PAYLOAD_BYTES + 3], usize), CodeError>
         count += 1;
     }
     let body = normalized[..count]
-        .strip_prefix(PREFIX)
+        .strip_prefix(CODE_PREFIX.as_bytes())
         .ok_or(CodeError::Invalid)?;
     // base64's conservative output-size estimate can exceed the actual final chunk by two.
     let mut bytes = [0; MAX_PAYLOAD_BYTES + 3];
@@ -38,7 +37,7 @@ fn decode(text: &str) -> Result<([u8; MAX_PAYLOAD_BYTES + 3], usize), CodeError>
 }
 
 fn encode(bytes: &[u8]) -> String {
-    format!("orqwa:{}", URL_SAFE_NO_PAD.encode(bytes))
+    format!("{CODE_PREFIX}{}", URL_SAFE_NO_PAD.encode(bytes))
 }
 
 impl Invite {
@@ -129,6 +128,17 @@ mod tests {
     }
 
     #[test]
+    fn codes_are_velorbits_own_and_orqwa_codes_are_refused() {
+        let policy = AddressPolicy::default();
+        let code = invite().to_code(policy).unwrap();
+        let body = code.strip_prefix("velorbit:").expect("velo^orbit's prefix");
+        assert_eq!(
+            Invite::from_code(&format!("orqwa:{body}"), policy),
+            Err(CodeError::Invalid)
+        );
+    }
+
+    #[test]
     fn oversized_input_invalid_alphabet_padding_and_noncanonical_base64_are_rejected() {
         let policy = AddressPolicy::default();
         assert_eq!(
@@ -136,16 +146,16 @@ mod tests {
             Err(CodeError::TooLong)
         );
         assert_eq!(
-            Invite::from_code(&format!("orqwa:{}", "A".repeat(MAX_TEXT)), policy),
+            Invite::from_code(&format!("velorbit:{}", "A".repeat(MAX_TEXT)), policy),
             Err(CodeError::TooLong)
         );
         for body in [
-            "orqwa:AA+Z",
-            "orqwa:AA/Z",
-            "orqwa:AA==",
+            "velorbit:AA+Z",
+            "velorbit:AA/Z",
+            "velorbit:AA==",
             "other:AA",
-            "orqwa:AB",
-            "orqwa:é",
+            "velorbit:AB",
+            "velorbit:é",
         ] {
             assert!(Invite::from_code(body, policy).is_err());
         }

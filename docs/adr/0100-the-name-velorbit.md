@@ -60,3 +60,13 @@ The app is **Velorbit**, velo and orbit (R338):
 Help links no longer go to ORQWA's wiki: Velorbit's own guides are in `docs/guide/`
 ([ADR 0108](0108-guides-in-the-repository.md)), written with the brand name velo^orbit, and say
 what comes from ORQWA without change.
+
+## Amendment 2026-12-18: group rides are velo^orbit's own
+
+Group codes and connections no longer use ORQWA's names (R420). Invitations and replies begin with
+`velorbit:`, the QUIC connections name `velorbit-group/<n>`, the pinned certificate's name is
+`velorbit` and planned handovers sign under `velorbit planned handover v1`. The two apps' group
+protocols have drifted apart since the fork, so a mixed group could pass the handshake and then
+fail. Now each app refuses the other's codes before connecting, and each app's connections are
+refused by the other during the handshake. Crate and type names stay ORQWA's, as decided above.
+Group rides never contacted ORQWA's servers: the only outside servers are the STUN address lookups.
