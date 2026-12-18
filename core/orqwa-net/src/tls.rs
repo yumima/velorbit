@@ -18,8 +18,8 @@ use crate::crypto::{fingerprint, provider};
 use crate::limits::MAX_CONNECTIONS;
 use crate::link::LinkError;
 
-pub(crate) const SERVER_NAME: &str = "orqwa";
-pub(crate) const ALPN: &[u8] = b"orqwa-group/19";
+pub(crate) const SERVER_NAME: &str = "velorbit";
+pub(crate) const ALPN: &[u8] = b"velorbit-group/19";
 /// How long a silent connection lasts before either side counts it as lost.
 pub(crate) const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 

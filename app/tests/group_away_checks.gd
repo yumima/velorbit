@@ -50,11 +50,11 @@ static func check(group: GroupRidesTab, away: Array, verify: Callable) -> void:
 	for child: Node in sam_row.get_children():
 		pills += 1 if child is PanelContainer and not child is GroupAwayReply else 0
 	verify.call(pills == 1, "only Sam's initial, no readiness pill")
-	group._away_replies[1]._field.text = "orqwa:half"
+	group._away_replies[1]._field.text = "velorbit:half"
 	lobby[1]["away_s"] = 43.5
 	group._show_status(hosting)
 	verify.call(
-		group._away_replies[1]._field.text == "orqwa:half", "the field keeps what was typed"
+		group._away_replies[1]._field.text == "velorbit:half", "the field keeps what was typed"
 	)
 	var kim: Dictionary = lobby[2]
 	kim.erase("away")

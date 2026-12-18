@@ -53,7 +53,7 @@ static func capture(tree: SceneTree, start: StartPage, group: GroupRidesTab, out
 				"host": true,
 				"prepared": true,
 				"ready": true,
-				"invite": "orqwa:invitation",
+				"invite": "velorbit:invitation",
 				"voice": true,
 				"microphone": true,
 				"echo_prevention": false,

@@ -39,13 +39,13 @@ const EXTRACTION: AddressPolicy = AddressPolicy {
 };
 
 /// The codes `text` may be, as riders paste them (R195): alone, wrapped over lines by a
-/// messenger, or inside a message ("here: orqwa:… thanks"). The whole text comes first, so a
+/// messenger, or inside a message ("here: velorbit:… thanks"). The whole text comes first, so a
 /// wrapped code keeps all its lines, then each word that begins like a code.
 fn candidates(text: &str) -> impl Iterator<Item = &str> {
     let whole = text.trim();
     std::iter::once(whole).chain(
         text.split_whitespace()
-            .filter(move |word| word.starts_with("orqwa:") && *word != whole),
+            .filter(move |word| word.starts_with(orqwa_net::code::CODE_PREFIX) && *word != whole),
     )
 }
 
@@ -355,7 +355,7 @@ mod tests {
             .to_code(INSPECTION)
             .unwrap();
         assert!(invitation(&smuggled).is_err());
-        assert!(invitation("orqwa:invalid").is_err());
+        assert!(invitation("velorbit:invalid").is_err());
         assert!(invitation(&"x".repeat(orqwa_net::code::MAX_PASTE_BYTES + 1)).is_err());
         let mut course = invite(Setup::default(), false);
         course.route = RouteHash([9; 32]);
