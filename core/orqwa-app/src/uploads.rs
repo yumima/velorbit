@@ -768,7 +768,7 @@ fn upload_failure(error: &UploadError, name: &str, uploading: bool) -> Failure {
 /// The line under an uploaded ride's equipment that says where it was ridden, with a link
 /// (R356, R364).
 pub const VELORBIT_LINE: &str =
-    "Velorbit, free open-source indoor cycling: https://yumima.github.io/velorbit/";
+    "velo^orbit, free open-source indoor cycling: https://yumima.github.io/velorbit/";
 
 /// The ride `fit` to upload as `title`, the rider's own name for it. Without one it goes up as
 /// the app's name and its route, "velo^orbit - Furka" (R371, R383): the platform shows the date
@@ -1871,7 +1871,7 @@ mod failure_tests {
         let failure = upload_failure(&key, "intervals.icu", false);
         assert_eq!(failure.kind, Kind::ConnectAccount);
         assert_eq!(failure.args, ["intervals.icu", "copy the API key again."]);
-        let cancelled = UploadError::Rejected("You did not let Velorbit in.".to_owned());
+        let cancelled = UploadError::Rejected("You did not let velo^orbit in.".to_owned());
         assert_eq!(
             upload_failure(&cancelled, "Strava", false).kind,
             Kind::ConnectAccount

@@ -203,14 +203,14 @@ func _show_permission(access: String) -> void:
 			message = tr("Microphone access allowed. Try the microphone again when ready.")
 		"denied":
 			message = tr(
-				"Allow Velorbit in macOS System Settings → Privacy & Security → Microphone, then restart Velorbit."
+				"Allow velo^orbit in macOS System Settings → Privacy & Security → Microphone, then restart velo^orbit."
 			)
 		"restricted":
 			message = tr(
 				"Microphone access is restricted by macOS. Check your device's privacy policy."
 			)
 		"unavailable":
-			message = tr("Run the downloaded Velorbit app to request microphone access on macOS.")
+			message = tr("Run the downloaded velo^orbit app to request microphone access on macOS.")
 		_:
 			return
 	for hint: Label in [_permission_hint, _dialog.permission_hint]:

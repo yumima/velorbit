@@ -120,7 +120,7 @@ func _appearance_row() -> HBoxContainer:
 	_appearance.custom_minimum_size = Vector2(240, 0)
 	_appearance.item_selected.connect(_on_appearance_selected)
 	row.add_child(_appearance)
-	_restart_note.text = tr("Applies when Velorbit restarts.")
+	_restart_note.text = tr("Applies when velo^orbit restarts.")
 	_restart_note.add_theme_color_override("font_color", UiTheme.MUTED)
 	_restart_note.visible = false
 	row.add_child(_restart_note)

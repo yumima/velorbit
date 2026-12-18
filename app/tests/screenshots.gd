@@ -779,7 +779,7 @@ func _keep_a_world(orqwa: OrqwaApp) -> void:
 
 
 func _software_render(world: RideWorld) -> void:
-	if OS.get_environment("ORQWA_RENDER_SOFTWARE") != "1":
+	if OS.get_environment("VELORBIT_RENDER_SOFTWARE") != "1":
 		return
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA

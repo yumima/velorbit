@@ -208,7 +208,7 @@ async fn the_page_speaks_the_riders_language_shows_the_logo_and_loads_nothing_fr
         );
         assert!(
             !page.contains("<title id="),
-            "the header says Velorbit once"
+            "the header says velo^orbit once"
         );
         assert!(page.contains("Content-Security-Policy: default-src 'none';"));
         assert!(page.contains("Referrer-Policy: no-referrer"));

@@ -67,7 +67,7 @@ uninstalling deletes velo^orbit's data on the tablet.
 
 ### Uninstalling
 
-Choose **Settings → About → Uninstall Velorbit…**, or use your system's own uninstaller. On Linux,
+Choose **Settings → About → Uninstall velo^orbit…**, or use your system's own uninstaller. On Linux,
 `velorbit --uninstall` does it from a terminal. Your rides and settings are kept unless you choose
 to remove them; on Android they are deleted with the app.
 

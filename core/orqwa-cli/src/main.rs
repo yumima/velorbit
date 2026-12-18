@@ -41,7 +41,7 @@ const _: () = assert!(
 #[command(
     name = "orqwa-cli",
     version,
-    about = "Headless ORQWA: find and ride smart trainers"
+    about = "Headless velo^orbit: find and ride smart trainers"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -119,7 +119,7 @@ enum Command {
     #[command(hide = true)]
     WorldSeal(worlds::SealArgs),
     /// Make a key (a root or a world key), encrypted with
-    /// `ORQWA_KEY_PASSWORD`; its public half goes beside it as `*.pub.json`.
+    /// `VELORBIT_KEY_PASSWORD`; its public half goes beside it as `*.pub.json`.
     #[command(hide = true)]
     KeyNew {
         /// Where to write the key.

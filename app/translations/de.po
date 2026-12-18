@@ -113,7 +113,7 @@ msgid "%s not found"
 msgstr "%s nicht gefunden"
 
 msgid "About"
-msgstr "Über Velorbit"
+msgstr "Über velo^orbit"
 
 msgid "Below 60 fps: a lower graphics quality (Settings → Graphics) runs smoother."
 msgstr "Unter 60 fps: Eine niedrigere Grafikqualität (Einstellungen → Grafik) läuft flüssiger."
@@ -214,8 +214,8 @@ msgstr "Video hinzufügen …"
 msgid "Added to your workouts."
 msgstr "Zu deinen Trainings hinzugefügt."
 
-msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. Once they reach the limit, the worlds ridden longest ago are deleted. If an update changes how the world looks, regenerate it from the course page."
-msgstr "Velorbit behält jede gerenderte Welt nach dem Erstellen auf diesem Computer, damit Fahrten auf dieser Route sofort starten. Eine gespeicherte Welt belegt etwa 10 MB pro Kilometer. Ist die Grenze erreicht, werden die am längsten nicht gefahrenen Welten gelöscht. Ändert ein Update das Aussehen, erstelle die Welt auf ihrer Routenseite neu."
+msgid "velo^orbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. Once they reach the limit, the worlds ridden longest ago are deleted. If an update changes how the world looks, regenerate it from the course page."
+msgstr "velo^orbit behält jede gerenderte Welt nach dem Erstellen auf diesem Computer, damit Fahrten auf dieser Route sofort starten. Eine gespeicherte Welt belegt etwa 10 MB pro Kilometer. Ist die Grenze erreicht, werden die am längsten nicht gefahrenen Welten gelöscht. Ändert ein Update das Aussehen, erstelle die Welt auf ihrer Routenseite neu."
 
 msgid "For more detailed 3D worlds, download the regions you ride in, then open a course to save that map detail in its .oqc file. Share the file, and the other rider can use the detail offline without downloading the region."
 msgstr "Möchtest du detailreichere 3D-Welten? Lade die Regionen herunter, in denen du fährst, und öffne dann eine Route, um die Kartendetails in ihrer .oqc-Datei zu speichern. Teile die Datei, damit andere offline mit diesen Details fahren können, ohne die Region erneut herunterzuladen."
@@ -277,8 +277,8 @@ msgstr "Rust-Bibliotheken"
 msgid "Settings"
 msgstr "Einstellungen"
 
-msgid "Velorbit is free software under the GNU General Public License, version 3:"
-msgstr "Velorbit ist freie Software unter der GNU General Public License, Version 3:"
+msgid "velo^orbit is free software under the GNU General Public License, version 3:"
+msgstr "velo^orbit ist freie Software unter der GNU General Public License, Version 3:"
 
 msgid "Version %s"
 msgstr "Version %s"
@@ -1109,8 +1109,8 @@ msgstr "%s wird geprüft …"
 msgid "Loading the course"
 msgstr "Route wird geladen"
 
-msgid "Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
-msgstr "Melde dich im Browser bei %s an und erlaube Velorbit, deine Aktivitäten hochzuladen. Komm dann hierher zurück."
+msgid "Log in to %s in your browser and let velo^orbit upload your rides. Then come back here."
+msgstr "Melde dich im Browser bei %s an und erlaube velo^orbit, deine Aktivitäten hochzuladen. Komm dann hierher zurück."
 
 msgid "Low"
 msgstr "Niedrig"
@@ -1184,8 +1184,8 @@ msgstr "Name"
 msgid "Name the course"
 msgstr "Route benennen"
 
-msgid "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
-msgstr "Für automatisches Hochladen. Die nötige Anwendung können auf Strava nur Abonnenten anlegen; ohne Abo lädst du stattdessen im Verlauf mit \"Auf Strava hochladen\" hoch. Lege auf der Seite unten eine Anwendung mit beliebigem Namen an, mit \"Website\" https://yumima.github.io/velorbit/ und \"Authorization Callback Domain\" localhost, und kopiere ihre \"Client ID\" und ihr \"Client Secret\" hierher. Velorbit öffnet dann einmal Strava zum Anmelden."
+msgid "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. velo^orbit then opens Strava to sign in once."
+msgstr "Für automatisches Hochladen. Die nötige Anwendung können auf Strava nur Abonnenten anlegen; ohne Abo lädst du stattdessen im Verlauf mit \"Auf Strava hochladen\" hoch. Lege auf der Seite unten eine Anwendung mit beliebigem Namen an, mit \"Website\" https://yumima.github.io/velorbit/ und \"Authorization Callback Domain\" localhost, und kopiere ihre \"Client ID\" und ihr \"Client Secret\" hierher. velo^orbit öffnet dann einmal Strava zum Anmelden."
 
 msgid "Neuromuscular"
 msgstr "Neuromuskulär"
@@ -1265,8 +1265,8 @@ msgstr "Normalisiert"
 msgid "Normalized power"
 msgstr "Normalisierte Leistung"
 
-msgid "Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
-msgstr "Nicht erlaubt. Setze in den Android-Einstellungen für Velorbit Fotos und Videos auf Alle zulassen."
+msgid "Not allowed. In Android's settings for velo^orbit, set Photos and videos to Allow all."
+msgstr "Nicht erlaubt. Setze in den Android-Einstellungen für velo^orbit Fotos und Videos auf Alle zulassen."
 
 msgid "Not connected"
 msgstr "Nicht verbunden"
@@ -1407,8 +1407,8 @@ msgstr "Fortschritt"
 msgid "Quality"
 msgstr "Qualität"
 
-msgid "Quit Velorbit?"
-msgstr "Velorbit beenden?"
+msgid "Quit velo^orbit?"
+msgstr "velo^orbit beenden?"
 
 msgid "Quit without saving"
 msgstr "Ohne Speichern beenden"
@@ -1729,8 +1729,8 @@ msgstr "Die ausgewählte Plattform wird nicht unterstützt."
 msgid "The video and the route do not match."
 msgstr "Video und Route passen nicht zusammen."
 
-msgid "This device lets no app install apps, so Velorbit cannot update itself."
-msgstr "Dieses Gerät lässt keine App Apps installieren, darum kann sich Velorbit nicht selbst aktualisieren."
+msgid "This device lets no app install apps, so velo^orbit cannot update itself."
+msgstr "Dieses Gerät lässt keine App Apps installieren, darum kann sich velo^orbit nicht selbst aktualisieren."
 
 msgid "If Advanced Protection is on, turn it off in Android's settings."
 msgstr "Ist das erweiterte Sicherheitsprogramm an, schalte es in den Android-Einstellungen aus."
@@ -1786,11 +1786,11 @@ msgstr "Zeiten"
 msgid "To go"
 msgstr "Distanz übrig"
 
-msgid "Velorbit could not connect. Go back to Velorbit to try again."
-msgstr "Die Verbindung mit Velorbit ist fehlgeschlagen. Kehre zu Velorbit zurück und versuche es erneut."
+msgid "velo^orbit could not connect. Go back to velo^orbit to try again."
+msgstr "Die Verbindung mit velo^orbit ist fehlgeschlagen. Kehre zu velo^orbit zurück und versuche es erneut."
 
-msgid "Velorbit could not start."
-msgstr "Beim Starten von Velorbit ist ein Fehler aufgetreten."
+msgid "velo^orbit could not start."
+msgstr "Beim Starten von velo^orbit ist ein Fehler aufgetreten."
 
 msgid "ORQWA courses"
 msgstr "ORQWA-Routen"
@@ -1813,8 +1813,8 @@ msgstr "Damit wird die Welt %s mit allen ihren Routen gelöscht: %s. Deine Aktiv
 msgid "Delete world?"
 msgstr "Welt löschen?"
 
-msgid "Velorbit is connected. You can close this page."
-msgstr "Velorbit ist verbunden. Du kannst diese Seite schliessen."
+msgid "velo^orbit is connected. You can close this page."
+msgstr "velo^orbit ist verbunden. Du kannst diese Seite schliessen."
 
 msgid "Trainer"
 msgstr "Trainer"
@@ -2192,8 +2192,8 @@ msgstr "Smartphones und Tablets mit der alten Adresse können die Fahrt nicht me
 msgid "Port"
 msgstr "Port"
 
-msgid "Reconnecting to Velorbit…"
-msgstr "Verbinde erneut mit Velorbit…"
+msgid "Reconnecting to velo^orbit…"
+msgstr "Verbinde erneut mit velo^orbit…"
 
 msgid "Same Wi-Fi: scan the code or open the address on the phone or tablet."
 msgstr "Im selben WLAN: Code scannen oder Adresse auf dem Smartphone oder Tablet öffnen."
@@ -2204,17 +2204,17 @@ msgstr "Bildschirm eingeschaltet lassen."
 msgid "Phone or tablet"
 msgstr "Smartphone oder Tablet"
 
-msgid "Start a ride in Velorbit"
-msgstr "Starte eine Fahrt in Velorbit"
+msgid "Start a ride in velo^orbit"
+msgstr "Starte eine Fahrt in velo^orbit"
 
-msgid "This address no longer works: scan the new code in Velorbit."
-msgstr "Diese Adresse gilt nicht mehr: Scanne den neuen Code in Velorbit."
+msgid "This address no longer works: scan the new code in velo^orbit."
+msgstr "Diese Adresse gilt nicht mehr: Scanne den neuen Code in velo^orbit."
 
 msgid "This computer has no network: connect it to the same Wi-Fi as the phone or tablet."
 msgstr "Dieser Computer hat kein Netzwerk: Verbinde ihn mit demselben WLAN wie Smartphone oder Tablet."
 
-msgid "Velorbit remote"
-msgstr "Velorbit-Fernbedienung"
+msgid "velo^orbit remote"
+msgstr "velo^orbit-Fernbedienung"
 
 msgid "Waiting…"
 msgstr "Warte…"
@@ -2270,17 +2270,17 @@ msgstr "Nach Updates suchen"
 msgid "Could not download the update."
 msgstr "Das Update konnte nicht heruntergeladen werden."
 
-msgid "Could not look for a newer version of Velorbit."
-msgstr "Es konnte nicht nach einer neueren Version von Velorbit gesucht werden."
+msgid "Could not look for a newer version of velo^orbit."
+msgstr "Es konnte nicht nach einer neueren Version von velo^orbit gesucht werden."
 
 msgid "Could not start the update's installer."
 msgstr "Das Installationsprogramm des Updates konnte nicht gestartet werden."
 
-msgid "Downloading Velorbit %s…"
-msgstr "Velorbit %s wird heruntergeladen …"
+msgid "Downloading velo^orbit %s…"
+msgstr "velo^orbit %s wird heruntergeladen …"
 
-msgid "Installing Velorbit %s…"
-msgstr "Velorbit %s wird installiert …"
+msgid "Installing velo^orbit %s…"
+msgstr "velo^orbit %s wird installiert …"
 
 msgid "Later"
 msgstr "Später"
@@ -2294,18 +2294,18 @@ msgstr "Suche nach Updates …"
 msgid "Open the release page"
 msgstr "Release-Seite öffnen"
 
-msgid "Velorbit %s is available."
-msgstr "Velorbit %s ist verfügbar."
+msgid "velo^orbit %s is available."
+msgstr "velo^orbit %s ist verfügbar."
 
 #: app/ui/picked_file.gd
-msgid "Velorbit cannot open %s: it opens %s files."
-msgstr "Velorbit kann %s nicht öffnen: Es öffnet Dateien vom Typ %s."
+msgid "velo^orbit cannot open %s: it opens %s files."
+msgstr "velo^orbit kann %s nicht öffnen: Es öffnet Dateien vom Typ %s."
 
 msgid "Your rides and settings are kept."
 msgstr "Deine Fahrten und Einstellungen bleiben erhalten."
 
-msgid "Velorbit is up to date."
-msgstr "Velorbit ist auf dem neuesten Stand."
+msgid "velo^orbit is up to date."
+msgstr "velo^orbit ist auf dem neuesten Stand."
 
 msgid "Update available"
 msgstr "Update verfügbar"
@@ -2400,8 +2400,8 @@ msgstr "Sachlich"
 msgid "Voice"
 msgstr "Tonfall"
 
-msgid "How Velorbit tells you of climbs topped, milestones and records during the ride"
-msgstr "Wie Velorbit dir während der Fahrt von geschafften Anstiegen, Meilensteinen und Rekorden erzählt"
+msgid "How velo^orbit tells you of climbs topped, milestones and records during the ride"
+msgstr "Wie velo^orbit dir während der Fahrt von geschafften Anstiegen, Meilensteinen und Rekorden erzählt"
 
 msgid "{power} for {duration} is a new best for you!"
 msgstr "{power} über {duration}, das ist eine neue Bestleistung für dich!"
@@ -2617,7 +2617,7 @@ msgid "Connection lost. Reconnecting… Your local ride continues."
 msgstr "Verbindung unterbrochen. Verbinde erneut… Deine lokale Fahrt läuft weiter."
 
 msgid "Trying for another %s. You keep your place in the group."
-msgstr "Velorbit versucht es noch %s lang. Dein Platz in der Gruppe bleibt reserviert."
+msgstr "velo^orbit versucht es noch %s lang. Dein Platz in der Gruppe bleibt reserviert."
 
 msgid "Reconnect now"
 msgstr "Jetzt erneut verbinden"
@@ -2640,11 +2640,11 @@ msgstr "Der Organisator hat dich aus der Gruppe entfernt. Deine lokale Fahrt lä
 msgid "The organizer ended the group. Your local ride continues."
 msgstr "Der Organisator hat die Gruppe beendet. Deine lokale Fahrt läuft weiter."
 
-msgid "This invitation is from a newer Velorbit version. Update Velorbit to join."
-msgstr "Diese Einladung stammt aus einer neueren Velorbit-Version. Aktualisiere Velorbit, um beizutreten."
+msgid "This invitation is from a newer velo^orbit version. Update velo^orbit to join."
+msgstr "Diese Einladung stammt aus einer neueren velo^orbit-Version. Aktualisiere velo^orbit, um beizutreten."
 
-msgid "This invitation is from an older Velorbit version. Ask the organizer to update Velorbit and send a new invitation."
-msgstr "Diese Einladung stammt aus einer älteren Velorbit-Version. Bitte den Organisator, Velorbit zu aktualisieren und eine neue Einladung zu senden."
+msgid "This invitation is from an older velo^orbit version. Ask the organizer to update velo^orbit and send a new invitation."
+msgstr "Diese Einladung stammt aus einer älteren velo^orbit-Version. Bitte den Organisator, velo^orbit zu aktualisieren und eine neue Einladung zu senden."
 
 msgid "%s ft"
 msgstr "%s ft"
@@ -2779,8 +2779,8 @@ msgid "%s chose Some together, some elsewhere"
 msgstr "Gewählt von %s: Einige zusammen, andere woanders"
 
 #: app/scenes/group_rides_tab.gd
-msgid "Velorbit could not join with this invitation. See Technical details for more information."
-msgstr "Velorbit konnte mit dieser Einladung nicht beitreten. Mehr Informationen findest du unter Technische Details."
+msgid "velo^orbit could not join with this invitation. See Technical details for more information."
+msgstr "velo^orbit konnte mit dieser Einladung nicht beitreten. Mehr Informationen findest du unter Technische Details."
 
 msgid "Send this reply to %s by chat, email or text message"
 msgstr "Sende diese Antwort per Chat, E-Mail oder SMS an %s"
@@ -3062,8 +3062,8 @@ msgstr "%s hat noch nicht zugesagt, als Vertretung einzuspringen."
 msgid "Choose a fallback now to ask for their consent."
 msgstr "Wähle jetzt eine Vertretung, um sie um ihre Zustimmung zu bitten."
 
-msgid "Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows Velorbit to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
-msgstr "Möchtest du als Organisator einspringen, falls während einer Fahrt die Verbindung des Organisators abbricht? Deine Zusage gilt, solange du in dieser Gruppe bleibst. Mit deiner Zustimmung darf Velorbit beim Vorbereiten der Vertretung Verbindungsadressen mit allen in dieser Gruppe teilen. Dabei gelten deine Verbindungseinstellungen."
+msgid "Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows velo^orbit to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
+msgstr "Möchtest du als Organisator einspringen, falls während einer Fahrt die Verbindung des Organisators abbricht? Deine Zusage gilt, solange du in dieser Gruppe bleibst. Mit deiner Zustimmung darf velo^orbit beim Vorbereiten der Vertretung Verbindungsadressen mit allen in dieser Gruppe teilen. Dabei gelten deine Verbindungseinstellungen."
 
 msgid "A friend must join before you can choose a fallback organizer."
 msgstr "Ein Freund muss der Gruppe beitreten, bevor du eine Vertretung wählen kannst."
@@ -3169,16 +3169,16 @@ msgid "Choose where your group will ride before inviting friends. Friends who jo
 msgstr "Wähle vor dem Einladen, wo eure Gruppe fährt. Wer beitritt, verbindet sich genauso."
 
 #: app/ui/group_connection_dialog.gd
-msgid "Velorbit could not create the ride. See Technical details for more information."
-msgstr "Velorbit konnte die Fahrt nicht erstellen. Mehr Informationen findest du unter Technische Details."
+msgid "velo^orbit could not create the ride. See Technical details for more information."
+msgstr "velo^orbit konnte die Fahrt nicht erstellen. Mehr Informationen findest du unter Technische Details."
 
 #: app/ui/group_connection_dialog.gd
 msgid "STUN servers"
 msgstr "STUN-Server"
 
 #: app/ui/group_connection_dialog.gd
-msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
-msgstr "Die Dienste, die deine Internetadresse ermitteln. Lass das Feld leer für die angezeigten öffentlichen oder gib bis zu vier eigene als Name:Port ein, durch Kommas getrennt. Mit zwei oder mehr erkennt Velorbit, ob dich Personen an anderen Orten erreichen können."
+msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, velo^orbit can tell whether friends can reach you."
+msgstr "Die Dienste, die deine Internetadresse ermitteln. Lass das Feld leer für die angezeigten öffentlichen oder gib bis zu vier eigene als Name:Port ein, durch Kommas getrennt. Mit zwei oder mehr erkennt velo^orbit, ob dich Personen an anderen Orten erreichen können."
 
 #: app/ui/group_connection_dialog.gd
 msgid "Enter up to four servers, each as name or name:port, separated by commas."
@@ -3209,12 +3209,12 @@ msgid "How to check"
 msgstr "So prüfst du es"
 
 #: app/scenes/group_rides_tab.gd
-msgid "Velorbit could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
-msgstr "Velorbit konnte nicht feststellen, ob Freunde in anderen Haushalten dich erreichen. Wenn niemand beitreten kann, lass eine Person aus einem anderen Haushalt die Fahrt erstellen."
+msgid "velo^orbit could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
+msgstr "velo^orbit konnte nicht feststellen, ob Freunde in anderen Haushalten dich erreichen. Wenn niemand beitreten kann, lass eine Person aus einem anderen Haushalt die Fahrt erstellen."
 
 #: app/scenes/group_rides_tab.gd
-msgid "Velorbit could not tell whether friends at other homes could reach you as organizer."
-msgstr "Velorbit konnte nicht feststellen, ob Freunde in anderen Haushalten dich als organisierende Person erreichen würden."
+msgid "velo^orbit could not tell whether friends at other homes could reach you as organizer."
+msgstr "velo^orbit konnte nicht feststellen, ob Freunde in anderen Haushalten dich als organisierende Person erreichen würden."
 msgid "Microphone level"
 msgstr "Mikrofonpegel"
 
@@ -3230,14 +3230,14 @@ msgstr "Erlaube den Mikrofonzugriff im macOS-Dialog und versuche es dann erneut.
 msgid "Microphone access allowed. Try the microphone again when ready."
 msgstr "Mikrofonzugriff erlaubt. Starte den Test oder aktiviere das Mikrofon erneut, wenn du bereit bist."
 
-msgid "Allow Velorbit in macOS System Settings → Privacy & Security → Microphone, then restart Velorbit."
-msgstr "Erlaube Velorbit unter macOS-Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon und starte Velorbit neu."
+msgid "Allow velo^orbit in macOS System Settings → Privacy & Security → Microphone, then restart velo^orbit."
+msgstr "Erlaube velo^orbit unter macOS-Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon und starte velo^orbit neu."
 
 msgid "Microphone access is restricted by macOS. Check your device's privacy policy."
 msgstr "macOS schränkt den Mikrofonzugriff ein. Prüfe die Datenschutzvorgaben deines Geräts."
 
-msgid "Run the downloaded Velorbit app to request microphone access on macOS."
-msgstr "Starte die heruntergeladene Velorbit-App, um unter macOS den Mikrofonzugriff anzufragen."
+msgid "Run the downloaded velo^orbit app to request microphone access on macOS."
+msgstr "Starte die heruntergeladene velo^orbit-App, um unter macOS den Mikrofonzugriff anzufragen."
 
 msgid "Age"
 msgstr "Alter"
@@ -3462,8 +3462,8 @@ msgstr "Die Vorbereitung dieser Strecke benötigt etwa %s zusätzlichen Arbeitss
 msgid "World"
 msgstr "Welt"
 
-msgid "Could not check Android's available memory. Reopen Velorbit and try again."
-msgstr "Der verfügbare Arbeitsspeicher von Android konnte nicht geprüft werden. Öffne Velorbit erneut und versuche es noch einmal."
+msgid "Could not check Android's available memory. Reopen velo^orbit and try again."
+msgstr "Der verfügbare Arbeitsspeicher von Android konnte nicht geprüft werden. Öffne velo^orbit erneut und versuche es noch einmal."
 
 msgid "Android reports low memory (%s available). Close other apps or lower View distance, then reopen the course."
 msgstr "Android meldet zu wenig Arbeitsspeicher (%s verfügbar). Schließe andere Apps oder reduziere die Sichtweite und öffne die Strecke erneut."
@@ -3621,8 +3621,8 @@ msgstr "E-Mail"
 msgid "Password"
 msgstr "Passwort"
 
-msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password."
-msgstr "Öffne auf Ride with GPS die Seite \"API clients\" und lege einen Client an (der Name ist beliebig), dann kopiere seinen API-Schlüssel hierher. Melde dich einmal mit deiner E-Mail-Adresse und deinem Passwort von Ride with GPS an: Velorbit behält auf diesem Computer ein Anmelde-Token, nie das Passwort."
+msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: velo^orbit keeps a sign-in token on this computer, never the password."
+msgstr "Öffne auf Ride with GPS die Seite \"API clients\" und lege einen Client an (der Name ist beliebig), dann kopiere seinen API-Schlüssel hierher. Melde dich einmal mit deiner E-Mail-Adresse und deinem Passwort von Ride with GPS an: velo^orbit behält auf diesem Computer ein Anmelde-Token, nie das Passwort."
 
 msgid "Ride with GPS"
 msgstr "Ride with GPS"
@@ -3630,14 +3630,14 @@ msgstr "Ride with GPS"
 msgid "Stop waiting"
 msgstr "Nicht mehr warten"
 
-msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
-msgstr "Velorbit findet deinen Download-Ordner nicht. Exportiere die Route und nimm dann \"Importieren\"."
+msgid "velo^orbit cannot find your Downloads folder. Export the route, then use Import."
+msgstr "velo^orbit findet deinen Download-Ordner nicht. Exportiere die Route und nimm dann \"Importieren\"."
 
 msgid "Stopped waiting for a route from Ride with GPS after half an hour."
 msgstr "Nach einer halben Stunde wird nicht mehr auf eine Route von Ride with GPS gewartet."
 
-msgid "%s holds no route Velorbit can read. Still waiting for one."
-msgstr "%s enthält keine Route, die Velorbit lesen kann. Es wird weiter gewartet."
+msgid "%s holds no route velo^orbit can read. Still waiting for one."
+msgstr "%s enthält keine Route, die velo^orbit lesen kann. Es wird weiter gewartet."
 
 msgid "Sign-in expired: connect %s again"
 msgstr "Anmeldung abgelaufen: verbinde %s erneut"
@@ -3791,14 +3791,14 @@ msgstr "Ersetzt das verbundene Gerät"
 msgid "Scans on open. Saved devices reconnect automatically."
 msgstr "Sucht beim Öffnen. Gespeicherte Geräte verbinden sich automatisch."
 
-msgid "Uninstall Velorbit…"
-msgstr "Velorbit deinstallieren…"
+msgid "Uninstall velo^orbit…"
+msgstr "velo^orbit deinstallieren…"
 
-msgid "Install Velorbit"
-msgstr "Velorbit installieren"
+msgid "Install velo^orbit"
+msgstr "velo^orbit installieren"
 
-msgid "Install Velorbit on this computer?"
-msgstr "Velorbit auf diesem Computer installieren?"
+msgid "Install velo^orbit on this computer?"
+msgstr "velo^orbit auf diesem Computer installieren?"
 
 msgid "It is added to your applications menu and dock, and keeps itself up to date."
 msgstr "Es erscheint im Anwendungsmenü und im Dock und hält sich selbst aktuell."
@@ -3809,11 +3809,11 @@ msgstr "Installieren"
 msgid "Not now"
 msgstr "Nicht jetzt"
 
-msgid "Uninstall Velorbit"
-msgstr "Velorbit deinstallieren"
+msgid "Uninstall velo^orbit"
+msgstr "velo^orbit deinstallieren"
 
-msgid "Velorbit is removed from this computer and quits."
-msgstr "Velorbit wird von diesem Computer entfernt und beendet."
+msgid "velo^orbit is removed from this computer and quits."
+msgstr "velo^orbit wird von diesem Computer entfernt und beendet."
 
 msgid "Also delete my rides, courses and settings"
 msgstr "Auch meine Fahrten, Strecken und Einstellungen löschen"
@@ -3821,50 +3821,50 @@ msgstr "Auch meine Fahrten, Strecken und Einstellungen löschen"
 msgid "Uninstall"
 msgstr "Deinstallieren"
 
-msgid "Velorbit"
-msgstr "Velorbit"
+msgid "velo^orbit"
+msgstr "velo^orbit"
 
-msgid "Velorbit could not install itself: %s"
-msgstr "Velorbit konnte sich nicht installieren: %s"
+msgid "velo^orbit could not install itself: %s"
+msgstr "velo^orbit konnte sich nicht installieren: %s"
 
-msgid "Velorbit could not be uninstalled: %s"
-msgstr "Velorbit konnte nicht deinstalliert werden: %s"
+msgid "velo^orbit could not be uninstalled: %s"
+msgstr "velo^orbit konnte nicht deinstalliert werden: %s"
 
-msgid "Velorbit is installed: open it from your applications menu."
-msgstr "Velorbit ist installiert: Öffne es über das Anwendungsmenü."
+msgid "velo^orbit is installed: open it from your applications menu."
+msgstr "velo^orbit ist installiert: Öffne es über das Anwendungsmenü."
 
-msgid "Velorbit is uninstalled, and your rides, courses and settings are deleted."
-msgstr "Velorbit ist deinstalliert, und deine Fahrten, Strecken und Einstellungen sind gelöscht."
+msgid "velo^orbit is uninstalled, and your rides, courses and settings are deleted."
+msgstr "velo^orbit ist deinstalliert, und deine Fahrten, Strecken und Einstellungen sind gelöscht."
 
-msgid "Velorbit is uninstalled. Your rides, courses and settings are kept."
-msgstr "Velorbit ist deinstalliert. Deine Fahrten, Strecken und Einstellungen bleiben erhalten."
+msgid "velo^orbit is uninstalled. Your rides, courses and settings are kept."
+msgstr "velo^orbit ist deinstalliert. Deine Fahrten, Strecken und Einstellungen bleiben erhalten."
 
 msgid "Install updates automatically"
 msgstr "Updates automatisch installieren"
 
-msgid "It is installed when you quit Velorbit (Windows asks for your permission) and opens next time."
-msgstr "Sie wird installiert, wenn du Velorbit beendest (Windows fragt nach deiner Erlaubnis), und öffnet sich beim nächsten Mal."
+msgid "It is installed when you quit velo^orbit (Windows asks for your permission) and opens next time."
+msgstr "Sie wird installiert, wenn du velo^orbit beendest (Windows fragt nach deiner Erlaubnis), und öffnet sich beim nächsten Mal."
 
-msgid "It opens the next time you start Velorbit."
-msgstr "Sie öffnet sich, wenn du Velorbit das nächste Mal startest."
+msgid "It opens the next time you start velo^orbit."
+msgstr "Sie öffnet sich, wenn du velo^orbit das nächste Mal startest."
 
 msgid "Restart now"
 msgstr "Jetzt neu starten"
 
-msgid "The new version is downloaded in the background and opens the next time you start Velorbit"
-msgstr "Die neue Version wird im Hintergrund geladen und öffnet sich, wenn du Velorbit das nächste Mal startest"
+msgid "The new version is downloaded in the background and opens the next time you start velo^orbit"
+msgstr "Die neue Version wird im Hintergrund geladen und öffnet sich, wenn du velo^orbit das nächste Mal startest"
 
 msgid "Update ready"
 msgstr "Update bereit"
 
-msgid "Velorbit %s is ready."
-msgstr "Velorbit %s ist bereit."
+msgid "velo^orbit %s is ready."
+msgstr "velo^orbit %s ist bereit."
 
-msgid "When Velorbit starts, then every few hours, never during a ride"
-msgstr "Beim Start von Velorbit, dann alle paar Stunden, nie während einer Fahrt"
+msgid "When velo^orbit starts, then every few hours, never during a ride"
+msgstr "Beim Start von velo^orbit, dann alle paar Stunden, nie während einer Fahrt"
 
-msgid "Velorbit could not restart. The new version opens the next time you start it."
-msgstr "Velorbit konnte nicht neu starten. Die neue Version öffnet sich, wenn du Velorbit das nächste Mal startest."
+msgid "velo^orbit could not restart. The new version opens the next time you start it."
+msgstr "velo^orbit konnte nicht neu starten. Die neue Version öffnet sich, wenn du velo^orbit das nächste Mal startest."
 
 msgid "%d new routes in the public library."
 msgstr "%d neue Routen in der öffentlichen Bibliothek."
@@ -3920,8 +3920,8 @@ msgstr "Problem melden"
 msgid "Ridden"
 msgstr "Gefahren"
 
-msgid "Routes shared with every Velorbit rider, to find and ride"
-msgstr "Routen für alle, die mit Velorbit fahren: zum Finden und Fahren"
+msgid "Routes shared with every velo^orbit rider, to find and ride"
+msgstr "Routen für alle, die mit velo^orbit fahren: zum Finden und Fahren"
 
 msgid "Routes you imported, pasted or made: on this computer only"
 msgstr "Routen, die du importiert, eingefügt oder erstellt hast: nur auf diesem Computer"
@@ -3953,8 +3953,8 @@ msgstr "Die öffentliche Bibliothek ist aktuell: %d Routen."
 msgid "This route cannot be downloaded."
 msgstr "Diese Route lässt sich nicht laden."
 
-msgid "To ride it, Velorbit downloads it from Ride with GPS into My routes."
-msgstr "Zum Fahren lädt Velorbit sie von Ride with GPS in deine Routen."
+msgid "To ride it, velo^orbit downloads it from Ride with GPS into My routes."
+msgstr "Zum Fahren lädt velo^orbit sie von Ride with GPS in deine Routen."
 
 msgid "Wait for the route being downloaded, then try again."
 msgstr "Warte, bis die Route geladen ist, und versuche es dann noch einmal."
@@ -3974,8 +3974,8 @@ msgstr "Dunkler Modus"
 msgid "Light mode"
 msgstr "Heller Modus"
 
-msgid "Applies when Velorbit restarts."
-msgstr "Gilt nach einem Neustart von Velorbit."
+msgid "Applies when velo^orbit restarts."
+msgstr "Gilt nach einem Neustart von velo^orbit."
 
 msgid "1. Click Choose files.\n2. Press Ctrl+L, then Ctrl+V, then Enter."
 msgstr "1. Klicke auf \"Choose files\".\n2. Drücke Ctrl+L, dann Ctrl+V, dann Enter."
@@ -4010,8 +4010,8 @@ msgstr "Auf Strava hochladen"
 msgid "Upload to Strava…"
 msgstr "Auf Strava hochladen …"
 
-msgid "Velorbit saved the ride to your Downloads folder:"
-msgstr "Velorbit hat die Fahrt in deinem Download-Ordner gespeichert:"
+msgid "velo^orbit saved the ride to your Downloads folder:"
+msgstr "velo^orbit hat die Fahrt in deinem Download-Ordner gespeichert:"
 
 msgid "From trainer"
 msgstr "Vom Trainer"
@@ -4031,8 +4031,8 @@ msgstr "Fortsetzen (P)"
 msgid "Save the ride and see its summary"
 msgstr "Fahrt speichern und Zusammenfassung zeigen"
 
-msgid "Velorbit saves it and shows its summary, to keep or discard."
-msgstr "Velorbit speichert sie und zeigt die Zusammenfassung, zum Behalten oder Verwerfen."
+msgid "velo^orbit saves it and shows its summary, to keep or discard."
+msgstr "velo^orbit speichert sie und zeigt die Zusammenfassung, zum Behalten oder Verwerfen."
 
 msgid "It is uploaded or on its way: delete it there first."
 msgstr "Sie ist hochgeladen oder unterwegs: lösche sie zuerst dort."
@@ -4130,8 +4130,8 @@ msgstr "Kalibrieren: 1 min gleichmässig treten misst Abrollweg und Steigungsbre
 msgid "Connect the trainer first, and calibrate it outside a ride."
 msgstr "Verbinde zuerst den Trainer und kalibriere ihn ausserhalb einer Fahrt."
 
-msgid "It brakes climbs for a %d kg rider and bike; Velorbit now sends climbs for your weight."
-msgstr "Er bremst Steigungen für %d kg Fahrer und Velo; Velorbit sendet Steigungen nun für dein Gewicht."
+msgid "It brakes climbs for a %d kg rider and bike; velo^orbit now sends climbs for your weight."
+msgstr "Er bremst Steigungen für %d kg Fahrer und Velo; velo^orbit sendet Steigungen nun für dein Gewicht."
 
 msgid "It didn't show a rider weight it brakes climbs for, so climbs are sent as before."
 msgstr "Er zeigte kein Fahrergewicht, für das er Steigungen bremst; Steigungen werden wie bisher gesendet."
@@ -4288,8 +4288,8 @@ msgstr "Grösseres Ritzel (leichter)"
 msgid "Smaller cog (harder)"
 msgstr "Kleineres Ritzel (schwerer)"
 
-msgid "On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
-msgstr "Auf einem einzelnen Ritzel schaltet Velorbit die Gänge deines Fahrrads: ↑ und ↓, Bild auf und Bild ab vorne"
+msgid "On a single cog, velo^orbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
+msgstr "Auf einem einzelnen Ritzel schaltet velo^orbit die Gänge deines Fahrrads: ↑ und ↓, Bild auf und Bild ab vorne"
 
 msgid "The trainer can't brake this gear as hard as the road would: it feels lighter"
 msgstr "Der Trainer kann diesen Gang nicht so stark bremsen wie die Strasse: er fühlt sich leichter an"

@@ -45,7 +45,7 @@ With wireless debugging paired (`adb pair`, then `adb connect <address>`):
 
 ```sh
 adb install -r dist/Velorbit-android-arm64.apk
-adb logcat -s ORQWA godot
+adb logcat -s velorbit godot
 ```
 
 ## Release signing
@@ -60,13 +60,13 @@ Its owner keeps a copy and the password outside GitHub.
 
 Godot exports the APK unsigned, and `scripts/sign-android.sh` signs it afterwards. The build
 runs third-party code (crate build scripts, Gradle and its plugins) that could read any key
-within reach, so `scripts/build-android.sh` refuses to run with `ORQWA_RELEASE_KEYSTORE` set. In CI the `android` job builds with no secret; the `android-sign`
+within reach, so `scripts/build-android.sh` refuses to run with `VELORBIT_RELEASE_KEYSTORE` set. In CI the `android` job builds with no secret; the `android-sign`
 job checks out afresh, runs only the SDK's `apksigner` and holds the key. Locally, sign a build
 with the release key the same way:
 
 ```sh
-ORQWA_ANDROID_EXPORT=release ORQWA_ANDROID_UNSIGNED=1 scripts/android.sh scripts/build-android.sh release
-# then, in the Android container with ORQWA_RELEASE_KEYSTORE and ORQWA_RELEASE_KEYSTORE_PASSWORD set:
+VELORBIT_ANDROID_EXPORT=release VELORBIT_ANDROID_UNSIGNED=1 scripts/android.sh scripts/build-android.sh release
+# then, in the Android container with VELORBIT_RELEASE_KEYSTORE and VELORBIT_RELEASE_KEYSTORE_PASSWORD set:
 scripts/sign-android.sh dist/Velorbit-android-arm64-unsigned.apk dist/Velorbit-android-arm64.apk
 ```
 

@@ -56,7 +56,7 @@ func _init() -> void:
 		button.pressed.connect(func() -> void: collection_chosen.emit(button == _public))
 		switch.add_child(button)
 	_mine.tooltip_text = tr("Routes you imported, pasted or made: on this computer only")
-	_public.tooltip_text = tr("Routes shared with every Velorbit rider, to find and ride")
+	_public.tooltip_text = tr("Routes shared with every velo^orbit rider, to find and ride")
 	_mine.button_pressed = true
 	actions.add_theme_constant_override("separation", 8)
 	actions.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

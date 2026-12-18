@@ -81,7 +81,7 @@ func _init() -> void:
 	_end.pressed.connect(_ask_end)
 	row.add_child(_end)
 	_confirm_end.title = tr("End the ride?")
-	_confirm_end.dialog_text = tr("Velorbit saves it and shows its summary, to keep or discard.")
+	_confirm_end.dialog_text = tr("velo^orbit saves it and shows its summary, to keep or discard.")
 	_confirm_end.ok_button_text = tr("End ride")
 	_confirm_end.cancel_button_text = tr("Keep riding")
 	_confirm_end.confirmed.connect(_on_end_confirmed)

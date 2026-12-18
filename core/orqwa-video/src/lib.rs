@@ -33,7 +33,7 @@ pub enum VideoError {
     #[error("cannot read video: {0}")]
     Ffmpeg(#[from] ffmpeg::Error),
     /// The file's extension names no container ORQWA reads.
-    #[error("ORQWA does not read .{0} videos")]
+    #[error("velo^orbit does not read .{0} videos")]
     Unsupported(String),
     /// The file has no video stream.
     #[error("the file contains no video")]

@@ -221,10 +221,10 @@ fn a_whole_world_is_accepted_with_its_description() {
 
 // scripts/fuzz.sh runs this before fuzzing the validator from a small accepted world.
 #[test]
-#[ignore = "writes the fuzz corpus named by ORQWA_FUZZ_CORPUS"]
+#[ignore = "writes the fuzz corpus named by VELORBIT_FUZZ_CORPUS"]
 fn write_fuzz_seed() {
     let directory =
-        PathBuf::from(std::env::var_os("ORQWA_FUZZ_CORPUS").expect("corpus")).join("world");
+        PathBuf::from(std::env::var_os("VELORBIT_FUZZ_CORPUS").expect("corpus")).join("world");
     std::fs::create_dir_all(&directory).unwrap();
     let path = archive(&entries());
     validate(&path, &trust()).unwrap();

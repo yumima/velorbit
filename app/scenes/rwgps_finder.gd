@@ -95,7 +95,7 @@ func find_on_site() -> void:
 	var downloads: String = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
 	if downloads.is_empty() or not DirAccess.dir_exists_absolute(downloads):
 		told.emit(
-			tr("Velorbit cannot find your Downloads folder. Export the route, then use Import.")
+			tr("velo^orbit cannot find your Downloads folder. Export the route, then use Import.")
 		)
 		OS.shell_open(FIND_URL)
 		return
@@ -135,7 +135,7 @@ func _on_tick() -> void:
 	var path: String = arrived["path"]
 	if not arrived["route"]:
 		told.emit(
-			tr("%s holds no route Velorbit can read. Still waiting for one.") % path.get_file()
+			tr("%s holds no route velo^orbit can read. Still waiting for one.") % path.get_file()
 		)
 		return
 	told.emit("")

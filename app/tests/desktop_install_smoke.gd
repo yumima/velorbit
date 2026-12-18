@@ -29,7 +29,7 @@ func _not_installed() -> void:
 	var about: AboutPage = AboutPage.new()
 	root.add_child(about)
 	var uninstall: Array[Node] = about.find_children("*", "Button", true, false).filter(
-		func(node: Node) -> bool: return (node as Button).text == "Uninstall Velorbit…"
+		func(node: Node) -> bool: return (node as Button).text == "Uninstall velo^orbit…"
 	)
 	_check(uninstall.size() == 1, "About has the uninstall button")
 	_check(not uninstall.is_empty() and not (uninstall[0] as Button).visible, "hidden here")
@@ -49,7 +49,7 @@ func _opened_from_its_app_image() -> void:
 	root.add_child(desktop)
 	desktop.offer_if_installable()
 	await process_frame
-	var offer: ConfirmationDialog = _dialog(desktop, "Install Velorbit")
+	var offer: ConfirmationDialog = _dialog(desktop, "Install velo^orbit")
 	_check(offer != null and offer.visible, "it offers to install")
 	if offer != null:
 		_check(offer.get_ok_button().text == "Install", "Install")
@@ -66,7 +66,7 @@ func _uninstall_question() -> void:
 	root.add_child(desktop)
 	desktop.ask_uninstall()
 	await process_frame
-	var question: ConfirmationDialog = _dialog(desktop, "Uninstall Velorbit")
+	var question: ConfirmationDialog = _dialog(desktop, "Uninstall velo^orbit")
 	_check(question != null and question.visible, "it asks before uninstalling")
 	if question != null:
 		var boxes: Array[Node] = question.find_children("*", "CheckBox", true, false)
