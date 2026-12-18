@@ -484,7 +484,7 @@ mod tests {
         let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join(format!("tests/data/stored-world-{FORMAT}.bin"));
         let (whole, chunks) = stored(&sample());
-        if std::env::var_os("ORQWA_WRITE_STORED_WORLD").is_some() {
+        if std::env::var_os("VELORBIT_WRITE_STORED_WORLD").is_some() {
             let mut bytes = Vec::new();
             for part in std::iter::once(&whole).chain(&chunks) {
                 let len = u32::try_from(part.len()).unwrap();
@@ -494,7 +494,7 @@ mod tests {
             std::fs::write(&file, bytes).unwrap();
         }
         let raise = "the stored layout changed: raise stored::FORMAT, then write the new sample \
-            with ORQWA_WRITE_STORED_WORLD=1 cargo test -p orqwa-world stored";
+            with VELORBIT_WRITE_STORED_WORLD=1 cargo test -p orqwa-world stored";
         let bytes = std::fs::read(&file).unwrap_or_else(|_| panic!("{}: {raise}", file.display()));
         let mut parts = Vec::new();
         let mut rest = bytes.as_slice();

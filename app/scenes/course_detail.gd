@@ -658,7 +658,7 @@ func _on_videos_pressed() -> void:
 func _on_videos_allowed(allowed: bool) -> void:
 	if not allowed:
 		_status.text = tr(
-			"Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
+			"Not allowed. In Android's settings for velo^orbit, set Photos and videos to Allow all."
 		)
 		return
 	_load_route()

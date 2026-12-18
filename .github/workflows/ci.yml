@@ -32,8 +32,8 @@ permissions:
 # What the About tab names (R130, ADR 0018): a pull request's own branch and last commit, not
 # the merge with main that checkout builds and no branch has; a tag names no branch.
 env:
-  ORQWA_BRANCH: ${{ github.head_ref || (github.ref_type == 'branch' && github.ref_name || '') }}
-  ORQWA_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+  VELORBIT_BRANCH: ${{ github.head_ref || (github.ref_type == 'branch' && github.ref_name || '') }}
+  VELORBIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   image:
@@ -112,8 +112,8 @@ jobs:
           mkdir -p ~/.cargo/registry core/target app/.godot
           docker run --rm \
             -e CARGO_INCREMENTAL=0 \
-            -e ORQWA_BRANCH \
-            -e ORQWA_COMMIT \
+            -e VELORBIT_BRANCH \
+            -e VELORBIT_COMMIT \
             -v "$PWD:/workspaces/orqwa" \
             -v "$HOME/.cargo/registry:/usr/local/cargo/registry" \
             -w /workspaces/orqwa \
@@ -775,10 +775,10 @@ jobs:
           export_kind="${{ inputs.release && 'release' || 'debug' }}"
           docker run --rm \
             -e CARGO_INCREMENTAL=0 \
-            -e ORQWA_BRANCH \
-            -e ORQWA_COMMIT \
-            -e ORQWA_ANDROID_UNSIGNED=1 \
-            -e "ORQWA_ANDROID_EXPORT=$export_kind" \
+            -e VELORBIT_BRANCH \
+            -e VELORBIT_COMMIT \
+            -e VELORBIT_ANDROID_UNSIGNED=1 \
+            -e "VELORBIT_ANDROID_EXPORT=$export_kind" \
             -v "$PWD:/workspaces/orqwa" \
             -v "$HOME/.cargo/registry:/usr/local/cargo/registry" \
             -v "$HOME/.gradle:/root/.gradle" \
@@ -833,11 +833,11 @@ jobs:
             keys="$(mktemp -d)"
             trap 'rm -rf "$keys"' EXIT
             printf '%s' "$KEYSTORE" | base64 -d > "$keys/release.keystore"
-            export ORQWA_RELEASE_KEYSTORE="$keys/release.keystore"
-            export ORQWA_RELEASE_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+            export VELORBIT_RELEASE_KEYSTORE="$keys/release.keystore"
+            export VELORBIT_RELEASE_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
           else
             mkdir -p "$HOME/.android-debug-key"
-            export ORQWA_DEBUG_KEYSTORE="$HOME/.android-debug-key/orqwa-debug.keystore"
+            export VELORBIT_DEBUG_KEYSTORE="$HOME/.android-debug-key/orqwa-debug.keystore"
           fi
           scripts/sign-android.sh dist/Velorbit-android-arm64-unsigned.apk dist/Velorbit-android-arm64.apk
       - uses: actions/upload-artifact@v7

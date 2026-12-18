@@ -3,16 +3,16 @@
 # project copied to a build folder with what only Android needs (its export preset, ORQWA's
 # Android plugin and Godot's Android build), exported unsigned to
 # dist/Velorbit-android-arm64-unsigned.apk and signed with the debug key to
-# dist/Velorbit-android-arm64.apk. ORQWA_ANDROID_UNSIGNED=1 stops before signing, as CI does: it
+# dist/Velorbit-android-arm64.apk. VELORBIT_ANDROID_UNSIGNED=1 stops before signing, as CI does: it
 # signs in a job of its own (scripts/sign-android.sh), so the release key is never present while
-# a build runs third-party code. ORQWA_ANDROID_EXPORT=release exports Godot's release build
+# a build runs third-party code. VELORBIT_ANDROID_EXPORT=release exports Godot's release build
 # rather than its debug build, for releases.
 # The project itself stays as it is: Android's texture formats alone would re-import every
 # texture into the committed .import files.
 # Usage: scripts/android.sh scripts/build-android.sh [debug|release]
 set -eu
 
-if [ -n "${ORQWA_RELEASE_KEYSTORE:-}${ORQWA_RELEASE_KEYSTORE_PASSWORD:-}" ]; then
+if [ -n "${VELORBIT_RELEASE_KEYSTORE:-}${VELORBIT_RELEASE_KEYSTORE_PASSWORD:-}" ]; then
     echo 'The release key must not be present during a build: sign afterwards with' >&2
     echo 'scripts/sign-android.sh.' >&2
     exit 1
@@ -29,9 +29,9 @@ case "$profile" in
     release) cargo_flags="--release" ;;
     *) echo "usage: $0 [debug|release]" >&2; exit 1 ;;
 esac
-case "${ORQWA_ANDROID_EXPORT:-debug}" in
-    debug | release) export_kind="${ORQWA_ANDROID_EXPORT:-debug}" ;;
-    *) echo "ORQWA_ANDROID_EXPORT must be debug or release" >&2; exit 1 ;;
+case "${VELORBIT_ANDROID_EXPORT:-debug}" in
+    debug | release) export_kind="${VELORBIT_ANDROID_EXPORT:-debug}" ;;
+    *) echo "VELORBIT_ANDROID_EXPORT must be debug or release" >&2; exit 1 ;;
 esac
 
 # ORQWA's core, with FFmpeg as the image builds it for Android and bindgen reading Android's
@@ -89,6 +89,6 @@ rm -f "$unsigned" "$apk"
 godot --headless --path "$stage/app" "--export-$export_kind" "Android" "$unsigned"
 test -s "$unsigned" || { echo "no APK exported" >&2; exit 1; }
 echo "Built $unsigned"
-if [ -z "${ORQWA_ANDROID_UNSIGNED:-}" ]; then
+if [ -z "${VELORBIT_ANDROID_UNSIGNED:-}" ]; then
     "$root/scripts/sign-android.sh" "$unsigned" "$apk"
 fi

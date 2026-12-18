@@ -154,7 +154,7 @@ impl Places {
             missed.push(format!("the icon ({error})"));
         }
         write_file(&self.entry(), &desktop_entry(&target))
-            .map_err(io("could not add Velorbit to the applications menu"))?;
+            .map_err(io("could not add velo^orbit to the applications menu"))?;
         if let Some(shortcut) = self.shortcut()
             && let Err(error) = add_shortcut(&shortcut, &desktop_entry(&target))
         {
@@ -187,10 +187,10 @@ impl Places {
         let entry = self.entry();
         if std::fs::read_to_string(&entry).is_ok_and(|text| text.contains(MARKER)) {
             std::fs::remove_file(&entry)
-                .map_err(io("could not remove Velorbit from the applications menu"))?;
+                .map_err(io("could not remove velo^orbit from the applications menu"))?;
         }
         let _ = std::fs::remove_file(self.icon());
-        remove_if_present(&self.app_image()).map_err(io("could not remove Velorbit"))?;
+        remove_if_present(&self.app_image()).map_err(io("could not remove velo^orbit"))?;
         refresh_menu(&self.data_home);
         Ok(())
     }
@@ -240,7 +240,7 @@ fn packed_icon() -> Option<PathBuf> {
 pub fn install() -> Result<(PathBuf, Vec<String>), DesktopError> {
     let (Some(image), Some(places)) = (running_app_image(), Places::from_env()) else {
         return Err(DesktopError::Unsupported(
-            "Velorbit installs itself only from its Linux AppImage".to_owned(),
+            "velo^orbit installs itself only from its Linux AppImage".to_owned(),
         ));
     };
     places.install(&image, packed_icon().as_deref())
@@ -256,7 +256,7 @@ pub fn install() -> Result<(PathBuf, Vec<String>), DesktopError> {
 pub fn uninstall(data: &[PathBuf]) -> Result<(), DesktopError> {
     if state() != State::Installed && running_app_image().is_none() {
         return Err(DesktopError::Unsupported(
-            "This Velorbit was not installed, so there is nothing to uninstall".to_owned(),
+            "This velo^orbit was not installed, so there is nothing to uninstall".to_owned(),
         ));
     }
     // A relative path would be read from wherever Velorbit was started.
@@ -292,7 +292,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 fn uninstall_app() -> Result<(), DesktopError> {
     use std::os::windows::process::CommandExt;
     let code = windows_product_code().ok_or_else(|| {
-        DesktopError::Unsupported("Windows does not list Velorbit as installed".to_owned())
+        DesktopError::Unsupported("Windows does not list velo^orbit as installed".to_owned())
     })?;
     // As for updates: `ping` waits until Velorbit has quit, so its files can go.
     let script = format!("/S /C \"ping -n 4 127.0.0.1 >nul & msiexec /x {code} /passive\"");
@@ -307,7 +307,7 @@ fn uninstall_app() -> Result<(), DesktopError> {
 #[cfg(target_os = "macos")]
 fn uninstall_app() -> Result<(), DesktopError> {
     let bundle = mac_bundle().ok_or_else(|| {
-        DesktopError::Unsupported("Velorbit is not an installed app here".to_owned())
+        DesktopError::Unsupported("velo^orbit is not an installed app here".to_owned())
     })?;
     // The Finder moves it to the Trash, where the rider can still take it back.
     let path = bundle
@@ -319,12 +319,14 @@ fn uninstall_app() -> Result<(), DesktopError> {
     let status = Command::new("osascript")
         .args(["-e", &script])
         .status()
-        .map_err(io("could not ask the Finder to move Velorbit to the Trash"))?;
+        .map_err(io(
+            "could not ask the Finder to move velo^orbit to the Trash",
+        ))?;
     if status.success() {
         Ok(())
     } else {
         Err(DesktopError::Unsupported(
-            "The Finder did not move Velorbit to the Trash: drag it there from Applications"
+            "The Finder did not move velo^orbit to the Trash: drag it there from Applications"
                 .to_owned(),
         ))
     }
@@ -333,7 +335,7 @@ fn uninstall_app() -> Result<(), DesktopError> {
 #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
 fn uninstall_app() -> Result<(), DesktopError> {
     Err(DesktopError::Unsupported(
-        "Uninstall Velorbit as this system's other apps".to_owned(),
+        "Uninstall velo^orbit as this system's other apps".to_owned(),
     ))
 }
 
@@ -395,7 +397,7 @@ fn desktop_entry(target: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=Velorbit\n\
+         Name=velo^orbit\n\
          GenericName=Indoor cycling\n\
          Comment=Ride real routes on your smart trainer\n\
          Exec={exec}\n\
@@ -448,13 +450,13 @@ fn replace_with_copy(source: &Path, target: &Path) -> Result<(), DesktopError> {
     let fresh = target.with_extension("AppImage.new");
     let copied = std::fs::copy(source, &fresh)
         .map_err(io(format!(
-            "could not copy Velorbit to {}",
+            "could not copy velo^orbit to {}",
             parent.display()
         )))
         .and_then(|_| make_executable(&fresh))
         .and_then(|()| {
             std::fs::rename(&fresh, target).map_err(io(format!(
-                "could not put Velorbit in {}",
+                "could not put velo^orbit in {}",
                 parent.display()
             )))
         });
@@ -469,7 +471,7 @@ fn make_executable(path: &Path) -> Result<(), DesktopError> {
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))
-            .map_err(io("could not make Velorbit executable"))
+            .map_err(io("could not make velo^orbit executable"))
     }
     #[cfg(not(unix))]
     {
@@ -705,7 +707,7 @@ mod tests {
 
         places.uninstall().unwrap();
         assert!(!installed.exists() && !places.entry().exists() && !places.icon().exists());
-        assert!(!shortcut.exists(), "the shortcut goes with Velorbit");
+        assert!(!shortcut.exists(), "the shortcut goes with velo^orbit");
         assert!(std::fs::symlink_metadata(places.command()).is_err());
         assert!(rides.is_dir(), "the rider's rides stay");
         std::fs::remove_dir_all(dir).unwrap();

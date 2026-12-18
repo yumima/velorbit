@@ -36,8 +36,8 @@ fi
 status=0
 # shellcheck disable=SC2086 # tty_flags is intentionally empty or a single flag
 docker run --rm $tty_flags \
-    -e ORQWA_COMMIT="$commit" \
-    -e ORQWA_BRANCH="$branch" \
+    -e VELORBIT_COMMIT="$commit" \
+    -e VELORBIT_BRANCH="$branch" \
     -v "$root:/workspaces/orqwa" \
     -v "$git_common_dir:$git_common_dir:ro" \
     -v orqwa-cargo-registry:/usr/local/cargo/registry \

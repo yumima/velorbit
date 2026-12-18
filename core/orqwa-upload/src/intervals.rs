@@ -283,7 +283,7 @@ mod tests {
         Activity {
             fit: vec![14, 16, 0xD4, 0x08, b'.', b'F', b'I', b'T'],
             name: "Gurten & back".to_owned(),
-            description: "Ridden indoors on Velorbit".to_owned(),
+            description: "Ridden indoors on velo^orbit".to_owned(),
             external_id: "orqwa-20261012-071500".to_owned(),
             along_route: true,
         }
@@ -369,7 +369,7 @@ mod tests {
         assert!(
             text.starts_with(
                 "POST /api/v1/athlete/0/activities?name=Gurten%20%26%20back\
-                 &description=Ridden%20indoors%20on%20Velorbit\
+                 &description=Ridden%20indoors%20on%20velo%5Eorbit\
                  &external_id=orqwa-20261012-071500 "
             ),
             "{text}"

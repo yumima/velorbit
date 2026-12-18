@@ -90,8 +90,8 @@ pub fn notices(engine: &EngineCredits) -> Vec<Notice> {
         Notice {
             part: Part::Orqwa,
             text: format!(
-                "Velorbit {}\n\nVelorbit is free software under the GNU General Public License, \
-                 version 3. Its source code: {SOURCE}\n\nVelorbit is built from ORQWA, by the \
+                "velo^orbit {}\n\nvelo^orbit is free software under the GNU General Public License, \
+                 version 3. Its source code: {SOURCE}\n\nvelo^orbit is built from ORQWA, by the \
                  ORQWA contributors, under the same licence: {UPSTREAM}\n\n{GPL}",
                 orqwa_domain::version()
             ),
@@ -217,7 +217,7 @@ mod tests {
     fn orqwa_comes_with_the_gpl_and_where_its_source_is() {
         let notices = notices(&EngineCredits::default());
         let orqwa = text_of(&notices, Part::Orqwa);
-        assert!(orqwa.starts_with(&format!("Velorbit {}", orqwa_domain::version())));
+        assert!(orqwa.starts_with(&format!("velo^orbit {}", orqwa_domain::version())));
         assert!(
             orqwa.contains(UPSTREAM),
             "the work it is built from is credited"

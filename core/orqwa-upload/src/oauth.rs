@@ -145,7 +145,7 @@ async fn come_back(
             ))
         } else if let Some(error) = get("error") {
             Err(UploadError::Rejected(if error == "access_denied" {
-                "You did not let Velorbit in.".to_owned()
+                "You did not let velo^orbit in.".to_owned()
             } else {
                 format!("The login failed ({error}).")
             }))
@@ -206,7 +206,7 @@ fn page(text: &str, why: &str) -> String {
          body{{font-family:system-ui,sans-serif;background:#111318;color:#f0f2f7;\
          display:flex;align-items:center;justify-content:center;height:100vh;margin:0}}\
          main{{max-width:34rem;padding:2rem;text-align:center;line-height:1.5}}\
-         .why{{color:#a3adbd}}</style></head><body><main><h1>Velorbit</h1><p>{}</p>{why}\
+         .why{{color:#a3adbd}}</style></head><body><main><h1>velo^orbit</h1><p>{}</p>{why}\
          </main></body></html>",
         escape(text)
     )
@@ -249,7 +249,7 @@ pub async fn request_tokens(
         .map_err(|e| cannot_reach(platform, &e))?;
     if status.is_client_error() {
         return Err(UploadError::Unauthorized(format!(
-            "{platform} no longer lets Velorbit in: {} ({status}).",
+            "{platform} no longer lets velo^orbit in: {} ({status}).",
             describe(&text)
         )));
     }
@@ -304,7 +304,7 @@ pub async fn revoke(platform: &str, url: &str, client_id: &str, client_secret: &
             .map_err(|e| UploadError::Rejected(e.to_string()))
     };
     if let Err(error) = sent.await {
-        tracing::warn!(%error, platform, "cannot revoke Velorbit's access");
+        tracing::warn!(%error, platform, "cannot revoke velo^orbit's access");
     }
 }
 

@@ -64,32 +64,32 @@ fn native(name: &str, framework: &str, arch: &str) {
     println!("cargo:rerun-if-changed={source}");
 }
 
-/// The commit the About tab shows (R83, R130, ADR 0018), as `ORQWA_COMMIT`, cut to seven
+/// The commit the About tab shows (R83, R130, ADR 0018), as `VELORBIT_COMMIT`, cut to seven
 /// characters: that variable's value when set, else Git's; empty without either, e.g. built
 /// from a source archive. `scripts/dev.sh` sets the variable for worktrees, whose Git directory
 /// the container cannot see, and CI to a pull request's own last commit, as it checks out a
 /// merge of it that no branch has.
 fn commit() {
-    println!("cargo:rerun-if-env-changed=ORQWA_COMMIT");
-    let commit: String = from_env("ORQWA_COMMIT")
+    println!("cargo:rerun-if-env-changed=VELORBIT_COMMIT");
+    let commit: String = from_env("VELORBIT_COMMIT")
         .or_else(|| from_git(&["rev-parse", "--short=7", "HEAD"]))
         .unwrap_or_default()
         .chars()
         .take(7)
         .collect();
-    println!("cargo:rustc-env=ORQWA_COMMIT={commit}");
+    println!("cargo:rustc-env=VELORBIT_COMMIT={commit}");
 }
 
-/// The branch the About tab names with the commit (R130, ADR 0018), as `ORQWA_BRANCH`: that
+/// The branch the About tab names with the commit (R130, ADR 0018), as `VELORBIT_BRANCH`: that
 /// variable's value when set, as `scripts/dev.sh` and CI set it, else Git's; empty on a detached
 /// checkout, such as a tag's.
 fn branch() {
-    println!("cargo:rerun-if-env-changed=ORQWA_BRANCH");
-    let branch = from_env("ORQWA_BRANCH")
+    println!("cargo:rerun-if-env-changed=VELORBIT_BRANCH");
+    let branch = from_env("VELORBIT_BRANCH")
         .or_else(|| from_git(&["rev-parse", "--abbrev-ref", "HEAD"]))
         .filter(|branch| branch != "HEAD")
         .unwrap_or_default();
-    println!("cargo:rustc-env=ORQWA_BRANCH={branch}");
+    println!("cargo:rustc-env=VELORBIT_BRANCH={branch}");
 }
 
 /// The variable's value, `None` when unset or empty.

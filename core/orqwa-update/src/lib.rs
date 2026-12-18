@@ -411,7 +411,7 @@ pub fn install(installer: &Path, app: &Path, restart: bool) -> Result<(), Update
     {
         let _ = (installer, app, restart);
         Err(UpdateError::Install(
-            "Velorbit installs updates itself only on Windows and Linux".to_owned(),
+            "velo^orbit installs updates itself only on Windows and Linux".to_owned(),
         ))
     }
 }

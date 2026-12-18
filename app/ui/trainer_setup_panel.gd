@@ -52,7 +52,7 @@ func _init() -> void:
 	_drivetrain.add_item(tr("Single cog: virtual gears"))
 	_drivetrain.add_item(tr("Cassette: shift on the bike"))
 	_drivetrain.tooltip_text = tr(
-		"On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
+		"On a single cog, velo^orbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
 	)
 	_rollout.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_rollout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

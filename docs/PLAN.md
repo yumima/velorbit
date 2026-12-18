@@ -1344,6 +1344,8 @@ main. Each step has its own PR and preserves the security limits in ADR 0035.
   fallback during a ride after the original organizer is lost
 - [x] Group codes and connections are velo^orbit's own (R420, ADR 0100): `velorbit:` codes and
   `velorbit-group/<n>` connections; ORQWA's codes and groups are refused
+- [x] The app calls itself velo^orbit in every text riders read; programs' names stay
+  `velorbit`/`Velorbit` and developer variables are `VELORBIT_*` (R421, ADR 0100)
 - [ ] Rejoin with fresh codes during a local ride, continuing its recording, once a seat was
   given up or the organizer restarted (follow-up to #434)
 - [ ] Native microphone/headphone and audio-device permission/hotplug acceptance on supported desktops

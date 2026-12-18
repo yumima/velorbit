@@ -21,7 +21,9 @@ func _init() -> void:
 	min_size = Vector2i(560, 0)
 	var rows: VBoxContainer = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 10)
-	rows.add_child(_wrapped(tr("Velorbit saved the ride to your Downloads folder:"), UiTheme.MUTED))
+	rows.add_child(
+		_wrapped(tr("velo^orbit saved the ride to your Downloads folder:"), UiTheme.MUTED)
+	)
 	# A file name, never translated.
 	_file_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_file_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY

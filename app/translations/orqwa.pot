@@ -184,7 +184,7 @@ msgid "%s has not agreed to stand in."
 msgstr ""
 
 #: app/scenes/rwgps_finder.gd
-msgid "%s holds no route Velorbit can read. Still waiting for one."
+msgid "%s holds no route velo^orbit can read. Still waiting for one."
 msgstr ""
 
 #: app/ui/group_activity_picker.gd
@@ -524,11 +524,11 @@ msgid "All {planned} planned rides this week done."
 msgstr ""
 
 #: app/ui/group_voice_controls.gd
-msgid "Allow Velorbit in macOS System Settings → Privacy & Security → Microphone, then restart Velorbit."
+msgid "Allow microphone access in the macOS prompt, then try the microphone again."
 msgstr ""
 
 #: app/ui/group_voice_controls.gd
-msgid "Allow microphone access in the macOS prompt, then try the microphone again."
+msgid "Allow velo^orbit in macOS System Settings → Privacy & Security → Microphone, then restart velo^orbit."
 msgstr ""
 
 #: app/scenes/course_detail.gd
@@ -588,7 +588,7 @@ msgid "Applies from the next ride."
 msgstr ""
 
 #: app/ui/graphics_settings.gd
-msgid "Applies when Velorbit restarts."
+msgid "Applies when velo^orbit restarts."
 msgstr ""
 
 #: app/ui/ui_theme.gd
@@ -1324,7 +1324,7 @@ msgid "Correcting elevations"
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
-msgid "Could not check Android's available memory. Reopen Velorbit and try again."
+msgid "Could not check Android's available memory. Reopen velo^orbit and try again."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1404,7 +1404,7 @@ msgid "Could not load the workout."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
-msgid "Could not look for a newer version of Velorbit."
+msgid "Could not look for a newer version of velo^orbit."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1783,10 +1783,6 @@ msgstr ""
 msgid "Downloading %s: %s of %s"
 msgstr ""
 
-#: app/ui/update_dialog.gd
-msgid "Downloading Velorbit %s…"
-msgstr ""
-
 #: core/orqwa-app/src/import.rs
 msgid "Downloading map data"
 msgstr ""
@@ -1797,6 +1793,10 @@ msgstr ""
 
 #: core/orqwa-app/src/import.rs
 msgid "Downloading the terrain"
+msgstr ""
+
+#: app/ui/update_dialog.gd
+msgid "Downloading velo^orbit %s…"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -2188,7 +2188,7 @@ msgid "Fold the controls away"
 msgstr ""
 
 #: core/orqwa-upload/src/strava.rs
-msgid "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once."
+msgid "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. velo^orbit then opens Strava to sign in once."
 msgstr ""
 
 #: app/translations/extra-msgids.txt
@@ -2543,10 +2543,6 @@ msgstr ""
 msgid "Hover or tap a marked part."
 msgstr ""
 
-#: app/ui/profile_form.gd
-msgid "How Velorbit tells you of climbs topped, milestones and records during the ride"
-msgstr ""
-
 #: app/ui/group_listen_card.gd app/ui/group_voice_dialog.gd
 msgid "How are you listening?"
 msgstr ""
@@ -2561,6 +2557,10 @@ msgstr ""
 
 #: app/ui/group_add_row.gd app/ui/group_invite_card.gd
 msgid "How to check"
+msgstr ""
+
+#: app/ui/profile_form.gd
+msgid "How velo^orbit tells you of climbs topped, milestones and records during the ride"
 msgstr ""
 
 #: app/ui/bike_dialog.gd
@@ -2607,14 +2607,6 @@ msgstr ""
 msgid "Install"
 msgstr ""
 
-#: app/ui/desktop_install.gd
-msgid "Install Velorbit"
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Install Velorbit on this computer?"
-msgstr ""
-
 #: core/orqwa-app/src/failure.rs
 msgid "Install playerctl to control music (on Ubuntu and Debian: sudo apt install playerctl)."
 msgstr ""
@@ -2623,8 +2615,16 @@ msgstr ""
 msgid "Install updates automatically"
 msgstr ""
 
+#: app/ui/desktop_install.gd
+msgid "Install velo^orbit"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "Install velo^orbit on this computer?"
+msgstr ""
+
 #: app/ui/update_dialog.gd
-msgid "Installing Velorbit %s…"
+msgid "Installing velo^orbit %s…"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd app/scenes/history_screen.gd core/orqwa-app/src/hud.rs
@@ -2648,7 +2648,7 @@ msgid "Is back in the group after {away}."
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
-msgid "It brakes climbs for a %d kg rider and bike; Velorbit now sends climbs for your weight."
+msgid "It brakes climbs for a %d kg rider and bike; velo^orbit now sends climbs for your weight."
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
@@ -2664,7 +2664,7 @@ msgid "It is in My routes."
 msgstr ""
 
 #: app/ui/update_dialog.gd
-msgid "It is installed when you quit Velorbit (Windows asks for your permission) and opens next time."
+msgid "It is installed when you quit velo^orbit (Windows asks for your permission) and opens next time."
 msgstr ""
 
 #: app/ui/segment_list.gd
@@ -2680,7 +2680,7 @@ msgid "It is uploaded or on its way: delete it there first."
 msgstr ""
 
 #: app/ui/update_dialog.gd
-msgid "It opens the next time you start Velorbit."
+msgid "It opens the next time you start velo^orbit."
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
@@ -2948,7 +2948,7 @@ msgid "Locked by Zwift"
 msgstr ""
 
 #: app/scenes/account_dialog.gd
-msgid "Log in to %s in your browser and let Velorbit upload your rides. Then come back here."
+msgid "Log in to %s in your browser and let velo^orbit upload your rides. Then come back here."
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -3400,7 +3400,7 @@ msgid "Normalized power counts hard stretches more. Near the average, you rode s
 msgstr ""
 
 #: app/scenes/course_detail.gd
-msgid "Not allowed. In Android's settings for Velorbit, set Photos and videos to Allow all."
+msgid "Not allowed. In Android's settings for velo^orbit, set Photos and videos to Allow all."
 msgstr ""
 
 #: app/ui/trainer_calibration_dialog.gd
@@ -3504,7 +3504,7 @@ msgid "On"
 msgstr ""
 
 #: core/orqwa-upload/src/rwgps.rs
-msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: Velorbit keeps a sign-in token on this computer, never the password."
+msgid "On Ride with GPS, open the API clients page and create a client (any name will do), then copy its API key here. Sign in with your Ride with GPS email and password once: velo^orbit keeps a sign-in token on this computer, never the password."
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -3512,7 +3512,7 @@ msgid "On a course, the trainer holds the workout's power while you ride through
 msgstr ""
 
 #: app/ui/trainer_setup_panel.gd
-msgid "On a single cog, Velorbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
+msgid "On a single cog, velo^orbit shifts your bike's gears: ↑ and ↓, Page Up and Page Down the front"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -3884,7 +3884,7 @@ msgid "Quality"
 msgstr ""
 
 #: app/scenes/main.gd
-msgid "Quit Velorbit?"
+msgid "Quit velo^orbit?"
 msgstr ""
 
 #: app/scenes/main.gd
@@ -3952,7 +3952,7 @@ msgid "Reconnected"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
-msgid "Reconnecting to Velorbit…"
+msgid "Reconnecting to velo^orbit…"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
@@ -4292,7 +4292,7 @@ msgid "Routes of worlds cannot be ridden in group rides."
 msgstr ""
 
 #: app/scenes/library_finder.gd
-msgid "Routes shared with every Velorbit rider, to find and ride"
+msgid "Routes shared with every velo^orbit rider, to find and ride"
 msgstr ""
 
 #: app/scenes/library_finder.gd
@@ -4336,7 +4336,7 @@ msgid "Row 4, right"
 msgstr ""
 
 #: app/ui/group_voice_controls.gd
-msgid "Run the downloaded Velorbit app to request microphone access on macOS."
+msgid "Run the downloaded velo^orbit app to request microphone access on macOS."
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -4620,7 +4620,7 @@ msgid "Stand in as organizer"
 msgstr ""
 
 #: app/ui/group_fallback_consent_dialog.gd
-msgid "Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows Velorbit to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
+msgid "Stand in as organizer if the organizer's connection is lost during a ride? Your agreement lasts while you stay in this group. Accepting allows velo^orbit to share connection addresses with everyone in this group when preparing the fallback, using your connection settings."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd app/ui/group_offer_card.gd
@@ -4640,7 +4640,7 @@ msgid "Start a group ride"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
-msgid "Start a ride in Velorbit"
+msgid "Start a ride in velo^orbit"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
@@ -4888,7 +4888,7 @@ msgid "The model fitted to your best efforts: critical power %s, W′ %.1f kJ."
 msgstr ""
 
 #: app/ui/about_page.gd
-msgid "The new version is downloaded in the background and opens the next time you start Velorbit"
+msgid "The new version is downloaded in the background and opens the next time you start velo^orbit"
 msgstr ""
 
 #: app/scenes/profile_tab.gd core/orqwa-app/src/failure.rs
@@ -4988,7 +4988,7 @@ msgid "The selected platform is not supported."
 msgstr ""
 
 #: app/ui/group_connection_dialog.gd
-msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, Velorbit can tell whether friends can reach you."
+msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, velo^orbit can tell whether friends can reach you."
 msgstr ""
 
 #: app/ui/gear_cassette.gd
@@ -5012,7 +5012,7 @@ msgid "They are reconnected automatically. If their network changed, paste the n
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
-msgid "This address no longer works: scan the new code in Velorbit."
+msgid "This address no longer works: scan the new code in velo^orbit."
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -5036,15 +5036,15 @@ msgid "This course needs its video because it has no geographic route."
 msgstr ""
 
 #: app/ui/update_dialog.gd
-msgid "This device lets no app install apps, so Velorbit cannot update itself."
+msgid "This device lets no app install apps, so velo^orbit cannot update itself."
 msgstr ""
 
 #: app/ui/group_join_card.gd
-msgid "This invitation is from a newer Velorbit version. Update Velorbit to join."
+msgid "This invitation is from a newer velo^orbit version. Update velo^orbit to join."
 msgstr ""
 
 #: app/ui/group_join_card.gd
-msgid "This invitation is from an older Velorbit version. Ask the organizer to update Velorbit and send a new invitation."
+msgid "This invitation is from an older velo^orbit version. Ask the organizer to update velo^orbit and send a new invitation."
 msgstr ""
 
 #: app/scenes/route_browser.gd
@@ -5120,7 +5120,7 @@ msgid "To go"
 msgstr ""
 
 #: app/scenes/library_route_dialog.gd
-msgid "To ride it, Velorbit downloads it from Ride with GPS into My routes."
+msgid "To ride it, velo^orbit downloads it from Ride with GPS into My routes."
 msgstr ""
 
 #: app/ui/course_settings.gd
@@ -5236,11 +5236,11 @@ msgid "Uninstall"
 msgstr ""
 
 #: app/ui/desktop_install.gd
-msgid "Uninstall Velorbit"
+msgid "Uninstall velo^orbit"
 msgstr ""
 
 #: app/ui/about_page.gd
-msgid "Uninstall Velorbit…"
+msgid "Uninstall velo^orbit…"
 msgstr ""
 
 #: app/scenes/profile_tab.gd app/ui/profile_form.gd
@@ -5345,106 +5345,6 @@ msgstr ""
 
 #: app/scenes/analysis_tab.gd app/scenes/history_screen.gd
 msgid "Variability"
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Velorbit"
-msgstr ""
-
-#: app/ui/about_page.gd
-msgid "Velorbit %s is available."
-msgstr ""
-
-#: app/ui/about_page.gd app/ui/update_dialog.gd
-msgid "Velorbit %s is ready."
-msgstr ""
-
-#: app/scenes/rwgps_finder.gd
-msgid "Velorbit cannot find your Downloads folder. Export the route, then use Import."
-msgstr ""
-
-#: app/ui/picked_file.gd
-msgid "Velorbit cannot open %s: it opens %s files."
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Velorbit could not be uninstalled: %s"
-msgstr ""
-
-#: app/scenes/account_dialog.gd
-msgid "Velorbit could not connect. Go back to Velorbit to try again."
-msgstr ""
-
-#: app/ui/group_connection_dialog.gd
-msgid "Velorbit could not create the ride. See Technical details for more information."
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Velorbit could not install itself: %s"
-msgstr ""
-
-#: app/ui/group_join_card.gd
-msgid "Velorbit could not join with this invitation. See Technical details for more information."
-msgstr ""
-
-#: app/ui/update_dialog.gd
-msgid "Velorbit could not restart. The new version opens the next time you start it."
-msgstr ""
-
-#: core/orqwa-app/src/failure.rs
-msgid "Velorbit could not start."
-msgstr ""
-
-#: app/scenes/group_rides_tab.gd
-msgid "Velorbit could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
-msgstr ""
-
-#: app/scenes/group_rides_tab.gd
-msgid "Velorbit could not tell whether friends at other homes could reach you as organizer."
-msgstr ""
-
-#: app/scenes/account_dialog.gd
-msgid "Velorbit is connected. You can close this page."
-msgstr ""
-
-#: app/ui/about_page.gd
-msgid "Velorbit is free software under the GNU General Public License, version 3:"
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Velorbit is installed: open it from your applications menu."
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Velorbit is removed from this computer and quits."
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Velorbit is uninstalled, and your rides, courses and settings are deleted."
-msgstr ""
-
-#: app/ui/desktop_install.gd
-msgid "Velorbit is uninstalled. Your rides, courses and settings are kept."
-msgstr ""
-
-#: app/ui/about_page.gd
-msgid "Velorbit is up to date."
-msgstr ""
-
-#: app/translations/extra-msgids.txt
-msgid "Velorbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. Once they reach the limit, the worlds ridden longest ago are deleted. If an update changes how the world looks, regenerate it from the course page."
-msgstr ""
-
-#: app/scenes/remote_dialog.gd
-msgid "Velorbit remote"
-msgstr ""
-
-#: app/ui/strava_upload_dialog.gd
-msgid "Velorbit saved the ride to your Downloads folder:"
-msgstr ""
-
-#: app/ui/ride_bar.gd
-msgid "Velorbit saves it and shows its summary, to keep or discard."
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -5636,7 +5536,7 @@ msgid "What's new"
 msgstr ""
 
 #: app/ui/about_page.gd
-msgid "When Velorbit starts, then every few hours, never during a ride"
+msgid "When velo^orbit starts, then every few hours, never during a ride"
 msgstr ""
 
 #: app/ui/profile_form.gd
@@ -6029,6 +5929,106 @@ msgstr ""
 
 #: app/scenes/analysis_tab.gd
 msgid "up to 5 % is good"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "velo^orbit"
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "velo^orbit %s is available."
+msgstr ""
+
+#: app/ui/about_page.gd app/ui/update_dialog.gd
+msgid "velo^orbit %s is ready."
+msgstr ""
+
+#: app/scenes/rwgps_finder.gd
+msgid "velo^orbit cannot find your Downloads folder. Export the route, then use Import."
+msgstr ""
+
+#: app/ui/picked_file.gd
+msgid "velo^orbit cannot open %s: it opens %s files."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "velo^orbit could not be uninstalled: %s"
+msgstr ""
+
+#: app/scenes/account_dialog.gd
+msgid "velo^orbit could not connect. Go back to velo^orbit to try again."
+msgstr ""
+
+#: app/ui/group_connection_dialog.gd
+msgid "velo^orbit could not create the ride. See Technical details for more information."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "velo^orbit could not install itself: %s"
+msgstr ""
+
+#: app/ui/group_join_card.gd
+msgid "velo^orbit could not join with this invitation. See Technical details for more information."
+msgstr ""
+
+#: app/ui/update_dialog.gd
+msgid "velo^orbit could not restart. The new version opens the next time you start it."
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "velo^orbit could not start."
+msgstr ""
+
+#: app/scenes/group_rides_tab.gd
+msgid "velo^orbit could not tell whether friends at other homes can reach you. If nobody can join, let a friend at another home create the ride."
+msgstr ""
+
+#: app/scenes/group_rides_tab.gd
+msgid "velo^orbit could not tell whether friends at other homes could reach you as organizer."
+msgstr ""
+
+#: app/scenes/account_dialog.gd
+msgid "velo^orbit is connected. You can close this page."
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "velo^orbit is free software under the GNU General Public License, version 3:"
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "velo^orbit is installed: open it from your applications menu."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "velo^orbit is removed from this computer and quits."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "velo^orbit is uninstalled, and your rides, courses and settings are deleted."
+msgstr ""
+
+#: app/ui/desktop_install.gd
+msgid "velo^orbit is uninstalled. Your rides, courses and settings are kept."
+msgstr ""
+
+#: app/ui/about_page.gd
+msgid "velo^orbit is up to date."
+msgstr ""
+
+#: app/translations/extra-msgids.txt
+msgid "velo^orbit keeps each rendered world on this computer after it is built, so rides on that course start right away. A saved world uses about 10 MB per kilometre. Once they reach the limit, the worlds ridden longest ago are deleted. If an update changes how the world looks, regenerate it from the course page."
+msgstr ""
+
+#: app/scenes/remote_dialog.gd
+msgid "velo^orbit remote"
+msgstr ""
+
+#: app/ui/strava_upload_dialog.gd
+msgid "velo^orbit saved the ride to your Downloads folder:"
+msgstr ""
+
+#: app/ui/ride_bar.gd
+msgid "velo^orbit saves it and shows its summary, to keep or discard."
 msgstr ""
 
 #: app/ui/moment_lines.gd

@@ -199,10 +199,10 @@ mod tests {
     }
     // scripts/fuzz.sh runs this before fuzzing the validator from a small accepted course.
     #[test]
-    #[ignore = "writes the fuzz corpus named by ORQWA_FUZZ_CORPUS"]
+    #[ignore = "writes the fuzz corpus named by VELORBIT_FUZZ_CORPUS"]
     fn write_fuzz_seed() {
         let directory = std::path::PathBuf::from(
-            std::env::var_os("ORQWA_FUZZ_CORPUS").expect("ORQWA_FUZZ_CORPUS"),
+            std::env::var_os("VELORBIT_FUZZ_CORPUS").expect("VELORBIT_FUZZ_CORPUS"),
         )
         .join("course");
         std::fs::create_dir_all(&directory).unwrap();

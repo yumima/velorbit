@@ -19,7 +19,7 @@ const VIEW: float = 512.0
 ## scripts/brand/velorbit.py: change the mark there.
 const SVG: String = (
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labell'
-	+ 'edby="title"><title id="title">Velorbit</title><path d="M222.74 269.01 A72.31 72.31 '
+	+ 'edby="title"><title id="title">velo^orbit</title><path d="M222.74 269.01 A72.31 72.31 '
 	+ '0 1 1 78.13 269.01 A72.31 72.31 0 1 1 222.74 269.01" fill="none" stroke="#2EB0FF" st'
 	+ 'roke-width="23.14" stroke-linecap="round" stroke-linejoin="round"/><path d="M433.87 '
 	+ '269.01 A72.31 72.31 0 1 1 289.26 269.01 A72.31 72.31 0 1 1 433.87 269.01" fill="none'

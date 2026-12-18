@@ -1,3 +1,4 @@
+# gdlint: disable=max-line-length
 class_name UpdateDialog
 extends ConfirmationDialog
 ## Offers a newer ORQWA (R99): on Windows it downloads the installer, closes ORQWA and installs
@@ -83,7 +84,8 @@ func _show_offer() -> void:
 		if _forbidden:
 			# Advanced Protection allows no exception for one app: only turning it off helps.
 			text += (
-				" " + tr("This device lets no app install apps, so Velorbit cannot update itself.")
+				" "
+				+ tr("This device lets no app install apps, so velo^orbit cannot update itself.")
 			)
 			text += " " + tr("If Advanced Protection is on, turn it off in Android's settings.")
 			text += " " + tr("It is under Security & privacy; then check for updates again.")
@@ -106,16 +108,14 @@ func ready_to_use(version: String, on_quit: bool, page: String) -> void:
 	title = tr("Update ready")
 	ok_button_text = tr("Restart now")
 	cancel_button_text = tr("Later")
-	var text: String = tr("Velorbit %s is ready.") % version
+	var text: String = tr("velo^orbit %s is ready.") % version
 	if on_quit:
-		text += (
-			" "
-			+ tr(
-				"It is installed when you quit Velorbit (Windows asks for your permission) and opens next time."
-			)
+		var later: String = tr(
+			"It is installed when you quit velo^orbit (Windows asks for your permission) and opens next time."
 		)
+		text += " " + later
 	else:
-		text += " " + tr("It opens the next time you start Velorbit.")
+		text += " " + tr("It opens the next time you start velo^orbit.")
 	dialog_text = text + " " + tr("Your rides and settings are kept.")
 	get_ok_button().disabled = false
 	UiScale.popup(self, Vector2i(560, 200))
@@ -129,7 +129,7 @@ func _on_confirmed() -> void:
 		# The update is still in place for the next start: only restarting failed.
 		get_ok_button().disabled = true
 		dialog_text = tr(
-			"Velorbit could not restart. The new version opens the next time you start it."
+			"velo^orbit could not restart. The new version opens the next time you start it."
 		)
 		return
 	if not _installable:
@@ -140,7 +140,7 @@ func _on_confirmed() -> void:
 		return
 	_downloading = true
 	get_ok_button().disabled = true
-	dialog_text = tr("Downloading Velorbit %s…") % _version
+	dialog_text = tr("Downloading velo^orbit %s…") % _version
 
 
 func _on_custom_action(action: StringName) -> void:
@@ -151,7 +151,7 @@ func _on_custom_action(action: StringName) -> void:
 func _on_downloaded() -> void:
 	if not _downloading:
 		return
-	dialog_text = tr("Installing Velorbit %s…") % _version
+	dialog_text = tr("Installing velo^orbit %s…") % _version
 	if Engine.has_singleton(ANDROID):
 		# Android's installer closes ORQWA itself once the update is in place.
 		Engine.get_singleton(ANDROID).call(&"installUpdate", _orqwa.downloaded_update())

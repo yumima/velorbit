@@ -15,11 +15,11 @@ cd "$root/core"
 cargo fmt --manifest-path fuzz/Cargo.toml --check
 cargo clippy --manifest-path fuzz/Cargo.toml --all-targets --locked -- -D warnings
 # Start from today's valid encodings, so a format change cannot leave only stale seeds.
-ORQWA_FUZZ_CORPUS="$corpus" cargo test --locked -q -p orqwa-net --features fuzzing --lib \
+VELORBIT_FUZZ_CORPUS="$corpus" cargo test --locked -q -p orqwa-net --features fuzzing --lib \
     fuzz::tests::write_fuzz_seeds -- --ignored --exact
-ORQWA_FUZZ_CORPUS="$corpus" cargo test --locked -q -p orqwa-storage --lib \
+VELORBIT_FUZZ_CORPUS="$corpus" cargo test --locked -q -p orqwa-storage --lib \
     course::shared::tests::write_fuzz_seed -- --ignored --exact
-ORQWA_FUZZ_CORPUS="$corpus" cargo test --locked -q -p orqwa-storage --lib \
+VELORBIT_FUZZ_CORPUS="$corpus" cargo test --locked -q -p orqwa-storage --lib \
     world::tests::write_fuzz_seed -- --ignored --exact
 
 cd "$root/core/fuzz"

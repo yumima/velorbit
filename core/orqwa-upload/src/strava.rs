@@ -46,7 +46,7 @@ const FIELDS: &[Field] = &[
     },
 ];
 // One line: the translation template takes texts line by line.
-const HELP: &str = "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. Velorbit then opens Strava to sign in once.";
+const HELP: &str = "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. velo^orbit then opens Strava to sign in once.";
 /// Strava switched the rider's application off: logging in still works, uploads do not.
 const INACTIVE: &str = "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again.";
 // i18n-end
@@ -110,7 +110,7 @@ impl Strava {
     ) -> Result<Account, UploadError> {
         if !grant.scope.split([',', ' ']).any(|scope| scope == SCOPE) {
             return Err(UploadError::Rejected(
-                "Velorbit may not upload activities: connect again and leave that box ticked."
+                "velo^orbit may not upload activities: connect again and leave that box ticked."
                     .to_owned(),
             ));
         }
@@ -309,7 +309,7 @@ async fn answered(answer: reqwest::Response) -> Result<serde_json::Value, Upload
     let text = answer.text().await.map_err(|e| cannot_reach(NAME, &e))?;
     match status {
         StatusCode::UNAUTHORIZED => Err(UploadError::Unauthorized(format!(
-            "{NAME} no longer lets Velorbit in: {}.",
+            "{NAME} no longer lets velo^orbit in: {}.",
             describe(&text)
         ))),
         // Connecting again would not help: the login works, the application is off.
@@ -415,8 +415,8 @@ mod tests {
     use crate::decode;
     use crate::testing::serve;
 
-    const CONNECTED: &str = "Velorbit is connected to Strava.";
-    const FAILED: &str = "Velorbit could not connect.";
+    const CONNECTED: &str = "velo^orbit is connected to Strava.";
+    const FAILED: &str = "velo^orbit could not connect.";
 
     /// Strava at `site`, quick to poll and to give up on a login.
     fn strava(site: &str) -> Strava {
@@ -595,7 +595,7 @@ mod tests {
         Activity {
             fit: b"FIT activity".to_vec(),
             name: "Gurten & back".to_owned(),
-            description: "Ridden indoors on Velorbit".to_owned(),
+            description: "Ridden indoors on velo^orbit".to_owned(),
             external_id: "orqwa-20261012-071500".to_owned(),
             along_route: true,
         }
@@ -643,7 +643,7 @@ mod tests {
             ("data_type", "fit"),
             ("name", "Gurten & back"),
             // Under the name on Strava: where it was ridden (R356).
-            ("description", "Ridden indoors on Velorbit"),
+            ("description", "Ridden indoors on velo^orbit"),
             ("external_id", "orqwa-20261012-071500"),
         ] {
             assert_eq!(

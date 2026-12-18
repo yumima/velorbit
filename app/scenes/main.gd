@@ -298,7 +298,7 @@ func _request_window_close() -> void:
 	var dialog: AcceptDialog = AcceptDialog.new()
 	_quit_dialog = dialog
 	dialog.theme = theme
-	dialog.title = tr("Quit Velorbit?")
+	dialog.title = tr("Quit velo^orbit?")
 	dialog.dialog_text = tr("This ride hasn't been saved.")
 	dialog.ok_button_text = tr("Cancel")
 	UiTheme.danger_button(dialog.add_button(tr("Quit without saving"), true, "quit"))

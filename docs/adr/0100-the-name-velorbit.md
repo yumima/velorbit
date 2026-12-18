@@ -70,3 +70,18 @@ protocols have drifted apart since the fork, so a mixed group could pass the han
 fail. Now each app refuses the other's codes before connecting, and each app's connections are
 refused by the other during the handshake. Crate and type names stay ORQWA's, as decided above.
 Group rides never contacted ORQWA's servers: the only outside servers are the STUN address lookups.
+
+## Amendment 2026-12-18: velo^orbit in the app, velorbit for programs
+
+Riders now read **velo^orbit** wherever the app names itself (R421), as the guides already did.
+The `^` stays out of every name a program or file system reads, where it would need escaping
+(URLs, Windows `cmd`, shells) or is not allowed (bundle and package identifiers):
+
+- **Unchanged `Velorbit`:** the data folders, release file names, the Windows installer and
+  registry key, the AppImage and its desktop file name, `StartupWMClass`, the user agent, the
+  FIT `product_name`, the course `generator` and the log line prefix.
+- **`velorbit`:** the Android log tag, exported workouts' `<author>`, group codes (R420) and the
+  developer variables, now `VELORBIT_*` (formerly `ORQWA_*`).
+- **ORQWA's still:** crate and type names, `.oqc`/`.oqx` and their "ORQWA courses/worlds"
+  labels, world signatures, the GPX written inside courses (which keys a course, so it must not
+  change), activity `external_id`s (which uploads match on) and the built-in workouts' author.

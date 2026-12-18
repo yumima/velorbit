@@ -39,8 +39,9 @@ fn writable_beside(image: &Path) -> bool {
 /// this Velorbit has quit. Until the rename, any failure leaves Velorbit as it was; the running
 /// Velorbit goes on from its open copy either way.
 pub(crate) fn install(download: &Path, _app: &Path, restart: bool) -> Result<(), UpdateError> {
-    let image = app_image()
-        .ok_or_else(|| UpdateError::Install("Velorbit was not started from its AppImage".into()))?;
+    let image = app_image().ok_or_else(|| {
+        UpdateError::Install("velo^orbit was not started from its AppImage".into())
+    })?;
     put_in_place(download, &image)?;
     if restart {
         start_when_quit(&image, std::process::id());
@@ -77,7 +78,7 @@ fn replace(download: &Path, image: &Path) -> Result<(), UpdateError> {
         })
         .and_then(|()| {
             std::fs::rename(&fresh, image)
-                .map_err(|e| failed("cannot put the new Velorbit in place", &e))
+                .map_err(|e| failed("cannot put the new velo^orbit in place", &e))
         });
     if result.is_err() {
         let _ = std::fs::remove_file(&fresh);
@@ -96,14 +97,15 @@ fn start_when_quit(image: &Path, running: u32) {
         .arg(running.to_string())
         .spawn();
     if let Err(error) = start {
-        tracing::warn!(%error, "updated, but cannot start Velorbit again");
+        tracing::warn!(%error, "updated, but cannot start velo^orbit again");
     }
 }
 
 /// Starts the AppImage, already replaced by an update, once this Velorbit has quit.
 pub(crate) fn start_again_when_quit() -> Result<(), UpdateError> {
-    let image = app_image()
-        .ok_or_else(|| UpdateError::Install("Velorbit was not started from its AppImage".into()))?;
+    let image = app_image().ok_or_else(|| {
+        UpdateError::Install("velo^orbit was not started from its AppImage".into())
+    })?;
     start_when_quit(&image, std::process::id());
     Ok(())
 }

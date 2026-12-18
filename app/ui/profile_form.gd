@@ -63,7 +63,7 @@ func _init() -> void:
 	_voice.add_item(tr("Plain facts"))
 	_voice.add_item(tr("Off"))
 	_voice.tooltip_text = tr(
-		"How Velorbit tells you of climbs topped, milestones and records during the ride"
+		"How velo^orbit tells you of climbs topped, milestones and records during the ride"
 	)
 	_rides_per_week.tooltip_text = tr(
 		"The ride's summary counts your rides this week against it; 0 if you plan no number"

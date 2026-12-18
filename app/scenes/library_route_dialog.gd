@@ -103,7 +103,7 @@ func open(card: Dictionary, map: Texture2D = null) -> void:
 	elif not own.is_empty():
 		_ridden.text = tr("It is in My routes.")
 	else:
-		_ridden.text = tr("To ride it, Velorbit downloads it from Ride with GPS into My routes.")
+		_ridden.text = tr("To ride it, velo^orbit downloads it from Ride with GPS into My routes.")
 	_add.visible = own.is_empty()
 	popup_centered()
 	get_ok_button().grab_focus()

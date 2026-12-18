@@ -174,7 +174,7 @@ Worlds can be kept across updates (R101, [ADR 0025](adr/0025-kept-worlds.md)): a
 makes courses come out differently raises `orqwa_world::GENERATOR`, so their pages offer to
 regenerate them; one that kept worlds could no longer be read or drawn with raises
 `orqwa_world::stored::FORMAT` and writes the stored sample again
-(`ORQWA_WRITE_STORED_WORLD=1 cargo test -p orqwa-world stored`). With **Keep courses ready to
+(`VELORBIT_WRITE_STORED_WORLD=1 cargo test -p orqwa-world stored`). With **Keep courses ready to
 ride** on, a library course rides the world kept before your change: turn it off while working
 on the generator. Renders and screenshots prepare GPX routes, which always build.
 
@@ -185,7 +185,7 @@ comes out as before. To try it in the container, put a region's download at
 `orqwa-cli detail ~/.cache/velorbit/osm/geofabrik/<id>.osm.pbf ~/.cache/velorbit/osm/detail-v1 --region <id>`
 and write its record `~/.cache/velorbit/osm/geofabrik/<id>.json`
 (`{"id": "<id>", "name": "…", "extract": "<id>-<date the command printed>"}`); GPX routes
-prepared afterwards use it. With a region ready, `ORQWA_COURSE=<course.oqc> cargo test -p
+prepared afterwards use it. With a region ready, `VELORBIT_COURSE=<course.oqc> cargo test -p
 orqwa-app -- --ignored --nocapture roundabouts_of_a_course` tells how far a course is ridden
 against the traffic round each ring the detail maps (R143).
 
@@ -796,7 +796,7 @@ To test 3D rendering or a real trainer, run the built app (or the portable Godot
 
 Every build names the branch and commit it comes from on the settings' About tab and in its
 first log line (`ORQWA 0.2.1 (main@0ad9af1)`), as Git reports them while building, or the
-`ORQWA_BRANCH` and `ORQWA_COMMIT` variables when set ([ADR 0018](adr/0018-about-and-notices.md)).
+`VELORBIT_BRANCH` and `VELORBIT_COMMIT` variables when set ([ADR 0018](adr/0018-about-and-notices.md)).
 `scripts/dev.sh` sets them from the host: a worktree's Git directory lies outside the checkout
 the container sees. CI sets them to a pull request's own branch and last commit, as it builds
 the merge with main; a release, built from its tag, names its commit alone.
@@ -1045,12 +1045,12 @@ scripts/android.sh scripts/build-android.sh release   # → dist/Velorbit-androi
 ```
 
 Install it on a tablet with adb over USB or wireless debugging (`adb install -r …`) and read
-the log with `adb logcat -s ORQWA godot`. The core's `velorbit.log` (R359) is in the app's
+the log with `adb logcat -s velorbit godot`. The core's `velorbit.log` (R359) is in the app's
 private cache; on a debug build read it with
 `adb shell run-as io.github.yumima.velorbit cat cache/orqwa/velorbit.log`. Godot exports the APK unsigned
 (`dist/Velorbit-android-arm64-unsigned.apk`); `scripts/sign-android.sh` then signs it with a debug
 key made once in the `orqwa-gradle` volume. It signs with a release key instead when
-`ORQWA_RELEASE_KEYSTORE` and `ORQWA_RELEASE_KEYSTORE_PASSWORD` are set. Set them for that script
+`VELORBIT_RELEASE_KEYSTORE` and `VELORBIT_RELEASE_KEYSTORE_PASSWORD` are set. Set them for that script
 only: crate build scripts and Gradle could read them, so the build refuses to run with them.
 CI builds the APK only in `full` runs that are not releases, signed with a debug key cached per
 branch (ADR 0024); releases carry none until

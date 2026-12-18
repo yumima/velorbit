@@ -7,7 +7,7 @@ extends VBoxContainer
 ## (ADR 0033), to update or delete.
 
 const KEEP_INFO_TOOLTIP: String = (
-	"Velorbit keeps each rendered world on this computer after it is built, so rides on that "
+	"velo^orbit keeps each rendered world on this computer after it is built, so rides on that "
 	+ "course start right away. A saved world uses about 10 MB per kilometre. Once they reach "
 	+ "the limit, the worlds ridden longest ago are deleted. If an update "
 	+ "changes how the world looks, regenerate it from the course page."
