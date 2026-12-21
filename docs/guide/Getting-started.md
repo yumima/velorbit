@@ -173,6 +173,7 @@ These are the servers velo^orbit contacts:
 | Server | Used for |
 |---|---|
 | `tiles.openfreemap.org` | Maps |
+| `yumima-downloads.yumima.workers.dev` | Only the Linux install command, not the app: adds one to the public count of downloads by country. Only the country is kept; `DO_NOT_TRACK=1` turns it off |
 | `tiles.mapterhorn.com` | Terrain heights |
 | `s3.amazonaws.com` | Additional terrain heights |
 | `ridewithgps.com` | Public route links and library routes you add; your routes and uploads once connected |
