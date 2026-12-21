@@ -165,6 +165,10 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   the trainer when the meter drops; chosen, remembered and reconnected like the other devices
 - [x] Cadence source (R72): automatic, trainer, power meter or a Bluetooth cadence sensor
   (Cycling Speed and Cadence Service), the others standing in while the chosen one is silent
+- [x] Power meters and cadence sensors without a trainer (R422): a device listed under every kind
+  it can be used as, the trainer's readings or a separate sensor's chosen, rides on a power
+  meter alone, bikes without a control point
+- [ ] A stationary bike's crank power meter (Stages) found and ridden on hardware
 - [ ] ~~ERG power matching (R71's later step): the trainer's ERG target nudged until the power
   meter shows the workout's power~~ — dropped 2026-10-15: the trainer holds ERG by its own measurement
 - **Exit:** CLI controls the KICKR Core 2 grade and reads power/cadence/HR ✅ (verified on hardware 2026-10-02)

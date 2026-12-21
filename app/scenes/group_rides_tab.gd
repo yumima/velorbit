@@ -588,7 +588,7 @@ func _show_status(status: Dictionary) -> void:
 			"" if activity_failed else workout_id,
 			underway
 		)
-	var trainer: bool = _orqwa.trainer_connected()
+	var trainer: bool = _orqwa.can_ride()
 	_next_step.show_status(_status, trainer, organizer, _own_percent(), not compact)
 	_next_separator.visible = _next_step.visible
 	_voice_controls.update_status(_status)
@@ -859,7 +859,7 @@ func _is_ready() -> bool:
 
 
 func _can_mark_ready() -> bool:
-	return not _is_ready() and _status.get("prepared", false) and _orqwa.trainer_connected()
+	return not _is_ready() and _status.get("prepared", false) and _orqwa.can_ride()
 
 
 ## Draw outside the row's content so highlighting never changes its margins or size.
@@ -883,7 +883,7 @@ func _show_ready_pill() -> void:
 		return
 	var ready: bool = _is_ready()
 	var prepared: bool = _status.get("prepared", false)
-	var trainer: bool = _orqwa.trainer_connected()
+	var trainer: bool = _orqwa.can_ride()
 	_ready_pill.disabled = not ready and (not prepared or not trainer)
 	_ready_pill.text = tr("Ready") if ready else tr("Mark ready")
 	# Trainer/preparation changes do not necessarily rebuild the roster.

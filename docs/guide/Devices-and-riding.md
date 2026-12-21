@@ -18,7 +18,7 @@ or Click v2. On a small screen, and in **Ride settings**, the details open over 
 **Done** to go back.
 
 velo^orbit remembers your devices for each rider and reconnects them automatically. Choose **None**
-to disconnect one.
+to disconnect one, or **From trainer** for a power meter.
 
 If a device is **Not found** or **Failed**, wake it, close other apps connected to it and
 press **Scan for devices**: it reconnects your devices, then looks for others nearby. Devices
@@ -44,7 +44,22 @@ Bluetooth FTMS or Tacx FE-C over Bluetooth. An ANT+ dongle is not needed.
 
 Connect a Bluetooth power meter alongside your trainer to use its readings for speed, ride
 figures, recording and analysis. If it disconnects, velo^orbit uses the trainer's power until it
-returns. Select the meter after searching.
+returns. Select the meter after searching, or **From trainer** to use the trainer's power.
+
+### Riding without a smart trainer
+
+On a stationary bike or a basic trainer, a Bluetooth power meter is enough:
+
+1. Turn the cranks to wake the meter.
+2. Open **Devices**, press **Power meter**, then **Search**.
+3. Check that **Trainer** says **None (power meter only)**, and choose it if it doesn't.
+4. Start a ride as usual.
+
+Your power sets your speed. You set the resistance yourself, on climbs and in workouts too, and
+there are no virtual gears. A cadence sensor can be added, but isn't enough on its own.
+
+Some bikes are listed both as a smart trainer and as a power meter. Try the trainer first; if it
+doesn't connect, choose the bike under **Power meter** instead.
 
 In ERG workouts, the trainer uses its own power reading to control resistance. Your meter
 may show a slightly different value.

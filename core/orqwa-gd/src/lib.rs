@@ -3533,6 +3533,41 @@ impl OrqwaApp {
         self.app.as_ref().is_some_and(App::trainer_connected)
     }
 
+    /// Whether a ride can start now: the trainer is connected or, with none chosen, a power
+    /// meter is (R422).
+    #[func]
+    fn can_ride(&self) -> bool {
+        self.app.as_ref().is_some_and(App::can_ride)
+    }
+
+    /// The kind of the connected device that measures what the scanned one at `index` would, being
+    /// the same device (R422): `"trainer"` or `"power_meter"`, `""` for a device of its own.
+    #[func]
+    fn covered_by(&self, index: i64) -> GString {
+        usize::try_from(index)
+            .ok()
+            .and_then(|index| self.app.as_ref()?.covered_by(index))
+            .map_or("", kind_name)
+            .into()
+    }
+
+    /// As [`Self::covered_by`], also while that device is only on its way (R422): a search
+    /// leaves the scanned one at `index` in its role.
+    #[func]
+    fn linked_as(&self, index: i64) -> GString {
+        usize::try_from(index)
+            .ok()
+            .and_then(|index| self.app.as_ref()?.linked_as(index))
+            .map_or("", kind_name)
+            .into()
+    }
+
+    /// Lets the trainer go and forgets it (R422): rides then need a power meter.
+    #[func]
+    fn disconnect_trainer(&mut self) -> bool {
+        self.command(App::disconnect_trainer)
+    }
+
     /// Connects the simulated trainer, with a simulated heart rate.
     #[func]
     fn connect_fake_trainer(&mut self, power: f64, cadence: f64) -> bool {
@@ -6380,7 +6415,8 @@ fn kind_of(name: &str) -> Option<DeviceKind> {
     .find(|&kind| kind_name(kind) == name)
 }
 
-/// Scanned devices as `[{index, name, kind, model, rssi, remembered}]` for `devices_found`.
+/// Scanned devices as `[{index, name, kind, model, rssi, remembered, part_of}]` for
+/// `devices_found`; `part_of` names what else the same device is listed as (R422), if anything.
 fn device_array(devices: Vec<orqwa_app::DeviceInfo>) -> VarArray {
     let mut array = VarArray::new();
     for device in devices {
@@ -6398,6 +6434,7 @@ fn device_array(devices: Vec<orqwa_app::DeviceInfo>) -> VarArray {
                 "model" => model,
                 "rssi" => &rssi,
                 "remembered" => device.remembered,
+                "part_of" => device.part_of.map_or("", kind_name),
             }
             .to_variant(),
         );

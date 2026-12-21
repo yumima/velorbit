@@ -181,8 +181,8 @@ func begin(options: Dictionary) -> void:
 	var units: String = rider.get("units", "metric")
 	_set_imperial(units == "imperial")
 	_hud.show_layout(_orqwa.hud_layout(not _workout.is_empty()))
-	if not _orqwa.trainer_connected():
-		_show_toast(tr("Waiting for the trainer…"))
+	if not _orqwa.can_ride():
+		_show_toast(tr("Waiting for the trainer or power meter…"))
 	# Workouts are not sped up: a simulated heart beats in real time.
 	var simulating: bool = _orqwa.simulating() and _workout.is_empty()
 	_simulating = simulating

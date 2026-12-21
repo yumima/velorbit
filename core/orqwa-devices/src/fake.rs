@@ -157,6 +157,14 @@ pub fn spawn_failing(name: &str, reason: &str, period: Duration) -> DeviceHandle
     })
 }
 
+/// Starts a fake stationary bike: it measures as `rider` pedals, and takes no commands (R422).
+///
+/// Must be called within a Tokio runtime.
+#[must_use]
+pub fn spawn_without_brake(rider: FakeRider, period: Duration) -> DeviceHandle {
+    spawn(rider, period).without_brake()
+}
+
 /// Starts a fake device that connects and tells how full its batteries are, as a real driver
 /// tells it (R97), then reports nothing more. For checking how battery levels are shown.
 ///

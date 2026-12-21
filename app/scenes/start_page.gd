@@ -291,7 +291,8 @@ func _on_tab_changed(tab: int) -> void:
 		_workouts.refresh()
 
 
-## Riding needs a trainer: without one, the Devices tab says what to do (R41).
+## Riding needs a trainer or a power meter (R422):
+## without one, the Devices tab says what to do (R41).
 func _on_ride_requested(options: Dictionary, ghost: Dictionary) -> void:
 	if not _pending_ride.is_empty() or not _pending_workout.is_empty():
 		return
@@ -300,7 +301,7 @@ func _on_ride_requested(options: Dictionary, ghost: Dictionary) -> void:
 		return
 	_detail.show_status("")
 	if not _devices.connect_selected():
-		_detail.show_status(tr("No trainer connected. Choose one under Devices."))
+		_detail.show_status(tr("No trainer or power meter connected. Choose one under Devices."))
 		_tabs.current_tab = Tab.DEVICES
 		return
 	_pending_ride = [options, ghost]
@@ -314,7 +315,7 @@ func _on_workout_requested(workout: Dictionary, course_path: String) -> void:
 		_tabs.current_tab = Tab.GROUP_RIDES
 		return
 	if not _devices.connect_selected():
-		_workouts.show_status(tr("No trainer connected. Choose one under Devices."))
+		_workouts.show_status(tr("No trainer or power meter connected. Choose one under Devices."))
 		_tabs.current_tab = Tab.DEVICES
 		return
 	_pending_workout = workout
