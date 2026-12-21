@@ -169,6 +169,9 @@ scripts/                   container helpers: checks, builds (GDExtension, FFmpe
   it can be used as, the trainer's readings or a separate sensor's chosen, rides on a power
   meter alone, bikes without a control point
 - [ ] A stationary bike's crank power meter (Stages) found and ridden on hardware
+- [x] A rider's setup copied between devices on one network (R423, ADR 0110): six digits compared,
+  the differences chosen from, undo
+- [ ] Copying between two real devices tried, an Android tablet among them
 - [ ] ~~ERG power matching (R71's later step): the trainer's ERG target nudged until the power
   meter shows the workout's power~~ — dropped 2026-10-15: the trainer holds ERG by its own measurement
 - **Exit:** CLI controls the KICKR Core 2 grade and reads power/cadence/HR ✅ (verified on hardware 2026-10-02)

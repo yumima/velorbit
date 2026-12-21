@@ -791,6 +791,10 @@ msgstr ""
 msgid "Bike"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Bike: %s"
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Bloom"
 msgstr ""
@@ -801,6 +805,10 @@ msgstr ""
 
 #: app/ui/group_assistance.gd
 msgid "Braking"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Brand"
 msgstr ""
 
 #: app/scenes/course_detail.gd app/scenes/ride_jumps.gd app/scenes/workouts_tab.gd core/orqwa-app/src/import.rs
@@ -891,7 +899,7 @@ msgstr ""
 msgid "Calibration"
 msgstr ""
 
-#: app/ui/profile_form.gd core/orqwa-app/src/hud.rs
+#: app/ui/copy_rider_dialog.gd app/ui/profile_form.gd core/orqwa-app/src/hud.rs
 msgid "Calories"
 msgstr ""
 
@@ -947,7 +955,7 @@ msgstr ""
 msgid "Camera: %s"
 msgstr ""
 
-#: app/scenes/main.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/import_progress.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/trainer_calibration_dialog.gd app/ui/workout_editor.gd
+#: app/scenes/main.gd app/ui/copy_rider_dialog.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/import_progress.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/trainer_calibration_dialog.gd app/ui/workout_editor.gd
 msgid "Cancel"
 msgstr ""
 
@@ -1187,7 +1195,7 @@ msgstr ""
 msgid "Collection"
 msgstr ""
 
-#: app/ui/bike_dialog.gd
+#: app/ui/bike_dialog.gd app/ui/copy_rider_dialog.gd
 msgid "Color"
 msgstr ""
 
@@ -1259,6 +1267,10 @@ msgstr ""
 msgid "Connected as %s"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Connected to %s"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Connecting everyone to %s. Keep riding; your recording continues. Voice reconnects with your microphone as it was."
 msgstr ""
@@ -1267,7 +1279,7 @@ msgstr ""
 msgid "Connecting to your friends…"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/group_admissions.gd
+#: app/scenes/devices_tab.gd app/ui/copy_rider_dialog.gd app/ui/group_admissions.gd
 msgid "Connecting…"
 msgstr ""
 
@@ -1307,12 +1319,32 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Copied to the other device."
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Copied to this device."
+msgstr ""
+
 #: app/ui/about_page.gd app/ui/group_code_row.gd
 msgid "Copy"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Copy between devices"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "Copy between devices…"
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Copy the version, e.g. for a bug report"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Copy to rider"
 msgstr ""
 
 #: app/scenes/course_edit_dialog.gd app/scenes/courses_tab.gd
@@ -1333,6 +1365,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "Could not connect the account with %s: %s"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Could not connect. Check that this page is still open there, and any firewall."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -1405,6 +1441,10 @@ msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "Could not look for a newer version of velo^orbit."
+msgstr ""
+
+#: core/orqwa-app/src/failure.rs
+msgid "Could not look for devices on this network."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -1549,6 +1589,10 @@ msgstr ""
 
 #: app/scenes/settings_dialog.gd app/scenes/start_page.gd
 msgid "Courses"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Crank length"
 msgstr ""
 
 #: app/ui/bike_dialog.gd
@@ -1739,7 +1783,11 @@ msgstr ""
 msgid "Distance"
 msgstr ""
 
-#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/device_details.gd app/ui/group_voice_dialog.gd app/ui/strava_upload_dialog.gd app/ui/trainer_calibration_dialog.gd
+#: app/ui/copy_rider_dialog.gd
+msgid "Does %s show the same digits?"
+msgstr ""
+
+#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/copy_rider_dialog.gd app/ui/device_details.gd app/ui/group_voice_dialog.gd app/ui/strava_upload_dialog.gd app/ui/trainer_calibration_dialog.gd
 msgid "Done"
 msgstr ""
 
@@ -1911,7 +1959,7 @@ msgstr ""
 msgid "Elevation"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Elevation colors"
 msgstr ""
 
@@ -2031,7 +2079,7 @@ msgstr ""
 msgid "FIT activities"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/profile_tab.gd app/ui/profile_form.gd app/ui/sensors_card.gd
+#: app/scenes/analysis_tab.gd app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd app/ui/sensors_card.gd
 msgid "FTP"
 msgstr ""
 
@@ -2319,6 +2367,18 @@ msgstr ""
 msgid "Gear"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Gears"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Get from the other device"
+msgstr ""
+
+#: app/scenes/profile_tab.gd
+msgid "Get this rider and their bikes from another device, or send them"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Getting ready"
 msgstr ""
@@ -2403,6 +2463,10 @@ msgstr ""
 msgid "HUD"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "HUD layouts"
+msgstr ""
+
 #: app/ui/hud_editor.gd
 msgid "HUD: drop figures where you want them"
 msgstr ""
@@ -2483,7 +2547,7 @@ msgstr ""
 msgid "Heart-rate zone %d"
 msgstr ""
 
-#: app/scenes/profile_tab.gd
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd
 msgid "Heart-rate zones"
 msgstr ""
 
@@ -2791,7 +2855,7 @@ msgstr ""
 msgid "Kept worlds"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Language"
 msgstr ""
 
@@ -2955,6 +3019,10 @@ msgstr ""
 msgid "Look for updates"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Looking for devices…"
+msgstr ""
+
 #: app/ui/about_page.gd
 msgid "Looking for updates…"
 msgstr ""
@@ -3019,7 +3087,7 @@ msgstr ""
 msgid "Mark ready"
 msgstr ""
 
-#: app/scenes/history_screen.gd app/scenes/profile_tab.gd app/ui/profile_form.gd app/ui/ride_effort.gd
+#: app/scenes/history_screen.gd app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd app/ui/ride_effort.gd
 msgid "Max heart rate"
 msgstr ""
 
@@ -3179,7 +3247,7 @@ msgstr ""
 msgid "My routes"
 msgstr ""
 
-#: app/scenes/course_edit_dialog.gd app/scenes/course_labels.gd app/scenes/profile_dialog.gd app/ui/bike_dialog.gd app/ui/workout_editor.gd
+#: app/scenes/course_edit_dialog.gd app/scenes/course_labels.gd app/scenes/profile_dialog.gd app/ui/bike_dialog.gd app/ui/copy_rider_dialog.gd app/ui/workout_editor.gd
 msgid "Name"
 msgstr ""
 
@@ -3219,7 +3287,7 @@ msgstr ""
 msgid "New reply"
 msgstr ""
 
-#: app/scenes/profile_dialog.gd
+#: app/scenes/profile_dialog.gd app/ui/copy_rider_dialog.gd
 msgid "New rider"
 msgstr ""
 
@@ -3423,6 +3491,10 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Not on this device yet"
+msgstr ""
+
 #: app/ui/course_settings.gd app/ui/group_pill.gd
 msgid "Not ready"
 msgstr ""
@@ -3463,6 +3535,10 @@ msgstr ""
 msgid "Nothing"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Nothing differs: both devices have the same setup."
+msgstr ""
+
 #: app/scenes/workouts_tab.gd
 msgid "Nothing planned for today."
 msgstr ""
@@ -3473,6 +3549,10 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "Nov"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Now confirm it on the other device."
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -3583,6 +3663,10 @@ msgstr ""
 msgid "Open the release page"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Open this page on your other device too, on the same Wi-Fi. Then choose it here."
+msgstr ""
+
 #: app/ui/fitness_chart.gd
 msgid "Optimal"
 msgstr ""
@@ -3659,7 +3743,7 @@ msgstr ""
 msgid "Paste the reply a friend sent back"
 msgstr ""
 
-#: app/scenes/overlay_hud.gd app/scenes/remote_dialog.gd app/ui/profile_form.gd app/ui/ride_bar.gd
+#: app/scenes/overlay_hud.gd app/scenes/remote_dialog.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd app/ui/ride_bar.gd
 msgid "Pause"
 msgstr ""
 
@@ -3831,7 +3915,7 @@ msgstr ""
 msgid "Power zone"
 msgstr ""
 
-#: app/scenes/profile_tab.gd
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd
 msgid "Power zones"
 msgstr ""
 
@@ -3839,7 +3923,7 @@ msgstr ""
 msgid "Power zones, the top of each as a share of FTP"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Preferences"
 msgstr ""
 
@@ -3869,6 +3953,10 @@ msgstr ""
 
 #: app/scenes/library_finder.gd
 msgid "Public library"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Put back what was here before"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -4107,7 +4195,7 @@ msgstr ""
 msgid "Ride from its start to its finish"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Ride map"
 msgstr ""
 
@@ -4167,7 +4255,11 @@ msgstr ""
 msgid "Rider"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/ui/copy_rider_dialog.gd
+msgid "Rider details"
+msgstr ""
+
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Rider on the bike"
 msgstr ""
 
@@ -4183,7 +4275,7 @@ msgstr ""
 msgid "Rides"
 msgstr ""
 
-#: app/ui/profile_form.gd
+#: app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Rides planned per week"
 msgstr ""
 
@@ -4195,7 +4287,7 @@ msgstr ""
 msgid "Riding"
 msgstr ""
 
-#: app/ui/ride_profile.gd
+#: app/ui/copy_rider_dialog.gd app/ui/ride_profile.gd
 msgid "Riding position"
 msgstr ""
 
@@ -4459,6 +4551,14 @@ msgstr ""
 msgid "Send this reply to %s by chat, email or text message"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "Send to the other device"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Sent. Choose on the other device what to keep."
+msgstr ""
+
 #: app/ui/ui_theme.gd
 msgid "Sep"
 msgstr ""
@@ -4525,6 +4625,10 @@ msgstr ""
 
 #: app/scenes/devices_tab.gd
 msgid "Shifter"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Shifter buttons"
 msgstr ""
 
 #: app/ui/hud_editor.gd
@@ -4867,6 +4971,10 @@ msgstr ""
 msgid "The cadence to keep; 0 for none"
 msgstr ""
 
+#: app/ui/copy_rider_dialog.gd
+msgid "The connection ended. Connect again to continue."
+msgstr ""
+
 #: core/orqwa-app/src/failure.rs
 msgid "The course is not ready yet."
 msgstr ""
@@ -4913,6 +5021,22 @@ msgstr ""
 
 #: app/ui/group_notices.gd
 msgid "The organizer removed you. Your ride continues alone."
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "The other device closed the connection."
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "The other device has a newer velo^orbit. Update this one first."
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "The other device sent its setup. Choose what to keep."
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "The other device's setup could not be read."
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
@@ -5009,6 +5133,10 @@ msgstr ""
 
 #: app/ui/group_away_reply.gd
 msgid "They are reconnected automatically. If their network changed, paste the new reply %s sends you."
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "They are the same"
 msgstr ""
 
 #: app/scenes/remote_dialog.gd
@@ -5219,7 +5347,7 @@ msgstr ""
 msgid "Twice 8 minutes all out, 10 easy between. FTP: 90 % of their average."
 msgstr ""
 
-#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/bike_dialog.gd
+#: app/scenes/course_labels.gd app/scenes/courses_tab.gd app/ui/bike_dialog.gd app/ui/copy_rider_dialog.gd
 msgid "Type"
 msgstr ""
 
@@ -5229,6 +5357,14 @@ msgstr ""
 
 #: app/ui/graphics_settings.gd
 msgid "Ultra"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Undo"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Undone."
 msgstr ""
 
 #: app/ui/desktop_install.gd
@@ -5243,7 +5379,7 @@ msgstr ""
 msgid "Uninstall velo^orbit…"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Units"
 msgstr ""
 
@@ -5411,7 +5547,7 @@ msgstr ""
 msgid "View on %s"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/profile_form.gd
+#: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Voice"
 msgstr ""
 
@@ -5519,7 +5655,7 @@ msgstr ""
 msgid "Weekly"
 msgstr ""
 
-#: app/scenes/profile_tab.gd app/ui/bike_dialog.gd app/ui/profile_form.gd
+#: app/scenes/profile_tab.gd app/ui/bike_dialog.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Weight"
 msgstr ""
 
@@ -5533,6 +5669,10 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "What's new"
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "Wheel"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -5669,6 +5809,10 @@ msgstr ""
 
 #: app/ui/update_dialog.gd
 msgid "You can download the new version from the release page."
+msgstr ""
+
+#: app/ui/copy_rider_dialog.gd
+msgid "You choose there what to keep"
 msgstr ""
 
 #: app/ui/ride_effort.gd

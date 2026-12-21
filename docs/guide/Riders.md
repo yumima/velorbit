@@ -66,7 +66,9 @@ the ride so far.
 
 ## Where the data lives
 
-To back up your rider or use it on another device, follow
+To use your rider and bikes on another device, see
+[Copy a rider to another device](Syncing-between-devices.md#copy-a-rider-to-another-device).
+To back up everything or keep rides and courses in sync too, follow
 [Syncing between devices](Syncing-between-devices.md).
 
 For connected accounts, see [Uploading rides](Uploading-rides.md).

@@ -13,6 +13,7 @@ signal profile_changed
 var _orqwa: OrqwaApp
 var _cards: VBoxContainer = VBoxContainer.new()
 var _add_button: Button = Button.new()
+var _copy_dialog: CopyRiderDialog = CopyRiderDialog.new()
 var _dialog: ProfileDialog = ProfileDialog.new()
 var _account_dialog: AccountDialog = AccountDialog.new()
 var _confirm_delete: ConfirmationDialog = ConfirmationDialog.new()
@@ -31,6 +32,7 @@ var _deleting_bike: String = ""
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_account_dialog.bind(orqwa)
+	_copy_dialog.bind(orqwa)
 	_orqwa.account_connected.connect(
 		func(_rider: String, _platform: String, _label: String) -> void: refresh()
 	)
@@ -64,6 +66,13 @@ func _init() -> void:
 	heading.add_theme_font_size_override("font_size", 22)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(heading)
+	var copy: Button = Button.new()
+	copy.text = tr("Copy between devices…")
+	copy.icon = UiIcons.texture("phone")
+	copy.tooltip_text = tr("Get this rider and their bikes from another device, or send them")
+	copy.focus_mode = Control.FOCUS_NONE
+	copy.pressed.connect(_copy_dialog.open)
+	row.add_child(copy)
 	_add_button.icon = UiIcons.texture("plus")
 	_add_button.tooltip_text = tr("New rider…")
 	_add_button.focus_mode = Control.FOCUS_NONE
@@ -97,6 +106,12 @@ func _init() -> void:
 	add_child(_dialog)
 	_dialog.profile_confirmed.connect(_on_profile_confirmed)
 	add_child(_account_dialog)
+	add_child(_copy_dialog)
+	_copy_dialog.riders_changed.connect(
+		func() -> void:
+			refresh()
+			profile_changed.emit()
+	)
 	_confirm_delete.title = tr("Delete rider?")
 	_confirm_delete.ok_button_text = tr("Delete")
 	UiTheme.danger_button(_confirm_delete.get_ok_button())

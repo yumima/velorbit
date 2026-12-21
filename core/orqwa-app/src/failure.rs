@@ -16,6 +16,8 @@ pub enum Kind {
     GroupVoice,
     /// Could not save the rider profile.
     SaveProfile,
+    /// Could not look for devices on this network.
+    FindDevices,
     /// Could not delete the rider profile.
     DeleteProfile,
     /// Could not open %s.
@@ -203,6 +205,7 @@ impl Kind {
                 "Voice is unavailable. Check your audio devices and microphone permission."
             }
             Self::SaveProfile => "Could not save the rider profile.",
+            Self::FindDevices => "Could not look for devices on this network.",
             Self::DeleteProfile => "Could not delete the rider profile.",
             Self::OpenFile => "Could not open %s.",
             Self::ReadFile => "Could not read %s.",
