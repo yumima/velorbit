@@ -1,6 +1,7 @@
 //! Bluetooth LE discovery and drivers for FTMS and Tacx trainers, power meters, cadence sensors,
 //! heart-rate sensors, Shimano Di2 shifters and the Zwift Click, original and v2.
 
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -16,6 +17,7 @@ use orqwa_domain::battery::Battery;
 pub use orqwa_domain::shifting::ControllerModel;
 use orqwa_domain::shifting::SideState;
 use orqwa_domain::telemetry::{Telemetry, TrainerControl};
+use orqwa_domain::units::Rpm;
 use tokio::time::{sleep, timeout};
 use tracing::{debug, info, trace, warn};
 
@@ -69,6 +71,10 @@ fn reconnect_delay(failures: u32) -> Duration {
     let doublings = failures.saturating_sub(1).min(8);
     (RECONNECT_DELAY * 2u32.pow(doublings)).min(RECONNECT_DELAY_MAX)
 }
+/// The longest a device's link in the role it leaves may take to end (R422).
+const HANDOVER_TIMEOUT: Duration = Duration::from_secs(5);
+/// A cadence the cadence service told longer ago than this is no longer the rider's.
+const SERVICE_CADENCE_FRESH: Duration = Duration::from_secs(3);
 /// How long a reconnect scans for a device the system no longer knows.
 const RECONNECT_SCAN: Duration = Duration::from_secs(5);
 /// How long connecting and setting up may take before the attempt starts over.
@@ -110,6 +116,10 @@ pub struct DiscoveredDevice {
     pub model: Option<ControllerModel>,
     /// Signal strength in dBm at discovery, if known.
     pub rssi: Option<i16>,
+    /// What else the same device is, when that measures this too: a trainer or stationary bike
+    /// listed as a power meter as well, a power meter listed as a cadence sensor (R422).
+    /// `None` for a device of its own.
+    pub part_of: Option<DeviceKind>,
     peripheral: Peripheral,
     /// Which of a Click v2's pods it is.
     side: Option<Side>,
@@ -181,46 +191,28 @@ impl Bluetooth {
                 .clone()
                 .or(properties.advertisement_name.clone())
                 .unwrap_or_else(|| "Unnamed device".to_owned());
-            // Trainers often offer the Cycling Power Service too: they stay trainers.
-            let (kind, model, side) = if is_trainer(&properties) {
-                (DeviceKind::Trainer, None, None)
-            } else if properties
-                .services
-                .contains(&uuid_from_u16(cycling_power::SERVICE))
-            {
-                (DeviceKind::PowerMeter, None, None)
-            } else if properties
-                .services
-                .contains(&uuid_from_u16(heart_rate::SERVICE))
-            {
-                (DeviceKind::HeartRateSensor, None, None)
-            } else if properties
-                .services
-                .contains(&uuid_from_u16(speed_cadence::SERVICE))
-            {
-                (DeviceKind::CadenceSensor, None, None)
-            } else if let Some((model, side)) = zwift_model(&properties, &name) {
-                (DeviceKind::Controller, Some(model), side)
-            } else if properties.services.iter().any(|s| s.to_string() == di2::SERVICE)
-                || properties.manufacturer_data.contains_key(&di2::MANUFACTURER)
-                // Rear derailleurs advertise as their model, e.g. "RDR9250".
-                || name.starts_with("RDR")
-            {
-                (DeviceKind::Controller, Some(ControllerModel::Di2), None)
-            } else {
-                continue;
-            };
-            devices.push(DiscoveredDevice {
-                name,
-                kind,
-                model,
+            let capabilities = capabilities(&properties, &name);
+            // In the log, so a device the rider misses can be told from one never heard.
+            if !(capabilities.is_empty() && properties.local_name.is_none()) {
+                info!(
+                    device = %name,
+                    services = ?properties.services,
+                    kinds = ?capabilities.iter().map(|c| c.kind).collect::<Vec<_>>(),
+                    "heard"
+                );
+            }
+            devices.extend(capabilities.into_iter().map(|c| DiscoveredDevice {
+                name: name.clone(),
+                kind: c.kind,
+                model: c.model,
                 rssi: properties.rssi,
-                peripheral,
-                side,
+                part_of: c.part_of,
+                peripheral: peripheral.clone(),
+                side: c.side,
                 partner: None,
-            });
+            }));
         }
-        devices.sort_by_key(|d| std::cmp::Reverse(d.rssi));
+        devices.sort_by_key(listing_order);
         Ok(pair_halves(devices))
     }
 
@@ -229,12 +221,23 @@ impl Bluetooth {
     /// Must be called within a Tokio runtime.
     #[must_use]
     pub fn connect(&self, device: DiscoveredDevice) -> DeviceHandle {
+        self.connect_after(None, device)
+    }
+
+    /// Connects `device` as [`Self::connect`] does, once `before`, the same device in the role it
+    /// leaves (R422), has let go of it: its late disconnect would drop the new link.
+    #[must_use]
+    pub fn connect_after(
+        &self,
+        before: Option<DeviceHandle>,
+        device: DiscoveredDevice,
+    ) -> DeviceHandle {
         let controllable = device.kind == DeviceKind::Trainer;
         let adapter = self.adapter.clone();
         let scans = self.scans.clone();
         let half_known = device.partner.as_ref().map(|pod| pod.peripheral.id());
         DeviceHandle::spawn(device.name.clone(), controllable, move |channels| {
-            Driver {
+            let driver = Driver {
                 connected: false,
                 adapter,
                 scans,
@@ -262,10 +265,92 @@ impl Bluetooth {
                 answered: Vec::new(),
                 battery: Battery::default(),
                 cadence: cycling_power::Cadence::default(),
+                service_cadence: None,
+                service_counter: cycling_power::Cadence::default(),
+            };
+            async move {
+                if let Some(before) = before {
+                    before.close(HANDOVER_TIMEOUT).await;
+                }
+                driver.run().await;
             }
-            .run()
         })
     }
+}
+
+/// One thing a device can be used as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Capability {
+    kind: DeviceKind,
+    model: Option<ControllerModel>,
+    side: Option<Side>,
+    part_of: Option<DeviceKind>,
+}
+
+impl Capability {
+    fn sensor(kind: DeviceKind, part_of: Option<DeviceKind>) -> Self {
+        Self {
+            kind,
+            model: None,
+            side: None,
+            part_of,
+        }
+    }
+
+    fn controller(model: ControllerModel, side: Option<Side>) -> Self {
+        Self {
+            kind: DeviceKind::Controller,
+            model: Some(model),
+            side,
+            part_of: None,
+        }
+    }
+}
+
+/// Everything an advertising device can be used as, the fullest first (R422): a stationary
+/// bike with a power meter offers both the trainer's service and the meter's, and the rider
+/// may want either. Empty for a device of no use on a ride.
+fn capabilities(properties: &PeripheralProperties, name: &str) -> Vec<Capability> {
+    // Some sensors name their service only beside its data.
+    let offers = |service: u16| {
+        let service = uuid_from_u16(service);
+        properties.services.contains(&service) || properties.service_data.contains_key(&service)
+    };
+    let trainer = is_trainer(properties);
+    let meter = offers(cycling_power::SERVICE);
+    let mut found = Vec::new();
+    if trainer {
+        found.push(Capability::sensor(DeviceKind::Trainer, None));
+    }
+    if meter {
+        let part_of = trainer.then_some(DeviceKind::Trainer);
+        found.push(Capability::sensor(DeviceKind::PowerMeter, part_of));
+    }
+    if found.is_empty() && offers(heart_rate::SERVICE) {
+        found.push(Capability::sensor(DeviceKind::HeartRateSensor, None));
+    } else if offers(speed_cadence::SERVICE) {
+        let part_of = found.first().map(|fullest| fullest.kind);
+        found.push(Capability::sensor(DeviceKind::CadenceSensor, part_of));
+    }
+    if !found.is_empty() {
+        return found;
+    }
+    if let Some((model, side)) = zwift_model(properties, name) {
+        found.push(Capability::controller(model, side));
+    } else if properties.services.iter().any(|s| s.to_string() == di2::SERVICE)
+        || properties.manufacturer_data.contains_key(&di2::MANUFACTURER)
+        // Rear derailleurs advertise as their model, e.g. "RDR9250".
+        || name.starts_with("RDR")
+    {
+        found.push(Capability::controller(ControllerModel::Di2, None));
+    }
+    found
+}
+
+/// The order devices are listed in: those of their own before what is part of another, so a
+/// search takes the pedals before the trainer's own power; then the nearest first.
+fn listing_order(device: &DiscoveredDevice) -> (bool, std::cmp::Reverse<Option<i16>>) {
+    (device.part_of.is_some(), std::cmp::Reverse(device.rssi))
 }
 
 /// Which Zwift shifter an advertisement is, and which of a Click v2's pods. Zwift's advertising
@@ -359,7 +444,7 @@ fn pair_halves(devices: Vec<DiscoveredDevice>) -> Vec<DiscoveredDevice> {
             others.push(pair);
         }
     }
-    others.sort_by_key(|d| std::cmp::Reverse(d.rssi));
+    others.sort_by_key(listing_order);
     others
 }
 
@@ -441,6 +526,11 @@ struct Driver {
     lost_scan: Option<Scan>,
     /// A power meter's or cadence sensor's cadence, from its crank counter.
     cadence: cycling_power::Cadence,
+    /// What a power meter's cadence service told last, and when: told with its power, for a
+    /// meter whose power carries no crank counter (R422).
+    service_cadence: Option<(Rpm, Instant)>,
+    /// Works that cadence out.
+    service_counter: cycling_power::Cadence,
 }
 
 impl Driver {
@@ -1029,7 +1119,7 @@ impl Driver {
             .map(move |notification| (side, notification));
 
         let control_point = match self.device.kind {
-            DeviceKind::Trainer => Some(self.set_up_trainer(peripheral).await?),
+            DeviceKind::Trainer => self.set_up_trainer(peripheral).await?,
             DeviceKind::HeartRateSensor => {
                 let measurement = characteristic(peripheral, heart_rate::MEASUREMENT)?;
                 peripheral.subscribe(&measurement).await?;
@@ -1038,6 +1128,8 @@ impl Driver {
             DeviceKind::PowerMeter | DeviceKind::CadenceSensor => {
                 // The counter from before a drop may be minutes old.
                 self.cadence = cycling_power::Cadence::default();
+                self.service_cadence = None;
+                self.service_counter = cycling_power::Cadence::default();
                 let uuid = if self.device.kind == DeviceKind::PowerMeter {
                     cycling_power::MEASUREMENT
                 } else {
@@ -1046,6 +1138,13 @@ impl Driver {
                 peripheral
                     .subscribe(&characteristic(peripheral, uuid)?)
                     .await?;
+                // Some meters tell their cadence only through the cadence service (R422).
+                if self.device.kind == DeviceKind::PowerMeter
+                    && let Ok(cadence) = characteristic(peripheral, speed_cadence::MEASUREMENT)
+                    && let Err(error) = peripheral.subscribe(&cadence).await
+                {
+                    debug!(device = %self.device.name, %error, "cadence not followed");
+                }
                 None
             }
             DeviceKind::Controller if self.device.model == Some(ControllerModel::ZwiftClick) => {
@@ -1309,10 +1408,11 @@ impl Driver {
     }
 
     /// Subscribes to trainer data, takes control and restores the last control after a reconnect.
+    /// Returns the control point, `None` for a bike that only measures.
     async fn set_up_trainer(
         &mut self,
         peripheral: &Peripheral,
-    ) -> Result<Characteristic, DeviceError> {
+    ) -> Result<Option<Characteristic>, DeviceError> {
         // Prefer FTMS on firmware offering both, just as discovery does.
         if !peripheral
             .characteristics()
@@ -1339,11 +1439,17 @@ impl Driver {
             ));
             self.tacx_controls
                 .replace(self.trainer.encode_control(&control));
-            return Ok(control_point);
+            return Ok(Some(control_point));
         }
         self.resistance_range = ResistanceRange::default();
         let data = characteristic(peripheral, ftms::INDOOR_BIKE_DATA)?;
-        let control_point = characteristic(peripheral, ftms::CONTROL_POINT)?;
+        let Ok(control_point) = characteristic(peripheral, ftms::CONTROL_POINT) else {
+            // A stationary bike whose brake is set by hand still tells its power (R422).
+            info!(device = %self.device.name, "no control point: it measures only");
+            self.channels.measures_only.store(true, Ordering::Relaxed);
+            peripheral.subscribe(&data).await?;
+            return Ok(None);
+        };
 
         if let Ok(range) = characteristic(peripheral, ftms::SUPPORTED_RESISTANCE_LEVEL_RANGE) {
             match ftms::ResistanceRange::parse(&peripheral.read(&range).await?) {
@@ -1376,7 +1482,7 @@ impl Driver {
                 .write(&control_point, &command, WriteType::WithResponse)
                 .await?;
         }
-        Ok(control_point)
+        Ok(Some(control_point))
     }
 
     /// What a notification, from a Click v2's `side` if from one, reports.
@@ -1413,26 +1519,9 @@ impl Driver {
                 ..Telemetry::default()
             }))
         } else if uuid == uuid_from_u16(cycling_power::MEASUREMENT) {
-            let measurement = cycling_power::parse_measurement(value)
-                .inspect_err(|error| warn!(device = %name, %error, "invalid power measurement"))
-                .ok()?;
-            let cadence = measurement
-                .crank
-                .and_then(|crank| self.cadence.update(crank, Instant::now()));
-            Some(DeviceEvent::Telemetry(Telemetry {
-                power: Some(measurement.power),
-                cadence,
-                ..Telemetry::default()
-            }))
+            self.decode_power(value)
         } else if uuid == uuid_from_u16(speed_cadence::MEASUREMENT) {
-            let crank = speed_cadence::parse_measurement(value)
-                .inspect_err(|error| warn!(device = %name, %error, "invalid cadence measurement"))
-                .ok()??;
-            let cadence = self.cadence.update(crank, Instant::now())?;
-            Some(DeviceEvent::Telemetry(Telemetry {
-                cadence: Some(cadence),
-                ..Telemetry::default()
-            }))
+            self.decode_cadence(value)
         } else if uuid.to_string().starts_with(di2::BUTTONS_PREFIX) {
             debug!(device = %name, ?value, "D-Fly buttons");
             let presses = self
@@ -1483,6 +1572,50 @@ impl Driver {
             }
             None
         }
+    }
+
+    /// What the cadence service reports. A power meter's is told with its next power instead: the
+    /// power's own crank counter is another one, and comes first.
+    fn decode_cadence(&mut self, value: &[u8]) -> Option<DeviceEvent> {
+        let crank = speed_cadence::parse_measurement(value)
+            .inspect_err(
+                |error| warn!(device = %self.device.name, %error, "invalid cadence measurement"),
+            )
+            .ok()??;
+        if self.device.kind == DeviceKind::PowerMeter {
+            let now = Instant::now();
+            if let Some(cadence) = self.service_counter.update(crank, now) {
+                self.service_cadence = Some((cadence, now));
+            }
+            return None;
+        }
+        let cadence = self.cadence.update(crank, Instant::now())?;
+        Some(DeviceEvent::Telemetry(Telemetry {
+            cadence: Some(cadence),
+            ..Telemetry::default()
+        }))
+    }
+
+    /// What a power meter's measurement reports: its power, and the cadence if it counts the
+    /// crank's turns.
+    fn decode_power(&mut self, value: &[u8]) -> Option<DeviceEvent> {
+        let measurement = cycling_power::parse_measurement(value)
+            .inspect_err(
+                |error| warn!(device = %self.device.name, %error, "invalid power measurement"),
+            )
+            .ok()?;
+        let cadence = match measurement.crank {
+            Some(crank) => self.cadence.update(crank, Instant::now()),
+            None => self
+                .service_cadence
+                .filter(|(_, at)| at.elapsed() < SERVICE_CADENCE_FRESH)
+                .map(|(cadence, _)| cadence),
+        };
+        Some(DeviceEvent::Telemetry(Telemetry {
+            power: Some(measurement.power),
+            cadence,
+            ..Telemetry::default()
+        }))
     }
 
     /// Tells in the log what a Zwift Click's or a Click v2 pod's answer to the handshake says.
@@ -1666,6 +1799,59 @@ mod tests {
         assert!(is_trainer(&properties));
         properties.services = vec![uuid_from_u16(cycling_power::SERVICE)];
         assert!(!is_trainer(&properties));
+    }
+
+    /// What a device advertising `services` is listed as, and what each is part of.
+    fn listed(services: &[u16]) -> Vec<(DeviceKind, Option<DeviceKind>)> {
+        let properties = PeripheralProperties {
+            services: services.iter().copied().map(uuid_from_u16).collect(),
+            ..PeripheralProperties::default()
+        };
+        capabilities(&properties, "Stages Bike")
+            .into_iter()
+            .map(|c| (c.kind, c.part_of))
+            .collect()
+    }
+
+    #[test]
+    fn a_bike_with_a_power_meter_is_found_as_both() {
+        use DeviceKind::{CadenceSensor, PowerMeter, Trainer};
+        assert_eq!(
+            listed(&[
+                ftms::SERVICE,
+                cycling_power::SERVICE,
+                speed_cadence::SERVICE
+            ]),
+            [
+                (Trainer, None),
+                (PowerMeter, Some(Trainer)),
+                (CadenceSensor, Some(Trainer))
+            ]
+        );
+    }
+
+    #[test]
+    fn sensors_of_their_own_are_found_without_a_trainer() {
+        use DeviceKind::{CadenceSensor, HeartRateSensor, PowerMeter};
+        assert_eq!(listed(&[cycling_power::SERVICE]), [(PowerMeter, None)]);
+        assert_eq!(listed(&[speed_cadence::SERVICE]), [(CadenceSensor, None)]);
+        assert_eq!(
+            listed(&[cycling_power::SERVICE, speed_cadence::SERVICE]),
+            [(PowerMeter, None), (CadenceSensor, Some(PowerMeter))]
+        );
+        assert_eq!(listed(&[heart_rate::SERVICE]), [(HeartRateSensor, None)]);
+        assert_eq!(listed(&[battery::SERVICE]), []);
+    }
+
+    #[test]
+    fn a_meter_naming_its_service_only_beside_its_data_is_found() {
+        let properties = PeripheralProperties {
+            service_data: HashMap::from([(uuid_from_u16(cycling_power::SERVICE), vec![0])]),
+            ..PeripheralProperties::default()
+        };
+        let found = capabilities(&properties, "Stages 12345");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].kind, DeviceKind::PowerMeter);
     }
 
     fn characteristic(service: &str, uuid: &str) -> Characteristic {

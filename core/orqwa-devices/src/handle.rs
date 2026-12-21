@@ -1,6 +1,7 @@
 //! The driver-independent interface to a running device.
 
 use std::future::Future;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -89,6 +90,7 @@ pub struct DeviceHandle {
     events: mpsc::Receiver<DeviceEvent>,
     control: Option<mpsc::Sender<TrainerControl>>,
     identity: Arc<Mutex<Option<Identity>>>,
+    measures_only: Arc<AtomicBool>,
     task: JoinHandle<()>,
 }
 
@@ -98,6 +100,8 @@ pub(crate) struct DriverChannels {
     pub(crate) control: Option<mpsc::Receiver<TrainerControl>>,
     /// Where the driver puts what the device told of itself once connected.
     pub(crate) identity: Arc<Mutex<Option<Identity>>>,
+    /// Whether the trainer connected takes no commands (R422); set before it is told connected.
+    pub(crate) measures_only: Arc<AtomicBool>,
 }
 
 const CHANNEL_CAPACITY: usize = 64;
@@ -117,16 +121,19 @@ impl DeviceHandle {
             (None, None)
         };
         let identity = Arc::new(Mutex::new(None));
+        let measures_only = Arc::new(AtomicBool::new(false));
         let task = tokio::spawn(driver(DriverChannels {
             events: events_tx,
             control: control_rx,
             identity: Arc::clone(&identity),
+            measures_only: Arc::clone(&measures_only),
         }));
         Self {
             name,
             events: events_rx,
             control: control_tx,
             identity,
+            measures_only,
             task,
         }
     }
@@ -165,6 +172,19 @@ impl DeviceHandle {
     #[must_use]
     pub fn is_controllable(&self) -> bool {
         self.control.is_some()
+    }
+
+    /// Whether the trainer, once connected, measures but cannot be braked (R422): a stationary
+    /// bike whose resistance is set by hand.
+    #[must_use]
+    pub fn measures_only(&self) -> bool {
+        self.measures_only.load(Ordering::Relaxed)
+    }
+
+    /// Makes a stand-in for a trainer that takes no commands.
+    pub(crate) fn without_brake(self) -> Self {
+        self.measures_only.store(true, Ordering::Relaxed);
+        self
     }
 
     /// Waits for the next event; `None` once the driver has stopped.

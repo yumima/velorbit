@@ -786,7 +786,7 @@ impl App {
             end_requested: None,
             launched: false,
             launching: false,
-            trainer_connected: self.trainer_connected(),
+            trainer_connected: self.can_ride(),
             workout_id: String::new(),
             voice_controls,
             peers: orqwa_session::group::Riders::default(),
@@ -1093,12 +1093,13 @@ impl App {
             riders,
         }
     }
-    /// Sets readiness after preparation; becoming ready also requires a connected trainer.
+    /// Sets readiness after preparation; becoming ready also requires a connected trainer, or a power
+    /// meter without one (R422).
     ///
     /// # Errors
     /// Returns [`AppError`] for missing trainer or unavailable queue.
     pub fn group_ready(&self, ready: bool) -> Result<(), AppError> {
-        if ready && !self.trainer_connected() {
+        if ready && !self.can_ride() {
             return Err(AppError::NoTrainer);
         }
         self.group_command(Command::Ready(ready))
@@ -1118,7 +1119,7 @@ impl App {
     /// # Errors
     /// Returns [`AppError`] without a trainer, before preparation or if the group has ended.
     pub fn group_enter(&self) -> Result<(), AppError> {
-        if !self.trainer_connected() {
+        if !self.can_ride() {
             return Err(AppError::NoTrainer);
         }
         let group = self.group();
@@ -1464,7 +1465,7 @@ impl App {
         let Some(group) = &self.group else {
             return;
         };
-        let connected = self.trainer_connected();
+        let connected = self.can_ride();
         if group.trainer_connected
             && !connected
             && !group.launched
@@ -1562,7 +1563,7 @@ impl App {
             return;
         }
         if (!snapshot.late || snapshot.entry.is_some())
-            && self.trainer_connected()
+            && self.can_ride()
             && snapshot.start.is_some_and(|at| Instant::now() >= at)
             && self
                 .group

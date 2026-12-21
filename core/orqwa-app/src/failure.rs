@@ -48,7 +48,7 @@ pub enum Kind {
     PreparationStopped,
     /// No route is loaded.
     NoRoute,
-    /// No trainer is connected.
+    /// Neither a trainer nor a power meter is connected.
     NoTrainer,
     /// The selected device is not available.
     UnknownDevice,
@@ -221,7 +221,9 @@ impl Kind {
             Self::PlayVideo => "Could not play the video.",
             Self::PreparationStopped => "Course preparation stopped unexpectedly.",
             Self::NoRoute => "No route is loaded.",
-            Self::NoTrainer => "No trainer is connected.",
+            Self::NoTrainer => {
+                "No trainer is connected. To ride on a power meter alone, choose None as the trainer."
+            }
             Self::UnknownDevice => "The selected device is not available.",
             Self::CourseNotReady => "The course is not ready yet.",
             Self::UnknownProfile => "The rider profile was not found.",

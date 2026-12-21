@@ -1,7 +1,7 @@
 # ADR 0016 — Power meters and cadence sources beside the trainer
 
 - Status: accepted
-- Date: 2026-10-14
+- Date: 2026-10-14, amended 2026-12-20
 
 ## Context
 
@@ -60,3 +60,21 @@ Service too, next to FTMS. Cadence sensors talk the **Cycling Speed and Cadence 
 Discovery also keeps a Tacx FE-C-over-Bluetooth device in the trainer row before considering
 its Cycling Power Service. FTMS stays preferred when both trainer services exist. The
 power-meter and cadence-source selection rules are unchanged; see [ADR 0028](0028-tacx-bluetooth.md).
+
+## Amendment 2026-12-20: sensors without a trainer (R422)
+
+Two decisions above change. **A device that offers FTMS is no longer only a trainer**: a scan
+lists it once for each kind it can be used as, with the fuller kind it is part of
+(`DiscoveredDevice::part_of`). Filed as a trainer alone, a stationary bike's power meter could
+not be found as one. **The trainer is no longer required**: with none chosen, the power meter's
+connection starts the ride (`App::can_ride`), and speed comes from power, as nothing brakes a
+gear.
+
+A device keeps one link and one role. Two drivers on one peripheral would share its connection,
+and either letting go would drop both. So the app moves a device between roles, and a sensor
+that is part of a connected device is that device's readings (`App::covered_by`), not a second
+link. A bike that fails to connect as a trainer covers nothing, so it can still be taken as a
+power meter. A meter's driver therefore also follows the cadence service, for meters whose power
+measurement carries no crank counter.
+
+An FTMS bike without a control point connects and only measures.

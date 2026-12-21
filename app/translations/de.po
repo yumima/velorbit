@@ -130,8 +130,8 @@ msgstr "Lizenzen"
 msgid "Models and data"
 msgstr "Modelle und Daten"
 
-msgid "No trainer connected. Choose one under Devices."
-msgstr "Kein Trainer verbunden — wähle einen unter Geräte."
+msgid "No trainer or power meter connected. Choose one under Devices."
+msgstr "Weder Trainer noch Powermeter verbunden — wähle eines unter Geräte."
 
 msgid "Wake missing devices, then scan again."
 msgstr "Fehlende Geräte aufwecken, dann erneut suchen."
@@ -1238,8 +1238,8 @@ msgstr "Noch keine Aktivitäten. Beendete Aktivitäten erscheinen hier."
 msgid "No route is loaded."
 msgstr "Keine Route geladen."
 
-msgid "No trainer is connected."
-msgstr "Kein Trainer verbunden."
+msgid "No trainer is connected. To ride on a power meter alone, choose None as the trainer."
+msgstr "Kein Trainer verbunden. Um nur mit Powermeter zu fahren, wähle „Ohne“ als Trainer."
 
 msgid "No video course is loaded."
 msgstr "Keine Videoroute geladen."
@@ -1253,8 +1253,8 @@ msgstr "Keine Auswahl"
 msgid "None (keyboard: ↑ / ↓)"
 msgstr "Ohne (Tastatur: ↑ / ↓)"
 
-msgid "None (trainer power)"
-msgstr "Ohne (Trainerleistung)"
+msgid "None (power meter only)"
+msgstr "Ohne (nur Powermeter)"
 
 msgid "None: ridden in the 3D world"
 msgstr "Keines: Du fährst in der 3D-Welt"
@@ -1910,8 +1910,8 @@ msgstr "Auf %s ansehen"
 msgid "W/kg"
 msgstr "W/kg"
 
-msgid "Waiting for the trainer…"
-msgstr "Warte auf den Trainer …"
+msgid "Waiting for the trainer or power meter…"
+msgstr "Warte auf Trainer oder Powermeter …"
 
 msgid "Wake devices before scanning."
 msgstr "Geräte vor der Suche aufwecken."

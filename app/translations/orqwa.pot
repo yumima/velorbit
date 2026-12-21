@@ -667,7 +667,7 @@ msgstr ""
 msgid "Auto (preset)"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/device_choices.gd
 msgid "Automatic"
 msgstr ""
 
@@ -2063,7 +2063,7 @@ msgstr ""
 msgid "Fake trainer"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/device_choices.gd
 msgid "Fake trainer (200 W, for testing)"
 msgstr ""
 
@@ -2283,7 +2283,7 @@ msgstr ""
 msgid "From start"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/scenes/devices_tab.gd app/ui/device_choices.gd
 msgid "From trainer"
 msgstr ""
 
@@ -3347,12 +3347,12 @@ msgstr ""
 msgid "No signal"
 msgstr ""
 
-#: app/scenes/start_page.gd
-msgid "No trainer connected. Choose one under Devices."
+#: core/orqwa-app/src/failure.rs
+msgid "No trainer is connected. To ride on a power meter alone, choose None as the trainer."
 msgstr ""
 
-#: core/orqwa-app/src/failure.rs
-msgid "No trainer is connected."
+#: app/scenes/start_page.gd
+msgid "No trainer or power meter connected. Choose one under Devices."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
@@ -3363,16 +3363,16 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
-#: app/scenes/course_labels.gd app/scenes/devices_tab.gd
+#: app/scenes/course_labels.gd app/ui/device_choices.gd
 msgid "None"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/ui/device_choices.gd
 msgid "None (keyboard: ↑ / ↓)"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
-msgid "None (trainer power)"
+#: app/ui/device_choices.gd
+msgid "None (power meter only)"
 msgstr ""
 
 #: app/ui/course_settings.gd
@@ -3811,7 +3811,7 @@ msgstr ""
 msgid "Power curve"
 msgstr ""
 
-#: app/scenes/devices_tab.gd app/ui/device_sketch.gd
+#: app/scenes/devices_tab.gd app/ui/device_choices.gd app/ui/device_sketch.gd
 msgid "Power meter"
 msgstr ""
 
@@ -5135,7 +5135,7 @@ msgstr ""
 msgid "Total distance"
 msgstr ""
 
-#: app/scenes/devices_tab.gd
+#: app/scenes/devices_tab.gd app/ui/device_choices.gd
 msgid "Trainer"
 msgstr ""
 
@@ -5472,7 +5472,7 @@ msgid "Waiting for a route from Ride with GPS: open it there and paste its link 
 msgstr ""
 
 #: app/scenes/ride_screen.gd
-msgid "Waiting for the trainer…"
+msgid "Waiting for the trainer or power meter…"
 msgstr ""
 
 #: app/scenes/devices_tab.gd
