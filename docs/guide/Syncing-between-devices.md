@@ -1,5 +1,33 @@
 # Syncing between devices
 
+- To get the same **rider and bikes** on another device, copy them directly, as below.
+- To keep **rides and courses** in sync as well, [sync the data folder](#sync-everything).
+
+## Copy a rider to another device
+
+Both devices need this version of velo^orbit and the same Wi-Fi or network.
+
+1. On both devices, open **Profile** and choose the rider with **Use**.
+2. On both, press **Copy between devices…**.
+3. On one of them, choose the other device from the list.
+4. Check that both show the same six digits, then press **They are the same** on both.
+5. Uncheck anything you do not want. **Copy to rider** shows who receives it.
+6. Press **Get from the other device**. Or press **Send to the other device** and finish there.
+
+![Choosing what to copy](../images/app/copy-rider.png)
+
+You can copy rider details, preferences, bikes, HUD layouts and shifter buttons. Bikes are
+matched by name, and bikes only on the receiving device stay. **Undo** puts back what was there
+until you close the page.
+
+Paired sensors, trainer setup, connected accounts, rides and courses are not copied.
+
+**Device not listed, or it does not connect?** Keep the page open on both, and connect from the
+other device instead. Guest Wi-Fi often keeps devices apart. If you use a firewall, allow
+velo^orbit's **UDP** traffic on the local network, including port 47423.
+
+## Sync everything
+
 Use a file-sync app, such as Nextcloud, to keep rides, courses and rider settings on your
 computers and Android tablets. Use the same velo^orbit version on each device.
 

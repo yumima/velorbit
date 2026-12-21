@@ -1413,6 +1413,8 @@ impl Driver {
         &mut self,
         peripheral: &Peripheral,
     ) -> Result<Option<Characteristic>, DeviceError> {
+        // Not kept from the link before: a list of characteristics may have come incomplete.
+        self.channels.measures_only.store(false, Ordering::Relaxed);
         // Prefer FTMS on firmware offering both, just as discovery does.
         if !peripheral
             .characteristics()

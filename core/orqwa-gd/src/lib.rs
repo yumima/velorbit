@@ -55,6 +55,7 @@ mod android_memory;
 mod authored;
 mod background;
 mod bikes;
+mod copying;
 mod graphics;
 mod group;
 mod log;
@@ -4257,6 +4258,110 @@ impl OrqwaApp {
             .iter()
             .map(|stored| bikes::bike_dict(stored, stored.id == bikes.active).to_variant())
             .collect()
+    }
+
+    /// Opens the page that copies a rider between devices (R423), this one shown to others with
+    /// the name `device`; false if the network cannot be used.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn start_copying(&mut self, device: GString) -> bool {
+        self.command(|app| app.start_copying(&device.to_string()))
+    }
+
+    /// Closes that page.
+    #[func]
+    fn stop_copying(&mut self) {
+        if let Some(app) = self.app.as_mut() {
+            app.stop_copying();
+        }
+    }
+
+    /// What the page shows now ([`copying::view`]); empty while it is closed.
+    #[func]
+    fn copying(&mut self) -> VarDictionary {
+        self.app
+            .as_mut()
+            .and_then(App::copying)
+            .map_or_else(VarDictionary::new, copying::view)
+    }
+
+    /// Connects to the device `id` of the `ids` it lists, if it still is there.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn copy_with(&mut self, id: GString) {
+        let Some(app) = self.app.as_mut() else {
+            return;
+        };
+        let device = app.copying().and_then(|view| copying::device(view, &id));
+        if let Some(device) = device {
+            app.copy_with(device);
+        }
+    }
+
+    /// The digits are the same on both devices.
+    #[func]
+    fn confirm_copy_code(&mut self) {
+        if let Some(app) = self.app.as_mut() {
+            app.confirm_copy_code();
+        }
+    }
+
+    /// Ends the connection to the other device and looks for devices again.
+    #[func]
+    fn disconnect_copy(&mut self) {
+        if let Some(app) = self.app.as_mut() {
+            app.disconnect_copy();
+        }
+    }
+
+    /// Asks the rider to look at this device's setup on the other one.
+    #[func]
+    fn offer_copy(&mut self) {
+        if let Some(app) = self.app.as_mut() {
+            app.offer_copy();
+        }
+    }
+
+    /// The id of the rider the setup received most likely belongs to, "" for a new one.
+    #[func]
+    fn copy_target(&self) -> GString {
+        match self.app.as_ref().and_then(App::copy_target) {
+            Some(orqwa_app::copying::Target::Rider(id)) => GString::from(&id),
+            _ => GString::new(),
+        }
+    }
+
+    /// What the setup received would change for the rider `target`, "" for a new one
+    /// ([`copying::change`]).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn copy_changes(&self, target: GString) -> VarArray {
+        let Some(app) = self.app.as_ref() else {
+            return VarArray::new();
+        };
+        app.copy_changes(&copying::target(&target))
+            .iter()
+            .map(|change| copying::change(app, change).to_variant())
+            .collect()
+    }
+
+    /// Takes `parts` (their `part` in [`Self::copy_changes`]) for the rider `target`, "" for a
+    /// new one; false if it cannot be written.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn take_copy(&mut self, target: GString, parts: PackedStringArray) -> bool {
+        let parts: Vec<_> = parts
+            .as_slice()
+            .iter()
+            .filter_map(|part| copying::part(&part.to_string()))
+            .collect();
+        self.command(|app| app.take_copy(&copying::target(&target), &parts))
+    }
+
+    /// Puts back what was taken last; false if it cannot be written.
+    #[func]
+    fn undo_copy(&mut self) -> bool {
+        self.command(App::undo_copy)
     }
 
     /// Whether the active rider has saved a bike of their own (R379): until then the Devices

@@ -234,7 +234,7 @@ fn shares(percent: &[f64]) -> Vec<f64> {
 }
 
 impl ProfileFile {
-    fn into_profile(self, reference_year: u16) -> Profile {
+    pub(crate) fn into_profile(self, reference_year: u16) -> Profile {
         let f = self;
         Profile {
             name: f.name,
@@ -330,7 +330,7 @@ pub struct CoursesView {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 #[allow(clippy::struct_field_names)] // the channels, named as the rider reads them in the file
-struct ButtonsFile {
+pub(crate) struct ButtonsFile {
     channel_1: PressesFile,
     channel_2: PressesFile,
     channel_3: PressesFile,
@@ -397,7 +397,7 @@ impl From<&ButtonMap> for ButtonsFile {
 }
 
 impl ButtonsFile {
-    fn map(&self) -> ButtonMap {
+    pub(crate) fn map(&self) -> ButtonMap {
         let mut map = ButtonMap::NONE;
         let channels = [
             &self.channel_1,
@@ -784,11 +784,11 @@ pub fn new_id(data_dir: &Path, name: &str) -> String {
 }
 
 /// The rider's HUD layout: which metrics to show, in order (R23).
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-struct HudFile {
-    metrics: Vec<String>,
-    workout_metrics: Option<Vec<String>>,
+pub(crate) struct HudFile {
+    pub(crate) metrics: Vec<String>,
+    pub(crate) workout_metrics: Option<Vec<String>>,
 }
 
 /// The rider's chosen ride or workout HUD metrics (R207), in order, if chosen.
@@ -802,6 +802,28 @@ pub fn load_hud(data_dir: &Path, id: &str, workout: bool) -> Option<Vec<String>>
     } else {
         file.metrics
     })
+}
+
+/// Both of the rider's HUD layouts as kept; `None` before they chose any.
+pub(crate) fn hud_file(data_dir: &Path, id: &str) -> Option<HudFile> {
+    let text = std::fs::read_to_string(profile_dir(data_dir, id).join(HUD_FILE)).ok()?;
+    toml::from_str(&text).ok()
+}
+
+/// Keeps `hud` as both of the rider's layouts; `None` goes back to the default ones.
+pub(crate) fn set_hud_file(
+    data_dir: &Path,
+    id: &str,
+    hud: Option<&HudFile>,
+) -> Result<(), ProfileError> {
+    let path = profile_dir(data_dir, id).join(HUD_FILE);
+    match hud {
+        Some(hud) => write_atomically(&path, &toml::to_string_pretty(hud)?),
+        None => match std::fs::remove_file(&path) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+            _ => Ok(()),
+        },
+    }
 }
 
 /// Saves one of the rider's HUD layouts, preserving the other (R207).
