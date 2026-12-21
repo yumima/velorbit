@@ -17,6 +17,7 @@ use failure::{Failure, Kind};
 mod build_tests;
 pub mod card_maps;
 mod continuation;
+pub mod copying;
 mod detail;
 #[cfg(test)]
 mod detail_tests;
@@ -114,6 +115,8 @@ const RECONNECT_SCAN: Duration = Duration::from_secs(6);
 /// How long [`App::shutdown`] waits for devices to disconnect.
 /// A trainer that measures power or cadence tells it within this long of connecting (R422).
 const MEASURES_WITHIN: Duration = Duration::from_secs(5);
+/// Without a reading this long, a power meter ridden alone tells that nobody pedals.
+const METER_SILENT: Duration = Duration::from_secs(3);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Errors from commands that fail immediately.
@@ -1114,6 +1117,8 @@ pub struct App {
     keys: orqwa_devices::shift::KeyboardKeys,
     /// The phone remote while it is on (#228): a shift input beside them.
     remote: Option<remote::RunningRemote>,
+    /// The rider's setup on its way between their devices, while its page is open (R423).
+    copying: Option<copying::Copying>,
     group: Option<group::Running>,
     /// What its page says, in the rider's language.
     remote_texts: remote::RemoteTexts,
@@ -1249,6 +1254,7 @@ impl App {
             shift_inputs_connected: vec![true],
             keys,
             remote: None,
+            copying: None,
             group: None,
             remote_texts: remote::RemoteTexts::default(),
             controller_id: None,
@@ -3494,6 +3500,35 @@ impl App {
                 .is_some_and(DeviceHandle::measures_only)
     }
 
+    /// The trainer connected, and only now tells whether it takes commands: a ride under way
+    /// goes without gears and trim on one that does not, and gets them back on one that does.
+    fn follow_brake(&mut self) {
+        let unbraked = self.unbraked();
+        let trim = self.trim_start(&self.trainer_setup());
+        let Some(active) = &mut self.ride else {
+            return;
+        };
+        if unbraked || active.ride.trim().is_none() {
+            active.ride.set_trim(trim);
+            self.ride_changed_rider();
+        }
+    }
+
+    /// Some power meters fall silent as the cranks stop, their link still up: without a trainer
+    /// the rider would go on at the last watts for good (R422).
+    fn drop_silent_meter(&mut self) {
+        let silent = self
+            .readings
+            .get(&DeviceKind::PowerMeter)
+            .is_some_and(|(_, at)| at.elapsed() >= METER_SILENT);
+        if silent
+            && self.on_meter_alone()
+            && let Some(active) = &mut self.ride
+        {
+            active.ride.on_power_meter_lost();
+        }
+    }
+
     /// Since when a ride could start (see [`Self::can_ride`]).
     fn ready_since(&self) -> Option<SystemTime> {
         if self.on_meter_alone() {
@@ -3750,7 +3785,6 @@ impl App {
     pub fn connect_trainer(&mut self, choice: TrainerChoice) -> Result<(), AppError> {
         let _runtime = self.runtime.enter();
         self.forget_reports(DeviceKind::Trainer);
-        self.trainer_measures = Telemetry::default();
         let handle = match choice {
             TrainerChoice::Fake(mut rider) => {
                 // Half measured on one trainer, a calibration would be kept for another.
@@ -3778,6 +3812,7 @@ impl App {
         };
         self.trainer = Some(handle);
         self.trainer_connected = None;
+        self.trainer_measures = Telemetry::default();
         // Another trainer mid-ride: its own setup, or its own rollout to learn (R402).
         let trim = self.trim_start(&self.trainer_setup());
         if let Some(active) = &mut self.ride {
@@ -4251,8 +4286,11 @@ impl App {
     /// [`AppError::Reported`] if the choice cannot be saved.
     pub fn disconnect_trainer(&mut self) -> Result<(), AppError> {
         self.close_calibration();
+        // Forgotten first: a ride under way then goes on without a trainer at once.
+        self.forget(DeviceRole::Trainer)?;
         self.let_go(DeviceRole::Trainer);
-        self.forget(DeviceRole::Trainer)
+        self.ride_changed_rider();
+        Ok(())
     }
 
     /// Lets the shifter go and no longer reconnects it (R76); the keyboard keeps shifting.
@@ -5815,6 +5853,7 @@ impl App {
     pub fn update(&mut self, dt: Duration) -> Vec<AppEvent> {
         let mut events = Vec::new();
         self.poll_events(&mut events);
+        self.drop_silent_meter();
         self.drive_calibration(dt, &mut events);
         self.check_entering(&mut events);
         self.report_growth(&mut events);
@@ -5987,6 +6026,7 @@ impl App {
     /// Disconnects all devices, waiting at most a few seconds.
     pub fn shutdown(&mut self) {
         self.remote = None;
+        self.stop_copying();
         self.stop_region_download();
         let trainer = self.trainer.take();
         let sensor = self.sensor.take();
@@ -6334,12 +6374,8 @@ impl App {
                 }
             }
         }
-        if connected
-            && self.unbraked()
-            && let Some(active) = &mut self.ride
-        {
-            active.ride.set_trim(None);
-            self.ride_changed_rider();
+        if connected {
+            self.follow_brake();
         }
         for telemetry in &measured {
             self.trainer_measures.merge(telemetry);
@@ -10081,6 +10117,12 @@ mod tests {
         assert_eq!(state.telemetry.power, Some(Watts(220.0)));
         assert!(state.gear.is_none(), "nothing brakes a virtual gear");
         assert!(!app.simulating(), "a real ride");
+        // The meter falls silent as the cranks stop, its link still up.
+        let old = Instant::now().checked_sub(METER_SILENT).unwrap();
+        app.readings
+            .insert(DeviceKind::PowerMeter, (state.telemetry, old));
+        app.drop_silent_meter();
+        assert_eq!(app.ride_state().unwrap().telemetry.power, None);
         app.shutdown();
     }
 

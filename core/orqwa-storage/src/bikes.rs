@@ -66,7 +66,7 @@ struct ReadBikesFile {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(default)]
-struct BikeFile {
+pub(crate) struct BikeFile {
     id: String,
     name: String,
     brand: String,
@@ -115,7 +115,7 @@ impl From<&StoredBike> for BikeFile {
 }
 
 impl BikeFile {
-    fn into_stored(self) -> StoredBike {
+    pub(crate) fn into_stored(self) -> StoredBike {
         let defaults = Bike::default();
         let kind = BikeKind::from_name(&self.kind).unwrap_or_default();
         StoredBike {
@@ -247,7 +247,7 @@ pub(crate) fn keep_first_bike(data_dir: &Path, id: &str) -> Result<(), ProfileEr
     save_bikes(data_dir, id, &bikes(data_dir, id))
 }
 
-fn save_bikes(data_dir: &Path, id: &str, bikes: &Bikes) -> Result<(), ProfileError> {
+pub(crate) fn save_bikes(data_dir: &Path, id: &str, bikes: &Bikes) -> Result<(), ProfileError> {
     let path = bikes_path(data_dir, id);
     // Bikes `bikes` could not read, or a file that is not TOML at all, would be lost: keep the
     // file aside rather than overwrite them.

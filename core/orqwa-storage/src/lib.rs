@@ -10,6 +10,7 @@ pub mod continuation;
 pub mod course;
 pub mod index;
 pub mod profiles;
+pub mod rider_copy;
 pub mod rides;
 pub mod route_library;
 pub mod segments;

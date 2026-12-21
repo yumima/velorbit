@@ -4673,3 +4673,111 @@ msgstr "Du hast mehr geleistet, als das zulässt: Du bist stärker als angenomme
 
 msgid "up to 5 % is good"
 msgstr "bis 5 % ist gut"
+
+msgid "Bike: %s"
+msgstr "Rad: %s"
+
+msgid "Brand"
+msgstr "Marke"
+
+msgid "Connected to %s"
+msgstr "Verbunden mit %s"
+
+msgid "Copied to the other device."
+msgstr "Auf das andere Gerät kopiert."
+
+msgid "Copied to this device."
+msgstr "Auf dieses Gerät kopiert."
+
+msgid "Copy between devices"
+msgstr "Zwischen Geräten kopieren"
+
+msgid "Copy between devices…"
+msgstr "Zwischen Geräten kopieren…"
+
+msgid "Copy to rider"
+msgstr "Kopieren zu Fahrer"
+
+msgid "Could not connect. Check that this page is still open there, and any firewall."
+msgstr "Verbindung fehlgeschlagen. Prüfe, ob diese Seite dort noch offen ist, und die Firewall."
+
+msgid "Could not look for devices on this network."
+msgstr "Im Netzwerk konnte nicht nach Geräten gesucht werden."
+
+msgid "Crank length"
+msgstr "Kurbellänge"
+
+msgid "Does %s show the same digits?"
+msgstr "Zeigt %s dieselben Ziffern?"
+
+msgid "Gears"
+msgstr "Gänge"
+
+msgid "Get from the other device"
+msgstr "Vom anderen Gerät holen"
+
+msgid "Get this rider and their bikes from another device, or send them"
+msgstr "Fahrer und Räder von einem anderen Gerät holen oder dorthin senden"
+
+msgid "HUD layouts"
+msgstr "HUD-Layouts"
+
+msgid "Looking for devices…"
+msgstr "Geräte werden gesucht…"
+
+msgid "Not on this device yet"
+msgstr "Noch nicht auf diesem Gerät"
+
+msgid "Nothing differs: both devices have the same setup."
+msgstr "Kein Unterschied: Beide Geräte sind gleich eingerichtet."
+
+msgid "Now confirm it on the other device."
+msgstr "Bestätige es jetzt auf dem anderen Gerät."
+
+msgid "Open this page on your other device too, on the same Wi-Fi. Then choose it here."
+msgstr "Öffne diese Seite auch auf deinem anderen Gerät im selben WLAN. Wähle es dann hier aus."
+
+msgid "Put back what was here before"
+msgstr "Den vorherigen Stand wiederherstellen"
+
+msgid "Rider details"
+msgstr "Fahrerdaten"
+
+msgid "Send to the other device"
+msgstr "An das andere Gerät senden"
+
+msgid "Sent. Choose on the other device what to keep."
+msgstr "Gesendet. Wähle auf dem anderen Gerät, was du übernimmst."
+
+msgid "Shifter buttons"
+msgstr "Tasten der Schalthebel"
+
+msgid "The connection ended. Connect again to continue."
+msgstr "Die Verbindung ist beendet. Verbinde dich neu, um weiterzumachen."
+
+msgid "The other device closed the connection."
+msgstr "Das andere Gerät hat die Verbindung geschlossen."
+
+msgid "The other device has a newer velo^orbit. Update this one first."
+msgstr "Das andere Gerät hat ein neueres velo^orbit. Aktualisiere zuerst dieses."
+
+msgid "The other device sent its setup. Choose what to keep."
+msgstr "Das andere Gerät hat seine Einstellungen gesendet. Wähle, was du übernimmst."
+
+msgid "The other device's setup could not be read."
+msgstr "Die Einstellungen des anderen Geräts sind nicht lesbar."
+
+msgid "They are the same"
+msgstr "Sie sind gleich"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Undone."
+msgstr "Rückgängig gemacht."
+
+msgid "Wheel"
+msgstr "Laufrad"
+
+msgid "You choose there what to keep"
+msgstr "Du wählst dort, was du übernimmst"

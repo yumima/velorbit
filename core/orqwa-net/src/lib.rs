@@ -15,6 +15,7 @@ pub mod handover;
 pub mod limits;
 pub mod link;
 pub mod lobby;
+pub mod nearby;
 pub mod policy;
 pub mod preview;
 mod runtime;

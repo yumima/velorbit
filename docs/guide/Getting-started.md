@@ -184,6 +184,7 @@ These are the servers velo^orbit contacts:
 | `github.com`, `release-assets.githubusercontent.com` | Downloading updates; opening guides, release pages and the route library's suggestion form in your browser |
 | `stun.l.google.com:19302`, `stun.cloudflare.com:3478` (UDP) | Finding your internet address for group rides and command-line network checks |
 | Other riders' addresses (UDP, ports 1024–65535) | Direct group connections and voice chat |
+| Your local network only (UDP, port 47423 and ports 1024–65535) | [Copying a rider](Syncing-between-devices.md#copy-a-rider-to-another-device) to your other device, while that page is open |
 
 For group rides, allow velo^orbit's incoming and outgoing **UDP** traffic. **Same home Wi-Fi**
 skips internet-address lookup. You can also turn it off or choose your own **STUN servers**

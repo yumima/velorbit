@@ -85,13 +85,19 @@ impl Clone for Identity {
 
 pub(crate) fn server() -> Result<(ServerConfig, Fingerprint), LinkError> {
     let identity = Identity::generate()?;
+    Ok((server_as(&identity, ALPN)?, identity.pin))
+}
+
+/// Accepts connections as `identity`, for the protocol `alpn`; who connects is checked by their
+/// pin ([`client_pin`]) once the handshake proved they hold its key.
+pub(crate) fn server_as(identity: &Identity, alpn: &[u8]) -> Result<ServerConfig, LinkError> {
     let mut tls = rustls::ServerConfig::builder_with_provider(provider())
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(setup)?
         .with_client_cert_verifier(Arc::new(Joiners(provider())))
         .with_single_cert(vec![identity.certificate.clone()], identity.key())
         .map_err(setup)?;
-    tls.alpn_protocols = vec![ALPN.to_vec()];
+    tls.alpn_protocols = vec![alpn.to_vec()];
     tls.max_early_data_size = 0;
     tls.send_tls13_tickets = 0;
     let mut config =
@@ -102,12 +108,21 @@ pub(crate) fn server() -> Result<(ServerConfig, Fingerprint), LinkError> {
         .incoming_buffer_size(4096)
         .incoming_buffer_size_total(64 * 1024)
         .migration(false);
-    Ok((config, identity.pin))
+    Ok(config)
 }
 
 pub(crate) fn client(
     pin: Fingerprint,
     identity: &Identity,
+) -> Result<(ClientConfig, Arc<Pinned>), LinkError> {
+    client_as(pin, identity, ALPN)
+}
+
+/// Connects as `identity` to the holder of the certificate `pin`, for the protocol `alpn`.
+pub(crate) fn client_as(
+    pin: Fingerprint,
+    identity: &Identity,
+    alpn: &[u8],
 ) -> Result<(ClientConfig, Arc<Pinned>), LinkError> {
     let pinned = Arc::new(Pinned {
         pin,
@@ -121,7 +136,7 @@ pub(crate) fn client(
         .with_custom_certificate_verifier(pinned.clone())
         .with_client_auth_cert(vec![identity.certificate.clone()], identity.key())
         .map_err(setup)?;
-    tls.alpn_protocols = vec![ALPN.to_vec()];
+    tls.alpn_protocols = vec![alpn.to_vec()];
     tls.resumption = rustls::client::Resumption::disabled();
     tls.enable_early_data = false;
     let mut config = ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls).map_err(setup)?));
