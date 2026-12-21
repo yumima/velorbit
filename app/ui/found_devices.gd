@@ -18,6 +18,27 @@ func _init() -> void:
 	add_theme_constant_override("v_separation", 8)
 
 
+## Lists of the scan's `found` devices those not in use. `kinds` has a Dictionary for each role,
+## in the order listed: `role`, `device` (the core's kind), `kind` (translated) and `held`, the
+## name of the role's own device. A device whose readings the one in use gives already, being the
+## same (R422), is left out: `covered_by` tells of a scan index which that is, "" for none.
+func show_found(found: Array, kinds: Array[Dictionary], covered_by: Callable) -> void:
+	var entries: Array[Dictionary] = []
+	for kind: Dictionary in kinds:
+		var held: String = kind["held"]
+		for device: Dictionary in found:
+			if device["kind"] != kind["device"] or device["name"] == held:
+				continue
+			var covering: String = covered_by.call(device["index"])
+			if not covering.is_empty():
+				continue
+			var entry: Dictionary = kind.duplicate()
+			entry.merge({"name": device["name"], "rssi": device["rssi"], "index": device["index"]})
+			entry["switch"] = not held.is_empty()
+			entries.append(entry)
+	show_devices(entries)
+
+
 ## Lists `entries`, each a Dictionary: `role`, `kind` (translated), `name`, `rssi` (dBm, or null
 ## for none heard), `index` (the scan's) and `switch`: true when the row has a device of its own.
 func show_devices(entries: Array[Dictionary]) -> void:

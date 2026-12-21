@@ -112,6 +112,8 @@ const PREVIEW_POINTS: usize = 200;
 const RECONNECT_SCAN: Duration = Duration::from_secs(6);
 
 /// How long [`App::shutdown`] waits for devices to disconnect.
+/// A trainer that measures power or cadence tells it within this long of connecting (R422).
+const MEASURES_WITHIN: Duration = Duration::from_secs(5);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Errors from commands that fail immediately.
@@ -193,6 +195,9 @@ pub struct DeviceInfo {
     pub rssi: Option<i16>,
     /// Whether this is the trainer or sensor used last (R41).
     pub remembered: bool,
+    /// What else the same device is listed as, when that measures this too (R422); `None` for
+    /// a device of its own.
+    pub part_of: Option<DeviceKind>,
 }
 
 /// A device the rider uses, and how it is doing now (R69, R76).
@@ -975,6 +980,11 @@ pub struct App {
     /// When the current trainer last reported itself connected; `None` while it is not. A
     /// ride started later must not wait for a report that has already come.
     trainer_connected: Option<SystemTime>,
+    /// What the trainer measured since it connected: its latest value of each kind.
+    trainer_measures: Telemetry,
+    /// Whether the rider has a trainer, to reconnect if it is not linked now. Without one they
+    /// chose none, and ride on a power meter (R422).
+    has_trainer: bool,
     sensor_id: Option<String>,
     /// When the heart-rate sensor last reported itself connected; `None` while it is not.
     sensor_connected: Option<SystemTime>,
@@ -1187,6 +1197,10 @@ impl App {
             trainer_id: None,
             trainer_setup: std::sync::Mutex::new(None),
             trainer_connected: None,
+            trainer_measures: Telemetry::default(),
+            has_trainer: profiles::remembered_devices(&data_dir, &profile.id)
+                .trainer
+                .is_some(),
             sensor_id: None,
             sensor_connected: None,
             power_meter: None,
@@ -1377,12 +1391,11 @@ impl App {
             self.virtual_gears(),
             self.trainer_setup(),
         );
+        let from_gears = self.speed_from_gears(&trainer);
         let profile = &self.profile.profile;
         if let Some(active) = &mut self.ride {
             active.ride.change_rider(setup, gears, profile.ftp);
-            active
-                .ride
-                .set_speed_from_gears(trainer.speed == SpeedSource::CadenceAndGear);
+            active.ride.set_speed_from_gears(from_gears);
             if active.ride.speed_from_gears() {
                 active.speed_from_gears = true;
             }
@@ -3458,6 +3471,38 @@ impl App {
         self.trainer_connected.is_some()
     }
 
+    /// Whether a ride can start now: the trainer is connected or, with no trainer chosen, a
+    /// power meter is (R422), whose power moves the rider on a bike braked by hand.
+    #[must_use]
+    pub fn can_ride(&self) -> bool {
+        self.ready_since().is_some()
+    }
+
+    /// Whether the rider chose to ride on a power meter without a trainer (R422). A trainer of
+    /// theirs that is away is not that: the ride waits for it, and its gears are kept.
+    fn on_meter_alone(&self) -> bool {
+        self.trainer.is_none() && !self.has_trainer && self.power_meter.is_some()
+    }
+
+    /// Whether nothing brakes the bike as the road would (R422): no trainer, or one that only
+    /// measures. The power then moves the bike, without virtual gears.
+    fn unbraked(&self) -> bool {
+        self.on_meter_alone()
+            || self
+                .trainer
+                .as_ref()
+                .is_some_and(DeviceHandle::measures_only)
+    }
+
+    /// Since when a ride could start (see [`Self::can_ride`]).
+    fn ready_since(&self) -> Option<SystemTime> {
+        if self.on_meter_alone() {
+            self.power_meter_connected
+        } else {
+            self.trainer_connected
+        }
+    }
+
     /// The connected trainer as the rider's devices remember it; `None` without one.
     fn current_trainer(&self) -> Option<profiles::RememberedDevice> {
         self.trainer
@@ -3580,7 +3625,7 @@ impl App {
     /// minute while [`App::calibration`] tells how it goes. Returns false, changing nothing,
     /// without a connected trainer or during a ride.
     pub fn start_calibration(&mut self) -> bool {
-        if self.trainer_connected.is_none() || self.ride.is_some() {
+        if self.trainer_connected.is_none() || self.ride.is_some() || self.unbraked() {
             return false;
         }
         self.calibrating = Some(Calibrating {
@@ -3705,6 +3750,7 @@ impl App {
     pub fn connect_trainer(&mut self, choice: TrainerChoice) -> Result<(), AppError> {
         let _runtime = self.runtime.enter();
         self.forget_reports(DeviceKind::Trainer);
+        self.trainer_measures = Telemetry::default();
         let handle = match choice {
             TrainerChoice::Fake(mut rider) => {
                 // Half measured on one trainer, a calibration would be kept for another.
@@ -3724,9 +3770,10 @@ impl App {
                     return Ok(());
                 }
                 self.close_calibration();
+                let before = self.keep_to_one_role(DeviceRole::Trainer, &id)?;
                 self.remember(DeviceRole::Trainer, &device);
                 self.trainer_id = Some(id);
-                self.bluetooth()?.connect(device)
+                self.bluetooth()?.connect_after(before, device)
             }
         };
         self.trainer = Some(handle);
@@ -3895,7 +3942,8 @@ impl App {
         profiles::remembered_devices(&self.data_dir, &self.profile.id)
     }
 
-    fn remember(&self, role: DeviceRole, device: &DiscoveredDevice) {
+    fn remember(&mut self, role: DeviceRole, device: &DiscoveredDevice) {
+        self.has_trainer |= role == DeviceRole::Trainer;
         let remembered = profiles::RememberedDevice {
             id: device.id(),
             name: device.name.clone(),
@@ -3908,9 +3956,11 @@ impl App {
     }
 
     /// No longer reconnects the rider's device in `role`.
-    fn forget(&self, role: DeviceRole) -> Result<(), AppError> {
+    fn forget(&mut self, role: DeviceRole) -> Result<(), AppError> {
         profiles::forget_device(&self.data_dir, &self.profile.id, role)
-            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))?;
+        self.has_trainer &= role != DeviceRole::Trainer;
+        Ok(())
     }
 
     /// The system's identifier and the name of the Bluetooth device linked in `role`, if any.
@@ -3939,6 +3989,86 @@ impl App {
         }
     }
 
+    /// The connected device that measures what the scanned device at `index` would, being the
+    /// same one (R422): the trainer for its own power meter or cadence sensor, the power meter
+    /// for its own cadence sensor. `None` for a device of its own, and for a bike that does not
+    /// connect as a trainer, or not tell that reading as one: it may as a power meter.
+    #[must_use]
+    pub fn covered_by(&self, index: usize) -> Option<DeviceKind> {
+        let device = self.discovered.get(index)?;
+        self.covering(device.kind, &device.id())
+    }
+
+    /// The device linked, or on its way, as something fuller that the scanned device at `index`
+    /// is part of (R422). A search leaves it there: only the rider moves it to another role.
+    #[must_use]
+    pub fn linked_as(&self, index: usize) -> Option<DeviceKind> {
+        let device = self.discovered.get(index)?;
+        let id = device.id();
+        let is = |role: DeviceRole| self.linked(role).is_some_and(|(linked, _)| linked == id);
+        match device.kind {
+            DeviceKind::PowerMeter | DeviceKind::CadenceSensor if is(DeviceRole::Trainer) => {
+                Some(DeviceKind::Trainer)
+            }
+            DeviceKind::CadenceSensor if is(DeviceRole::PowerMeter) => Some(DeviceKind::PowerMeter),
+            _ => None,
+        }
+    }
+
+    /// See [`Self::covered_by`]: the kind connected as which the device `id` covers `kind`.
+    fn covering(&self, kind: DeviceKind, id: &str) -> Option<DeviceKind> {
+        let is = |role: DeviceRole| self.linked(role).is_some_and(|(linked, _)| linked == id);
+        let trainer = is(DeviceRole::Trainer)
+            && self.trainer_connected.is_some_and(|since| {
+                let measured = match kind {
+                    DeviceKind::PowerMeter => self.trainer_measures.power.is_some(),
+                    _ => self.trainer_measures.cadence.is_some(),
+                };
+                // Just connected, it may not have told everything yet.
+                measured || since.elapsed().is_ok_and(|e| e < MEASURES_WITHIN)
+            });
+        let meter = self.power_meter_connected.is_some() && is(DeviceRole::PowerMeter);
+        match kind {
+            DeviceKind::PowerMeter | DeviceKind::CadenceSensor if trainer => {
+                Some(DeviceKind::Trainer)
+            }
+            DeviceKind::CadenceSensor if meter => Some(DeviceKind::PowerMeter),
+            _ => None,
+        }
+    }
+
+    /// Takes the device `id` out of every other role than `role` (R422): one device has one
+    /// link, and letting go of either of two would drop both. Returns its link there, for the
+    /// new one to wait for.
+    fn keep_to_one_role(
+        &mut self,
+        role: DeviceRole,
+        id: &str,
+    ) -> Result<Option<DeviceHandle>, AppError> {
+        let mut before = None;
+        for other in [
+            DeviceRole::Trainer,
+            DeviceRole::PowerMeter,
+            DeviceRole::CadenceSensor,
+        ] {
+            if other == role {
+                continue;
+            }
+            if self.linked(other).is_some_and(|(linked, _)| linked == id) {
+                before = match other {
+                    DeviceRole::Trainer => self.trainer.take(),
+                    DeviceRole::PowerMeter => self.power_meter.take(),
+                    _ => self.cadence_sensor.take(),
+                };
+                self.let_go(other);
+            }
+            if self.remembered().get(other).is_some_and(|d| d.id == id) {
+                self.forget(other)?;
+            }
+        }
+        Ok(before)
+    }
+
     /// Drops the link to the device in `role`, and what it reported (R80); a ride under way
     /// stops counting on it.
     fn let_go(&mut self, role: DeviceRole) {
@@ -3948,6 +4078,12 @@ impl App {
                 self.trainer_id = None;
                 self.trainer_connected = None;
                 self.forget_reports(DeviceKind::Trainer);
+                if let Some(active) = &mut self.ride {
+                    active.ride.on_trainer_lost();
+                    active.ride.set_trim(None);
+                    // Without a brake the power moves the bike, not the gear (R422).
+                    self.ride_changed_rider();
+                }
             }
             DeviceRole::HeartRate => {
                 self.sensor = None;
@@ -3992,6 +4128,7 @@ impl App {
         self.buttons
             .set_all(|model| profiles::button_map(&self.data_dir, &self.profile.id, model));
         let theirs = self.remembered();
+        self.has_trainer = theirs.trainer.is_some();
         for role in DeviceRole::ALL {
             let others = self
                 .linked(role)
@@ -4107,6 +4244,17 @@ impl App {
         self.let_go(DeviceRole::Trainer);
     }
 
+    /// Lets the trainer go and no longer reconnects it (R422): the rider chose none, and rides
+    /// on a power meter alone.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if the choice cannot be saved.
+    pub fn disconnect_trainer(&mut self) -> Result<(), AppError> {
+        self.close_calibration();
+        self.let_go(DeviceRole::Trainer);
+        self.forget(DeviceRole::Trainer)
+    }
+
     /// Lets the shifter go and no longer reconnects it (R76); the keyboard keeps shifting.
     ///
     /// # Errors
@@ -4117,7 +4265,8 @@ impl App {
     }
 
     /// Connects a power meter, replacing any previous one: its power, and its cadence if it
-    /// reports one, count over the trainer's (R71).
+    /// reports one, count over the trainer's (R71). The connected trainer's own power meter
+    /// needs no link of its own: choosing it takes the trainer's power (R422).
     ///
     /// # Errors
     /// [`AppError::UnknownDevice`] if the index is not a power meter from the last scan.
@@ -4127,37 +4276,50 @@ impl App {
         if self.power_meter.is_some() && self.power_meter_id.as_deref() == Some(id.as_str()) {
             return Ok(());
         }
+        if self.covering(DeviceKind::PowerMeter, &id).is_some() {
+            return self.disconnect_power_meter();
+        }
+        let before = self.keep_to_one_role(DeviceRole::PowerMeter, &id)?;
         let _runtime = self.runtime.enter();
         self.remember(DeviceRole::PowerMeter, &device);
         self.forget_reports(DeviceKind::PowerMeter);
         self.power_meter_id = Some(id);
-        self.power_meter = Some(self.bluetooth()?.connect(device));
+        self.power_meter = Some(self.bluetooth()?.connect_after(before, device));
         self.power_meter_connected = None;
         if let Some(active) = &mut self.ride {
             // The meter replaced may have left its values.
             active.ride.on_power_meter_lost();
+            // Without a trainer, the power moves the bike from now on (R422).
+            self.ride_changed_rider();
         }
         Ok(())
     }
 
     /// Connects a cadence sensor, replacing any previous one; its cadence counts first (R72).
+    /// One that is part of the connected trainer or power meter makes that the source (R422).
     ///
     /// # Errors
     /// [`AppError::UnknownDevice`] if the index is not a cadence sensor from the last scan,
     /// [`AppError::Reported`] if the choice cannot be saved.
     pub fn connect_cadence_sensor(&mut self, index: usize) -> Result<(), AppError> {
         let device = self.discovered_device(index, DeviceKind::CadenceSensor)?;
+        match self.covering(DeviceKind::CadenceSensor, &device.id()) {
+            Some(DeviceKind::Trainer) => return self.set_cadence_source(CadenceSource::Trainer),
+            Some(_) => return self.set_cadence_source(CadenceSource::PowerMeter),
+            None => {}
+        }
         profiles::set_cadence_source(&self.data_dir, &self.profile.id, CadenceSource::Automatic)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))?;
         let id = device.id();
         if self.cadence_sensor.is_some() && self.cadence_sensor_id.as_deref() == Some(id.as_str()) {
             return Ok(());
         }
+        let before = self.keep_to_one_role(DeviceRole::CadenceSensor, &id)?;
         let _runtime = self.runtime.enter();
         self.remember(DeviceRole::CadenceSensor, &device);
         self.forget_reports(DeviceKind::CadenceSensor);
         self.cadence_sensor_id = Some(id);
-        self.cadence_sensor = Some(self.bluetooth()?.connect(device));
+        self.cadence_sensor = Some(self.bluetooth()?.connect_after(before, device));
         self.cadence_sensor_connected = None;
         if let Some(active) = &mut self.ride {
             active.ride.on_cadence_sensor_lost();
@@ -4263,10 +4425,11 @@ impl App {
     }
 
     /// Starts riding the loaded route as the active rider, whose profile sets the mass. The
-    /// clock starts once the trainer is connected.
+    /// clock starts once the trainer is connected, or the power meter without one (R422).
     ///
     /// # Errors
-    /// [`AppError::NoRoute`] or [`AppError::NoTrainer`] if either is missing.
+    /// [`AppError::NoRoute`] without a route, [`AppError::NoTrainer`] with neither a trainer nor
+    /// a power meter.
     pub fn start_ride(
         &mut self,
         descent: DescentMode,
@@ -4274,7 +4437,7 @@ impl App {
     ) -> Result<(), AppError> {
         self.check_group_start()?;
         let route = self.route.clone().ok_or(AppError::NoRoute)?;
-        if self.trainer.is_none() {
+        if self.trainer.is_none() && !self.on_meter_alone() {
             return Err(AppError::NoTrainer);
         }
         self.close_calibration();
@@ -4307,8 +4470,8 @@ impl App {
     /// road, going into the history as `name`. The clock starts once the trainer is connected.
     ///
     /// # Errors
-    /// [`AppError::NoTrainer`] without a trainer, [`AppError::NoRoute`] if `on_course` but no
-    /// course is loaded.
+    /// [`AppError::NoTrainer`] with neither a trainer nor a power meter, [`AppError::NoRoute`]
+    /// if `on_course` but no course is loaded.
     pub fn start_workout(
         &mut self,
         workout: Workout,
@@ -4317,7 +4480,7 @@ impl App {
         name: &str,
     ) -> Result<(), AppError> {
         self.check_group_start()?;
-        if self.trainer.is_none() {
+        if self.trainer.is_none() && !self.on_meter_alone() {
             return Err(AppError::NoTrainer);
         }
         self.close_calibration();
@@ -4459,8 +4622,12 @@ impl App {
     /// The active rider on their bike.
     /// The virtual gears the trainer's drivetrain shifts (R9), the rider's bike's, on the
     /// trainer's measured rollout (R374, R402), else on the real gear set up; none with a
-    /// cassette.
+    /// cassette or when nothing brakes them.
     fn virtual_gears(&self) -> Option<VirtualGears> {
+        // Nothing would brake them: the bike's own gears are ridden (R422).
+        if self.unbraked() {
+            return None;
+        }
         let setup = self.trainer_setup();
         let Drivetrain::SingleCog { chainring, cog } = setup.drivetrain else {
             return None;
@@ -4475,6 +4642,9 @@ impl App {
     /// the trainer keeps it, and the ride's virtual gears ride on it from then on, the gear
     /// ridden staying the nearest in feel.
     fn learn_rollout(&mut self, telemetry: &orqwa_domain::telemetry::Telemetry) {
+        if self.unbraked() {
+            return;
+        }
         let setup = self.trainer_setup();
         let virtual_gears = matches!(setup.drivetrain, Drivetrain::SingleCog { .. });
         let Some(active) = &mut self.ride else {
@@ -4512,16 +4682,22 @@ impl App {
             gears: self.virtual_gears(),
             cadence: self.cadence_source(),
             trainer_mass: trainer.calibration.and_then(|c| c.mass),
-            speed_from_gears: trainer.speed == SpeedSource::CadenceAndGear,
+            speed_from_gears: self.speed_from_gears(&trainer),
             trim: self.trim_start(&trainer),
         }
     }
 
+    /// Whether the legs drive the bike through its gear (R380): as the trainer is set up, and
+    /// never when nothing brakes the gear as the road would (R422).
+    fn speed_from_gears(&self, setup: &TrainerSetup) -> bool {
+        !self.unbraked() && setup.speed == SpeedSource::CadenceAndGear
+    }
+
     /// Where the brake trim starts (R405): as the trainer kept it, for a real trainer; the fake
-    /// one has no brake, its power being the rider's whatever it is asked.
+    /// one has no brake, its power being the rider's whatever it is asked, and no trainer none.
     fn trim_start(&self, setup: &TrainerSetup) -> Option<f64> {
-        let fake = self.trainer.is_some() && self.trainer_id.is_none();
-        (!fake).then_some(setup.trim)
+        let real = self.trainer.is_some() && self.trainer_id.is_some() && !self.unbraked();
+        real.then_some(setup.trim)
     }
 
     /// A shift key was pressed (R7); the ride shifts on the next update.
@@ -4568,8 +4744,8 @@ impl App {
             ride,
             name,
             // With the trainer connected already (e.g. while the world was built), the ride
-            // starts now; otherwise when it connects.
-            started: self.trainer_connected.map(|_| SystemTime::now()),
+            // starts now; otherwise when it connects. So with a power meter alone (R422).
+            started: self.ready_since().map(|_| SystemTime::now()),
             finished: false,
             records,
             next_climb: 0,
@@ -5624,6 +5800,11 @@ impl App {
         self.poll_jobs(events);
         self.poll_trainer(events);
         self.poll_sensors(events);
+        if self.can_ride()
+            && let Some(active) = &mut self.ride
+        {
+            active.started.get_or_insert_with(SystemTime::now);
+        }
         self.poll_shift_inputs(events);
         self.poll_phone_remote(events);
         self.group_connections(events);
@@ -6006,6 +6187,7 @@ impl App {
                 model: d.model,
                 rssi: d.rssi,
                 remembered: self.is_remembered(d),
+                part_of: d.part_of,
             })
             .collect();
         self.bluetooth = Some(bluetooth);
@@ -6086,9 +6268,11 @@ impl App {
             return;
         };
         let mut measured = Vec::new();
+        let mut connected = false;
         loop {
             match trainer.try_next_event() {
                 Ok(Some(DeviceEvent::Connected)) => {
+                    connected = true;
                     self.trainer_connected = Some(SystemTime::now());
                     // A trainer connected anew knows no gradient, and measured nothing meanwhile.
                     if let Some(calibrating) = &mut self.calibrating {
@@ -6150,7 +6334,15 @@ impl App {
                 }
             }
         }
+        if connected
+            && self.unbraked()
+            && let Some(active) = &mut self.ride
+        {
+            active.ride.set_trim(None);
+            self.ride_changed_rider();
+        }
         for telemetry in &measured {
+            self.trainer_measures.merge(telemetry);
             self.learn_rollout(telemetry);
         }
     }
@@ -9853,6 +10045,153 @@ mod tests {
             "the sensor is not looked for again"
         );
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_ride_starts_on_a_power_meter_alone() {
+        let dir = temp_dir("meter-alone");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        assert!(!app.can_ride());
+        // Any driver stands in for the meter: it tells 220 W.
+        let handle = {
+            let _runtime = app.runtime.enter();
+            let rider = FakeRider {
+                power: Watts(220.0),
+                cadence: Rpm(80.0),
+                heart: None,
+            };
+            fake::spawn(rider, Duration::from_millis(50))
+        };
+        (app.power_meter, app.power_meter_id) = (Some(handle), Some("stages".to_owned()));
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
+        assert!(app.can_ride() && !app.trainer_connected());
+        for _ in 0..120 {
+            std::thread::sleep(Duration::from_millis(16));
+            app.update(Duration::from_millis(16));
+        }
+        let state = app.ride_state().unwrap();
+        assert!(
+            state.distance.0 > 1.0,
+            "the meter moves the rider: {state:?}"
+        );
+        assert_eq!(state.telemetry.power, Some(Watts(220.0)));
+        assert!(state.gear.is_none(), "nothing brakes a virtual gear");
+        assert!(!app.simulating(), "a real ride");
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_ride_waits_for_the_riders_trainer_though_the_power_meter_is_there() {
+        let dir = temp_dir("trainer-away");
+        let data = dir.join("data");
+        let app = App::new(data.clone(), dir.join("cache")).unwrap();
+        let rider = app.profile().id.clone();
+        let kickr = profiles::RememberedDevice {
+            id: "kickr".to_owned(),
+            name: "KICKR CORE".to_owned(),
+        };
+        profiles::remember_device(&data, &rider, DeviceRole::Trainer, kickr).unwrap();
+        let mut app = App::new(data, dir.join("cache2")).unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        link(&mut app, DeviceRole::PowerMeter, "pedals");
+        run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
+        assert!(!app.can_ride(), "their trainer is asleep, not given up");
+        assert!(matches!(
+            app.start_ride(DescentMode::Coast, &GhostChoice::None),
+            Err(AppError::NoTrainer)
+        ));
+
+        app.disconnect_trainer().unwrap();
+        assert!(app.can_ride(), "they chose none");
+        app.shutdown();
+    }
+
+    #[test]
+    fn a_bike_that_takes_no_commands_is_moved_by_power_without_virtual_gears() {
+        let dir = temp_dir("no-brake");
+        let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+        app.load_route(write_route(&dir), true);
+        run_until(&mut app, |e| matches!(e, AppEvent::RouteLoaded(_)));
+        let handle = {
+            let _runtime = app.runtime.enter();
+            let rider = FakeRider {
+                power: Watts(200.0),
+                cadence: Rpm(80.0),
+                heart: None,
+            };
+            fake::spawn_without_brake(rider, Duration::from_millis(50))
+        };
+        (app.trainer, app.trainer_id) = (Some(handle), Some("bike".to_owned()));
+        app.start_ride(DescentMode::Coast, &GhostChoice::None)
+            .unwrap();
+        run_until(&mut app, |e| matches!(e, AppEvent::Connected(_)));
+        let ride = &app.ride.as_ref().unwrap().ride;
+        assert!(ride.state().gear.is_none() && !ride.speed_from_gears());
+        assert_eq!(ride.trim(), None);
+        app.abort_ride();
+        assert!(!app.start_calibration(), "there is no brake to calibrate");
+        app.shutdown();
+    }
+
+    #[test]
+    fn one_device_is_linked_in_one_role_and_covers_what_else_it_measures() {
+        let dir = temp_dir("one-role");
+        let data = dir.join("data");
+        let mut app = App::new(data.clone(), dir.join("cache")).unwrap();
+        let rider = app.profile().id.clone();
+        for role in [DeviceRole::PowerMeter, DeviceRole::CadenceSensor] {
+            let bike = profiles::RememberedDevice {
+                id: "bike".to_owned(),
+                name: "Stages Bike".to_owned(),
+            };
+            profiles::remember_device(&data, &rider, role, bike).unwrap();
+        }
+        link(&mut app, DeviceRole::PowerMeter, "bike");
+        app.power_meter_connected = Some(SystemTime::now());
+        assert_eq!(
+            app.covering(DeviceKind::CadenceSensor, "bike"),
+            Some(DeviceKind::PowerMeter)
+        );
+        assert_eq!(app.covering(DeviceKind::PowerMeter, "bike"), None);
+        assert_eq!(app.covering(DeviceKind::CadenceSensor, "pod"), None);
+
+        // The rider takes the bike as their trainer instead.
+        app.keep_to_one_role(DeviceRole::Trainer, "bike").unwrap();
+        link(&mut app, DeviceRole::Trainer, "bike");
+        assert_eq!(linked_id(&app, DeviceRole::PowerMeter), None);
+        assert_eq!(
+            app.covering(DeviceKind::PowerMeter, "bike"),
+            None,
+            "a bike that does not connect as a trainer may as a power meter"
+        );
+        app.trainer_connected = Some(SystemTime::now());
+        let remembered = profiles::remembered_devices(&data, &rider);
+        assert!(remembered.power_meter.is_none() && remembered.cadence_sensor.is_none());
+        assert_eq!(
+            app.covering(DeviceKind::PowerMeter, "bike"),
+            Some(DeviceKind::Trainer)
+        );
+        // Its trainer service may tell no power: its power meter is then worth choosing.
+        app.trainer_connected = Some(SystemTime::now() - 2 * MEASURES_WITHIN);
+        assert_eq!(app.covering(DeviceKind::PowerMeter, "bike"), None);
+        app.trainer_measures.power = Some(Watts(150.0));
+        assert_eq!(
+            app.covering(DeviceKind::PowerMeter, "bike"),
+            Some(DeviceKind::Trainer)
+        );
+        // Pedals of their own beside it stay a choice, and stay linked.
+        link(&mut app, DeviceRole::PowerMeter, "pedals");
+        app.keep_to_one_role(DeviceRole::Trainer, "bike").unwrap();
+        assert_eq!(
+            linked_id(&app, DeviceRole::PowerMeter).as_deref(),
+            Some("pedals")
+        );
+        app.shutdown();
     }
 
     #[test]

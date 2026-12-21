@@ -7,18 +7,11 @@ extends VBoxContainer
 
 ## The one Devices tab, for the ride settings to show during a ride (R390).
 const GROUP: StringName = &"devices_tab"
-const FAKE_TRAINER: int = -1
-const NO_HEART_RATE: int = -1
-const NO_POWER_METER: int = -1
+const FAKE_TRAINER: int = DeviceChoices.FAKE_TRAINER
+const NO_TRAINER: int = DeviceChoices.NO_TRAINER
 ## The share of the shifter's page the button mapping takes beside its drawing.
 const SHIFTER_SETTINGS_SHARE: float = 0.72
-## The cadence choices that are no sensor, by the core's name; sensors have their scan index.
-const CADENCE_SOURCES: Dictionary[int, String] = {
-	-1: "automatic",
-	-2: "trainer",
-	-3: "power_meter",
-}
-const NO_SHIFTER: int = -1
+const CADENCE_SOURCES: Dictionary[int, String] = DeviceChoices.CADENCE_SOURCES
 ## A device used last that the scan has not shown yet (reconnecting at start, or not found):
 ## shown by name so the rider knows what ORQWA is looking for; choosing it looks again.
 const REMEMBERED: int = -9
@@ -306,11 +299,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_trainer.set_item_text(0, tr("Fake trainer (200 W, for testing)"))
-		_heart_rate.set_item_text(0, tr("None"))
-		_power_meter.set_item_text(0, tr("None (trainer power)"))
-		_label_cadence_sources()
-		_shifter.set_item_text(0, tr("None (keyboard: ↑ / ↓)"))
+		DeviceChoices.label(_options)
 		_scan_button.text = tr("Scan for devices")
 		for role: String in _states:
 			_render_state(role)
@@ -380,8 +369,9 @@ func _set_searching(on: bool) -> void:
 
 func _on_devices_found(devices: Array) -> void:
 	_set_searching(false)
+	var without_trainer: bool = _rides_without_trainer()
 	_reset_options()
-	var trainers: int = 0
+	var own: int = 0
 	var remembered: Array[int] = []
 	for device: Dictionary in devices:
 		var index: int = device["index"]
@@ -404,14 +394,13 @@ func _on_devices_found(devices: Array) -> void:
 			_shifter_models[index] = device["model"]
 		option.add_item(label)
 		option.set_item_metadata(option.item_count - 1, index)
-		if device["kind"] == "trainer":
-			trainers += 1
+		if device.get("part_of", "") == "":
+			own += 1
 	_found = devices
-	_show_scan(tr("%d found") % devices.size(), devices)
+	_show_scan(tr("%d found") % own, devices)
 	# The devices used last, else a real trainer over the fake one; a power meter or strap only
 	# when used last: nearby ones may be another rider's (R82).
-	if trainers > 0:
-		_trainer.select(1)
+	DeviceChoices.select_trainer(_trainer, without_trainer)
 	for option: OptionButton in [_trainer, _power_meter, _cadence, _heart_rate, _shifter]:
 		for i: int in range(option.item_count):
 			var index: int = option.get_item_metadata(i)
@@ -436,8 +425,10 @@ func _on_devices_found(devices: Array) -> void:
 			(role == searched and found)
 			or kept.is_empty()
 			or kept == FAKE_TRAINER_NAME
-			or _lists(role, kept)
+			or DeviceChoices.lists(_options[role], _names, kept)
 		):
+			if role == searched:
+				DeviceChoices.leave_linked(_orqwa, _options[role], role, _states)
 			_choose(role)
 		else:
 			_show_placeholder(role, kept)
@@ -468,49 +459,21 @@ func _scan_when_shown() -> void:
 ## Lists, in the rows' order, the devices the last scan found and those connected that it did
 ## not hear (a connected device stops advertising), each with how it is doing.
 func _show_found() -> void:
-	var entries: Array[Dictionary] = []
+	var kinds: Array[Dictionary] = []
 	for role: String in KINDS:
 		# The row shows its own device and how it is doing: the list has only the others.
 		var held: String = _expected.get(role, "")
-		for device: Dictionary in _found:
-			if device["kind"] == READING_KINDS[role] and device["name"] != held:
-				(
-					entries
-					. append(
-						{
-							"role": role,
-							"kind": tr(KINDS[role]),
-							"name": device["name"],
-							"rssi": device["rssi"],
-							"index": device["index"],
-							"switch": not held.is_empty(),
-						}
-					)
-				)
-	_found_list.show_devices(entries)
+		kinds.append(
+			{"role": role, "device": READING_KINDS[role], "kind": tr(KINDS[role]), "held": held}
+		)
+	_found_list.show_found(_found, kinds, _covered_by)
 	_show_items()
 
 
 ## Connects a device from the list as its row's choice, as choosing it in the row does.
 func _on_connect_wanted(role: String, index: int) -> void:
-	var option: OptionButton = _options[role]
-	for i: int in range(option.item_count):
-		if option.get_item_metadata(i) == index:
-			option.select(i)
-			_choose(role)
-			if role == CONTROLLER:
-				_show_buttons()
-			return
-
-
-## Whether the scan listed `device_name` among the role's choices.
-func _lists(role: String, device_name: String) -> bool:
-	var option: OptionButton = _options[role]
-	for i: int in range(option.item_count):
-		var index: int = option.get_item_metadata(i)
-		if _names.get(index, "") == device_name:
-			return true
-	return false
+	if DeviceChoices.select(_options[role], index) and _choose(role) and role == CONTROLLER:
+		_show_buttons()
 
 
 ## The core reported a device connected: the row waiting for it shows so. A row that shows
@@ -660,15 +623,24 @@ func _show_remembered() -> void:
 			_trainer.select(0)
 		else:
 			_show_placeholder(role, device_name)
+	if _rides_without_trainer():
+		DeviceChoices.select(_trainer, NO_TRAINER)
+		_show_item(TRAINER)
+
+
+## Whether the rider rides on a power meter alone (R422): they chose no trainer, or use a power
+## meter and no trainer yet. The fake one counts only if they chose it beside the meter.
+func _rides_without_trainer() -> bool:
+	return (
+		_chosen(TRAINER) == NO_TRAINER
+		or (_expected.has(POWER_METER) and not _expected.has(TRAINER))
+	)
 
 
 ## Shows `device_name` as the role's choice although the scan has not listed it.
 func _show_placeholder(role: String, device_name: String) -> void:
 	var option: OptionButton = _options[role]
-	for i: int in range(option.item_count):
-		if option.get_item_metadata(i) == REMEMBERED:
-			option.remove_item(i)
-			break
+	DeviceChoices.remove(option, REMEMBERED)
 	option.add_item(device_name)
 	option.set_item_metadata(option.item_count - 1, REMEMBERED)
 	option.select(option.item_count - 1)
@@ -704,6 +676,8 @@ func _choose_trainer() -> bool:
 	var chosen: int = _chosen(TRAINER)
 	if chosen == REMEMBERED:
 		return _look_again(TRAINER)
+	if chosen == NO_TRAINER:
+		return _ride_without_trainer()
 	var expected: String = FAKE_TRAINER_NAME if chosen == FAKE_TRAINER else _names.get(chosen, "")
 	if _keeps(TRAINER, expected):
 		return true
@@ -714,19 +688,58 @@ func _choose_trainer() -> bool:
 		else _orqwa.connect_trainer(chosen)
 	)
 	_set_state(TRAINER, "connecting" if connecting else "failed")
+	_drop_moved(TRAINER)
 	return connecting
 
 
+## Lets the trainer go (R422), also one used before the fake: the core waits for no trainer then.
+## Whether a power meter is there to ride on.
+func _ride_without_trainer() -> bool:
+	if _expected.has(TRAINER):
+		_orqwa.disconnect_trainer()
+		_expected.erase(TRAINER)
+	_set_state(TRAINER, "")
+	return _states[POWER_METER] in ["connected", "connecting", "reconnecting"]
+
+
+## A power meter chosen takes over from the fake trainer, whose power is made up (R422).
 func _choose_power_meter() -> void:
-	_choose_device(POWER_METER, NO_POWER_METER, "connect_power_meter", "disconnect_power_meter")
+	var before: String = _expected.get(POWER_METER, "")
+	_choose_device(POWER_METER, DeviceChoices.NONE, "connect_power_meter", "disconnect_power_meter")
+	var now: String = _expected.get(POWER_METER, "")
+	if now.is_empty() or now == before:
+		return
+	if _chosen(TRAINER) == FAKE_TRAINER:
+		DeviceChoices.select(_trainer, NO_TRAINER)
+		_choose_trainer()
+	_drop_moved(POWER_METER)
+
+
+## The connected device that measures what the scanned one at `index` would, being the same one
+## (R422): "trainer", "power_meter" or "".
+func _covered_by(index: int) -> String:
+	return _orqwa.covered_by(index) if _orqwa != null and index >= 0 else ""
+
+
+## A device has one role (R422): `chosen` in another, the core took it out of the one before, and
+## that row has no device any more.
+func _drop_moved(chosen: String) -> void:
+	var kept: Array[String] = []
+	for device: Dictionary in _orqwa.devices():
+		kept.append(device["kind"])
+	for role: String in [TRAINER, POWER_METER, CADENCE]:
+		if role != chosen and _expected.has(role) and not kept.has(READING_KINDS[role]):
+			_expected.erase(role)
+			DeviceChoices.select(_options[role], NO_TRAINER if role == TRAINER else -1)
+			_set_state(role, "")
 
 
 func _choose_heart_rate() -> void:
-	_choose_device(HEART_RATE, NO_HEART_RATE, "connect_heart_rate", "disconnect_heart_rate")
+	_choose_device(HEART_RATE, DeviceChoices.NONE, "connect_heart_rate", "disconnect_heart_rate")
 
 
 func _choose_shifter() -> void:
-	_choose_device(CONTROLLER, NO_SHIFTER, "connect_controller", "disconnect_controller")
+	_choose_device(CONTROLLER, DeviceChoices.NONE, "connect_controller", "disconnect_controller")
 
 
 ## A device's own cadence lets go of the cadence sensor; a sensor connects at once.
@@ -742,6 +755,7 @@ func _choose_cadence() -> void:
 		_set_state(CADENCE, "")
 	else:
 		_connect_scanned(CADENCE, chosen, "connect_cadence_sensor")
+		_drop_moved(CADENCE)
 
 
 ## Connects the scanned device chosen for `role` at once, or lets the role's device go when
@@ -762,6 +776,12 @@ func _choose_device(role: String, none: int, connect: String, disconnect: String
 
 
 func _connect_scanned(role: String, index: int, connect: String) -> void:
+	# Part of the connected trainer or power meter: that one's readings are taken (R422).
+	var by: String = _covered_by(index)
+	if not by.is_empty():
+		DeviceChoices.select_source(_options[role], role == CADENCE, by)
+		_choose(role)
+		return
 	var expected: String = _names.get(index, "")
 	if _keeps(role, expected):
 		return
@@ -845,7 +865,7 @@ func _show_calibration(again: bool = false) -> void:
 func _shifter_model() -> String:
 	var chosen: int = _chosen(CONTROLLER)
 	var unfound: String = ShifterStatus.model_named(_selected_name(CONTROLLER))
-	return "" if chosen == NO_SHIFTER else _shifter_models.get(chosen, unfound)
+	return "" if chosen == DeviceChoices.NONE else _shifter_models.get(chosen, unfound)
 
 
 ## Draws the trainer with the bike ridden's cassette, and what the chosen shifter's buttons (the
@@ -897,7 +917,12 @@ func _show_item(role: String) -> void:
 		meta = option.get_item_metadata(option.selected)
 	# "None" entries are no device, except the fake trainer and the cadence's sources; a device
 	# used last, shown by name until found, is one.
-	var device: bool = role in [TRAINER, CADENCE] or meta >= 0 or meta == REMEMBERED
+	var device: bool = (
+		(role == TRAINER and meta != NO_TRAINER)
+		or role == CADENCE
+		or meta >= 0
+		or meta == REMEMBERED
+	)
 	var batteries: Dictionary = _batteries.get(role, {})
 	var state: String = _states[role]
 	if state.is_empty() and _from_trainer.get(role, false):
@@ -947,22 +972,12 @@ func _options_by_role() -> Dictionary[String, OptionButton]:
 	}
 
 
-func _label_cadence_sources() -> void:
-	# i18n-begin
-	var labels: Array[String] = ["Automatic", "Trainer", "Power meter"]
-	# i18n-end
-	for i: int in range(labels.size()):
-		_cadence.set_item_text(i, tr(labels[i]))
-
-
 ## Shows the cadence source chosen before; a remembered sensor is selected once found.
 func _select_cadence_source() -> void:
 	if _orqwa == null:
 		return
 	var source: String = _orqwa.cadence_source()
-	for i: int in range(CADENCE_SOURCES.size()):
-		if CADENCE_SOURCES[_cadence.get_item_metadata(i)] == source:
-			_cadence.select(i)
+	DeviceChoices.select_source(_cadence, true, source)
 
 
 ## The buttons can be set only with a shifter chosen (#139): the keyboard's keys are fixed.
@@ -977,24 +992,8 @@ func _show_buttons() -> void:
 
 
 func _reset_options() -> void:
-	_trainer.clear()
-	_trainer.add_item(tr("Fake trainer (200 W, for testing)"))
-	_trainer.set_item_metadata(0, FAKE_TRAINER)
-	_heart_rate.clear()
-	_heart_rate.add_item(tr("None"))
-	_heart_rate.set_item_metadata(0, NO_HEART_RATE)
-	_power_meter.clear()
-	_power_meter.add_item(tr("None (trainer power)"))
-	_power_meter.set_item_metadata(0, NO_POWER_METER)
-	_cadence.clear()
-	for key: int in CADENCE_SOURCES:
-		_cadence.add_item("")
-		_cadence.set_item_metadata(_cadence.item_count - 1, key)
-	_label_cadence_sources()
+	DeviceChoices.fill(_options)
 	_select_cadence_source()
-	_shifter.clear()
-	_shifter.add_item(tr("None (keyboard: ↑ / ↓)"))
-	_shifter.set_item_metadata(0, NO_SHIFTER)
 	_shifter_models.clear()
 	_names.clear()
 	_show_buttons()
