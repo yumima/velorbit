@@ -10,10 +10,6 @@
 # downloads and installs (R353). No root. Run again, it updates the installed one.
 # Uninstall from Velorbit (Settings → About), or: velorbit --uninstall [--remove-data]
 #
-# It adds one to the count of downloads by country on https://yumima.github.io/ (R424): the
-# country and nothing else is kept. DO_NOT_TRACK=1 or VELORBIT_NO_COUNT=1 in the environment
-# turns that off; automated runs (CI) are not counted.
-#
 # (All of it is inside main, called on the last line: a download of this script cut short runs
 # nothing.)
 
@@ -46,20 +42,6 @@ fetch() { # url [file]: to the file, else to stdout
     else
         wget -q -O - "$1"
     fi
-}
-
-# One more download, for the map: in the background, so the install neither waits for it nor
-# minds when it fails. Not when the releases come from elsewhere (a test).
-count() {
-    [ -z "${CI:-}${VELORBIT_NO_COUNT:-}${VELORBIT_RELEASES:-}" ] || return 0
-    case "${DO_NOT_TRACK:-0}" in 0) ;; *) return 0 ;; esac
-    say "(Counted by country only, for the map on yumima.github.io; DO_NOT_TRACK=1 turns that off.)"
-    to="https://yumima-downloads.yumima.workers.dev/hit?p=velorbit"
-    if command -v curl >/dev/null 2>&1; then
-        curl -fsS -m 10 -X POST "$to"
-    else
-        wget -q -T 10 -t 1 -O /dev/null --post-data= "$to"
-    fi >/dev/null 2>&1 </dev/null &
 }
 
 size_of() { # url: its size in bytes after redirects, 0 when the server does not say
@@ -186,7 +168,6 @@ main() {
     fi
     got="$(sha256sum "$image" | cut -d' ' -f1)"
     [ "$got" = "$sum" ] || die "the download does not match its checksum; nothing was installed"
-    count
     chmod +x "$image"
 
     # Unpacked for this run: FUSE may be missing (a container), and no window is needed.
