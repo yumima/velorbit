@@ -14,6 +14,8 @@ Windows, macOS, Linux, Android.
 [Guide](docs/guide/README.md) ·
 [Releases](https://github.com/yumima/velorbit/releases)
 
+♥ Free to use. If you find it useful, you can [help keep its development going](https://github.com/sponsors/yumima).
+
 ## Your routes
 
 - Sources: Ride with GPS links, routes and collections; GPX, TCX and FIT files.
