@@ -2,7 +2,7 @@
 
 Version 1.0, 2026-12-07
 
-Thank you for contributing to Velorbit (the "Project"), maintained by Yuming Ma (the
+Thank you for contributing to Velorbit (the "Project"), maintained by yumima (the
 "Maintainer"). This agreement lets the Maintainer keep distributing your contributions under the
 GNU General Public License as the Project changes, without asking you again. You keep the
 copyright in your work.
