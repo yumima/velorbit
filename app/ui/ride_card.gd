@@ -22,6 +22,12 @@ const KM_PER_MILE: float = 1.609344
 const METERS_PER_FOOT: float = 0.3048
 const WORDMARK: Texture2D = preload("res://assets/brand/velorbit-wordmark-dark.svg")
 
+## The course of the ride whose card was drawn last, by the ride's path: a group may have loaded
+## its next course by the time the rider renames the ride (R427).
+static var _ridden: Dictionary = {}
+## The name on that card.
+static var _named: String = ""
+
 var _profile: PackedVector2Array = PackedVector2Array()
 var _profile_box: Control = Control.new()
 
@@ -35,10 +41,29 @@ static func keep(orqwa: OrqwaApp, tree: SceneTree, path: String) -> void:
 			ride = entry
 	if ride.is_empty():
 		return
+	remember(orqwa, path)
+	var course: Dictionary = _ridden[path]
+	_named = ride["name"]
 	var imperial: bool = orqwa.profile().get("units", "metric") == "imperial"
-	var png: PackedByteArray = await render(tree, ride, orqwa.card_course(), imperial)
+	var png: PackedByteArray = await render(tree, ride, course, imperial)
 	if not png.is_empty():
 		orqwa.save_ride_card(path, png)
+
+
+## Holds on to the loaded course as the one the ride saved at `path` was ridden on.
+static func remember(orqwa: OrqwaApp, path: String) -> void:
+	if not _ridden.has(path):
+		_ridden = {path: orqwa.card_course()}
+
+
+## Draws the card of the ride saved at `path` again if the rider has renamed the ride since:
+## only the ride whose card was drawn last, as no other's course is known.
+static func refresh(orqwa: OrqwaApp, tree: SceneTree, path: String) -> void:
+	if not _ridden.has(path) or orqwa.ride_pictures(path).is_empty():
+		return
+	for entry: Dictionary in orqwa.history():
+		if entry["path"] == path and entry["name"] != _named:
+			await keep(orqwa, tree, path)
 
 
 ## Draws the card of `ride` (an `OrqwaApp.history()` entry) and returns it as PNG, with what

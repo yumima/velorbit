@@ -111,7 +111,8 @@ and no empty activity is saved.
 
 During a ride, the organizer can open **Group Rides** and press **End course for everyone**
 under **Ride organizer**. Everyone returns to the **Group Rides** lobby, and each rider's
-recorded effort is saved in **History**.
+recorded effort is saved in **History**. Your [ride summary](Ride-history.md#quick-summary) opens
+over the lobby.
 
 The group also returns to the lobby when the organizer finishes their course or workout,
 or uses **Finish ride & save**. A workout on a course still lets you ride on to the course's finish.

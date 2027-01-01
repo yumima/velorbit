@@ -17,11 +17,18 @@ summary and are excluded from records.
 
 - Press the pencil to name the ride.
 - **Done** keeps it, returns to the start page and starts any automatic uploads you enabled.
+  It also does what is ticked, and your ticks are remembered:
+  - **Save the pictures to Downloads on Done** saves the ride's pictures, for you to post.
+  - **Upload to Strava on Done** opens Strava's upload page with the ride ready to add. It shows
+    when your Strava account is not [connected](Uploading-rides.md#connecting-strava).
 - **View details** opens charts, export and upload controls.
 - **Discard ride** asks before deleting it.
 
 Closing the summary with **Esc** or its close button keeps the saved ride but does not start
-automatic uploads.
+automatic uploads or save the pictures.
+
+After a group ride, the summary opens over the group's lobby. If the organizer starts the next ride
+before you press **Done**, the ride is kept and its ticked pictures are saved.
 
 ## Full details
 

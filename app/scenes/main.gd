@@ -26,6 +26,8 @@ var _pending_update_ready: Array = []
 var _picture_in_picture: bool = false
 var _clear_color: Color = Color()
 var _quitting: bool = false
+## The group returned to its lobby: the ride saved then still shows its summary.
+var _group_summary_due: bool = false
 var _quit_dialog: AcceptDialog
 
 @onready var _orqwa: OrqwaApp = $Orqwa
@@ -69,7 +71,7 @@ func _ready() -> void:
 	_summary.bind(_orqwa)
 	add_child(_quick_summary)
 	_quick_summary.bind(_orqwa)
-	_quick_summary.closed.connect(_back_home)
+	_quick_summary.closed.connect(_on_summary_closed)
 	_quick_summary.details_requested.connect(_show_summary)
 	_ride.visibility_changed.connect(_sync_idle_pointer)
 	_world.visibility_changed.connect(_sync_idle_pointer)
@@ -126,6 +128,9 @@ func _ready() -> void:
 
 
 func _on_ride_started(options: Dictionary) -> void:
+	_group_summary_due = false
+	_quick_summary.finish_now()
+	_summary.finish_now()
 	_start.hide()
 	# What the keyboard or the remote last reached stays behind: in a ride the arrows shift.
 	get_viewport().gui_release_focus()
@@ -371,22 +376,35 @@ func _quit_when_ready() -> void:
 
 
 ## A saved ride asks for its summary once its card is drawn, which takes a few frames: a rider
-## back home by then gets none over the start page, where it would also bar the next dialog.
+## back home by then gets none over the start page, where it would also bar the next dialog. One
+## whose group returned to its lobby gets it there (R427).
 func _on_ride_summary(path: String) -> void:
-	if _ride.visible:
+	if _ride.visible or _group_summary_due:
 		_show_quick_summary(path)
 
 
-## The quick summary stays over the finished ride, like the ride settings (R113).
+## The quick summary stays over the finished ride, like the ride settings (R113); over a
+## group's lobby it leaves the lobby in reach, as the group may go on.
 func _show_quick_summary(path: String) -> void:
+	_group_summary_due = false
 	if is_instance_valid(_quit_dialog):
 		_quit_dialog.hide()
 	_set_overlay(false)
+	_quick_summary.exclusive = not _start.visible
 	_quick_summary.open(path)
+
+
+func _on_summary_closed() -> void:
+	if _start.visible:
+		# Renamed or discarded over the lobby.
+		_start.refresh()
+	else:
+		_back_home()
 
 
 ## The full details of the ride just saved (R42); closing returns to the start page.
 func _show_summary(path: String) -> void:
+	_start.hide()
 	_ride.hide()
 	_world.hide()
 	_video.hide()
@@ -394,10 +412,11 @@ func _show_summary(path: String) -> void:
 	_summary.show()
 
 
-func _back_home() -> void:
+func _back_home(keep_summary: bool = false) -> void:
 	get_window().disable_3d = false
 	_world.rest(false)
-	_quick_summary.hide()
+	if not keep_summary:
+		_quick_summary.hide()
 	_ride.hide()
 	_world.hide()
 	_video.hide()
@@ -417,7 +436,12 @@ func _return_to_group() -> void:
 		_quit_dialog.hide()
 	_set_overlay(false)
 	_ride.stop_presentation()
-	_back_home()
+	_group_summary_due = not _quick_summary.visible
+	while _ride.takes_picture():
+		await get_tree().process_frame
+	# A friend who finished before the group did may still be looking at their summary.
+	_back_home(true)
+	_quick_summary.exclusive = false
 	_start.show_group_lobby()
 
 

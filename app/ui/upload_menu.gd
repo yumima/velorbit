@@ -11,10 +11,15 @@ signal status(text: String, color: Color)
 signal using_ride
 ## An upload of the ride started: it is on its way to a platform.
 signal upload_started(platform: String)
+## The rider is done with the help for Strava's own upload page.
+signal guide_closed
 
 const STRAVA: String = "strava"
 ## The menu's id for Strava's own upload page (R354), past any account's index.
 const GUIDED_STRAVA: int = 1000
+
+## The ride last taken to Strava's own upload page, from whichever menu.
+static var _guided: String = ""
 
 var account_dialog: AccountDialog = AccountDialog.new()
 ## Starting an upload or saving a file: the core's failures meanwhile are this menu's.
@@ -45,6 +50,11 @@ func _init() -> void:
 	get_popup().auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	get_popup().id_pressed.connect(_on_chosen)
 	account_dialog.account_connected.connect(_on_account_connected)
+	_strava_upload.visibility_changed.connect(
+		func() -> void:
+			if not _strava_upload.visible:
+				guide_closed.emit()
+	)
 	add_child(_strava_upload)
 	add_child(account_dialog)
 
@@ -103,11 +113,7 @@ func _on_chosen(index: int) -> void:
 	if ride.is_empty():
 		return
 	if index == GUIDED_STRAVA:
-		busy = true
-		var title: String = ride["title"]
-		var path: String = ride["path"]
-		_strava_upload.start(_orqwa, path, title)
-		busy = false
+		guide(true)
 		return
 	if index >= _accounts.size():
 		return
@@ -123,6 +129,50 @@ func _on_chosen(index: int) -> void:
 		account_dialog.open(_rider(), account)
 	else:
 		_upload(platform)
+
+
+## The ride the menu is for, as `bind` was given it.
+func ride() -> Dictionary:
+	return _ride.call()
+
+
+## Whether Strava is open to this ride only through its own upload page (R354), which it has not
+## been to: no account is connected, and the ride is neither there nor on its way.
+func needs_guide() -> bool:
+	var ride: Dictionary = _ride.call()
+	var uploads: Dictionary = ride.get("uploads", {})
+	if ride.is_empty() or uploads.has(STRAVA) or ride["path"] == _guided:
+		return false
+	var path: String = ride["path"]
+	if _orqwa.uploading(path).has(STRAVA):
+		return false
+	for account: Dictionary in _orqwa.accounts(_rider()):
+		if account["platform"] == STRAVA:
+			var label: String = account["label"]
+			return label.is_empty()
+	return false
+
+
+## Opens Strava's own upload page with the ride ready to pick there; false if it could not be
+## saved for that, which `status` tells. Once on its way, `guide_closed` follows. With `pictures`
+## the ride's pictures are saved beside it.
+func guide(pictures: bool) -> bool:
+	var ride: Dictionary = _ride.call()
+	if ride.is_empty():
+		return false
+	busy = true
+	var title: String = ride["title"]
+	var path: String = ride["path"]
+	var opened: bool = _strava_upload.start(_orqwa, path, title, pictures)
+	busy = false
+	if opened:
+		_guided = path
+	return opened
+
+
+## Takes the help with Strava's page away.
+func close_guide() -> void:
+	_strava_upload.hide()
 
 
 ## Sends the ride to `platform` under the rider's own name, or none: the core then names it

@@ -623,6 +623,32 @@ pub fn export(fit: &Path, to: &Path) -> Result<(), RideError> {
     Ok(())
 }
 
+/// Copies `from` into `folder` as `name`, or as "name (2)" and so on where that is another
+/// ride's (R427): two rides may share a title, and nobody is asked. Returns where it is.
+///
+/// # Errors
+/// On file system errors.
+pub fn export_into(from: &Path, folder: &Path, name: &str) -> Result<PathBuf, RideError> {
+    let content = std::fs::read(from)?;
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((name, ""));
+    for n in 1_u32.. {
+        let to = folder.join(match n {
+            1 => name.to_owned(),
+            _ => format!("{stem} ({n}).{extension}"),
+        });
+        match std::fs::read(&to) {
+            Ok(there) if there == content => return Ok(to),
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                export(from, &to)?;
+                return Ok(to);
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    unreachable!("some number is free")
+}
+
 /// A file name for exporting the ride titled `title` (R50): the title with what Windows,
 /// macOS or Linux reject in a file name dropped, and `.fit`. The FIT format has no field
 /// for an activity name, so the file name is where it travels.
@@ -1039,5 +1065,29 @@ mod tests {
                 "zz-imported-20261012-071500.fit",
             ]
         );
+    }
+
+    #[test]
+    fn a_ride_never_replaces_another_ones_export_of_the_same_title() {
+        let dir = std::env::temp_dir().join(format!("velorbit-export-into-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (first, second) = (dir.join("a"), dir.join("b"));
+        std::fs::write(&first, "first").unwrap();
+        std::fs::write(&second, "second").unwrap();
+
+        let name = "Loop - card.png";
+        let one = export_into(&first, &dir, name).unwrap();
+        let two = export_into(&second, &dir, name).unwrap();
+
+        assert_eq!(one, dir.join(name));
+        assert_eq!(two, dir.join("Loop - card (2).png"));
+        assert_eq!(std::fs::read(&one).unwrap(), b"first");
+        assert_eq!(
+            export_into(&first, &dir, name).unwrap(),
+            one,
+            "saved already"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -4052,6 +4052,18 @@ msgstr "▲ schwerster Gang"
 msgid "▼ easiest gear"
 msgstr "▼ leichtester Gang"
 
+msgid "Save the pictures to Downloads on Done"
+msgstr "Beim Schliessen die Bilder in den Downloads speichern"
+
+msgid "Upload to Strava on Done"
+msgstr "Beim Schliessen auf Strava hochladen"
+
+msgid "Opens Strava's upload page with the ride ready to add. Connect Strava to upload without it."
+msgstr "Öffnet die Hochladeseite von Strava, deine Fahrt liegt dafür bereit. Verbinde Strava, um ohne sie hochzuladen."
+
+msgid "1. Tap Choose files.\n2. Pick the file in your Downloads folder."
+msgstr "1. Tippe auf \"Choose files\".\n2. Wähle die Datei in deinem Downloads-Ordner."
+
 msgid "Save pictures"
 msgstr "Bilder speichern"
 

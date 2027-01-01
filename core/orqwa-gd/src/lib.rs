@@ -2223,6 +2223,22 @@ impl OrqwaApp {
         self.command(|app| app.export_ride(&path, &to))
     }
 
+    /// Saves a copy of a ride's FIT file in `folder`, named after `title` and never over another
+    /// ride's; returns where, empty (and emits `failed`) on errors.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn export_ride_into(&mut self, path: GString, folder: GString, title: GString) -> GString {
+        let path = PathBuf::from(path.to_string());
+        let folder = PathBuf::from(folder.to_string());
+        let mut to = GString::new();
+        self.command(|app| {
+            let saved = app.export_ride_into(&path, &folder, &title.to_string())?;
+            to = GString::from(saved.to_string_lossy().as_ref());
+            Ok::<(), orqwa_app::AppError>(())
+        });
+        to
+    }
+
     /// Keeps `jpg`, the shot of the world taken on the ride under way, to save with it (R366).
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
@@ -2236,6 +2252,23 @@ impl OrqwaApp {
     #[func]
     fn ride_has_picture(&self) -> bool {
         self.app.as_ref().is_some_and(App::ride_has_picture)
+    }
+
+    /// Saves `jpg` as the shot of the world of the ride saved at `path` without one (R427);
+    /// emits `failed` on errors.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn save_ride_scene(&mut self, path: GString, jpg: PackedByteArray) -> bool {
+        let path = PathBuf::from(path.to_string());
+        self.command(|app| app.save_ride_scene(&path, jpg.as_slice()))
+    }
+
+    /// Whether the ride saved at `path` has its shot of the world (R366).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    #[allow(clippy::unused_self)] // a #[func] is called on the node
+    fn ride_has_scene(&self, path: GString) -> bool {
+        App::ride_has_scene(std::path::Path::new(&path.to_string()))
     }
 
     /// Saves `png`, the summary card drawn of the saved ride at `path` (R366); emits `failed`
@@ -2798,6 +2831,20 @@ impl OrqwaApp {
             .and_then(|app| app.keep_card_map(&id.to_string(), &source.to_string(), &png.to_vec()))
             .map(|png| PackedByteArray::from(png.as_slice()))
             .unwrap_or_default()
+    }
+
+    /// What Done on a ride's summary does besides keeping the ride (R427): `{pictures, strava}`.
+    #[func]
+    fn after_ride(&self) -> VarDictionary {
+        let after = self.app.as_ref().map(App::after_ride).unwrap_or_default();
+        vdict! { "pictures" => after.pictures, "strava" => after.strava }
+    }
+
+    /// Remembers what Done on a ride's summary does.
+    #[func]
+    fn set_after_ride(&mut self, pictures: bool, strava: bool) {
+        let after = orqwa_app::AfterRide { pictures, strava };
+        self.command(|app| app.set_after_ride(after));
     }
 
     /// Whether the ride view's control bar is folded away to its corner (#189).

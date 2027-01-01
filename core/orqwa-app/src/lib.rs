@@ -52,6 +52,7 @@ pub use detail::{DetailRegion, DetailStep, RegionOffer};
 use import::download_terrain;
 pub use import::{Imported, LoadStage, Progress, countries, course_map, import_gpx, import_route};
 pub use kept::{FreeStorage, KeptWorld};
+pub use orqwa_storage::profiles::AfterRide;
 pub use world_chunks::{WinterMask, WorldChunks};
 
 use std::collections::HashMap;
@@ -3437,6 +3438,21 @@ impl App {
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
     }
 
+    /// What Done on a ride's summary does besides keeping the ride (R427).
+    #[must_use]
+    pub fn after_ride(&self) -> profiles::AfterRide {
+        profiles::after_ride(&self.data_dir)
+    }
+
+    /// Remembers what Done on a ride's summary does.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be saved.
+    pub fn set_after_ride(&mut self, after: profiles::AfterRide) -> Result<(), AppError> {
+        profiles::set_after_ride(&self.data_dir, after)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+    }
+
     /// Whether the ride view's control bar is folded away to its corner (#189).
     #[must_use]
     pub fn ride_bar_folded(&self) -> bool {
@@ -5828,6 +5844,24 @@ impl App {
             .map_err(|e| AppError::Reported(Failure::new(Kind::ExportFile, e).arg(to.display())))
     }
 
+    /// Saves a copy of a ride's FIT file in `folder`, named after `title` (R354) and never over
+    /// another ride's; returns where.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if the FIT file cannot be read or the copy not written.
+    pub fn export_ride_into(
+        &self,
+        fit: &Path,
+        folder: &Path,
+        title: &str,
+    ) -> Result<PathBuf, AppError> {
+        let name = rides::export_file_name(title);
+        rides::export_into(fit, folder, &name).map_err(|e| {
+            let to = folder.join(&name);
+            AppError::Reported(Failure::new(Kind::ExportFile, e).arg(to.display()))
+        })
+    }
+
     /// Keeps `jpg`, the shot of the world the front end took (R366), to save with the ride; a
     /// later shot replaces it. Without a ride, nothing.
     pub fn keep_ride_picture(&mut self, jpg: Vec<u8>) {
@@ -5844,6 +5878,23 @@ impl App {
         self.ride
             .as_ref()
             .is_some_and(|active| active.picture.is_some())
+    }
+
+    /// Saves `jpg` as the shot of the world of the ride `fit`, saved without one (R427): the
+    /// organizer ended the group's activity before it was taken.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be written.
+    pub fn save_ride_scene(&self, fit: &Path, jpg: &[u8]) -> Result<(), AppError> {
+        let path = rides::scene_path(fit);
+        rides::save_picture(&path, jpg)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveFile, e).arg(path.display())))
+    }
+
+    /// Whether the saved ride `fit` has its shot of the world (R366).
+    #[must_use]
+    pub fn ride_has_scene(fit: &Path) -> bool {
+        rides::scene_path(fit).is_file()
     }
 
     /// Saves `png`, the summary card the front end drew of the saved ride `fit` (R366).
@@ -5878,11 +5929,10 @@ impl App {
             if !from.is_file() {
                 continue;
             }
-            let to = folder.join(name);
-            rides::export(&from, &to).map_err(|e| {
+            saved.push(rides::export_into(&from, folder, &name).map_err(|e| {
+                let to = folder.join(&name);
                 AppError::Reported(Failure::new(Kind::ExportFile, e).arg(to.display()))
-            })?;
-            saved.push(to);
+            })?);
         }
         Ok(saved)
     }

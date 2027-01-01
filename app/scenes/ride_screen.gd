@@ -917,6 +917,11 @@ func _on_ride_finished() -> void:
 	_finish_ride()
 
 
+## The ride's last picture is being drawn: the world must stay in sight a moment longer.
+func takes_picture() -> bool:
+	return _shots.drawing()
+
+
 ## Close activity controls when finishing or returning the saved group to its lobby.
 func stop_presentation() -> void:
 	_finished = true
@@ -946,6 +951,8 @@ func _finish_ride(remember: bool = false) -> void:
 func _on_ride_saved(path: String) -> void:
 	stop_presentation()
 	_saved = true
+	RideCard.remember(_orqwa, path)
+	await _shots.finish_saved(path)
 	await RideCard.keep(_orqwa, get_tree(), path)
 	summary_requested.emit(path)
 

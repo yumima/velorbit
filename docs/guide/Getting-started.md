@@ -178,7 +178,7 @@ These are the servers velo^orbit contacts:
 | `ridewithgps.com` | Public route links and library routes you add; your routes and uploads once connected |
 | `raw.githubusercontent.com` | The route library's list of routes, once you have opened the library, then daily |
 | `intervals.icu` | Uploads and today's planned workouts, once connected |
-| `www.strava.com` | Account login and uploads, once connected; its upload page when you use **Upload to Strava** |
+| `www.strava.com` | Account login and uploads, once connected; its upload page when you use **Upload to Strava**, or press **Done** after a ride with it ticked |
 | `download.geofabrik.de` | Regions you add under **Settings → Courses** |
 | `api.github.com` | Checking for a newer velo^orbit version |
 | `github.com`, `release-assets.githubusercontent.com` | Downloading updates; opening guides, release pages and the route library's suggestion form in your browser |

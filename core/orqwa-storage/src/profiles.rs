@@ -296,6 +296,8 @@ struct Settings {
     overlay: Option<OverlayWindow>,
     /// Whether the ride view's control bar is folded away to its corner (#189).
     ride_bar_folded: Option<bool>,
+    /// What Done on a ride's summary does besides keeping the ride (R427).
+    after_ride: AfterRide,
     /// Whether the app plays its own sounds, such as the chime of a ride's moments (R125).
     sounds: Option<bool>,
     /// The wind and bicycle volumes every ride starts with (#619).
@@ -306,6 +308,26 @@ struct Settings {
     fullscreen: Option<bool>,
     /// How the Courses tab orders and groups the library (R67).
     courses_view: Option<CoursesView>,
+}
+
+/// What **Done** on a ride's summary does besides keeping the ride (R427); all of it until the
+/// rider unticks it there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AfterRide {
+    /// Saves the ride's pictures to the Downloads folder.
+    pub pictures: bool,
+    /// Takes a rider without a connected Strava account to Strava's upload page.
+    pub strava: bool,
+}
+
+impl Default for AfterRide {
+    fn default() -> Self {
+        Self {
+            pictures: true,
+            strava: true,
+        }
+    }
 }
 
 /// How the Courses tab orders and groups the library (R67), by the names the app gives its
@@ -1096,6 +1118,22 @@ pub fn set_ride_bar_folded(data_dir: &Path, folded: bool) -> Result<(), ProfileE
     save_settings(data_dir, &settings)
 }
 
+/// What Done on a ride's summary does besides keeping the ride (R427).
+#[must_use]
+pub fn after_ride(data_dir: &Path) -> AfterRide {
+    settings(data_dir).after_ride
+}
+
+/// Remembers what Done on a ride's summary does.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_after_ride(data_dir: &Path, after: AfterRide) -> Result<(), ProfileError> {
+    let mut settings = settings(data_dir);
+    settings.after_ride = after;
+    save_settings(data_dir, &settings)
+}
+
 /// Whether the app plays its own sounds, such as the chime of a ride's moments (R125); on
 /// until turned off.
 #[must_use]
@@ -1366,6 +1404,23 @@ mod tests {
         assert_eq!(active(&dir).as_deref(), Some("anna"));
         set_ride_bar_folded(&dir, false).unwrap();
         assert!(!ride_bar_folded(&dir));
+    }
+
+    #[test]
+    fn pictures_and_strava_follow_a_ride_until_unticked() {
+        let dir = temp_dir("after-ride");
+        set_ride_bar_folded(&dir, true).unwrap();
+        let all = after_ride(&dir);
+        assert!(all.pictures && all.strava, "both by default (R427)");
+
+        let pictures_only = AfterRide {
+            strava: false,
+            ..all
+        };
+        set_after_ride(&dir, pictures_only).unwrap();
+
+        assert_eq!(after_ride(&dir), pictures_only);
+        assert!(ride_bar_folded(&dir), "the other settings stay");
     }
 
     #[test]
