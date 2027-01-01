@@ -6029,6 +6029,8 @@ impl OrqwaApp {
             | AppEvent::UpdateDownloaded
             | AppEvent::UpdateReady { .. }
             | AppEvent::UpdateFailed(_)) => self.emit_update(event),
+            // The pages that show planned rides follow (R425).
+            AppEvent::PlannedRideDue { .. } => {}
             AppEvent::RouteLibraryUpdated { routes, new } => {
                 let count = |n: usize| i64::try_from(n).unwrap_or(i64::MAX);
                 self.signals()

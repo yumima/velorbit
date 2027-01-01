@@ -1363,6 +1363,11 @@ main. Each step has its own PR and preserves the security limits in ADR 0035.
   `velorbit-group/<n>` connections; ORQWA's codes and groups are refused
 - [x] The app calls itself velo^orbit in every text riders read; programs' names stay
   `velorbit`/`Velorbit` and developer variables are `VELORBIT_*` (R421, ADR 0100)
+- [ ] Scheduled group rides (R425, ADR 0037):
+  - [x] Plan and answer codes, planned rides kept on the computer by date, and their timer
+  - [ ] Lobby opened fifteen minutes before; start with the riders who are ready, after sixty
+    seconds' countdown
+  - [ ] Schedule page, list of rides with who is joining, translations and the group rides guide
 - [ ] Rejoin with fresh codes during a local ride, continuing its recording, once a seat was
   given up or the organizer restarted (follow-up to #434)
 - [ ] Native microphone/headphone and audio-device permission/hotplug acceptance on supported desktops

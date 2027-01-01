@@ -1239,7 +1239,7 @@ async fn download(
     Ok((course, workout))
 }
 
-fn course_key(path: &Path) -> Result<CourseKey, orqwa_storage::course::CourseError> {
+pub(super) fn course_key(path: &Path) -> Result<CourseKey, orqwa_storage::course::CourseError> {
     orqwa_storage::course::key_material(path).map(|material| CourseKey::of(&material))
 }
 

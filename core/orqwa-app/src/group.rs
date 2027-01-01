@@ -26,6 +26,7 @@ mod handover;
 mod notices;
 mod preview;
 mod runtime;
+pub mod schedule;
 #[cfg(test)]
 mod tests;
 use runtime::Command;

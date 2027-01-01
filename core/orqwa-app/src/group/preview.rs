@@ -57,7 +57,7 @@ fn course_preview(path: &Path) -> Result<CoursePreview, String> {
 }
 
 /// The course name as a group may carry it: printable, at most 64 bytes.
-fn shown_name(name: &str) -> String {
+pub(super) fn shown_name(name: &str) -> String {
     let mut shown: String = name
         .chars()
         .filter(|c| {

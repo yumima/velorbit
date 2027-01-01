@@ -15,6 +15,7 @@ use crate::code::{
     RouteHash, Setup,
 };
 use crate::lobby::Rider;
+use crate::plan::{Answer, RidePlan};
 use crate::policy::AddressPolicy;
 use crate::state::{RiderId, RiderState};
 use crate::voice::VoiceFrame;
@@ -37,12 +38,26 @@ pub fn codes(data: &[u8]) {
             let again = reply.to_code(ANY).expect("an accepted reply encodes");
             assert_eq!(Reply::from_code(&again, ANY), Ok(reply));
         }
+        if let Ok(plan) = RidePlan::from_code(text) {
+            let again = plan.to_code().expect("an accepted plan encodes");
+            assert_eq!(RidePlan::from_code(&again), Ok(plan));
+        }
+        if let Ok(answer) = Answer::from_code(text) {
+            let again = answer.to_code().expect("an accepted answer encodes");
+            assert_eq!(Answer::from_code(&again), Ok(answer));
+        }
     }
     if let Ok(invite) = Invite::decode(data, ANY) {
         assert_eq!(invite.encode(ANY).as_deref(), Ok(data));
     }
     if let Ok(reply) = Reply::decode(data, ANY) {
         assert_eq!(reply.encode(ANY).as_deref(), Ok(data));
+    }
+    if let Ok(plan) = RidePlan::decode(data) {
+        assert_eq!(plan.encode().as_deref(), Ok(data));
+    }
+    if let Ok(answer) = Answer::decode(data) {
+        assert_eq!(answer.encode().as_deref(), Ok(data));
     }
 }
 
@@ -141,6 +156,23 @@ pub fn seeds() -> Vec<(&'static str, Vec<u8>)> {
         candidates: invite.candidates.clone(),
         nat: NatObservation::OneServer,
     };
+    let ride_plan = RidePlan {
+        id: [7; 16],
+        revision: 2,
+        start: 1_798_800_000,
+        organizer: "Chloé".into(),
+        activity: "Hawk Hill".into(),
+        course: Some(CourseKey([5; 32])),
+        cancelled: false,
+        riders: vec!["Alex".into(), "Anna".into()],
+    };
+    let answer = Answer {
+        plan: ride_plan.id,
+        start: ride_plan.start,
+        rider: [8; 16],
+        name: "Alex".into(),
+        going: true,
+    };
     let rider = Rider {
         name: "Anna".into(),
         mass: Kilograms(80.0),
@@ -221,6 +253,12 @@ pub fn seeds() -> Vec<(&'static str, Vec<u8>)> {
         (
             "codes",
             invite.to_code(ANY).expect("valid invite").into_bytes(),
+        ),
+        ("codes", ride_plan.encode().expect("valid plan")),
+        ("codes", answer.encode().expect("valid answer")),
+        (
+            "codes",
+            ride_plan.to_code().expect("valid plan").into_bytes(),
         ),
         ("voice", voice_seed),
         ("state", state_seed),
@@ -418,8 +456,11 @@ mod tests {
             "codes" => {
                 Invite::decode(seed, ANY).is_ok()
                     || Reply::decode(seed, ANY).is_ok()
-                    || std::str::from_utf8(seed)
-                        .is_ok_and(|text| Invite::from_code(text, ANY).is_ok())
+                    || RidePlan::decode(seed).is_ok()
+                    || Answer::decode(seed).is_ok()
+                    || std::str::from_utf8(seed).is_ok_and(|text| {
+                        Invite::from_code(text, ANY).is_ok() || RidePlan::from_code(text).is_ok()
+                    })
             }
             "controls" => crate::wire::decode(seed).is_ok(),
             "handover" => crate::handover::Message::decode(seed).is_ok(),

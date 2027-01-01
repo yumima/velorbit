@@ -528,7 +528,7 @@ pub(crate) fn valid_name(name: &str) -> bool {
         })
 }
 
-fn put_name(out: &mut Vec<u8>, name: &str) -> Result<(), CodeError> {
+pub(crate) fn put_name(out: &mut Vec<u8>, name: &str) -> Result<(), CodeError> {
     if !valid_name(name) {
         return Err(CodeError::Invalid);
     }
@@ -567,7 +567,7 @@ fn put_candidates(
     Ok(())
 }
 
-struct Reader<'a>(&'a [u8]);
+pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
 
 impl<'a> Reader<'a> {
     fn new(bytes: &'a [u8], kind: u8) -> Result<Self, CodeError> {
@@ -592,11 +592,11 @@ impl<'a> Reader<'a> {
         Ok(head)
     }
 
-    fn byte(&mut self) -> Result<u8, CodeError> {
+    pub(crate) fn byte(&mut self) -> Result<u8, CodeError> {
         Ok(self.take(1)?[0])
     }
 
-    fn array<const N: usize>(&mut self) -> Result<[u8; N], CodeError> {
+    pub(crate) fn array<const N: usize>(&mut self) -> Result<[u8; N], CodeError> {
         self.take(N)?.try_into().map_err(|_| CodeError::Invalid)
     }
 
@@ -610,7 +610,7 @@ impl<'a> Reader<'a> {
         Ok((ride, fingerprint, route))
     }
 
-    fn name(&mut self) -> Result<String, CodeError> {
+    pub(crate) fn name(&mut self) -> Result<String, CodeError> {
         let len = usize::from(self.byte()?);
         if len > MAX_NAME_BYTES {
             return Err(CodeError::Invalid);
@@ -645,7 +645,7 @@ impl<'a> Reader<'a> {
         Ok(candidates)
     }
 
-    fn end(self) -> Result<(), CodeError> {
+    pub(crate) fn end(self) -> Result<(), CodeError> {
         if self.0.is_empty() {
             Ok(())
         } else {

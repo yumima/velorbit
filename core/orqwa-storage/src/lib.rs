@@ -9,6 +9,7 @@ pub mod computer;
 pub mod continuation;
 pub mod course;
 pub mod index;
+pub mod planned_rides;
 pub mod profiles;
 pub mod rider_copy;
 pub mod rides;
