@@ -68,3 +68,21 @@ The preview shows rolling live FPS; completion shows measured FPS and physical d
 and each preset's mean FPS and p95 are logged for diagnosis. The native
 [M5 Pro comparison](../benchmarks/graphics-calibration.md) selected Ultra at 81.5 fps after
 these fixes, with the selection budget unchanged.
+
+## Amendment 2026-12-31: graphics too weak for 3D (R426)
+
+A ride can leave the 3D world out, and riders with weak graphics are told so. What counts as weak
+follows this ADR: it is measured, not read from the device's name. Below 30 fps at the lowest
+quality the world is too slow to ride with; between that and 60 fps the rider decides. The
+benchmark measures its chosen preset's 95th percentile. A ride at Low measures the mean of the
+first ten seconds in a row spent over the 60 fps budget, unless the rider limited the frame rate. The
+result is kept in `computer.toml` with the adapter's name, so another graphics card starts
+unmeasured. The one case known without measuring is a renderer on the processor (Vulkan's CPU
+device type, or llvmpipe, SwiftShader and Microsoft's Basic Render Driver by name).
+
+With 3D off, `RideScreen` moves the map and profile panels to the middle, and the root viewport's
+`disable_3d` is set with `RideWorld` hidden. The world is still built, so that 3D can
+come back during the ride, but nothing of it is uploaded meanwhile, and the ride does not stop if
+it fails (`App::ride_without_world`). Back in 3D, a rider riding alone waits for the surroundings as
+after a jump. Leaving the build out altogether would also save memory and
+preparation time on tablets; it is a step of its own.

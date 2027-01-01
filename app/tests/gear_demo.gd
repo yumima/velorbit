@@ -41,6 +41,8 @@ func _run() -> void:
 	var screen: RideScreen = _main.get_node("RideScreen")
 	start.ride_started.connect(func(_options: Dictionary) -> void: _started = true)
 	_orqwa.set_graphics_quality("low")
+	# Drawn by the processor here, 3D would first be advised against (R426).
+	_orqwa.set_draw_3d(true)
 	if not _orqwa.connect_fake_trainer(230.0, 88.0):
 		_fail("fake trainer")
 		return

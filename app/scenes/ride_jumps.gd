@@ -6,6 +6,12 @@ extends RefCounted
 ## rider's surroundings, as a pause does, and go on by themselves. A rider riding alone who
 ## catches up with the world still being built waits the same way; a group rides on.
 
+## Without the 3D world drawn (R426) there are no surroundings to wait for.
+var world_drawn: bool = true:
+	set(value):
+		# Back in 3D, the rider's surroundings have to come in first, as after a jump.
+		_owed = value and not world_drawn and _riding_alone()
+		world_drawn = value
 var _orqwa: OrqwaApp
 var _world: RideWorld
 var _say: Callable
@@ -36,6 +42,11 @@ func bind(orqwa: OrqwaApp, world: RideWorld) -> void:
 func update() -> void:
 	if _orqwa.world_failed():
 		_waiting = false
+		return
+	if not world_drawn:
+		if _waiting:
+			_waiting = false
+			_orqwa.set_paused(false)
 		return
 	var free: bool = _world.is_free_camera()
 	if _was_free and not free:
@@ -81,7 +92,7 @@ func _jumped(jumped: bool) -> void:
 
 
 func _wait() -> void:
-	if _world.surroundings_ready():
+	if not world_drawn or _world.surroundings_ready():
 		return
 	if _orqwa.is_paused():
 		_owed = true

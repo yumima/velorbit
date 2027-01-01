@@ -118,6 +118,8 @@ func _open_csv() -> bool:
 func _build(course: String) -> bool:
 	var orqwa: OrqwaApp = _main.get_node("Orqwa")
 	orqwa.set_graphics_quality(_quality)
+	# Drawn by the processor here, 3D would first be advised against (R426).
+	orqwa.set_draw_3d(true)
 	var built: Array[bool] = [false]
 	orqwa.world_ready.connect(
 		func(_info: Variant = null) -> void: built[0] = true, CONNECT_ONE_SHOT

@@ -40,6 +40,8 @@ var _group_page: ScrollContainer = ScrollContainer.new()
 ## This computer's graphics and the About tab (R83), behind [member _settings_button].
 var _settings: SettingsDialog = SettingsDialog.new()
 var _settings_button: Button = Button.new()
+## Suggests riding without 3D on weak graphics, before the first ride (R426).
+var _advice: GraphicsAdvice = GraphicsAdvice.new()
 ## The options and ghost of the ride waiting for its world.
 var _pending_ride: Array = []
 ## The workout waiting for its course's world, and whether it has one.
@@ -62,6 +64,7 @@ func bind(orqwa: OrqwaApp, world: RideWorld) -> void:
 	_orqwa.group_started.connect(_group_started, CONNECT_DEFERRED)
 	_orqwa.failed.connect(func(_message: String) -> void: _cancel_preparation())
 	_settings.bind(orqwa)
+	_advice.bind(orqwa)
 
 
 ## Back from a ride: records, history, courses and the rider's profile (R98) may have changed.
@@ -113,6 +116,7 @@ func _ready() -> void:
 	_settings_button.pressed.connect(_settings.open)
 	(%Header as HBoxContainer).add_child(_settings_button)
 	add_child(_settings)
+	add_child(_advice)
 	# i18n-begin
 	for page: Array in [
 		[_courses_page, "Courses"],
@@ -304,6 +308,8 @@ func _on_ride_requested(options: Dictionary, ghost: Dictionary) -> void:
 		_detail.show_status(tr("No trainer or power meter connected. Choose one under Devices."))
 		_tabs.current_tab = Tab.DEVICES
 		return
+	if not _detail.rides_along_video() and _advice.ask():
+		await _advice.answered
 	_pending_ride = [options, ghost]
 	_detail.build()
 
@@ -318,6 +324,8 @@ func _on_workout_requested(workout: Dictionary, course_path: String) -> void:
 		_workouts.show_status(tr("No trainer or power meter connected. Choose one under Devices."))
 		_tabs.current_tab = Tab.DEVICES
 		return
+	if not course_path.is_empty() and _advice.ask():
+		await _advice.answered
 	_pending_workout = workout
 	_workout_on_course = not course_path.is_empty()
 	_workouts.prepare()

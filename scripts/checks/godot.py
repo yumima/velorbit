@@ -14,7 +14,7 @@ ERROR = re.compile(r"SCRIPT ERROR|SHADER ERROR|^ERROR:", re.MULTILINE)
 HEADLESS = """
 ride ui group_ui seasons touch summary workouts devices power_meter shifter_status desktop_install window dialog settings benchmark camera
 tree_lod building_detail hud course course_loading rider profile copy_rider bike analysis upload error moment
-ride_clock picked_file world_file authored_detail authored_texture library ride_bar renderer quit
+ride_clock picked_file world_file authored_detail authored_texture library ride_bar ride_flat renderer quit
 """.split()
 
 

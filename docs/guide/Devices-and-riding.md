@@ -279,6 +279,18 @@ On the map, click **Close** to switch to the whole **Route**, and click again to
 position. For a pacer or a previous ride to race, see
 [Ghosts and pacers](Ghosts-and-pacers.md).
 
+### Riding without 3D
+
+Press **OFF** beside **3D** at the lower right to ride with a large map, the elevation profile and
+your power and heart-rate curves. Press **POWER**, **HEART RATE** or **CADENCE** above the curves
+to hide or show one. In a group ride, the others show on the map and the elevation profile.
+**ON** brings the 3D world back; your ride goes on either way.
+
+If the switch is dimmed, 3D is off for this device: turn on **Ride in 3D** under
+[Settings → Graphics](Settings.md#riding-without-3d) before your next ride.
+
+![Riding with the map, elevation and curves](../images/app/ride-without-3d.png)
+
 ### Wind and bicycle sound
 
 Adjust **Wind sound** and **Bicycle sound** in the course options or under **S → Ride**.

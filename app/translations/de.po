@@ -4781,3 +4781,48 @@ msgstr "Laufrad"
 
 msgid "You choose there what to keep"
 msgstr "Du wählst dort, was du übernimmst"
+
+msgid "3D runs slowly here: turn it off at the lower right for a smoother ride."
+msgstr "3D läuft hier langsam: Schalte es unten rechts aus, damit die Fahrt flüssiger wird."
+
+msgid "Ride without 3D?"
+msgstr "Ohne 3D fahren?"
+
+msgid "This device's graphics look too weak for a smooth 3D ride."
+msgstr "Die Grafik dieses Geräts ist wohl zu schwach für eine flüssige Fahrt in 3D."
+
+msgid "Ride with the map, elevation, power and heart rate instead?"
+msgstr "Stattdessen mit Karte, Höhenprofil, Leistung und Herzfrequenz fahren?"
+
+msgid "You can change this in Settings → Graphics."
+msgstr "Du kannst das unter Einstellungen → Grafik ändern."
+
+msgid "Ride without 3D"
+msgstr "Ohne 3D fahren"
+
+msgid "Keep 3D"
+msgstr "3D behalten"
+
+msgid "3D world"
+msgstr "3D-Welt"
+
+msgid "Ride in 3D"
+msgstr "In 3D fahren"
+
+msgid "Rides show the map, elevation, power and heart rate instead."
+msgstr "Fahrten zeigen stattdessen Karte, Höhenprofil, Leistung und Herzfrequenz."
+
+msgid "This device's graphics look too weak for 3D. Turn it off for a smoother ride."
+msgstr "Die Grafik dieses Geräts ist wohl zu schwach für 3D. Schalte es aus, damit die Fahrt flüssiger wird."
+
+msgid "Not sure 3D runs smoothly here? Benchmark graphics finds out."
+msgstr "Unsicher, ob 3D hier flüssig läuft? Der Grafik-Benchmark findet es heraus."
+
+msgid "3D is off in Settings → Graphics, or not available"
+msgstr "3D ist unter Einstellungen → Grafik ausgeschaltet oder nicht verfügbar"
+
+msgid "Draw the 3D world"
+msgstr "Die 3D-Welt zeigen"
+
+msgid "Ride with the map and elevation: easier on the graphics"
+msgstr "Mit Karte und Höhenprofil fahren: schont die Grafik"

@@ -641,15 +641,16 @@ func _live_chart_legend() -> void:
 	var ride: RideScreen = main.get_node("RideScreen")
 	ride.begin({"workout": {"kind": "zone", "zone": 3}, "on_course": false})
 	ride.show()
-	var legend: Dictionary[String, Button] = ride.get("_legend")
-	var chart: RideChart = ride.get("_chart")
+	var panel: RideChartPanel = ride.get("_charts")
+	var legend: Dictionary[String, Button] = panel.get("_legend")
+	var chart: RideChart = panel.chart
 	_check(legend["power"].visible, "power has a key from the start")
 	_check(
 		not legend["heart_rate"].visible and not legend["cadence"].visible,
 		"no heart rate or cadence key before a sensor measures them"
 	)
 	var one: PackedVector2Array = PackedVector2Array([Vector2(0.0, 1.0)])
-	ride.call("_show_legend", one, one)
+	panel.show_legend(one, one)
 	for i: int in range(2):
 		await process_frame
 	var cadence: Button = legend["cadence"]

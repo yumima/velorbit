@@ -2479,6 +2479,54 @@ impl OrqwaApp {
         self.command(|app| app.set_graphics_quality(quality))
     }
 
+    /// Whether rides draw the 3D world on this computer (R426).
+    #[func]
+    fn draw_3d(&self) -> bool {
+        self.app.as_ref().is_none_or(App::draw_3d)
+    }
+
+    /// Turns the 3D world of rides on or off on this computer (R426).
+    #[func]
+    fn set_draw_3d(&mut self, on: bool) -> bool {
+        self.command(|app| app.set_draw_3d(on))
+    }
+
+    /// Whether the graphics `adapter`, drawing on the processor if `software`, can draw the 3D
+    /// world (R426): `weak`, `enough`, or `unknown` until measured.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot calls pass strings by value
+    fn graphics_power(&self, adapter: GString, software: bool) -> GString {
+        let power = self
+            .app
+            .as_ref()
+            .map_or(orqwa_app::graphics::Power::Unknown, |app| {
+                app.graphics_power(&adapter.to_string(), software)
+            });
+        GString::from(power.name())
+    }
+
+    /// Whether to suggest riding without the 3D world (R426): weak graphics, and no choice yet.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot calls pass strings by value
+    fn suggests_no_3d(&self, adapter: GString, software: bool) -> bool {
+        self.app
+            .as_ref()
+            .is_some_and(|app| app.suggests_no_3d(&adapter.to_string(), software))
+    }
+
+    /// Remembers how fast the graphics `adapter` drew the 3D world (R426), `seconds` a frame;
+    /// whether that is too slow to ride with.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot calls pass strings by value
+    fn note_graphics_speed(&mut self, adapter: GString, seconds: f64) -> bool {
+        let mut too_slow = false;
+        self.command(|app| {
+            too_slow = app.note_graphics_speed(&adapter.to_string(), seconds)?;
+            Ok(())
+        });
+        too_slow
+    }
+
     /// Saves the completed benchmark's preset and returns all details to Auto together.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // Godot calls pass strings by value
@@ -4106,6 +4154,15 @@ impl OrqwaApp {
     #[func]
     fn world_blocks_resume(&self) -> bool {
         self.app.as_ref().is_some_and(App::world_blocks_resume)
+    }
+
+    /// Whether rides go on without the 3D world from now on (R426): one that failed does not
+    /// stop them then.
+    #[func]
+    fn ride_without_world(&mut self, without: bool) {
+        if let Some(app) = self.app.as_mut() {
+            app.ride_without_world(without);
+        }
     }
 
     /// Changes the descent mode of the current ride; its difficulty is the trainer's

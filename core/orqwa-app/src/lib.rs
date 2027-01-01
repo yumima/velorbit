@@ -1036,6 +1036,8 @@ pub struct App {
     video: Option<video::VideoCourse>,
     /// How the next ride is shown.
     view: View,
+    /// The ride goes on without the 3D world (R426): a world that failed does not stop it.
+    without_world: bool,
     /// A video open for preview frames, e.g. while aligning it to a route.
     preview: Option<(PathBuf, Video)>,
     route: Option<Route>,
@@ -1231,6 +1233,7 @@ impl App {
             loaded_from: None,
             video: None,
             view: View::World,
+            without_world: false,
             preview: None,
             route: None,
             course_map: None,
@@ -3275,6 +3278,53 @@ impl App {
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
     }
 
+    /// Whether rides draw the 3D world on this computer (R426): yes until turned off.
+    #[must_use]
+    pub fn draw_3d(&self) -> bool {
+        computer::draw_3d(&self.computer).unwrap_or(true)
+    }
+
+    /// Turns the 3D world of rides on or off on this computer (R426).
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if the choice cannot be saved.
+    pub fn set_draw_3d(&mut self, on: bool) -> Result<(), AppError> {
+        computer::set_draw_3d(&self.computer, on)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+    }
+
+    /// Whether the graphics `adapter` can draw the 3D world (R426); see [`graphics::power`].
+    #[must_use]
+    pub fn graphics_power(&self, adapter: &str, software: bool) -> graphics::Power {
+        let measured = computer::measured_graphics(&self.computer);
+        graphics::power(adapter, software, measured.as_ref())
+    }
+
+    /// Whether to suggest riding without the 3D world (R426): the graphics are too weak for it
+    /// and the rider has not chosen yet, so it is asked once.
+    #[must_use]
+    pub fn suggests_no_3d(&self, adapter: &str, software: bool) -> bool {
+        computer::draw_3d(&self.computer).is_none()
+            && self.graphics_power(adapter, software) == graphics::Power::Weak
+    }
+
+    /// Remembers how the graphics `adapter` managed the 3D world (R426): `seconds` a frame at
+    /// the lowest quality, or at a higher one that was fast enough. Returns whether it is too
+    /// slow to ride with.
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if it cannot be saved.
+    pub fn note_graphics_speed(&mut self, adapter: &str, seconds: f64) -> Result<bool, AppError> {
+        let too_slow = graphics::too_slow(seconds);
+        let measured = computer::MeasuredGraphics {
+            adapter: adapter.to_owned(),
+            too_slow,
+        };
+        computer::set_measured_graphics(&self.computer, measured)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))?;
+        Ok(too_slow)
+    }
+
     /// Applies a completed graphics benchmark and returns every detail to Auto (R151).
     ///
     /// # Errors
@@ -4481,7 +4531,7 @@ impl App {
         self.close_calibration();
         // Its preparation and chunks never share memory with a ride (R240); a 3D ride of the
         // same course took it over already.
-        if !self.prepare_ride() || (self.builds.failed && self.view == View::World) {
+        if !self.prepare_ride() || self.world_blocks_resume() {
             return Err(AppError::CourseNotReady);
         }
         let ghost = self.ghost_for(&route, descent, ghost)?;
@@ -4522,7 +4572,7 @@ impl App {
             return Err(AppError::NoTrainer);
         }
         self.close_calibration();
-        if !self.prepare_ride() || (on_course && self.builds.failed) {
+        if !self.prepare_ride() || (on_course && self.builds.failed && !self.without_world) {
             return Err(AppError::CourseNotReady);
         }
         // A workout's free steps ride the whole road, whatever the trainer's difficulty.
@@ -4943,7 +4993,13 @@ impl App {
     /// Whether a failed world prevents resuming the current ride.
     #[must_use]
     pub fn world_blocks_resume(&self) -> bool {
-        self.builds.failed && self.view == View::World
+        self.builds.failed && self.view == View::World && !self.without_world
+    }
+
+    /// Whether rides go on without the 3D world from now on (R426), on the map alone: nothing
+    /// that befalls the world stops or pauses them then.
+    pub fn ride_without_world(&mut self, without: bool) {
+        self.without_world = without;
     }
 
     /// Changes the descent mode of the current ride (R48); its difficulty is the trainer's
@@ -8726,6 +8782,15 @@ mod tests {
         );
         assert_eq!(app.graphics_quality(), profiles::GraphicsQuality::Ultra);
         assert!(app.fullscreen(), "the computer's, whoever rides");
+        // Riding without 3D is suggested once weak graphics are measured, until chosen (R426).
+        assert!(app.draw_3d());
+        assert!(!app.suggests_no_3d("Small GPU", false));
+        assert!(app.note_graphics_speed("Small GPU", 0.1).unwrap());
+        assert!(app.suggests_no_3d("Small GPU", false));
+        app.set_draw_3d(true).unwrap();
+        assert!(!app.suggests_no_3d("Small GPU", false), "the rider chose");
+        app.set_draw_3d(false).unwrap();
+        assert!(!app.draw_3d());
         app.select_profile(&anna).unwrap();
         assert_eq!(app.overlay_window(), Some(window));
         assert!(

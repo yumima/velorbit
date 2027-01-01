@@ -114,6 +114,8 @@ func _run() -> void:
 	var world: RideWorld = _main.get_node("World")
 	var quality: String = OS.get_environment("QUALITY")
 	orqwa.set_graphics_quality(quality if not quality.is_empty() else "medium")
+	# Drawn by the processor here, 3D would first be advised against (R426).
+	orqwa.set_draw_3d(true)
 	var built: Array[bool] = [false]
 	orqwa.world_ready.connect(
 		func(_info: Variant = null) -> void: built[0] = true, CONNECT_ONE_SHOT

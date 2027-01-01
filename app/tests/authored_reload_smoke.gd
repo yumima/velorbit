@@ -32,6 +32,8 @@ func _run() -> void:
 	_updates = _orqwa.checks_for_updates()
 	_orqwa.set_checks_for_updates(false)
 	_orqwa.set_graphics_quality("low")
+	# Drawn by the processor here, 3D would first be advised against (R426).
+	_orqwa.set_draw_3d(true)
 	_orqwa.connect_fake_trainer(150.0, 85.0)
 	_orqwa.course_added.connect(func(path: String) -> void: _added = path)
 	_orqwa.ride_saved.connect(func(path: String) -> void: _saved = path)
