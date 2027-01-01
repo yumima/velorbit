@@ -151,7 +151,7 @@ func build() -> void:
 	var radius: float = RideWorld.upload_radius(
 		_orqwa.graphics_quality(), _orqwa.graphics_options()
 	)
-	if _orqwa.build_world(_continuing, radius):
+	if _orqwa.ready_world(_continuing, radius):
 		_on_world_ready({})
 
 

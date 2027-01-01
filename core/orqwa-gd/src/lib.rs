@@ -1294,6 +1294,21 @@ impl OrqwaApp {
             .is_some_and(|app| app.build_world(continuing, Meters(radius)))
     }
 
+    /// Gets the opened course ready to ride: as `build_world`, or at once and without a world
+    /// where 3D is turned off (R426).
+    #[func]
+    fn ready_world(&mut self, continuing: bool, radius: f64) -> bool {
+        self.app
+            .as_mut()
+            .is_some_and(|app| app.ready_world(continuing, Meters(radius)))
+    }
+
+    /// Whether the ride has a 3D world to draw and may (R426).
+    #[func]
+    fn can_draw_world(&self) -> bool {
+        self.app.as_ref().is_some_and(App::can_draw_world)
+    }
+
     /// How far around the rider the scene draws chunks in group rides, in metres: a group's
     /// world is ridden once that much around its start is built (ADR 0040).
     #[func]

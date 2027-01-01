@@ -665,7 +665,12 @@ func rest(on: bool) -> void:
 	if _resting and not on:
 		_resting = false
 		reset_view()
-		_on_world_grew({"structures": true})
+		if _orqwa.can_draw_world():
+			_on_world_grew({"structures": true})
+	elif on and _chunk_count > 0 and _orqwa.world_chunk_count() == 0:
+		# The core let go of the world: so does the scene.
+		_chunk_count = 0
+		WorldPreparation.restart(self)
 	_resting = on
 
 

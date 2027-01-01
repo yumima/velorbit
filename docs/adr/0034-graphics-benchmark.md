@@ -81,8 +81,9 @@ unmeasured. The one case known without measuring is a renderer on the processor 
 device type, or llvmpipe, SwiftShader and Microsoft's Basic Render Driver by name).
 
 With 3D off, `RideScreen` moves the map and profile panels to the middle, and the root viewport's
-`disable_3d` is set with `RideWorld` hidden. The world is still built, so that 3D can
-come back during the ride, but nothing of it is uploaded meanwhile, and the ride does not stop if
+`disable_3d` is set with `RideWorld` hidden. With 3D on in the settings the world is
+still built, so that it can come back during the ride, but nothing of it is uploaded meanwhile, and the ride does not stop if
 it fails (`App::ride_without_world`). Back in 3D, a rider riding alone waits for the surroundings as
-after a jump. Leaving the build out altogether would also save memory and
-preparation time on tablets; it is a step of its own.
+after a jump. With 3D off in the settings no
+world is built at all (`App::ready_world`), alone or in a group, which saves tablets the memory and
+the preparation; such a ride has no 3D to turn on, whatever is set meanwhile.

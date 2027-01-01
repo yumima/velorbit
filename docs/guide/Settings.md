@@ -25,7 +25,8 @@ slow, try a smaller window.
 ### Riding without 3D
 
 Turn **Ride in 3D** off if this device is too slow for the 3D world. Rides then show the map,
-elevation, power and heart rate, which needs far less graphics power. If velo^orbit finds the
+elevation, power and heart rate, which needs far less graphics
+power and memory, and they start sooner. If velo^orbit finds the
 graphics too weak, it suggests this before a ride. You can also
 [turn 3D off for one ride](Devices-and-riding.md#riding-without-3d).
 
