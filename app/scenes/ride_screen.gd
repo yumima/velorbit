@@ -12,6 +12,8 @@ signal overlay_requested(on: bool)
 signal fullscreen_requested
 ## The rider wants the overlay `steps` sizes larger, or smaller if negative (#124).
 signal overlay_zoom_requested(steps: int)
+## The 3D world should be drawn, or not (R426).
+signal world_drawn_changed(on: bool)
 
 ## Keys during the ride: C camera; M play/pause music, "." next and "," previous track.
 # i18n-begin
@@ -28,10 +30,6 @@ const OFFER_BOTTOM: float = 96.0
 const FRAME_BUDGET_S: float = 1.0 / 60.0 * 1.15
 const SLOW_FOR_S: float = 10.0
 const METERS_PER_FOOT: float = 0.3048
-## How often the workout chart is redrawn: samples come once a second.
-const CHART_EVERY_S: float = 1.0
-## The workout chart spans at least this long at first, so its start is not stretched.
-const CHART_MIN_S: float = 600.0
 
 var _orqwa: OrqwaApp
 var _world: RideWorld
@@ -76,15 +74,9 @@ var _jumps: RideJumps = RideJumps.new()
 ## The workout being ridden (`WorkoutsTab.workout()`), empty on a plain ride.
 var _workout: Dictionary = {}
 var _workout_panel: WorkoutPanel = WorkoutPanel.new()
-## A workout on its own: no world behind the screen, a chart instead of map and profile.
-var _backdrop: ColorRect = ColorRect.new()
-var _chart_panel: PanelContainer = PanelContainer.new()
-var _chart: RideChart = RideChart.new()
-## The live chart's legend by series, each key showing or hiding its line (R322).
-var _legend: Dictionary[String, Button] = {}
-var _chart_left: float = 0.0
-## A structured workout's steps above the chart, the part done dimmed.
-var _plan_chart: WorkoutChart = WorkoutChart.new()
+var _charts: RideChartPanel = RideChartPanel.new()
+## Riding without the 3D world, and the switch for it (R426).
+var _flat: RideFlatView = RideFlatView.new()
 ## The overlay (R55): only the HUD and the workout, the rest of the screen hidden meanwhile.
 var _overlay_hud: OverlayHud = OverlayHud.new()
 var _hidden_by_overlay: Array[Control] = []
@@ -93,6 +85,7 @@ var _time_scale: float = 1.0
 var _gear_cassette: GearCassette = GearCassette.new()
 var _frame_time: float = 0.0
 var _slow_for: float = 0.0
+var _slow_frames: int = 0
 var _budget_noted: bool = false
 var _layout_pending: bool = false
 
@@ -146,15 +139,12 @@ func begin(options: Dictionary) -> void:
 	_bar.folded = _orqwa.ride_bar_folded()
 	_workout = options.get("workout", {})
 	var on_its_own: bool = not _workout.is_empty() and not options.get("on_course", false)
-	_backdrop.visible = on_its_own
-	_cameras.begin(not on_its_own and not _orqwa.riding_along_video())
-	_chart_panel.visible = on_its_own
-	_chart.set_series(PackedVector2Array(), PackedVector2Array(), PackedVector2Array())
-	_show_legend(PackedVector2Array(), PackedVector2Array())
-	_chart_left = 0.0
-	# Heart-rate zones span half the maximum to the maximum: the chart shows all of them.
+	_flat.begin(
+		not on_its_own and not _orqwa.riding_along_video(), on_its_own, _orqwa.can_draw_world()
+	)
+	_cameras.begin(_flat.visible and not _flat.flat)
 	var max_heart_rate: float = _orqwa.profile().get("max_heart_rate_bpm", 185.0)
-	_chart.heart_rate_range = Vector2(max_heart_rate * 0.5, max_heart_rate)
+	_charts.begin(max_heart_rate)
 	AuthoredWorld.show_credits(get_node("Attribution") as Label, _orqwa, not on_its_own)
 	for panel: Control in [%Minimap.get_parent(), %Profile.get_parent().get_parent()]:
 		panel.visible = not on_its_own
@@ -164,7 +154,7 @@ func begin(options: Dictionary) -> void:
 	var rider: Dictionary = _orqwa.profile()
 	var ftp: float = rider.get("ftp_w", 200.0)
 	_settings_dialog.configure_workout(_orqwa.heart_rate_zones(), ftp, _orqwa.workouts())
-	_show_plan(ftp)
+	_charts.show_plan(_workout, ftp)
 	_minimap.set_track(_orqwa.track(2000))
 	_minimap.set_map(_orqwa.minimap_mesh())
 	_profile.gradient_colours = rider.get("gradient_colours", false)
@@ -181,6 +171,9 @@ func begin(options: Dictionary) -> void:
 	var units: String = rider.get("units", "metric")
 	_set_imperial(units == "imperial")
 	_hud.show_layout(_orqwa.hud_layout(not _workout.is_empty()))
+	# A group's shared start leaves no time for the question a ride alone is asked first (R426).
+	if _flat.visible and _orqwa.suggests_no_3d(GraphicsAdvice.adapter(), GraphicsAdvice.software()):
+		_show_toast(tr("3D runs slowly here: turn it off at the lower right for a smoother ride."))
 	if not _orqwa.can_ride():
 		_show_toast(tr("Waiting for the trainer or power meter…"))
 	# Workouts are not sped up: a simulated heart beats in real time.
@@ -192,6 +185,7 @@ func begin(options: Dictionary) -> void:
 	_set_time_scale(1.0)
 	_frame_time = 0.0
 	_slow_for = 0.0
+	_slow_frames = 0
 	_budget_noted = false
 
 
@@ -204,8 +198,14 @@ func _ready() -> void:
 	var map_panel: Panel = _minimap.get_parent() as Panel
 	var opaque: StyleBoxFlat = UiTheme.panel()
 	opaque.bg_color = UiTheme.RAISED
+	# The shadow would be part of the mask: the map showed faintly past the edge.
+	opaque.shadow_size = 0
 	map_panel.add_theme_stylebox_override("panel", opaque)
-	_build_backdrop()
+	var profile_panel: Control = _profile.get_parent().get_parent()
+	var side: VBoxContainer = %RightColumn
+	var credits: Label = $Attribution
+	_flat.attach(self, side, map_panel, profile_panel, _charts, credits)
+	_flat.drawn_changed.connect(_on_world_drawn)
 	_workout_panel.hide()
 	_embed_gear_cassette()
 	($HudColumn as VBoxContainer).add_child(_workout_panel)
@@ -344,6 +344,7 @@ func _process(delta: float) -> void:
 		_assistance.hide()
 		return
 	_jumps.update()
+	_flat.allow(_orqwa.draw_3d() and not _orqwa.world_failed())
 	if _jumps.paused() != _bar.is_paused() and not _continuation_dialog.visible:
 		_show_paused(not _bar.is_paused())
 	_watch_frame_time(delta)
@@ -365,18 +366,10 @@ func _process(delta: float) -> void:
 	_hud.show_values(metrics, state["watts_per_kg"], state["power_zone"], details)
 	var zones: Dictionary = state["metric_zones"]
 	_hud.show_zones(zones)
-	_chart.heart_rate_target = _workout_panel.show_state(state["workout"], state["heart_rate"])
-	if _chart_panel.visible:
-		_chart_left -= delta
-		if _chart_left <= 0.0:
-			_chart_left = CHART_EVERY_S
-			_plan_chart.progress_s = _workout_elapsed(state)
-			var chart: Dictionary = _orqwa.ride_chart(600)
-			var power: PackedVector2Array = chart["power"]
-			var heart_rate: PackedVector2Array = chart["heart_rate"]
-			var cadence: PackedVector2Array = chart["cadence"]
-			_chart.set_series(PackedVector2Array(), power, heart_rate, cadence)
-			_show_legend(heart_rate, cadence)
+	_charts.chart.heart_rate_target = _workout_panel.show_state(
+		state["workout"], state["heart_rate"]
+	)
+	_charts.update(delta, _orqwa, state)
 	if not state.has("x"):
 		return
 	var grade: float = state["grade"]
@@ -494,32 +487,7 @@ func _on_workout_changed(workout: Dictionary) -> void:
 	_orqwa.change_workout(workout)
 	_workout_panel.show_workout(workout)
 	var ftp: float = _orqwa.profile().get("ftp_w", 200.0)
-	_show_plan(ftp)
-
-
-## A structured workout's steps over the chart, its time axis as long as the workout.
-func _show_plan(ftp: float) -> void:
-	var plan: Dictionary = _workout.get("plan", {})
-	_plan_chart.visible = not plan.is_empty()
-	_chart.min_duration = CHART_MIN_S
-	_chart.power_range = Vector2.ZERO
-	if plan.is_empty():
-		return
-	var steps: Array = plan["steps"]
-	_plan_chart.set_steps(steps, ftp)
-	var duration: float = plan["duration_s"]
-	_chart.min_duration = duration
-	_chart.power_range = Vector2(0.0, _plan_chart.top_w())
-
-
-## Time into a structured workout: ahead of the ride's once steps were skipped (#139).
-func _workout_elapsed(state: Dictionary) -> float:
-	var workout: Variant = state["workout"]
-	if workout is Dictionary:
-		var progress: Variant = workout["progress"]
-		if progress is Dictionary:
-			return progress["elapsed_s"]
-	return state["elapsed_s"]
+	_charts.show_plan(_workout, ftp)
 
 
 func _on_hud_changed(layout: PackedStringArray) -> void:
@@ -544,7 +512,7 @@ func _on_profile_changed(profile: Dictionary) -> void:
 		_minimap.set_map(_orqwa.minimap_mesh())
 	_profile.gradient_colours = profile.get("gradient_colours", false)
 	var max_heart_rate: float = profile.get("max_heart_rate_bpm", 185.0)
-	_chart.heart_rate_range = Vector2(max_heart_rate * 0.5, max_heart_rate)
+	_charts.scale_heart_rate(max_heart_rate)
 	var ftp: float = profile.get("ftp_w", 200.0)
 	var plans: Array = _orqwa.workouts()
 	_settings_dialog.configure_workout(_orqwa.heart_rate_zones(), ftp, plans)
@@ -556,7 +524,7 @@ func _on_profile_changed(profile: Dictionary) -> void:
 		for plan: Dictionary in plans:
 			if plan["id"] == _workout.get("id", ""):
 				_workout["plan"] = plan
-	_show_plan(ftp)
+	_charts.show_plan(_workout, ftp)
 
 
 func _on_finish_requested() -> void:
@@ -579,59 +547,20 @@ func _on_abort_requested() -> void:
 	closed.emit()
 
 
-func _build_backdrop() -> void:
-	_backdrop.color = UiTheme.PAGE
-	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_backdrop.hide()
-	add_child(_backdrop)
-	move_child(_backdrop, 0)
-	# Between the HUD and the workout panel, from the top down to the buttons.
-	_chart_panel.anchor_right = 1.0
-	_chart_panel.anchor_bottom = 1.0
-	_chart_panel.offset_left = 308.0
-	_chart_panel.offset_right = -398.0
-	_chart_panel.offset_top = 24.0
-	_chart_panel.offset_bottom = -92.0
-	_chart.min_duration = CHART_MIN_S
-	_chart_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rows: VBoxContainer = VBoxContainer.new()
-	var legend: HBoxContainer = HBoxContainer.new()
-	legend.add_theme_constant_override("separation", 16)
-	# i18n-begin
-	for entry: Array in [
-		["power", "Power", UiTheme.POWER_COLOR],
-		["heart_rate", "Heart rate", UiTheme.HEART_RATE_COLOR],
-		["cadence", "Cadence", UiTheme.CADENCE_COLOR],
-	]:
-		# i18n-end
-		var series: String = entry[0]
-		var key_name: String = entry[1]
-		var key_color: Color = entry[2]
-		# The choice holds for later rides until ORQWA closes.
-		var key: Button = _chart.legend_key(series, key_name, key_color)
-		_legend[series] = key
-		legend.add_child(key)
-	rows.add_child(legend)
-	# A structured workout's steps lie behind the power and heart rate, on the same scales.
-	var area: Control = Control.new()
-	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for chart: Control in [_plan_chart, _chart]:
-		chart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		area.add_child(chart)
-	_plan_chart.modulate = Color(1, 1, 1, 0.4)
-	_plan_chart.hide()
-	rows.add_child(area)
-	_chart_panel.add_child(rows)
-	_chart_panel.hide()
-	add_child(_chart_panel)
-	move_child(_chart_panel, 1)
+## The 3D world goes, or comes back (R426): the map and profile take the middle meanwhile.
+func _on_world_drawn(on: bool) -> void:
+	_cameras.begin(on)
+	_jumps.world_drawn = on
+	_frame_time = 0.0
+	_slow_for = 0.0
+	_slow_frames = 0
+	world_drawn_changed.emit(on)
+	_request_navigation_layout()
 
 
-## Keys only for what a sensor measures so far; power always comes from the trainer.
-func _show_legend(heart_rate: PackedVector2Array, cadence: PackedVector2Array) -> void:
-	_legend["heart_rate"].visible = not heart_rate.is_empty()
-	_legend["cadence"].visible = not cadence.is_empty()
+## Riding with the map in place of the 3D world (R426).
+func is_flat() -> bool:
+	return _flat.visible and _flat.flat
 
 
 ## On a course the right column holds the map, profile, climb and riders: the workout follows
@@ -707,12 +636,10 @@ func _fit_navigation() -> void:
 	)
 	_hud.fit_height(maxf(size.y - 110.0 - hud_reserved, 160.0))
 	hud_column.size.x = maxf(260.0, hud_column.get_combined_minimum_size().x)
-	_chart_panel.offset_left = hud_column.position.x + hud_column.size.x + 24.0
-	_chart_panel.offset_right = -($RightColumnScroll as Control).size.x - 48.0
 	var column: VBoxContainer = %RightColumn
 	var map: Control = _minimap.get_parent()
 	var profile_height: float = 58.0 if size.y >= 720.0 else 36.0
-	_profile.custom_minimum_size.y = profile_height
+	_profile.custom_minimum_size.y = profile_height * (2.0 if _flat.flat else 1.0)
 	var reserved: float = 0.0
 	var count: int = 0
 	for panel: Control in column.get_children():
@@ -722,7 +649,17 @@ func _fit_navigation() -> void:
 		if panel != map:
 			reserved += panel.get_combined_minimum_size().y
 	reserved += maxf(count - 1, 0) * 8.0
-	var available: float = size.y - 72.0 - reserved
+	# Without the 3D world the middle reaches over a right column with nothing in it.
+	var scroll: ScrollContainer = $RightColumnScroll
+	var covered: bool = _flat.flat and count == 0
+	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE if covered else Control.MOUSE_FILTER_STOP
+	var side: float = scroll.size.x + 48.0
+	var left: float = hud_column.position.x + hud_column.size.x + 24.0
+	_flat.place(left, 24.0 if covered else side)
+	if _flat.flat:
+		map.custom_minimum_size.y = 64.0
+		return
+	var available: float = size.y - 104.0 - reserved
 	# Only visible panels need room below the map, so solo rides keep the larger view.
 	map.custom_minimum_size.y = clampf(available, 64.0, 300.0)
 
@@ -838,18 +775,38 @@ func _play_chime() -> void:
 		_chime.play()
 
 
-## Suggests a lower graphics preset when the ride stays below 60 fps (R43). Simulated rides
-## are left alone: they are for trying courses out.
+## Suggests a lower graphics preset when the ride stays below 60 fps (R43), and riding without
+## the 3D world where the lowest is far too slow (R426). Simulated rides are left alone: they
+## are for trying courses out.
 func _watch_frame_time(delta: float) -> void:
-	if _budget_noted or _simulating or _orqwa.riding_along_video() or _backdrop.visible:
+	if _budget_noted or _simulating or not _world.visible or is_overlay():
+		return
+	if not get_window().has_focus():
+		# The system may slow a window down behind another one.
+		_frame_time = 0.0
+		_slow_for = 0.0
+		_slow_frames = 0
 		return
 	_frame_time = lerpf(_frame_time if _frame_time > 0.0 else delta, delta, 0.05)
-	_slow_for = _slow_for + delta if _frame_time > FRAME_BUDGET_S else 0.0
-	if _slow_for > SLOW_FOR_S and _orqwa.graphics_quality() != "low":
-		_budget_noted = true
+	var slow: bool = _frame_time > FRAME_BUDGET_S
+	_slow_for = _slow_for + delta if slow else 0.0
+	_slow_frames = _slow_frames + 1 if slow else 0
+	if _slow_for <= SLOW_FOR_S:
+		return
+	_budget_noted = true
+	if _orqwa.graphics_quality() != "low":
 		_show_toast(
 			tr("Below 60 fps: a lower graphics quality (Settings → Graphics) runs smoother.")
 		)
+	elif GraphicsAdvice.can_measure(_orqwa, get_window()):
+		if _orqwa.note_graphics_speed(GraphicsAdvice.adapter(), _slow_for / _slow_frames):
+			_show_toast(
+				tr("3D runs slowly here: turn it off at the lower right for a smoother ride.")
+			)
+	else:
+		_budget_noted = false
+		_slow_for = 0.0
+		_slow_frames = 0
 
 
 func _set_time_scale(scale: float) -> void:

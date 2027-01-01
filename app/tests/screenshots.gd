@@ -426,7 +426,7 @@ func _run() -> void:
 		quit(0)
 		return
 	_software_render(world)
-
+	orqwa.set_draw_3d(true)
 	var route: String = OS.get_environment("SCREENSHOT_ROUTE")
 	if route.is_empty():
 		route = ProjectSettings.globalize_path(DEFAULT_ROUTE)

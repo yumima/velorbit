@@ -115,7 +115,7 @@ impl App {
     /// neither left to the background nor waited for; opening the course again builds afresh.
     pub(crate) fn world_build_failed(&mut self) {
         self.builds.failed = true;
-        if self.view == crate::View::World {
+        if self.view == crate::View::World && !self.without_world {
             self.set_paused(true);
         }
         self.pace = None;

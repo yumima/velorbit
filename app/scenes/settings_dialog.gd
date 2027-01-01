@@ -42,6 +42,7 @@ func bind(orqwa: OrqwaApp) -> void:
 ## Opens the settings on their first tab.
 func open() -> void:
 	_tabs.current_tab = 0
+	_graphics.show_power()
 	_courses.refresh()
 	_sound.refresh()
 	UiScale.popup(self, Vector2i(960, 700))

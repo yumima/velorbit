@@ -327,6 +327,18 @@ msgstr ""
 msgid "3. Press the pencil beside its name, then Add video…, and place the route in the video."
 msgstr ""
 
+#: app/ui/ride_flat_view.gd
+msgid "3D is off in Settings → Graphics, or not available"
+msgstr ""
+
+#: app/scenes/ride_screen.gd
+msgid "3D runs slowly here: turn it off at the lower right for a smoother ride."
+msgstr ""
+
+#: app/ui/graphics_settings.gd
+msgid "3D world"
+msgstr ""
+
 #: core/orqwa-session/src/workout.rs
 msgid "8 minutes all out: as hard as you can hold to the end"
 msgstr ""
@@ -855,7 +867,7 @@ msgstr ""
 msgid "CR2032 coin cell inside the sensor."
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_effort.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/devices_tab.gd app/scenes/history_screen.gd app/ui/ride_chart_panel.gd app/ui/ride_effort.gd app/ui/workout_editor.gd core/orqwa-app/src/hud.rs
 msgid "Cadence"
 msgstr ""
 
@@ -1879,6 +1891,10 @@ msgstr ""
 msgid "Drag to resize the overlay"
 msgstr ""
 
+#: app/ui/ride_flat_view.gd
+msgid "Draw the 3D world"
+msgstr ""
+
 #: app/ui/aerobic_card.gd
 msgid "Drift"
 msgstr ""
@@ -2515,7 +2531,7 @@ msgstr ""
 msgid "Headphones"
 msgstr ""
 
-#: app/scenes/analysis_tab.gd app/scenes/devices_tab.gd app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_effort.gd app/ui/workout_options.gd app/ui/workout_panel.gd core/orqwa-app/src/hud.rs
+#: app/scenes/analysis_tab.gd app/scenes/devices_tab.gd app/scenes/history_screen.gd app/ui/ride_chart_panel.gd app/ui/ride_effort.gd app/ui/workout_options.gd app/ui/workout_panel.gd core/orqwa-app/src/hud.rs
 msgid "Heart rate"
 msgstr ""
 
@@ -2813,6 +2829,10 @@ msgstr ""
 
 #: app/ui/moment_lines.gd
 msgid "Just {left} to go, give it everything!"
+msgstr ""
+
+#: app/ui/graphics_advice.gd
+msgid "Keep 3D"
 msgstr ""
 
 #: app/scenes/courses_tab.gd
@@ -3527,6 +3547,10 @@ msgstr ""
 msgid "Not set"
 msgstr ""
 
+#: app/ui/graphics_settings.gd
+msgid "Not sure 3D runs smoothly here? Benchmark graphics finds out."
+msgstr ""
+
 #: app/ui/segment_list.gd
 msgid "Not timed until checked."
 msgstr ""
@@ -3875,7 +3899,7 @@ msgstr ""
 msgid "Position on the route"
 msgstr ""
 
-#: app/scenes/history_screen.gd app/scenes/ride_screen.gd app/ui/ride_effort.gd app/ui/workout_editor.gd app/ui/workout_options.gd core/orqwa-app/src/hud.rs
+#: app/scenes/history_screen.gd app/ui/ride_chart_panel.gd app/ui/ride_effort.gd app/ui/workout_editor.gd app/ui/workout_options.gd core/orqwa-app/src/hud.rs
 msgid "Power"
 msgstr ""
 
@@ -4195,6 +4219,10 @@ msgstr ""
 msgid "Ride from its start to its finish"
 msgstr ""
 
+#: app/ui/graphics_settings.gd
+msgid "Ride in 3D"
+msgstr ""
+
 #: app/scenes/profile_tab.gd app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Ride map"
 msgstr ""
@@ -4233,6 +4261,22 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Ride with friends"
+msgstr ""
+
+#: app/ui/ride_flat_view.gd
+msgid "Ride with the map and elevation: easier on the graphics"
+msgstr ""
+
+#: app/ui/graphics_advice.gd
+msgid "Ride with the map, elevation, power and heart rate instead?"
+msgstr ""
+
+#: app/ui/graphics_advice.gd
+msgid "Ride without 3D"
+msgstr ""
+
+#: app/ui/graphics_advice.gd
+msgid "Ride without 3D?"
 msgstr ""
 
 #: app/ui/moment_lines.gd
@@ -4277,6 +4321,10 @@ msgstr ""
 
 #: app/ui/copy_rider_dialog.gd app/ui/profile_form.gd
 msgid "Rides planned per week"
+msgstr ""
+
+#: app/ui/graphics_settings.gd
+msgid "Rides show the map, elevation, power and heart rate instead."
 msgstr ""
 
 #: app/scenes/profile_tab.gd
@@ -5167,6 +5215,14 @@ msgstr ""
 msgid "This device lets no app install apps, so velo^orbit cannot update itself."
 msgstr ""
 
+#: app/ui/graphics_settings.gd
+msgid "This device's graphics look too weak for 3D. Turn it off for a smoother ride."
+msgstr ""
+
+#: app/ui/graphics_advice.gd
+msgid "This device's graphics look too weak for a smooth 3D ride."
+msgstr ""
+
 #: app/ui/group_join_card.gd
 msgid "This invitation is from a newer velo^orbit version. Update velo^orbit to join."
 msgstr ""
@@ -5805,6 +5861,10 @@ msgstr ""
 
 #: app/ui/group_notices.gd
 msgid "You are back with the group."
+msgstr ""
+
+#: app/ui/graphics_advice.gd
+msgid "You can change this in Settings → Graphics."
 msgstr ""
 
 #: app/ui/update_dialog.gd

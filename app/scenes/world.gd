@@ -72,10 +72,7 @@ const TRACK_RANGE: float = 1000.0
 const CAMERA_SMOOTHING: float = 6.0
 ## Leaning in and out of bends takes a moment (1 / seconds).
 const LEAN_SMOOTHING: float = 3.0
-## Simulated free camera (#53): m/s, radians per mouse pixel and Shift-arrow radians/s.
-const FREE_SPEED: float = 25.0
 const FREE_LOOK: float = 0.004
-const FREE_TURN: float = 1.2
 ## A rider moving further than this between frames jumped: the camera follows at once.
 const JUMP_M: float = 50.0
 ## Graphics presets (R43): Medium targets 60 fps on M1; trees have separate ranges/density (R108).
@@ -229,6 +226,7 @@ var _seasons: SeasonMaterials = SeasonMaterials.new()
 ## Draw-distance factor of the current preset.
 var _distance: float = 1.0
 ## Flying freely instead of following the rider (simulated rides only).
+var _resting: bool = false
 var _free: bool = false
 var _free_speed: float = 1.0
 ## How far the rider and the ghost lean into the bend (radians, positive to the right).
@@ -658,12 +656,27 @@ func _exit_tree() -> void:
 	_ground_lods.finish()
 
 
+## Leaves the world as it is while the ride goes on without it (R426), nothing uploaded
+## meanwhile, or takes it up again with what was built since.
+func rest(on: bool) -> void:
+	if on and _free:
+		# It would stay away from the rider, whose keys it takes.
+		set_camera(_camera_mode)
+	if _resting and not on:
+		_resting = false
+		reset_view()
+		_on_world_grew({"structures": true})
+	_resting = on
+
+
 func _process(delta: float) -> void:
 	if _orqwa != null and _orqwa.world_failed():
 		if _chunk_count > 0:
 			WorldPreparation.restart(self)
 			_chunk_count = 0
 		_ground_lods.add_ready(true)
+		return
+	if _resting:
 		return
 	if visible and _orqwa != null and _chunk_count > 0 and not _orqwa.check_world_memory():
 		return
@@ -683,7 +696,7 @@ func _process(delta: float) -> void:
 		_cloud_offset += CLOUD_DRIFT * delta
 		RenderingServer.global_shader_parameter_set("cloud_offset", _cloud_offset)
 	if _free and visible:
-		_fly(delta)
+		FreeFlight.fly(_camera, _free_speed, delta)
 	if not visible or _orqwa == null:
 		return
 	var state: Dictionary = _orqwa.ride_state()
@@ -737,6 +750,8 @@ func _on_world_ready(_info: Dictionary) -> void:
 
 ## The world being ridden grew: the bridges built since, and the chunks the scene waits for.
 func _on_world_grew(info: Dictionary) -> void:
+	if _resting:
+		return
 	if not await WorldPreparation.memory_for_uploads(self, _orqwa):
 		return
 	if info.get("structures", false):
@@ -896,31 +911,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_free_speed = minf(_free_speed * 1.25, 20.0)
 		elif wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_free_speed = maxf(_free_speed / 1.25, 0.1)
-
-
-func _fly(delta: float) -> void:
-	var looking: bool = Input.is_key_pressed(KEY_SHIFT)
-	if looking:
-		# Look around: left and right turn, up and down tilt.
-		var turned: Vector3 = _camera.rotation
-		turned.y += (_held(KEY_LEFT) - _held(KEY_RIGHT)) * FREE_TURN * delta
-		turned.x = clampf(
-			turned.x + (_held(KEY_UP) - _held(KEY_DOWN)) * FREE_TURN * delta, -1.5, 1.5
-		)
-		turned.z = 0.0
-		_camera.rotation = turned
-	var move: Vector3 = Vector3(0.0, _held(KEY_R) - _held(KEY_F), 0.0)
-	if not looking:
-		move.x = _held(KEY_RIGHT) - _held(KEY_LEFT)
-		move.z = _held(KEY_DOWN) - _held(KEY_UP)
-	if move == Vector3.ZERO:
-		return
-	_camera.position += _camera.basis * move.normalized() * FREE_SPEED * _free_speed * delta
-
-
-## 1 while `key` is held, else 0.
-static func _held(key: Key) -> float:
-	return 1.0 if Input.is_physical_key_pressed(key) else 0.0
 
 
 ## Fog lying in the low ground of the route (#103): thick on mornings, a trace at midday, and

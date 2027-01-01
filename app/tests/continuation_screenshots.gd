@@ -46,6 +46,8 @@ static func capture(main: Control, out: String) -> void:
 	if filters_only:
 		return
 	app.set_graphics_quality("low")
+	# Drawn by the processor here, 3D would first be advised against (R426).
+	app.set_draw_3d(true)
 	# A short offline course keeps repeated dialog reviews quick.
 	app.load_route(
 		ProjectSettings.globalize_path("res://../core/fixtures/london-cycleway.gpx"), true

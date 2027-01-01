@@ -278,6 +278,11 @@ fn memory_pressure_during_a_ride_preserves_samples_and_blocks_further_uploads() 
         app.set_paused(false),
         "scene waits cannot automatically resume it"
     );
+    app.ride_without_world(true);
+    assert!(
+        !app.set_paused(false),
+        "on the map alone the ride goes on without its world (R426)"
+    );
     assert!(
         app.save_ride(false)
             .iter()

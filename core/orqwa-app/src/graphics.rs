@@ -1,7 +1,10 @@
 //! Graphics calibration from rendered frames (R151, #353). The front end draws the same
 //! offline scene at each preset; this policy excludes warm-up and chooses for smooth 60 fps.
+//! Also whether a computer's graphics are too weak for the 3D world at all (R426).
 
 use std::time::Duration;
+
+use orqwa_storage::computer::MeasuredGraphics;
 
 use crate::GraphicsQuality;
 
@@ -11,6 +14,62 @@ const WARMUP: f64 = 3.0;
 const SAMPLE: f64 = 3.0;
 /// A little scheduling tolerance around the 60 fps budget, including 59.94 Hz displays.
 const BUDGET: f64 = 1.05 / 60.0;
+
+/// Slower than this at the lowest quality, the 3D world is too slow to ride with (R426): 30 fps.
+/// Between that and 60 fps it is less smooth, but the rider's to choose.
+const TOO_SLOW: f64 = 1.0 / 30.0;
+
+/// Names of renderers that draw on the processor, for drivers that do not say so themselves.
+const SOFTWARE: [&str; 4] = [
+    "llvmpipe",
+    "lavapipe",
+    "swiftshader",
+    "microsoft basic render",
+];
+
+/// Whether a computer's graphics can draw the 3D world (R426).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Power {
+    /// Too weak: measured, or no graphics card at all.
+    Weak,
+    /// Nothing measured yet. A name alone does not tell (ADR 0034).
+    Unknown,
+    /// Measured fast enough.
+    Enough,
+}
+
+impl Power {
+    /// The name passed to the front end.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Weak => "weak",
+            Self::Unknown => "unknown",
+            Self::Enough => "enough",
+        }
+    }
+}
+
+/// The power of the graphics `adapter`, which draws on the processor if `software`, given what
+/// was `measured` before; a measurement of another adapter says nothing about this one.
+#[must_use]
+pub fn power(adapter: &str, software: bool, measured: Option<&MeasuredGraphics>) -> Power {
+    let name = adapter.to_lowercase();
+    if software || SOFTWARE.iter().any(|known| name.contains(known)) {
+        return Power::Weak;
+    }
+    match measured.filter(|measured| measured.adapter == adapter) {
+        Some(measured) if measured.too_slow => Power::Weak,
+        Some(_) => Power::Enough,
+        None => Power::Unknown,
+    }
+}
+
+/// Whether frames taking `seconds` at the lowest quality are too slow to ride with.
+#[must_use]
+pub fn too_slow(seconds: f64) -> bool {
+    seconds > TOO_SLOW
+}
 
 /// The result of one preset's measured frames.
 #[derive(Debug, Clone, Copy)]
@@ -108,6 +167,30 @@ mod tests {
         // Slow shader compilation is deliberately excluded from the recommendation.
         assert!(!run.frame(WARMUP));
         while !run.frame(seconds) {}
+    }
+
+    #[test]
+    fn graphics_are_weak_only_when_measured_slow_or_drawn_by_the_processor() {
+        let slow = MeasuredGraphics {
+            adapter: "Small GPU".to_owned(),
+            too_slow: true,
+        };
+        let fast = MeasuredGraphics {
+            too_slow: false,
+            ..slow.clone()
+        };
+        assert_eq!(power("Small GPU", false, None), Power::Unknown);
+        assert_eq!(power("Small GPU", false, Some(&slow)), Power::Weak);
+        assert_eq!(power("Small GPU", false, Some(&fast)), Power::Enough);
+        assert_eq!(
+            power("New GPU", false, Some(&slow)),
+            Power::Unknown,
+            "another card was measured"
+        );
+        assert_eq!(power("Any", true, Some(&fast)), Power::Weak);
+        assert_eq!(power("llvmpipe (LLVM 20)", false, None), Power::Weak);
+        assert!(too_slow(0.05));
+        assert!(!too_slow(0.02), "50 fps is the rider's to judge");
     }
 
     #[test]

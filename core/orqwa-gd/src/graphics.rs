@@ -60,6 +60,7 @@ impl OrqwaGraphicsBenchmark {
                 vdict! {
                     "quality" => sample.quality.name(),
                     "fps" => sample.fps,
+                    "p95_s" => sample.p95.as_secs_f64(),
                     "meets_target" => Benchmark::meets_target(sample),
                 }
             })

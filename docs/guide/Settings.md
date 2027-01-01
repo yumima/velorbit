@@ -22,6 +22,13 @@ You can also choose **Quality** yourself: **Low**, **Medium**, **High** or **Ult
 is slow or jerky, choose a lower level and leave the details on **Auto**. If Low is still
 slow, try a smaller window.
 
+### Riding without 3D
+
+Turn **Ride in 3D** off if this device is too slow for the 3D world. Rides then show the map,
+elevation, power and heart rate, which needs far less graphics power. If velo^orbit finds the
+graphics too weak, it suggests this before a ride. You can also
+[turn 3D off for one ride](Devices-and-riding.md#riding-without-3d).
+
 ### Graphics details
 
 Leave details on **Auto** to follow the quality preset. Use **All details as the preset** to

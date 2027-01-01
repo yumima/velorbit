@@ -97,6 +97,7 @@ func _ready() -> void:
 	_ride.overlay_requested.connect(_set_overlay)
 	_ride.fullscreen_requested.connect(_toggle_fullscreen)
 	_ride.overlay_zoom_requested.connect(_overlay.zoom)
+	_ride.world_drawn_changed.connect(_draw_world)
 	get_window().size_changed.connect(_on_window_resized)
 	_summary.closed.connect(_back_home)
 	# The remote's pad (#228) goes through the screens as the keyboard does.
@@ -128,6 +129,9 @@ func _on_ride_started(options: Dictionary) -> void:
 	_start.hide()
 	# What the keyboard or the remote last reached stays behind: in a ride the arrows shift.
 	get_viewport().gui_release_focus()
+	get_window().disable_3d = false
+	_orqwa.ride_without_world(false)
+	_world.rest(false)
 	var on_its_own: bool = options.has("workout") and not options.get("on_course", false)
 	if on_its_own:
 		pass  # A workout on its own (R58) is the ride screen alone, over its own backdrop.
@@ -147,6 +151,14 @@ func _on_ride_started(options: Dictionary) -> void:
 		_set_overlay(true)
 
 
+## Draws the ride's 3D world, or leaves the graphics idle while the map shows instead (R426).
+func _draw_world(on: bool) -> void:
+	_orqwa.ride_without_world(not on)
+	_world.rest(not on)
+	_world.visible = on
+	get_window().disable_3d = not on
+
+
 func _sync_idle_pointer() -> void:
 	if not is_inside_tree():
 		return
@@ -154,7 +166,7 @@ func _sync_idle_pointer() -> void:
 		_ride.visible
 		and not _ride.is_overlay()
 		and not _quick_summary.visible
-		and (_world.visible or _video.visible)
+		and (_world.visible or _video.visible or _ride.is_flat())
 	)
 
 
@@ -196,7 +208,7 @@ func _set_picture_in_picture(on: bool) -> void:
 	_ride.set_overlay(on)
 	_sync_idle_pointer()
 	# Only the HUD shows, so the world is not drawn behind it, as in the overlay window.
-	get_window().disable_3d = on
+	get_window().disable_3d = on or _ride.is_flat()
 	# Around the HUD, the window is the panels' colour: Godot's grey would frame them.
 	if on:
 		_clear_color = RenderingServer.get_default_clear_color()
@@ -383,6 +395,8 @@ func _show_summary(path: String) -> void:
 
 
 func _back_home() -> void:
+	get_window().disable_3d = false
+	_world.rest(false)
 	_quick_summary.hide()
 	_ride.hide()
 	_world.hide()

@@ -24,6 +24,11 @@ struct ComputerFile {
     season: String,
     /// How detailed the 3D world is drawn on this computer (R43).
     graphics_quality: Option<GraphicsQuality>,
+    /// Whether rides draw the 3D world (R426); `None` until the rider chooses.
+    draw_3d: Option<bool>,
+    /// How this computer's graphics managed the 3D world when last measured (R426).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    measured_graphics: Option<MeasuredGraphics>,
     /// Whether the app fills the screen (#218).
     fullscreen: Option<bool>,
     /// Light or dark screens (R348); dark until the rider chooses.
@@ -49,6 +54,16 @@ struct ComputerFile {
     /// The address lookup (STUN) servers group rides ask (R192); ORQWA's own when empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     stun_servers: Vec<String>,
+}
+
+/// How a graphics adapter managed the 3D world at the lowest quality (R426). It names the
+/// adapter because a computer may have several, or get another.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeasuredGraphics {
+    /// The adapter's name, as the renderer gives it.
+    pub adapter: String,
+    /// Whether it was too slow to ride with.
+    pub too_slow: bool,
 }
 
 /// Whether the app's screens are light or dark (R348), the ride's figures over the 3D world
@@ -229,6 +244,38 @@ pub fn apply_graphics_benchmark(file: &Path, quality: GraphicsQuality) -> Result
     let mut computer = read(file);
     computer.graphics_quality = Some(quality);
     computer.graphics.clear();
+    save(file, &computer)
+}
+
+/// Whether rides draw the 3D world on this computer (R426); `None` until the rider chooses.
+#[must_use]
+pub fn draw_3d(file: &Path) -> Option<bool> {
+    read(file).draw_3d
+}
+
+/// Remembers whether rides draw the 3D world on this computer.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_draw_3d(file: &Path, on: bool) -> Result<(), ProfileError> {
+    let mut computer = read(file);
+    computer.draw_3d = Some(on);
+    save(file, &computer)
+}
+
+/// How this computer's graphics managed the 3D world when last measured (R426).
+#[must_use]
+pub fn measured_graphics(file: &Path) -> Option<MeasuredGraphics> {
+    read(file).measured_graphics
+}
+
+/// Remembers how this computer's graphics managed the 3D world.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_measured_graphics(file: &Path, measured: MeasuredGraphics) -> Result<(), ProfileError> {
+    let mut computer = read(file);
+    computer.measured_graphics = Some(measured);
     save(file, &computer)
 }
 

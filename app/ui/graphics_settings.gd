@@ -9,6 +9,9 @@ var _quality: OptionButton = OptionButton.new()
 var _quality_note: Label = Label.new()
 var _benchmark_button: Button = Button.new()
 var _benchmark_note: Label = Label.new()
+## Whether rides draw the 3D world (R426), and what is known of this computer's graphics.
+var _draw_3d: CheckBox = CheckBox.new()
+var _power_note: Label = Label.new()
 ## Full screen or a window (#218), as F11 switches it too.
 var _fullscreen: CheckBox = CheckBox.new()
 var _fullscreen_on: bool = false
@@ -30,6 +33,7 @@ func bind(orqwa: OrqwaApp) -> void:
 		if _quality.get_item_metadata(i) == current:
 			_quality.select(i)
 	_show_quality_note()
+	show_power()
 	_appearance_started = OrqwaCore.appearance()
 	for i: int in range(_appearance.item_count):
 		if _appearance.get_item_metadata(i) == _appearance_started:
@@ -40,6 +44,24 @@ func bind(orqwa: OrqwaApp) -> void:
 
 func _init() -> void:
 	add_theme_constant_override("separation", 16)
+	var world_row: HBoxContainer = HBoxContainer.new()
+	world_row.add_theme_constant_override("separation", 16)
+	var world_caption: Label = Label.new()
+	world_caption.text = tr("3D world")
+	world_caption.custom_minimum_size = Vector2(180, 0)
+	world_row.add_child(world_caption)
+	_draw_3d.text = tr("Ride in 3D")
+	_draw_3d.toggled.connect(
+		func(on: bool) -> void:
+			_orqwa.set_draw_3d(on)
+			show_power()
+	)
+	world_row.add_child(_draw_3d)
+	add_child(world_row)
+	_power_note.add_theme_color_override("font_color", UiTheme.MUTED)
+	_power_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_power_note.custom_minimum_size = Vector2(600, 0)
+	add_child(_power_note)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	var caption: Label = Label.new()
@@ -99,6 +121,25 @@ func _init() -> void:
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(_reset_details)
 	add_child(reset)
+
+
+## Shows the 3D choice (R426) and whether this computer's graphics are up to it: a ride may have
+## measured them, or the rider answered the suggestion before one, since the settings were bound.
+func show_power() -> void:
+	_draw_3d.set_pressed_no_signal(_orqwa.draw_3d())
+	var power: String = _orqwa.graphics_power(GraphicsAdvice.adapter(), GraphicsAdvice.software())
+	var weak: bool = power == "weak"
+	if not _orqwa.draw_3d():
+		_power_note.text = tr("Rides show the map, elevation, power and heart rate instead.")
+	elif weak:
+		_power_note.text = tr(
+			"This device's graphics look too weak for 3D. Turn it off for a smoother ride."
+		)
+	elif power == "unknown":
+		_power_note.text = tr("Not sure 3D runs smoothly here? Benchmark graphics finds out.")
+	_power_note.visible = weak or power == "unknown" or not _orqwa.draw_3d()
+	var color: Color = UiTheme.WARNING_TEXT if weak and _orqwa.draw_3d() else UiTheme.MUTED
+	_power_note.add_theme_color_override("font_color", color)
 
 
 func _appearance_row() -> HBoxContainer:
@@ -207,6 +248,8 @@ func _benchmark_finished(result: Dictionary) -> void:
 	var quality: String = result["quality"]
 	if not _orqwa.apply_graphics_benchmark(quality):
 		return
+	var frame_s: float = result.get("p95_s", 0.0)
+	_orqwa.note_graphics_speed(GraphicsAdvice.adapter(), frame_s)
 	bind(_orqwa)
 	var fps: float = result["fps"]
 	_benchmark_note.remove_theme_color_override("font_color")
@@ -226,6 +269,9 @@ func _benchmark_finished(result: Dictionary) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_show_quality_note()
+		# The rider's language may be set before the page is bound.
+		if _orqwa != null:
+			show_power()
 
 
 ## The app's own window: the settings are a dialog, a window of their own.
