@@ -4844,3 +4844,9 @@ msgstr "Die 3D-Welt zeigen"
 
 msgid "Ride with the map and elevation: easier on the graphics"
 msgstr "Mit Karte und Höhenprofil fahren: schont die Grafik"
+
+msgid "3D ON"
+msgstr "3D EIN"
+
+msgid "3D OFF"
+msgstr "3D AUS"

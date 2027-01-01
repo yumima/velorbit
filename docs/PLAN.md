@@ -674,6 +674,7 @@ physically based materials and light, restyled group by group.
   - [x] The map view see-through, to watch something else behind it, and 30 fps without 3D (R428)
   - [ ] The see-through map tried on Windows, macOS and Linux desktops
   - [x] No 3D world built for a ride without it, to save memory and preparation on tablets
+- [x] The elevation profile in solid bands of color, and larger, brighter labels (R429)
 - [x] The ride's pictures saved and Strava's upload page opened by default, and the summary shown
   after a group ride too (R427)
 - [x] Trees follow graphics quality (R108): Low/Medium/High/Ultra upload about

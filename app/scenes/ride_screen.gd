@@ -206,6 +206,9 @@ func _ready() -> void:
 	var profile_panel: Control = _profile.get_parent().get_parent()
 	var side: VBoxContainer = %RightColumn
 	var credits: Label = $Attribution
+	# The appearance's own colour, which the scene file cannot name.
+	var title: Label = profile_panel.get_node("Rows/Header/Caption")
+	title.add_theme_color_override("font_color", UiTheme.MUTED)
 	_flat.attach(self, side, map_panel, profile_panel, _charts, credits)
 	_flat.drawn_changed.connect(_on_world_drawn)
 	_flat.see_through_changed.connect(see_through_changed.emit)

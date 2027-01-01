@@ -207,7 +207,7 @@ func _value_row(id: String, size: int) -> HBoxContainer:
 		var unit_label: Label = Label.new()
 		unit_label.text = unit
 		unit_label.size_flags_vertical = Control.SIZE_SHRINK_END
-		unit_label.add_theme_font_size_override("font_size", maxi(11, size / 3))
+		unit_label.add_theme_font_size_override("font_size", maxi(UiTheme.CAPTION_SIZE, size / 3))
 		unit_label.add_theme_color_override("font_color", UiTheme.MUTED)
 		row.add_child(unit_label)
 	_values[id] = value

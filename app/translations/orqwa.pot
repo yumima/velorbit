@@ -332,6 +332,14 @@ msgid "3. Press the pencil beside its name, then Add video…, and place the rou
 msgstr ""
 
 #: app/ui/ride_flat_view.gd
+msgid "3D OFF"
+msgstr ""
+
+#: app/ui/ride_flat_view.gd
+msgid "3D ON"
+msgstr ""
+
+#: app/ui/ride_flat_view.gd
 msgid "3D is off in Settings → Graphics, or not available"
 msgstr ""
 

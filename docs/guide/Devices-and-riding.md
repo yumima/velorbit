@@ -281,16 +281,16 @@ position. For a pacer or a previous ride to race, see
 
 ### Riding without 3D
 
-Press **OFF** beside **3D** at the lower right to ride with a large map, the elevation profile and
+Press **3D ON** at the lower right to turn 3D off and ride with a large map, the elevation profile and
 your power and heart-rate curves. Press **POWER**, **HEART RATE** or **CADENCE** above the curves
 to hide or show one. In a group ride, the others show on the map and the elevation profile.
-**ON** brings the 3D world back; your ride goes on either way.
+The button then reads **3D OFF**: press it again to bring the 3D world back. Your ride goes on either way.
 
-On a computer, **SEE-THROUGH MAP** beside the switch shows what is behind velo^orbit through the map,
+On a computer, **SEE-THROUGH MAP** beside the button shows what is behind velo^orbit through the map,
 such as a film playing in another window. Start the film first: velo^orbit then stays in front of it.
 Press it again to go back.
 
-If the switch is dimmed, 3D is off for this device: turn on **Ride in 3D** under
+If the button is dimmed, 3D is off for this device: turn on **Ride in 3D** under
 [Settings → Graphics](Settings.md#riding-without-3d) before your next ride.
 
 ![Riding with the map, elevation and curves](../images/app/ride-without-3d.png)
