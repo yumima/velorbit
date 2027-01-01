@@ -6036,16 +6036,20 @@ impl App {
         // cannot be found by the next app, or by ORQWA started again.
         let shifters: Vec<_> = self.shift_inputs.drain(1..).collect();
         self.shift_inputs_connected.truncate(1);
+        // All at once: one after another, each taking up to its limit, a rider with a trainer,
+        // sensors and shifters waited many seconds for the app to close.
         self.runtime.block_on(async {
+            let mut closing = tokio::task::JoinSet::new();
             for shifter in shifters {
-                shifter.close().await;
+                closing.spawn(shifter.close());
             }
             for device in [trainer, sensor, power_meter, cadence_sensor]
                 .into_iter()
                 .flatten()
             {
-                device.close(CLOSE_TIMEOUT).await;
+                closing.spawn(device.close(CLOSE_TIMEOUT));
             }
+            while closing.join_next().await.is_some() {}
         });
     }
 
@@ -7981,6 +7985,46 @@ mod tests {
         fn connected(&self) -> bool {
             self.connected
         }
+    }
+
+    /// A shifter that takes a while to disconnect.
+    struct SlowShifter(Duration);
+
+    impl ShiftInput for SlowShifter {
+        fn name(&self) -> &'static str {
+            "slow"
+        }
+
+        fn poll(&mut self) -> Vec<Shift> {
+            Vec::new()
+        }
+
+        fn close(
+            self: Box<Self>,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
+            Box::pin(tokio::time::sleep(self.0))
+        }
+    }
+
+    #[test]
+    fn quitting_disconnects_every_device_at_once_and_waits_for_them() {
+        let dir = temp_dir("quick-quit");
+        let mut app = App::new(dir.clone(), dir.join("cache")).unwrap();
+        let time = Duration::from_secs(1);
+        {
+            let _runtime = app.runtime.enter();
+            app.trainer = Some(fake::spawn_slow_to_close("trainer", time));
+            app.sensor = Some(fake::spawn_slow_to_close("strap", time));
+            app.power_meter = Some(fake::spawn_slow_to_close("meter", time));
+            app.cadence_sensor = Some(fake::spawn_slow_to_close("cadence", time));
+        }
+        app.add_shift_input(Box::new(SlowShifter(time)));
+        let started = Instant::now();
+        app.shutdown();
+        let took = started.elapsed();
+        assert!(took >= time, "left before they were disconnected: {took:?}");
+        // One after another, it takes five seconds.
+        assert!(took < time * 3, "one after another: {took:?}");
     }
 
     #[test]

@@ -165,6 +165,15 @@ pub fn spawn_without_brake(rider: FakeRider, period: Duration) -> DeviceHandle {
     spawn(rider, period).without_brake()
 }
 
+/// A device that takes `time` to disconnect once its handle is closed, as real ones do.
+#[must_use]
+pub fn spawn_slow_to_close(name: &str, time: Duration) -> DeviceHandle {
+    DeviceHandle::spawn(name.to_owned(), false, move |channels| async move {
+        channels.events.closed().await;
+        tokio::time::sleep(time).await;
+    })
+}
+
 /// Starts a fake device that connects and tells how full its batteries are, as a real driver
 /// tells it (R97), then reports nothing more. For checking how battery levels are shown.
 ///
