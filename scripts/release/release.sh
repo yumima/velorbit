@@ -54,6 +54,15 @@ main_version() {
         python3 -c 'import sys, tomllib; print(tomllib.loads(sys.stdin.read())["workspace"]["package"]["version"])'
 }
 
+# The website shows the first line of the version's highlights under its number.
+notes="docs/releases/$version.md"
+line="$(git show "origin/main:$notes" 2>/dev/null | head -n 1)" || true
+[[ "$line" =~ ^"New: "[^[:space:]] && ${#line} -le 160 ]] || {
+    echo "$notes on main must start with \"New: \" and what changed, in one line of at most" >&2
+    echo "160 characters: the website shows it under the version. Merge it, then run this again." >&2
+    exit 1
+}
+
 if [ "$(main_version)" != "$version" ]; then
     say "Setting the version to $version"
     if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
