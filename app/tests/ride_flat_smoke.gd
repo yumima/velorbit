@@ -118,11 +118,11 @@ func _switching() -> void:
 	await _picture("3d")
 	while not _world.is_free_camera():
 		_world.cycle_camera()
-	_press("_off")
+	_press_3d()
 	_check(not _world.is_free_camera(), "the free camera gives the gear keys back")
 	await create_timer(2.5).timeout
 	await _click_at_the_edge()
-	_check(not _world.visible and root.disable_3d, "OFF draws nothing 3D")
+	_check(not _world.visible and root.disable_3d, "off draws nothing 3D")
 	var map: Control = _ride.get("_minimap")
 	var profile: Control = _ride.get("_profile")
 	var charts: RideChartPanel = _ride.get("_charts")
@@ -177,9 +177,9 @@ func _switching() -> void:
 	_ride.set_overlay(false)
 	await _settle()
 	_check(_flat.visible and charts.is_visible_in_tree(), "and brings the map view back")
-	_press("_on")
+	_press_3d()
 	await _settle()
-	_check(_world.visible and not root.disable_3d, "ON draws the world again")
+	_check(_world.visible and not root.disable_3d, "on draws the world again")
 	_check(not charts.visible, "the curves are for the map view")
 	_check(side.encloses(map.get_global_rect()), "the map is back at the side")
 
@@ -269,7 +269,7 @@ func _layout(map: Control, profile: Control, charts: Control, size: Vector2i) ->
 
 ## A ride finished without 3D is saved as any other, and the next page gets its 3D back.
 func _saves_without_3d() -> void:
-	_press("_off")
+	_press_3d()
 	await _settle()
 	var saved: Array[bool] = [false]
 	_orqwa.ride_saved.connect(func(_path: String) -> void: saved[0] = true)
@@ -287,16 +287,16 @@ func _setting_off() -> void:
 	_begin()
 	await _settle()
 	_check(not _world.visible and _ride.is_flat(), "a ride starts without 3D")
-	var on: Button = _flat.get("_on")
-	_check(on.disabled and on.modulate.a < 1.0, "and the switch is dimmed")
+	var toggle: Button = _flat.get("_toggle")
+	_check(toggle.disabled and toggle.text == "3D OFF", "and the switch is off and dimmed")
 	TranslationServer.set_locale("de")
 	await _settle()
 	var clear: Button = _flat.get("_clear")
 	_check(clear.text == "DURCHSICHTIGE KARTE", "in the language set later: %s" % clear.text)
 	TranslationServer.set_locale("en")
 	await _settle()
-	_check(clear.modulate.a == 1.0, "the map's own switch is not dimmed")
-	_check(on.tooltip_text.contains("Settings"), "saying where 3D was turned off")
+	_check(not clear.disabled, "the map's own switch is not dimmed")
+	_check(toggle.tooltip_text.contains("Settings"), "saying where 3D was turned off")
 	await _picture("muted")
 	_orqwa.abort_ride()
 	_main.call("_back_home")
@@ -328,16 +328,19 @@ func _no_world_built() -> void:
 	_check(_ride.is_flat() and not _orqwa.is_paused(), "on the map, and going")
 	_orqwa.set_draw_3d(true)
 	await _settle()
-	var on: Button = _flat.get("_on")
-	_check(on.disabled, "3D cannot come on in a ride without a world")
+	var toggle: Button = _flat.get("_toggle")
+	_check(toggle.disabled, "3D cannot come on in a ride without a world")
 	_orqwa.abort_ride()
 	_main.call("_back_home")
 
 
-func _press(side: String) -> void:
-	var button: Button = _flat.get(side)
-	button.button_pressed = true
-	button.pressed.emit()
+## A click on the one button, which turns 3D the other way.
+func _press_3d() -> void:
+	var button: Button = _flat.get("_toggle")
+	var was: bool = _ride.is_flat()
+	_check(button.text == ("3D OFF" if was else "3D ON"), "it reads how 3D is: " + button.text)
+	button.button_pressed = not button.button_pressed
+	_check(_ride.is_flat() != was, "a click turns 3D the other way")
 
 
 func _picture(name: String) -> void:

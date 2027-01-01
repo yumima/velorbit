@@ -213,9 +213,12 @@ func _draw_marks() -> void:
 		_draw_north(view)
 	var font: Font = get_theme_default_font()
 	var label: String = (tr("Close") if _follow else tr("Route")).to_upper()
-	_marks.draw_string(
-		font, Vector2(14, size.y - 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED
-	)
+	var at: Vector2 = Vector2(14, size.y - 12)
+	var left: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
+	var px: int = UiTheme.CAPTION_SIZE
+	# The land is dark on light screens too, and seen through, anything may be behind it.
+	_marks.draw_string_outline(font, at, label, left, -1, px, 5, Color(0, 0, 0, 0.8))
+	_marks.draw_string(font, at, label, left, -1, px, Color.WHITE)
 
 
 ## Coloured triangles `{vertices, colors}` as a mesh; null without any.

@@ -230,7 +230,7 @@ func _draw_profile() -> void:
 	for i: int in range(_profile.size() - 1):
 		var a: Vector2 = at.call(_profile[i])
 		var b: Vector2 = at.call(_profile[i + 1])
-		var color: Color = ElevationProfile.grade_color(grades[i])
+		var color: Color = ElevationProfile.band_color(grades[i])
 		_profile_box.draw_colored_polygon(
 			PackedVector2Array([a, b, Vector2(b.x, area.y), Vector2(a.x, area.y)]), color
 		)

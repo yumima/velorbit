@@ -888,6 +888,55 @@ func _check_grade_colors() -> void:
 		_check(absf(grade - 5.0) < 0.01, "a steady 5%% climb stays 5%%: %.2f" % grade)
 	for grade: float in ElevationProfile.point_grades(noisy, 50.0):
 		_check(absf(grade) < 5.0, "noise of ±25%% between points is smoothed: %.2f" % grade)
+	_check_bands()
+
+
+## The profile shows one solid colour per band of gradient, with no slivers (R429).
+func _check_bands() -> void:
+	var allowed: Array[Color] = []
+	for stop: Array in ElevationProfile.GRADE_STOPS:
+		var color: Color = stop[1]
+		allowed.append(color)
+	for grade: float in [-20.0, -4.0, 0.0, 1.0, 5.0, 8.0, 30.0]:
+		_check(ElevationProfile.band_color(grade) in allowed, "%.0f%% is one of the bands" % grade)
+	_check(
+		ElevationProfile.band_color(5.0) == ElevationProfile.band_color(7.0),
+		"a climb of 5 to 7% is one colour"
+	)
+	# 2 km at 6 %, 2 km flat, and a metre's bump on the flat.
+	var course: PackedVector2Array = PackedVector2Array()
+	for i: int in range(401):
+		var bump: float = 1.0 if i == 300 else 0.0
+		course.append(Vector2(i * 10.0, minf(i * 0.6, 120.0) + bump))
+	var profile: ElevationProfile = ElevationProfile.new()
+	profile.set_profile(course)
+	var colors: PackedColorArray = profile.get("_colors")
+	var changes: int = 0
+	for i: int in range(1, colors.size()):
+		changes += int(colors[i] != colors[i - 1])
+	_check(colors[50] == ElevationProfile.band_color(6.0), "the climb has its colour")
+	_check(colors[399] == ElevationProfile.band_color(0.0), "and the flat its own")
+	# The climb may ease off through one band of its own; the bump shows none.
+	_check(changes <= 2, "with no slivers: %d edges" % changes)
+	# A climb in steps each too short for a band still shows as one.
+	var steps: PackedVector2Array = PackedVector2Array()
+	var height: float = 0.0
+	var grades: PackedFloat32Array = [4.0, 6.0, 9.0]
+	for i: int in range(1001):
+		steps.append(Vector2(i * 100.0, height))
+		if i >= 500 and i < 527:
+			height += grades[floori((i - 500) / 9.0)]
+	profile.set_profile(steps)
+	colors = profile.get("_colors")
+	_check(colors[100] == ElevationProfile.band_color(0.0), "the flat before it")
+	_check(colors[514] != ElevationProfile.band_color(0.0), "a short climb is not lost")
+	# The lowest road stays above the climbs' marks.
+	profile.size = Vector2(300.0, 58.0)
+	profile.gradient_colours = true
+	profile.set_climbs([{"start_m": 50000.0, "end_m": 52700.0, "category": "4"}])
+	var lowest: Vector2 = profile.call("_to_screen", steps[0])
+	_check(lowest.y <= 58.0 - ElevationProfile.CLIMB_STRIP, "the valley shows: %s" % lowest)
+	profile.free()
 
 
 func _check(condition: bool, what: String) -> void:

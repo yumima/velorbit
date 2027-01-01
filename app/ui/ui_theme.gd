@@ -14,6 +14,8 @@ const SUCCESS: Color = Color(0.36, 0.82, 0.56)
 ## The main action's fill: the accent a step darker (see `accent_button`).
 const ACCENT_FILL: Color = Color(0.03, 0.46, 0.72)
 const RADIUS: int = 14
+## The smallest text on a ride's screen: captions, units and legends (R429).
+const CAPTION_SIZE: int = 13
 # i18n-begin: zone and climb names are shown translated.
 ## Power zones 1–7 (Coggan): name and colour, as commonly used by training platforms.
 const POWER_ZONES: Array[Array] = [
@@ -90,15 +92,15 @@ static func use_light(light: bool) -> void:
 	LIGHT = light
 	if light:
 		TEXT = Color(0.09, 0.1, 0.12)
-		MUTED = Color(0.36, 0.4, 0.46)
-		PANEL = Color(0.99, 0.99, 1.0, 0.86)
+		MUTED = Color(0.27, 0.31, 0.37)
+		PANEL = Color(0.99, 0.99, 1.0, 0.92)
 		INK = Color.BLACK
 		PAGE = Color(0.94, 0.95, 0.96)
 		RAISED = Color(0.99, 0.99, 1.0)
 	else:
 		TEXT = Color(0.94, 0.95, 0.97)
-		MUTED = Color(0.64, 0.68, 0.74)
-		PANEL = Color(0.06, 0.07, 0.09, 0.72)
+		MUTED = Color(0.78, 0.81, 0.86)
+		PANEL = Color(0.06, 0.07, 0.09, 0.86)
 		INK = Color.WHITE
 		PAGE = Color(0.07, 0.08, 0.1)
 		RAISED = Color(0.09, 0.1, 0.12)
@@ -441,7 +443,7 @@ static func caption(text: String) -> Label:
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
 	label.uppercase = true
 	label.text = text
-	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_font_size_override("font_size", CAPTION_SIZE)
 	label.add_theme_color_override("font_color", MUTED)
 	return label
 

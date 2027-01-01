@@ -83,7 +83,7 @@ func legend_key(series: String, key_name: String, key_color: Color) -> Button:
 	key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	key.text = tr(key_name).to_upper()
 	key.tooltip_text = tr("Show or hide in the chart")
-	key.add_theme_font_size_override("font_size", 11)
+	key.add_theme_font_size_override("font_size", UiTheme.CAPTION_SIZE)
 	_color_key(key, key_color)
 	key.toggled.connect(
 		func(shown: bool) -> void:
@@ -94,7 +94,7 @@ func legend_key(series: String, key_name: String, key_color: Color) -> Button:
 
 
 func _color_key(key: Button, key_color: Color) -> void:
-	var color: Color = key_color if key.button_pressed else Color(UiTheme.MUTED, 0.4)
+	var color: Color = key_color if key.button_pressed else Color(UiTheme.MUTED, 0.6)
 	for state: String in [
 		"font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"
 	]:
@@ -127,14 +127,14 @@ func _draw() -> void:
 	if _cadence.size() >= 2 and is_shown("cadence"):
 		# At least 0–120 rpm, so a steady cadence does not sit on the power line.
 		var rpm_range: Vector2 = _range(_cadence, CADENCE_MIN_RANGE, true)
-		draw_polyline(_scaled(_cadence, rpm_range), UiTheme.CADENCE_COLOR, 1.5, true)
+		draw_polyline(_scaled(_cadence, rpm_range), UiTheme.CADENCE_COLOR, 2.0, true)
 	if _heart_rate.size() >= 2 and heart_rate_shown:
-		draw_polyline(_scaled(_heart_rate, heart_range), UiTheme.HEART_RATE_COLOR, 1.5, true)
+		draw_polyline(_scaled(_heart_rate, heart_range), UiTheme.HEART_RATE_COLOR, 2.0, true)
 	if _power.size() >= 2 and is_shown("power"):
 		var watts_range: Vector2 = (
 			power_range if power_range != Vector2.ZERO else _range(_power, 50.0, true)
 		)
-		draw_polyline(_scaled(_power, watts_range), UiTheme.POWER_COLOR, 2.0, true)
+		draw_polyline(_scaled(_power, watts_range), UiTheme.POWER_COLOR, 2.5, true)
 
 
 ## The value range of a series, at least `min_range` so flat data stays flat. Power and cadence
