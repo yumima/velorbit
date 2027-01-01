@@ -275,8 +275,9 @@ If you close velo^orbit on a computer during a recording, it asks before quittin
 To change the trainer's difficulty or where your speed comes from during a ride, open
 **Ride settings → Devices → Trainer**.
 
-On the map, click **Close** to switch to the whole **Route**, and click again to follow your
-position. For a pacer or a previous ride to race, see
+The buttons in the map's corner zoom in and out, switch between the whole route and the part around
+you, and keep north up; otherwise the map turns with you. The mouse wheel zooms too, and velo^orbit
+remembers whether north stays up. For a pacer or a previous ride to race, see
 [Ghosts and pacers](Ghosts-and-pacers.md).
 
 ### Riding without 3D

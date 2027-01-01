@@ -3359,6 +3359,21 @@ impl App {
         Ok(())
     }
 
+    /// Whether the ride's map keeps north up on this computer (R430).
+    #[must_use]
+    pub fn map_north_up(&self) -> bool {
+        computer::map_north_up(&self.computer)
+    }
+
+    /// Keeps north up on the ride's map, or lets it turn with the rider (R430).
+    ///
+    /// # Errors
+    /// [`AppError::Reported`] if the choice cannot be saved.
+    pub fn set_map_north_up(&mut self, on: bool) -> Result<(), AppError> {
+        computer::set_map_north_up(&self.computer, on)
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+    }
+
     /// Whether the ride has a 3D world to draw and may (R426): a ride started with 3D turned
     /// off has none to turn on.
     #[must_use]
@@ -8913,6 +8928,10 @@ mod tests {
         assert!(!app.suggests_no_3d("Small GPU", false), "the rider chose");
         app.set_draw_3d(false).unwrap();
         assert!(!app.draw_3d());
+        assert!(!app.map_north_up(), "the map turns until the rider chooses");
+        app.set_map_north_up(true).unwrap();
+        assert!(app.map_north_up());
+        assert!(!app.draw_3d(), "the other choices stay");
         app.select_profile(&anna).unwrap();
         assert_eq!(app.overlay_window(), Some(window));
         assert!(

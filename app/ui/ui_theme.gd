@@ -261,10 +261,20 @@ static func panel(alpha: float = PANEL.a) -> StyleBoxFlat:
 	var box: StyleBoxFlat = _box(Color(PANEL, alpha), RADIUS, 16, 14)
 	box.border_color = Color(INK, 0.07)
 	box.set_border_width_all(1)
-	box.shadow_color = Color(0, 0, 0, 0.12 if LIGHT else 0.22)
-	box.shadow_size = 12
+	# Faint: scrolling columns cut it off at their sides, which showed as a grey edge.
+	box.shadow_color = Color(0, 0, 0, 0.05 if LIGHT else 0.14)
+	box.shadow_size = 8
 	box.anti_aliasing = true
 	return box
+
+
+## `color`, of a zone, climb or curve, as text on a panel: darker on light screens until it has a
+## contrast of 4.5:1 (WCAG AA); the bright tones read on dark ones.
+static func as_text(color: Color) -> Color:
+	var text: Color = color
+	while LIGHT and text.srgb_to_linear().get_luminance() > 0.18:
+		text = text.darkened(0.05)
+	return text
 
 
 ## The main action of a screen (e.g. Ride), in the accent colour: a step darker than the

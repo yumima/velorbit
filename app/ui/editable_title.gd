@@ -16,11 +16,13 @@ var text: String:
 		return _edit.text
 	set(value):
 		_edit.text = value
+		_fit()
 var placeholder_text: String:
 	get:
 		return _edit.placeholder_text
 	set(value):
 		_edit.placeholder_text = value
+		_fit()
 
 var _edit: LineEdit = LineEdit.new()
 var _button: Button = Button.new()
@@ -34,6 +36,7 @@ func _init(rename_tooltip: String = "", in_place: bool = true) -> void:
 	_edit.add_theme_font_size_override("font_size", 26)
 	_edit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	_edit.tooltip_text = rename_tooltip
+	_edit.resized.connect(_fit)
 	add_child(_edit)
 	_button.icon = UiIcons.texture("pencil")
 	_button.tooltip_text = rename_tooltip
@@ -53,6 +56,21 @@ func _init(rename_tooltip: String = "", in_place: bool = true) -> void:
 	_edit.add_theme_stylebox_override("read_only", StyleBoxEmpty.new())
 	_edit.add_theme_color_override("font_uneditable_color", UiTheme.TEXT)
 	_button.pressed.connect(func() -> void: edit_requested.emit())
+
+
+## The title shrinks to its room, down to the size of other headings, as its end would be cut
+## off; not while it is typed.
+func _fit() -> void:
+	if _edit.has_focus():
+		return
+	var shown: String = placeholder_text if text.is_empty() else text
+	var font: Font = _edit.get_theme_font("font")
+	var px: int = 26
+	while (
+		px > 18 and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > _edit.size.x
+	):
+		px -= 1
+	_edit.add_theme_font_size_override("font_size", px)
 
 
 ## Shows or hides the pencil: a title that cannot be changed has none.

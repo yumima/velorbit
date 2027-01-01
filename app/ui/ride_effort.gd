@@ -11,6 +11,7 @@ var _about: Label = Label.new()
 var _chart: ReserveChart = ReserveChart.new()
 var _legend: HFlowContainer = HFlowContainer.new()
 var _table: GridContainer = GridContainer.new()
+var _area: ScrollContainer = ScrollContainer.new()
 var _none: Label = Label.new()
 
 
@@ -27,9 +28,13 @@ func _init() -> void:
 	add_child(_legend)
 	_chart.custom_minimum_size = Vector2(0, 200)
 	add_child(_chart)
-	_table.add_theme_constant_override("h_separation", 28)
 	_table.add_theme_constant_override("v_separation", 4)
-	add_child(_table)
+	# Seven columns are wider than a small window's page: closer together there, and scrolled
+	# sideways if that is not enough, rather than pushing the page off the window.
+	_area.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_area.add_child(_table)
+	_area.resized.connect(_space_columns)
+	add_child(_area)
 	_none.text = tr("No hard efforts: none of 30 s near your FTP, nor a sprint of 10 s.")
 	_none.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(_none)
@@ -64,6 +69,7 @@ func _fill_table(intervals: Array) -> void:
 	ChartKit.clear(_table)
 	_none.visible = intervals.is_empty()
 	_table.visible = not intervals.is_empty()
+	_area.visible = _table.visible
 	var with_heart_rate: bool = false
 	var with_cadence: bool = false
 	for interval: Dictionary in intervals:
@@ -92,6 +98,10 @@ func _fill_table(intervals: Array) -> void:
 			_cell(_number(interval["max_heart_rate"], "bpm"), UiTheme.TEXT)
 		if with_cadence:
 			_cell(_number(interval["cadence"], "rpm"), UiTheme.TEXT)
+
+
+func _space_columns() -> void:
+	_table.add_theme_constant_override("h_separation", 28 if _area.size.x >= 640.0 else 12)
 
 
 func _cell(text: String, color: Color) -> void:

@@ -458,14 +458,8 @@ msgstr "Filter löschen"
 msgid "Click the map or profile to jump · + / − speed · C: free camera, Shift + arrows or mouse to look"
 msgstr "Karte oder Höhenprofil anklicken, um an den Ort zu springen · + / − Geschwindigkeit · C: Kamera, Shift + Pfeiltasten oder Maus zum Umsehen"
 
-msgid "Click: close view / whole route"
-msgstr "Klick: Nahansicht / ganze Strecke"
-
 msgid "Click: jump there"
 msgstr "Klicken: dorthin springen"
-
-msgid "Click: jump there · corner: close view / whole route"
-msgstr "Klicken: dorthin springen · Ecke: Nahansicht / ganze Route"
 
 msgid "Client ID"
 msgstr "Client ID"
@@ -4850,3 +4844,18 @@ msgstr "3D EIN"
 
 msgid "3D OFF"
 msgstr "3D AUS"
+
+msgid "Zoom in"
+msgstr "Vergrössern"
+
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+msgid "Whole route, or around you"
+msgstr "Ganze Strecke oder deine Umgebung"
+
+msgid "Keep north up, without turning the map"
+msgstr "Norden bleibt oben, die Karte dreht sich nicht"
+
+msgid "Click: whole route, or around you"
+msgstr "Klick: ganze Strecke oder deine Umgebung"

@@ -1139,16 +1139,12 @@ msgstr ""
 msgid "Click the map or profile to jump · + / − speed · C: free camera, Shift + arrows or mouse to look"
 msgstr ""
 
-#: app/scenes/minimap.gd
-msgid "Click: close view / whole route"
-msgstr ""
-
-#: app/scenes/elevation_profile.gd
+#: app/scenes/elevation_profile.gd app/scenes/minimap.gd
 msgid "Click: jump there"
 msgstr ""
 
 #: app/scenes/minimap.gd
-msgid "Click: jump there · corner: close view / whole route"
+msgid "Click: whole route, or around you"
 msgstr ""
 
 #: core/orqwa-upload/src/strava.rs
@@ -1191,7 +1187,7 @@ msgstr ""
 msgid "Climbing"
 msgstr ""
 
-#: app/scenes/minimap.gd app/ui/code_qr_dialog.gd app/ui/trainer_calibration_dialog.gd
+#: app/ui/code_qr_dialog.gd app/ui/trainer_calibration_dialog.gd
 msgid "Close"
 msgstr ""
 
@@ -2855,6 +2851,10 @@ msgstr ""
 msgid "Keep its screen on."
 msgstr ""
 
+#: app/ui/map_buttons.gd
+msgid "Keep north up, without turning the map"
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "Keep pedalling steadily. The trainer rises to 2 % to show which rider weight it brakes climbs for."
 msgstr ""
@@ -4427,7 +4427,7 @@ msgstr ""
 msgid "Round-trip time from you to the organizer. Lower is better."
 msgstr ""
 
-#: app/scenes/minimap.gd app/scenes/route_browser.gd app/scenes/world_detail.gd
+#: app/scenes/route_browser.gd app/scenes/world_detail.gd
 msgid "Route"
 msgstr ""
 
@@ -5791,6 +5791,10 @@ msgstr ""
 msgid "Whole route"
 msgstr ""
 
+#: app/ui/map_buttons.gd
+msgid "Whole route, or around you"
+msgstr ""
+
 #: app/ui/ride_options.gd app/ui/sound_settings.gd
 msgid "Wind and rain volume; 0 mutes them"
 msgstr ""
@@ -6081,6 +6085,14 @@ msgstr ""
 
 #: app/scenes/profile_dialog.gd
 msgid "Zones"
+msgstr ""
+
+#: app/ui/map_buttons.gd
+msgid "Zoom in"
+msgstr ""
+
+#: app/ui/map_buttons.gd
+msgid "Zoom out"
 msgstr ""
 
 #: app/scenes/devices_tab.gd

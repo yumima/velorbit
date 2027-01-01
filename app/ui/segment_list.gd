@@ -227,7 +227,7 @@ func _row(segment: Dictionary) -> HBoxContainer:
 	var title: Label = Label.new()
 	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	title.text = segment["name"]
-	title.add_theme_color_override("font_color", UiTheme.SEGMENT_COLOR)
+	title.add_theme_color_override("font_color", UiTheme.as_text(UiTheme.SEGMENT_COLOR))
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)

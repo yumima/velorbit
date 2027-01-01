@@ -2539,6 +2539,18 @@ impl OrqwaApp {
         self.command(|app| app.set_draw_3d(on))
     }
 
+    /// Whether the ride's map keeps north up on this computer (R430).
+    #[func]
+    fn map_north_up(&self) -> bool {
+        self.app.as_ref().is_some_and(App::map_north_up)
+    }
+
+    /// Keeps north up on the ride's map, or lets it turn with the rider (R430).
+    #[func]
+    fn set_map_north_up(&mut self, on: bool) -> bool {
+        self.command(|app| app.set_map_north_up(on))
+    }
+
     /// Whether the graphics `adapter`, drawing on the processor if `software`, can draw the 3D
     /// world (R426): `weak`, `enough`, or `unknown` until measured.
     #[func]

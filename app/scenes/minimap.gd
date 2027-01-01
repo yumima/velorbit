@@ -1,7 +1,8 @@
 class_name Minimap
 extends Control
-## The map around the rider. The close view turns with the direction of travel (heading up);
-## clicking switches to the whole route, north up.
+## The map around the rider, or of the whole route, which is north up. Around the rider it turns
+## with the direction of travel, or keeps north up if they choose, and zooms (R430). Buttons in
+## its corner do all of it; the wheel zooms, and a click switches between the two views.
 ##
 ## The map itself (land, rivers, roads and the route) is drawn once at the view's scale and then
 ## only moved and turned as the rider goes: drawing a city's thousands of lines anew every frame
@@ -10,10 +11,13 @@ extends Control
 
 ## A simulated ride's rider should jump to `position_m` (metres east/north of the start, #53).
 signal jump_requested(position_m: Vector2)
+## The rider chose whether north stays up (R430).
+signal north_up_changed(on: bool)
 
 const PADDING: float = 24.0
-## Half the width of the close view.
-const CLOSE_RADIUS_M: float = 450.0
+## Half the width of the view around the rider, from the nearest zoom to the furthest (R430).
+const RADII_M: Array[float] = [150.0, 250.0, 450.0, 800.0, 1500.0, 3000.0, 6000.0, 12000.0]
+const USUAL_ZOOM: int = 2
 const TRACK_COLOR: Color = Color(1.0, 0.56, 0.2)
 const START_COLOR: Color = Color(0.3, 0.8, 0.45)
 const FINISH_COLOR: Color = Color(0.92, 0.3, 0.3)
@@ -21,19 +25,14 @@ const FINISH_COLOR: Color = Color(0.92, 0.3, 0.3)
 ## What stays of the land, and of its roads and rivers, when seen through.
 const LAND_LEFT: float = 0.2
 const LINES_LEFT: float = 0.6
-## The corner caption that switches between close view and whole route.
-const CAPTION_WIDTH: float = 90.0
-const CAPTION_HEIGHT: float = 28.0
+## The height the buttons take at the bottom: the whole route is shown above them.
+const BUTTONS_HEIGHT: float = 36.0
 
 ## Clicks jump the rider there (simulated rides).
 var jumpable: bool = false:
 	set(value):
 		jumpable = value
-		tooltip_text = (
-			tr("Click: jump there · corner: close view / whole route")
-			if value
-			else tr("Click: close view / whole route")
-		)
+		tooltip_text = tr("Click: jump there") if value else tr("Click: whole route, or around you")
 
 ## Shows what lies behind the window through the land (R428); the route and riders stay as solid.
 var see_through: bool = false:
@@ -43,6 +42,18 @@ var see_through: bool = false:
 		queue_redraw()
 		_redraw_map()
 
+## Around the rider, north stays up rather than the direction of travel (R430).
+var north_up: bool = false:
+	set(value):
+		north_up = value
+		_buttons.show_state(north_up, not _follow)
+		_redraw_map()
+
+## The index into [constant RADII_M].
+var _zoom: int = USUAL_ZOOM
+## The part of a step the wheel has turned since the last.
+var _wheel: float = 0.0
+var _buttons: MapButtons = MapButtons.new()
 ## Metres east/north of the route start.
 var _ghost: Vector2 = Vector2.ZERO
 var _ghost_shown: bool = false
@@ -60,7 +71,10 @@ var _land: ArrayMesh
 var _lines: Array[Dictionary] = []
 var _corridor: ArrayMesh
 var _background: Color = Color(0.15, 0.17, 0.16)
-var _follow: bool = true
+var _follow: bool = true:
+	set(value):
+		_follow = value
+		_buttons.show_state(north_up, not value)
 ## The map, drawn in metres scaled by `_map_scale`: scaled when drawn rather than by the layer,
 ## so lines keep their widths in pixels. Each frame only moves and turns the layer.
 var _map: Node2D = Node2D.new()
@@ -71,6 +85,7 @@ var _marks: Node2D = Node2D.new()
 
 func set_track(track: PackedVector2Array) -> void:
 	_track = track
+	_zoom = USUAL_ZOOM
 	_bounds = Rect2(_track[0], Vector2.ZERO) if not _track.is_empty() else Rect2()
 	for point: Vector2 in _track:
 		_bounds = _bounds.expand(point)
@@ -130,21 +145,84 @@ func _ready() -> void:
 	add_child(_marks)
 	_map.draw.connect(_draw_map)
 	_marks.draw.connect(_draw_marks)
+	add_child(_buttons)
+	_buttons.place()
+	_buttons.zoomed.connect(zoom)
+	_buttons.whole_route_chosen.connect(show_whole_route)
+	_buttons.north_up_chosen.connect(
+		func(on: bool) -> void:
+			north_up = on
+			north_up_changed.emit(on)
+	)
 	resized.connect(_redraw_map)
 
 
 func _gui_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+	if click == null or not click.pressed:
 		return
-	# In a simulated ride a click jumps there; the corner caption still switches the view.
-	var caption: Rect2 = Rect2(0, size.y - CAPTION_HEIGHT, CAPTION_WIDTH, CAPTION_HEIGHT)
-	if jumpable and not caption.has_point(click.position):
+	if click.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		# A touchpad sends a swipe as many parts of a step.
+		var part: float = click.factor if click.factor > 0.0 else 1.0
+		_wheel += -part if click.button_index == MOUSE_BUTTON_WHEEL_UP else part
+		if absf(_wheel) >= 1.0:
+			zoom(int(signf(_wheel)))
+			_wheel = 0.0
+		accept_event()
+		return
+	if click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	# In a simulated ride a click jumps there; the buttons still switch the view.
+	if jumpable:
 		jump_requested.emit(_view().affine_inverse() * click.position)
 	else:
-		_follow = not _follow
-		_redraw_map()
+		show_whole_route(_follow)
 	accept_event()
+
+
+## The whole route, or the stretch around the rider.
+func show_whole_route(whole: bool) -> void:
+	_follow = not whole
+	_redraw_map()
+
+
+## Zooms `steps` out, or in if negative. Out past the whole route shows that; in from it shows
+## the rider's surroundings again, at the furthest zoom that is nearer than it.
+func zoom(steps: int) -> void:
+	var furthest: int = _furthest_zoom()
+	if steps < 0:
+		_zoom = maxi(mini(_zoom, furthest) + steps, 0) if _follow else furthest
+		show_whole_route(false)
+	elif _follow and _zoom + steps > furthest:
+		show_whole_route(true)
+	elif _follow:
+		_zoom += steps
+		_redraw_map()
+
+
+## The furthest zoom that still draws the road larger than the whole route's view does.
+func _furthest_zoom() -> int:
+	var whole: float = _whole_scale()
+	var furthest: int = 0
+	for i: int in range(RADII_M.size()):
+		if minf(size.x, size.y) / 2.0 / RADII_M[i] > whole:
+			furthest = i
+	return furthest
+
+
+## The pixels per metre at which the whole route fits above the buttons.
+func _whole_scale() -> float:
+	var extent: Vector2 = _bounds.size.max(Vector2(1, 1))
+	var shown: Vector2 = size - Vector2(0, _below())
+	# A short map, beside many panels, keeps most of its height for the route.
+	var padding: Vector2 = (shown * 0.15).min(Vector2(PADDING, PADDING))
+	var available: Vector2 = (shown - padding * 2.0).max(Vector2(1, 1))
+	return minf(available.x / extent.x, available.y / extent.y)
+
+
+## The height left free for the buttons below the whole route: none on a short map.
+func _below() -> float:
+	return BUTTONS_HEIGHT if size.y >= 4.0 * BUTTONS_HEIGHT else 0.0
 
 
 func _draw() -> void:
@@ -203,22 +281,20 @@ func _draw_marks() -> void:
 		var east: float = peer["x"]
 		var north: float = peer["y"]
 		var position: Vector2 = view * Vector2(east, north)
-		_marks.draw_circle(position, 6.0, Color(0, 0, 0, 0.35))
-		_marks.draw_circle(position, 4.5, UiTheme.group_color(id))
+		_draw_mark(position, UiTheme.group_color(id))
 	if _ghost_shown:
-		_marks.draw_circle(view * _ghost, 6.0, Color(0, 0, 0, 0.35))
-		_marks.draw_circle(view * _ghost, 4.5, UiTheme.GHOST_COLOR)
-	_draw_rider(view * _rider, _heading if not _follow else 0.0)
-	if _follow:
+		_draw_mark(view * _ghost, UiTheme.GHOST_COLOR)
+	var turning: bool = _follow and not north_up
+	_draw_rider(view * _rider, 0.0 if turning else _heading)
+	if turning:
 		_draw_north(view)
-	var font: Font = get_theme_default_font()
-	var label: String = (tr("Close") if _follow else tr("Route")).to_upper()
-	var at: Vector2 = Vector2(14, size.y - 12)
-	var left: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
-	var px: int = UiTheme.CAPTION_SIZE
-	# The land is dark on light screens too, and seen through, anything may be behind it.
-	_marks.draw_string_outline(font, at, label, left, -1, px, 5, Color(0, 0, 0, 0.8))
-	_marks.draw_string(font, at, label, left, -1, px, Color.WHITE)
+
+
+## Another rider's dot, ringed as on the profile: an orange one was lost on the route.
+func _draw_mark(at: Vector2, color: Color) -> void:
+	_marks.draw_circle(at, 7.5, Color(0, 0, 0, 0.8))
+	_marks.draw_circle(at, 6.5, Color.WHITE)
+	_marks.draw_circle(at, 4.5, color)
 
 
 ## Coloured triangles `{vertices, colors}` as a mesh; null without any.
@@ -261,19 +337,21 @@ func _draw_north(view: Transform2D) -> void:
 	)
 
 
-## Map metres to control pixels: heading up around the rider, or the whole route north up.
+## Map metres to control pixels: around the rider, heading or north up, or the whole route.
 func _view() -> Transform2D:
 	if not _follow and _track.size() >= 2:
-		var extent: Vector2 = _bounds.size.max(Vector2(1, 1))
-		var available: Vector2 = size - Vector2(PADDING, PADDING) * 2.0
-		var fit: float = minf(available.x / extent.x, available.y / extent.y)
+		var fit: float = _whole_scale()
 		return (
 			Transform2D()
 			. translated(-_bounds.get_center())
 			. scaled(Vector2(fit, -fit))
-			. translated(size / 2.0)
+			. translated((size - Vector2(0, _below())) / 2.0)
 		)
-	var scale_px: float = (minf(size.x, size.y) / 2.0) / CLOSE_RADIUS_M
+	var scale_px: float = (minf(size.x, size.y) / 2.0) / RADII_M[_zoom]
+	if north_up:
+		return Transform2D().translated(-_rider).scaled(Vector2(scale_px, -scale_px)).translated(
+			size / 2.0
+		)
 	# Turning the map by the heading (counter-clockwise in map space) puts travel at the top.
 	return (
 		Transform2D()
