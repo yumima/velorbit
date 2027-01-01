@@ -463,7 +463,77 @@ func _minimap() -> void:
 	await process_frame
 	_check(drawn[0] == first + 1, "the whole route is drawn once more, at its own scale")
 	_check(_map_where_viewed(map), "over the whole route, the map lies where the view puts it")
+	await _map_views(map)
 	map.free()
+
+
+## The map keeps north up if asked, zooms around the rider and shows the whole route (R430).
+func _map_views(map: Minimap) -> void:
+	map.show_whole_route(false)
+	map.set_rider(Vector2(800, 600), 1.2)
+	var middle: Vector2 = map.size / 2.0
+	var view: Transform2D = map.call("_view")
+	var turned: Vector2 = view.basis_xform(Vector2(0, 1)).normalized()
+	_check(turned.distance_to(Vector2.UP) > 0.5, "the map turns with the rider")
+	var chosen: Array[bool] = []
+	map.north_up_changed.connect(func(on: bool) -> void: chosen.append(on))
+	var north: Button = map.find_children("*", "Button", true, false)[3]
+	north.button_pressed = true
+	view = map.call("_view")
+	turned = view.basis_xform(Vector2(0, 1)).normalized()
+	_check(turned.distance_to(Vector2.UP) < 0.01, "north up: %s" % turned)
+	_check((view * Vector2(800, 600)).distance_to(middle) < 0.01, "around the rider")
+	_check(chosen == [true], "the choice is told, to be kept")
+	var before: float = view.get_scale().x
+	map.zoom(-1)
+	await process_frame
+	view = map.call("_view")
+	_check(view.get_scale().x > before, "zooming in shows less, larger")
+	_check(_map_where_viewed(map), "and the map lies where the view puts it")
+	for _step: int in range(20):
+		map.zoom(-1)
+	view = map.call("_view")
+	var nearest: float = view.get_scale().x
+	for _step: int in range(20):
+		map.zoom(1)
+	view = map.call("_view")
+	for end: Vector2 in [Vector2.ZERO, Vector2(1500, -200), Vector2(800, 600)]:
+		_check(Rect2(Vector2.ZERO, map.size).has_point(view * end), "out to the whole route")
+		_check((view * end).y < map.size.y - 36.0, "above the buttons")
+	var widest: float = view.get_scale().x
+	_check(widest < nearest, "which is the furthest")
+	map.zoom(-1)
+	view = map.call("_view")
+	_check(view.get_scale().x > widest, "and in again, around the rider")
+	_check((view * Vector2(800, 600)).distance_to(middle) < 0.01, "where they are now")
+	# A zoom kept from a longer route never turns zooming in into zooming out.
+	map.set("_zoom", Minimap.RADII_M.size() - 1)
+	map.zoom(-1)
+	var follows: bool = map.get("_follow")
+	_check(follows, "zooming in stays around the rider")
+	# A touchpad's swipe comes in parts of a step.
+	map.set("_zoom", 1)
+	for _part: int in range(4):
+		var wheel: InputEventMouseButton = InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		wheel.factor = 0.25
+		map.call("_gui_input", wheel)
+	var at: int = map.get("_zoom")
+	_check(at == 0, "four quarters are one step")
+	# Short and wide, whole and around the rider: never upside down, and out is always smaller.
+	map.set_track(PackedVector2Array([Vector2.ZERO, Vector2(30000, 10000)]))
+	for shape: Vector2 in [Vector2(300, 64), Vector2(880, 450), Vector2(240, 250)]:
+		map.size = shape
+		map.show_whole_route(false)
+		var last: float = INF
+		for _step: int in range(9):
+			view = map.call("_view")
+			var scale_px: float = absf(view.y.y)
+			_check(view.x.x > 0.0 and view.y.y < 0.0, "%s: the right way up" % shape)
+			_check(scale_px <= last, "%s: zooming out shows more" % shape)
+			last = scale_px
+			map.zoom(1)
 
 
 ## Whether the minimap's drawn map, placed by its layer, matches its view, and the layer only

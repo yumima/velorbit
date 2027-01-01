@@ -17,6 +17,10 @@ signal world_drawn_changed(on: bool)
 ## What lies behind the window should show through the map, or not (R428).
 signal see_through_changed(on: bool)
 
+## The right column's width, and its least in a window too narrow for a map beside it without 3D.
+const RIGHT_WIDTH: float = 350.0
+const NARROW_RIGHT: float = 290.0
+const NARROW_MAP: float = 320.0
 ## Keys during the ride: C camera; M play/pause music, "." next and "," previous track.
 # i18n-begin
 const MUSIC_KEYS: Dictionary[Key, Array] = {
@@ -160,6 +164,7 @@ func begin(options: Dictionary) -> void:
 	_minimap.set_track(_orqwa.track(2000))
 	_minimap.set_map(_orqwa.minimap_mesh())
 	_profile.gradient_colours = rider.get("gradient_colours", false)
+	_minimap.north_up = _orqwa.map_north_up()
 	_profile.set_profile(_orqwa.elevation_profile(600))
 	var climb_info: Dictionary = _orqwa.climbs()
 	var climbs: Array = climb_info.get("climbs", [])
@@ -224,6 +229,7 @@ func _ready() -> void:
 	($HudColumn as VBoxContainer).minimum_size_changed.connect(_request_navigation_layout)
 	_request_navigation_layout()
 	_jumps.listen(_minimap, _profile, _show_toast)
+	_minimap.north_up_changed.connect(func(on: bool) -> void: _orqwa.set_map_north_up(on))
 	add_child(_settings_dialog)
 	_settings_dialog.options_changed.connect(_on_options_changed)
 	_settings_dialog.workout_changed.connect(_on_workout_changed)
@@ -619,7 +625,7 @@ func _show_ghost(ghost: Variant) -> void:
 			(tr("%s behind") if behind else tr("%s ahead")) % UiTheme.duration(absf(gap))
 		)
 		_ghost_gap.add_theme_color_override(
-			"font_color", UiTheme.HEART_RATE_COLOR if behind else UiTheme.CLIMB_COLORS["Cat 4"]
+			"font_color", UiTheme.DANGER_TEXT if behind else UiTheme.SUCCESS_TEXT
 		)
 	_ghost_panel.show()
 
@@ -664,9 +670,25 @@ func _fit_navigation() -> void:
 	var scroll: ScrollContainer = $RightColumnScroll
 	var covered: bool = _flat.flat and count == 0
 	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE if covered else Control.MOUSE_FILTER_STOP
-	var side: float = scroll.size.x + 48.0
 	var left: float = hud_column.position.x + hud_column.size.x + 24.0
-	_flat.place(left, 24.0 if covered else side)
+	var wanted: float = column.get_combined_minimum_size().x
+	var width: float = maxf(RIGHT_WIDTH, wanted)
+	var narrow: bool = _flat.flat and count > 0 and size.x - left - width - 48.0 < NARROW_MAP
+	if narrow:
+		width = clampf(wanted, NARROW_RIGHT, RIGHT_WIDTH)
+		_flat.place(left, 24.0, maxf(size.x - left - width - 48.0, NARROW_MAP / 2.0))
+		# The right column ends with the map, scrolling if it holds more.
+		var profile_panel: Control = _profile.get_parent().get_parent()
+		var middle: float = size.y - 24.0 - RideFlatView.BOTTOM - 16.0
+		var map_height: float = (middle - profile_panel.get_combined_minimum_size().y) * 2.0 / 3.0
+		scroll.offset_bottom = 24.0 + map_height - size.y
+	else:
+		_flat.place(left, 24.0 if covered else width + 48.0)
+		scroll.offset_bottom = -80.0
+	scroll.offset_left = -24.0 - width
+	scroll.vertical_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_AUTO if narrow else ScrollContainer.SCROLL_MODE_DISABLED
+	)
 	if _flat.flat:
 		map.custom_minimum_size.y = 64.0
 		return

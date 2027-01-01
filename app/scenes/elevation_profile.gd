@@ -132,7 +132,8 @@ var _colors: PackedColorArray = PackedColorArray()
 
 func set_profile(profile: PackedVector2Array) -> void:
 	_profile = profile
-	_rider_distance = 0.0
+	# Before a ride nobody is on it.
+	_rider_distance = 0.0 if shows_progress else -1.0
 	_colors.clear()
 	if _profile.size() >= 2:
 		var length: float = _profile[_profile.size() - 1].x - _profile[0].x
@@ -185,6 +186,7 @@ func set_ghost_distance(distance_m: float) -> void:
 	queue_redraw()
 
 
+## The rider's distance along the route, or a negative value to hide them.
 func set_rider_distance(distance_m: float) -> void:
 	_rider_distance = distance_m
 	queue_redraw()
@@ -256,10 +258,12 @@ func _draw() -> void:
 	if _ghost_distance >= 0.0:
 		var ghost: Vector2 = _to_screen(Vector2(_ghost_distance, _elevation_at(_ghost_distance)))
 		_draw_mark(ghost, UiTheme.GHOST_COLOR)
+	if _rider_distance < 0.0:
+		return
 	var rider: Vector2 = _to_screen(Vector2(_rider_distance, _elevation_at(_rider_distance)))
-	# White on a dark casing: the accent was lost on the blue of a descent.
-	draw_line(Vector2(rider.x, 0), Vector2(rider.x, bottom), Color(0, 0, 0, 0.7), 4.0)
-	draw_line(Vector2(rider.x, 0), Vector2(rider.x, bottom), Color.WHITE, 2.0)
+	# The text's color on the page's: the accent was lost on the blue of a descent.
+	draw_line(Vector2(rider.x, 0), Vector2(rider.x, bottom), Color(UiTheme.PAGE, 0.8), 4.0)
+	draw_line(Vector2(rider.x, 0), Vector2(rider.x, bottom), UiTheme.TEXT, 2.0)
 	draw_circle(rider, 7.0, Color(0, 0, 0, 0.7))
 	draw_circle(rider, 6.0, Color.WHITE)
 	draw_circle(rider, 4.0, UiTheme.ACCENT)

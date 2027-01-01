@@ -26,6 +26,8 @@ struct ComputerFile {
     graphics_quality: Option<GraphicsQuality>,
     /// Whether rides draw the 3D world (R426); `None` until the rider chooses.
     draw_3d: Option<bool>,
+    /// Whether the ride's map keeps north up rather than turning with the rider (R430).
+    map_north_up: Option<bool>,
     /// How this computer's graphics managed the 3D world when last measured (R426).
     #[serde(skip_serializing_if = "Option::is_none")]
     measured_graphics: Option<MeasuredGraphics>,
@@ -260,6 +262,23 @@ pub fn draw_3d(file: &Path) -> Option<bool> {
 pub fn set_draw_3d(file: &Path, on: bool) -> Result<(), ProfileError> {
     let mut computer = read(file);
     computer.draw_3d = Some(on);
+    save(file, &computer)
+}
+
+/// Whether the ride's map keeps north up on this computer (R430); it turns with the rider until
+/// they choose.
+#[must_use]
+pub fn map_north_up(file: &Path) -> bool {
+    read(file).map_north_up.unwrap_or(false)
+}
+
+/// Remembers whether the ride's map keeps north up on this computer.
+///
+/// # Errors
+/// On file system errors.
+pub fn set_map_north_up(file: &Path, on: bool) -> Result<(), ProfileError> {
+    let mut computer = read(file);
+    computer.map_north_up = Some(on);
     save(file, &computer)
 }
 

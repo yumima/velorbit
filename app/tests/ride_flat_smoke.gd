@@ -158,11 +158,24 @@ func _switching() -> void:
 	map.call("set_group_riders", peers)
 	profile.call("set_group_riders", peers)
 	await _settle()
-	_layout(map, profile, charts, root.size)
+	for size: Vector2i in [Vector2i(1024, 640), Vector2i(1280, 800)]:
+		root.size = size
+		await _settle()
+		_layout(map, profile, charts, size)
+		if size.x == 1024:
+			await _picture("narrow")
 	var clear: Button = _flat.get("_clear")
 	# As on a desktop that shows windows see-through, which the test's does not.
 	clear.show()
 	await _picture("off")
+	(map as Minimap).north_up = true
+	(map as Minimap).zoom(1)
+	await _picture("north-up")
+	(map as Minimap).show_whole_route(true)
+	await _picture("whole-route")
+	(map as Minimap).show_whole_route(false)
+	(map as Minimap).zoom(-1)
+	(map as Minimap).north_up = false
 	await _see_through(map)
 	_ride.set_process(true)
 	var power: PackedVector2Array = charts.chart.get("_power")
@@ -263,7 +276,15 @@ func _layout(map: Control, profile: Control, charts: Control, size: Vector2i) ->
 		_check(screen.encloses(rects[i]), "%s: panel %d on screen: %s" % [size, i, rects[i]])
 		for j: int in range(i):
 			_check(not rects[i].intersects(rects[j]), "%s: panels %d, %d apart" % [size, j, i])
-	_check(rects[1].get_area() > rects[2].get_area(), "%s: the map is larger" % size)
+	var beside: ScrollContainer = _ride.get_node("RightColumnScroll")
+	var shown: Array[Node] = _ride.get_node("RightColumnScroll/RightColumn").get_children().filter(
+		func(panel: Control) -> bool: return panel.visible
+	)
+	if not shown.is_empty():
+		for i: int in range(1, 4):
+			_check(not beside.get_global_rect().intersects(rects[i]), "%s: beside %d" % [size, i])
+	if size.x >= 1200:
+		_check(rects[1].get_area() > rects[2].get_area(), "%s: the map is larger" % size)
 	_check(rects[1].size.y > rects[3].size.y, "%s: and taller than the curves" % size)
 
 

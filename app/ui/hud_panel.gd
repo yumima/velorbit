@@ -291,7 +291,7 @@ func _show_heart_rate_detail(percent_max: Variant, zone: Variant) -> void:
 
 func _show_detail(text: String, color: Color) -> void:
 	_detail.text = text
-	_detail.add_theme_color_override("font_color", color)
+	_detail.add_theme_color_override("font_color", UiTheme.as_text(color))
 	# Zone 7's line is wider than the HUD's grid. Keeping the widest width so far stops the HUD
 	# from jumping in width each time a sprint crosses between zones 6 and 7.
 	var width: float = _detail.get_minimum_size().x

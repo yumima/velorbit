@@ -18,7 +18,8 @@ var _best: Label = Label.new()
 func _init() -> void:
 	var rows: VBoxContainer = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 2)
-	_title.add_theme_color_override("font_color", UiTheme.SEGMENT_COLOR)
+	_title.add_theme_color_override("font_color", UiTheme.as_text(UiTheme.SEGMENT_COLOR))
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rows.add_child(_title)
 	rows.add_child(_progress)
 	_best.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

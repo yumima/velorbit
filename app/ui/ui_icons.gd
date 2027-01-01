@@ -77,6 +77,15 @@ const PATHS: Dictionary[String, String] = {
 	"download": '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
 	"upload": '<path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/>',
 	"plus": '<path d="M12 5v14"/><path d="M5 12h14"/>',
+	"minus": '<path d="M5 12h14"/>',
+	# The map's views (R430): an N under an arrow, and a way between two places.
+	"north":
+	'<path d="M7.5 21V11l9 10V11"/>' + '<path d="M12 2l3.5 5h-7z" fill="COLOR" stroke="none"/>',
+	"route":
+	(
+		'<circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/>'
+		+ '<path d="M8.5 18.5H15a3.3 3.3 0 0 0 0-6.5H9a3.3 3.3 0 0 1 0-6.5h6.5"/>'
+	),
 	"cross": '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
 	"search": '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
 	"refresh": '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',

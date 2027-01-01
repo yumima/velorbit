@@ -34,6 +34,8 @@ var _cadence: PackedVector2Array = PackedVector2Array()
 ## The series the rider hid, by name: `elevation`, `power`, `heart_rate` or `cadence`.
 var _hidden: Dictionary[String, bool] = {}
 var _duration: float = 1.0
+## The legend's keys and their colours.
+var _keys: Dictionary[Button, Color] = {}
 
 
 ## Series of `(elapsed s, value)` points, as `OrqwaApp.ride_detail()` returns them.
@@ -81,8 +83,7 @@ func legend_key(series: String, key_name: String, key_color: Color) -> Button:
 	key.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	# As `UiTheme.caption()`: translated before upper-casing.
 	key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	key.text = tr(key_name).to_upper()
-	key.tooltip_text = tr("Show or hide in the chart")
+	key.set_meta("name", key_name)
 	key.add_theme_font_size_override("font_size", UiTheme.CAPTION_SIZE)
 	_color_key(key, key_color)
 	key.toggled.connect(
@@ -90,15 +91,27 @@ func legend_key(series: String, key_name: String, key_color: Color) -> Button:
 			set_shown(series, shown)
 			_color_key(key, key_color)
 	)
+	# The rider's language is set after the screens are built.
+	_keys[key] = key_color
 	return key
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		for key: Button in _keys:
+			_color_key(key, _keys[key])
+
+
+## A filled or empty dot before the name: it is a switch, on or off.
 func _color_key(key: Button, key_color: Color) -> void:
-	var color: Color = key_color if key.button_pressed else Color(UiTheme.MUTED, 0.6)
+	var color: Color = UiTheme.as_text(key_color) if key.button_pressed else UiTheme.MUTED
 	for state: String in [
 		"font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"
 	]:
 		key.add_theme_color_override(state, color)
+	var key_name: String = key.get_meta("name")
+	key.text = ("●  %s" if key.button_pressed else "○  %s") % tr(key_name).to_upper()
+	key.tooltip_text = tr("Show or hide in the chart")
 
 
 func _draw() -> void:

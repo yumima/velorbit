@@ -196,7 +196,7 @@ func _fill_segments(segments: Array) -> void:
 			time.text += " · %d W" % roundi(power)
 		time.text += "  ★" if record else ""
 		if record:
-			time.add_theme_color_override("font_color", UiTheme.SEGMENT_COLOR)
+			time.add_theme_color_override("font_color", UiTheme.as_text(UiTheme.SEGMENT_COLOR))
 		row.add_child(time)
 		_segments.add_child(row)
 

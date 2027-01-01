@@ -717,7 +717,7 @@ func _show_direction(frame: Rect2 = Rect2()) -> void:
 	_profile.set_profile(profile)
 	_profile.set_climbs([])
 	_profile.set_segments([])
-	_profile.set_rider_distance(0.0)
+	_profile.set_rider_distance(-1.0)
 	_path_card.set_segments([], Rect2())
 	_segments.clear()
 	_records.text = ""
@@ -800,7 +800,7 @@ func _show_continuation_point(point: Dictionary) -> void:
 	_ride_button.visible = point.is_empty()
 	_set_continuation_disabled(_building or _regenerating or _preparing_scene)
 	if point.is_empty():
-		_profile.set_rider_distance(0.0)
+		_profile.set_rider_distance(-1.0)
 		_path_card.set_marker({})
 		return
 	var distance: float = point["distance_m"]

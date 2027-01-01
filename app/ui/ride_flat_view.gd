@@ -161,8 +161,13 @@ func _on_see_through(on: bool) -> void:
 	see_through_changed.emit(on)
 
 
-## Keeps the middle between `left` and `right`, from the window's edges.
-func place(left: float, right: float) -> void:
+## Keeps the middle between `left` and `right`, from the window's edges. In a narrow window only
+## the map, `map_width` wide, leaves room for the right column; the rest reaches under it.
+func place(left: float, right: float, map_width: float = 0.0) -> void:
+	_map.custom_minimum_size.x = map_width if flat else 0.0
+	_map.size_flags_horizontal = (
+		Control.SIZE_SHRINK_BEGIN if flat and map_width > 0.0 else Control.SIZE_FILL
+	)
 	_middle.offset_left = left
 	_middle.offset_right = -right
 

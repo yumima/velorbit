@@ -250,7 +250,7 @@ func _ready() -> void:
 		["power", "Power", UiTheme.POWER_COLOR],
 		["heart_rate", "Heart rate", UiTheme.HEART_RATE_COLOR],
 		["cadence", "Cadence", UiTheme.CADENCE_COLOR],
-		["elevation", "Elevation", Color(UiTheme.INK, 0.35)],
+		["elevation", "Elevation", UiTheme.MUTED],
 	]:
 		# i18n-end
 		var series: String = entry[0]
@@ -504,7 +504,10 @@ func _time_row(what: String, seconds: float, power: Variant, record: bool) -> HB
 	# Already translated, and a segment's own name is never looked up.
 	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	name_label.text = what
-	name_label.custom_minimum_size = Vector2(300, 0)
+	# As wide as there is room for: a small window has less.
+	name_label.custom_minimum_size = Vector2(160, 0)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(name_label)
 	var time: Label = Label.new()
 	time.text = UiTheme.duration(seconds)
@@ -518,7 +521,7 @@ func _time_row(what: String, seconds: float, power: Variant, record: bool) -> HB
 	if record:
 		var badge: Label = Label.new()
 		badge.text = tr("★ Personal record")
-		badge.add_theme_color_override("font_color", UiTheme.CLIMB_COLORS["Cat 3"])
+		badge.add_theme_color_override("font_color", UiTheme.WARNING_TEXT)
 		row.add_child(badge)
 	return row
 

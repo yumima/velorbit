@@ -484,7 +484,7 @@ func _run() -> void:
 	root.get_texture().get_image().save_png(out_dir.path_join("course-edit.png"))
 	var edit_dialog: Window = course_page.get("_edit_dialog")
 	edit_dialog.hide()
-	# Let the world stream its chunks in.
+	_check(await CourseWorld.build(orqwa, TIMEOUT_S), "the course's world is built")
 	while not world.chunks_uploaded():
 		await process_frame
 	# A custom HUD, e.g. SCREENSHOT_HUD=power_3s,speed,normalized_power,upcoming_grade
