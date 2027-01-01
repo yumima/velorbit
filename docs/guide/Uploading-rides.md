@@ -31,6 +31,9 @@ menu opens the ride on that service.
 Enable **Upload automatically** beside an account to upload when you press **Done** on a
 ride summary. If an upload fails, try again later from History.
 
+Strava does not accept photos from other apps. Add the ride's pictures from your Downloads folder
+to the activity on Strava yourself.
+
 For Garmin Connect, TrainingPeaks or Komoot, choose **Export FIT file** and import that file
 on the service you use.
 

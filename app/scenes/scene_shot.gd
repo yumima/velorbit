@@ -11,6 +11,8 @@ var _orqwa: OrqwaApp
 var _world: Node3D
 ## A shot is being drawn.
 var _busy: bool = false
+## The last shot drawn, for a ride saved meanwhile.
+var _last: PackedByteArray
 
 
 func _init(orqwa: OrqwaApp, world: Node3D) -> void:
@@ -26,6 +28,7 @@ func keep() -> void:
 	_busy = true
 	var jpg: PackedByteArray = await take(_world.get_viewport())
 	_busy = false
+	_last = jpg
 	if not jpg.is_empty():
 		_orqwa.keep_ride_picture(jpg)
 
@@ -37,6 +40,30 @@ func finish() -> void:
 		await _world.get_tree().process_frame
 	if not _orqwa.ride_has_picture():
 		await keep()
+
+
+## Once the ride at `path` is saved: takes the shot it ended without, as the organizer ending a
+## group's activity saves everyone's ride at once (R427).
+func finish_saved(path: String) -> void:
+	if _orqwa.ride_has_scene(path):
+		return
+	var jpg: PackedByteArray
+	if _busy:
+		# Begun during the ride, which ended before it was drawn.
+		while _busy:
+			await _world.get_tree().process_frame
+		jpg = _last
+	elif _world.is_visible_in_tree():
+		_busy = true
+		jpg = await take(_world.get_viewport())
+		_busy = false
+	if not jpg.is_empty():
+		_orqwa.save_ride_scene(path, jpg)
+
+
+## Whether a shot is being drawn: the world must stay in sight.
+func drawing() -> bool:
+	return _busy
 
 
 ## Draws the world `on` shows through its camera at [constant SIZE] and returns it as JPEG;

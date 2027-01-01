@@ -12,6 +12,8 @@ const METERS_PER_FOOT: float = 0.3048
 
 var _orqwa: OrqwaApp
 var _path: String = ""
+## Whose ride it is: over a group's lobby, riders can be switched meanwhile.
+var _rider: String = ""
 var _name: String = ""
 var _title: EditableTitle = EditableTitle.new(tr("Rename the ride"))
 var _stats: ReflowGrid = ReflowGrid.new()
@@ -26,12 +28,25 @@ var _pictures: RidePictures = RidePictures.new()
 ## Where the ride went, `{platform: url}`, kept up to date while the summary shows.
 var _uploads: Dictionary = {}
 var _discard_button: Button
+## What Done does besides keeping the ride (R427), as the rider last left it.
+var _save_pictures: CheckBox = CheckBox.new()
+var _to_strava: CheckBox = CheckBox.new()
+var _offers_strava: bool = false
 
 
 func bind(orqwa: OrqwaApp) -> void:
 	_orqwa = orqwa
 	_upload.bind(orqwa, _upload_ride)
 	_orqwa.upload_finished.connect(_on_upload_finished)
+	# Deferred: the new rider is the active one only after the signal.
+	_orqwa.profile_changed.connect(_on_rider_changed, CONNECT_DEFERRED)
+	var after: Dictionary = _orqwa.after_ride()
+	var pictures: bool = after["pictures"]
+	var strava: bool = after["strava"]
+	_save_pictures.button_pressed = pictures
+	_to_strava.button_pressed = strava
+	for box: CheckBox in [_save_pictures, _to_strava]:
+		box.toggled.connect(func(_on: bool) -> void: _remember_choices())
 
 
 func _ready() -> void:
@@ -58,6 +73,17 @@ func _ready() -> void:
 	rows.add_child(_power_records)
 	_pictures.status.connect(_show_upload_status)
 	rows.add_child(_pictures)
+	_save_pictures.text = tr("Save the pictures to Downloads on Done")
+	_to_strava.text = tr("Upload to Strava on Done")
+	_to_strava.tooltip_text = tr(
+		"Opens Strava's upload page with the ride ready to add. Connect Strava to upload without it."
+	)
+	# Close together above the button, so a small window shows both without scrolling.
+	var ticks: VBoxContainer = VBoxContainer.new()
+	ticks.add_theme_constant_override("separation", 0)
+	ticks.add_child(_save_pictures)
+	ticks.add_child(_to_strava)
+	rows.add_child(ticks)
 	var upload_row: HBoxContainer = HBoxContainer.new()
 	upload_row.add_theme_constant_override("separation", 12)
 	_upload.text = tr("Upload")
@@ -69,7 +95,11 @@ func _ready() -> void:
 	_upload.status.connect(_show_upload_status)
 	_upload.using_ride.connect(_rename)
 	_upload.upload_started.connect(func(_platform: String) -> void: _uploading())
+	_upload.upload_started.connect(func(_platform: String) -> void: _show_strava())
+	_upload.guide_closed.connect(_show_strava)
 	rows.add_child(upload_row)
+	# Done may first help with Strava's page, over this dialog.
+	dialog_hide_on_ok = false
 	add_child(rows)
 	_discard_button = add_button(tr("Discard ride"), true, "discard")
 	UiTheme.danger_button(_discard_button)
@@ -89,6 +119,7 @@ func _ready() -> void:
 ## Opens the saved ride in the rider's units, omitting sensor figures it did not record.
 func open(path: String) -> void:
 	_path = path
+	_rider = _orqwa.profile().get("id", "")
 	for ride: Dictionary in _orqwa.history():
 		if ride["path"] != path:
 			continue
@@ -122,8 +153,13 @@ func _show_ride(ride: Dictionary) -> void:
 	var segments: Array = ride.get("segments", [])
 	_fill_segments(segments)
 	_pictures.show_ride(_orqwa, _path, _ride_title())
+	_save_pictures.visible = _pictures.visible
+	# Invented kilometres have no place among real ones.
+	_offers_strava = not simulated
+	_show_strava()
 	var height: int = 470 if _power_records.visible else 390
-	height += 96 if _pictures.visible else 0
+	height += 150 if _pictures.visible else 0
+	height += 35 if _to_strava.visible else 0
 	height += (40 if _recap.visible else 0) + (40 if _assisted.visible else 0)
 	if not segments.is_empty():
 		height += 40 + 28 * segments.size()
@@ -241,14 +277,22 @@ func _show_upload_status(text: String, color: Color) -> void:
 
 
 func _rename() -> void:
-	var new_name: String = _title.text.strip_edges()
-	if new_name != _name and _orqwa.rename_ride(_path, new_name):
-		_name = new_name
+	if _save_name():
 		_pictures.set_title(_ride_title())
 		# The card says the ride's name: drawn again with the new one.
-		if not _orqwa.ride_pictures(_path).is_empty():
-			await RideCard.keep(_orqwa, get_tree(), _path)
+		var path: String = _path
+		await RideCard.refresh(_orqwa, get_tree(), path)
+		if path == _path:
 			_pictures.show_ride(_orqwa, _path, _ride_title())
+
+
+## Gives the ride the name typed; false if it had it already.
+func _save_name() -> bool:
+	var new_name: String = _title.text.strip_edges()
+	if new_name == _name or not _orqwa.rename_ride(_path, new_name):
+		return false
+	_name = new_name
+	return true
 
 
 func _on_action(action: StringName) -> void:
@@ -261,11 +305,66 @@ func _on_action(action: StringName) -> void:
 		details_requested.emit(_path)
 
 
+## Another ride starts, as a group's does for everyone at once (R427): keeps this one as Done
+## does, but opens no browser over the new ride.
+func finish_now() -> void:
+	if not visible:
+		return
+	_save_name()
+	var ride: Dictionary = _upload_ride()
+	_orqwa.accept_continuation(_path)
+	_confirm_discard.hide()
+	hide()
+	_upload.close_guide()
+	if not _is_riders():
+		return
+	var pictures: bool = _save_pictures.button_pressed
+	var path: String = ride["path"]
+	await RideCard.refresh(_orqwa, get_tree(), path)
+	AfterRide.keep(_orqwa, ride, pictures)
+
+
 func _keep() -> void:
-	_rename()
-	# The rider's own name, or none: the core names it after its route (R356).
-	_orqwa.keep_ride(_path, _name)
+	var path: String = _path
+	get_ok_button().disabled = true
+	await _rename()
+	get_ok_button().disabled = false
+	# A group's next ride may have started while the card was drawn again.
+	if not visible or _path != path:
+		return
+	if _is_riders():
+		var strava: bool = _offers_strava and _to_strava.button_pressed
+		if not await AfterRide.done(_orqwa, _upload, _save_pictures.button_pressed, strava):
+			# The menu says why; Done then closes without it.
+			_offers_strava = false
+			_show_strava()
+			return
+		if not visible or _path != path:
+			return
 	_close()
+
+
+## The ride is saved; what else Done does is the business of the rider who left.
+func _on_rider_changed() -> void:
+	if visible and not _is_riders():
+		_upload.close_guide()
+		_confirm_discard.hide()
+		hide()
+
+
+## Whether the rider whose ride it is still is the one riding here: the accounts are theirs.
+func _is_riders() -> bool:
+	var id: String = _orqwa.profile().get("id", "")
+	return id == _rider
+
+
+## Strava's tick goes once the ride has been there, or an account of the rider's takes it.
+func _show_strava() -> void:
+	_to_strava.visible = _offers_strava and _upload.needs_guide()
+
+
+func _remember_choices() -> void:
+	_orqwa.set_after_ride(_save_pictures.button_pressed, _to_strava.button_pressed)
 
 
 func _discard() -> void:

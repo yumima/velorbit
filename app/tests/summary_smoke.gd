@@ -169,6 +169,7 @@ func _run() -> void:
 	orqwa.save_profile(rider_id, rider)
 	var title: EditableTitle = summary.get("_title")
 	title.text = "Finish summary test"
+	await _after_ride(orqwa, summary)
 	summary.get_ok_button().pressed.emit()
 	await process_frame
 	_check(start.visible and not summary.visible, "Done returns home")
@@ -212,12 +213,47 @@ func _run() -> void:
 
 	await _finish_and_abort_from_settings(orqwa, start, ride, summary)
 	await _continuation(main, orqwa, start, ride, summary, path)
+	orqwa.set_after_ride(true, true)
 	DirAccess.remove_absolute(path)
 	await _confirm_quit(main, orqwa, start)
 	main.free()
 	if not _failed:
 		print("SUMMARY SMOKE TEST PASSED")
 	quit(1 if _failed else 0)
+
+
+## Pictures and Strava come with Done unless unticked, which is remembered (R427).
+func _after_ride(orqwa: OrqwaApp, summary: RideSummaryDialog) -> void:
+	var strava: CheckBox = summary.get("_to_strava")
+	var pictures: CheckBox = summary.get("_save_pictures")
+	_check(pictures.button_pressed, "the pictures are saved by default")
+	_check(strava.visible and strava.button_pressed, "and the ride goes to Strava by default")
+	var upload: UploadMenu = summary.get("_upload")
+	var guide: StravaUploadDialog = upload.get("_strava_upload")
+	summary.get_ok_button().pressed.emit()
+	await process_frame
+	_check(guide.visible and summary.visible, "Done helps with Strava's page first")
+	# Another ride starting, as a group's does, closes both and opens nothing else.
+	summary.finish_now()
+	await process_frame
+	_check(not guide.visible and not summary.visible, "a new ride takes the summary away")
+	var path: String = summary.get("_path")
+	summary.open(path)
+	_check(not strava.visible, "a ride taken to Strava's page is not taken there again")
+	# Nor from its details, which have a menu of their own.
+	var details: HistoryScreen = summary.get_parent().get_node("HistoryScreen")
+	var own: UploadMenu = details.get("_upload_button")
+	details.open_summary(path)
+	_check(not own.needs_guide(), "nor from its details")
+	var left: Array[bool] = [false]
+	details.closed.connect(func() -> void: left[0] = true, CONNECT_ONE_SHOT)
+	details.open_summary("/nonexistent.fit")
+	await process_frame
+	_check(left[0], "no other ride stands in for one that is not there")
+	summary.open(path)
+	strava.button_pressed = false
+	var after: Dictionary = orqwa.after_ride()
+	_check(after == {"pictures": true, "strava": false}, "the choice is kept: %s" % after)
 
 
 func _pause_and_finish(main: Control, orqwa: OrqwaApp, start: StartPage, ride: RideScreen) -> void:

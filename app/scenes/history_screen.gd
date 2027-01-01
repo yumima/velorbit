@@ -63,6 +63,10 @@ var _export_status: Label = Label.new()
 var _exporting: bool = false
 ## Uploading the ride to the rider's training platforms (R29), each a menu entry.
 var _upload_button: UploadMenu = UploadMenu.new()
+## The ride could not be saved for Strava's upload page: Done closes without it.
+var _strava_failed: bool = false
+## Done was pressed and is at work.
+var _keeping: bool = false
 
 
 func bind(orqwa: OrqwaApp) -> void:
@@ -76,11 +80,16 @@ func bind(orqwa: OrqwaApp) -> void:
 ## discard; `closed` when done.
 func open_summary(path: String) -> void:
 	_summary = true
+	_strava_failed = false
 	_load()
 	for i: int in range(_rides.size()):
 		var ride: Dictionary = _rides[i]
 		if ride["path"] == path:
 			_show_ride(i)
+			return
+	# Another rider's, or gone: never show a different ride as the one just finished.
+	_summary = false
+	closed.emit.call_deferred()
 
 
 ## Reloads the rides of the active rider and shows the newest.
@@ -614,15 +623,59 @@ func _rename() -> void:
 		(_list.get_child(_selected) as Button).text = _list_text(ride)
 
 
-## Done on the summary (R42): the rider keeps the ride, and it goes up to their accounts set
-## to upload automatically (R60). Discarding goes another way.
+## Done on the summary (R42): the rider keeps the ride, and what follows one does (R427).
+## Discarding goes another way.
 func _keep() -> void:
-	_rename()
 	var path: String = _shown_path()
+	if _keeping:
+		return
+	_keeping = true
+	await _keep_shown(path)
+	_keeping = false
+
+
+func _keep_shown(path: String) -> void:
+	_rename()
+	await RideCard.refresh(_orqwa, get_tree(), path)
+	if _leaving(path):
+		return
 	if not path.is_empty():
-		var own_name: String = _rides[_selected]["name"]
-		_orqwa.keep_ride(path, own_name)
+		var ride: Dictionary = _rides[_selected]
+		var after: Dictionary = _orqwa.after_ride()
+		var pictures: bool = after["pictures"]
+		var simulated: bool = ride.get("simulated", false)
+		var strava: bool = after["strava"] and not simulated and not _strava_failed
+		if not await AfterRide.done(_orqwa, _upload_button, pictures, strava):
+			# The page says why; the next Done goes without it.
+			_strava_failed = true
+			return
+		if _leaving(path):
+			return
 	_close()
+
+
+## A group's next ride takes the finished one's details away (R427): kept as with Done, but no
+## browser opens over the new ride.
+func finish_now() -> void:
+	if not visible or not _summary:
+		hide()
+		return
+	var path: String = _shown_path()
+	_rename()
+	var ride: Dictionary = _upload_ride()
+	_summary = false
+	hide()
+	_upload_button.close_guide()
+	if path.is_empty():
+		return
+	await RideCard.refresh(_orqwa, get_tree(), path)
+	var pictures: bool = _orqwa.after_ride()["pictures"]
+	AfterRide.keep(_orqwa, ride, pictures)
+
+
+## Whether the page went on to something else than the finished ride at `path` meanwhile.
+func _leaving(path: String) -> bool:
+	return not _summary or path != _shown_path()
 
 
 ## Back home, as the back button goes (the remote's Back, Escape).

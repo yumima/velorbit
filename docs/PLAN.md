@@ -673,7 +673,8 @@ physically based materials and light, restyled group by group.
   - [ ] Tried on a computer and an Android tablet with weak graphics
   - [ ] The map view see-through, to watch something else behind it
   - [x] No 3D world built for a ride without it, to save memory and preparation on tablets
-- [ ] The ride's pictures saved by default, and its summary shown after a group ride too
+- [x] The ride's pictures saved and Strava's upload page opened by default, and the summary shown
+  after a group ride too (R427)
 - [x] Trees follow graphics quality (R108): Low/Medium/High/Ultra upload about
   12.5/25/50/100 % of the trees and draw them to 600/1,200/2,200/3,240 m. Stable subsets
   keep existing trees as quality rises; View distance overrides their range. Kept worlds

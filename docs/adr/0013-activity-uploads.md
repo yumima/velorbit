@@ -167,3 +167,9 @@ Strava's own free upload page: Velorbit saves the ride's FIT file to the Downloa
 its full path on the clipboard, opens `https://www.strava.com/upload/select` and shows which
 keys paste the path into the page's file picker on this system. Connecting the rider's own
 application stays, labelled as needing a subscription, for automatic uploads.
+
+## Amendment (2026-12-31): Strava after every ride (R427)
+
+**Done** on a ride's summary opens Strava's upload page by itself for riders without a connected
+account, and saves the ride's pictures, unless they untick it. Strava's API still takes no pictures
+(R366), so adding those stays with the rider, connected or not.

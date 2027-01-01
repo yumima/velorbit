@@ -303,6 +303,10 @@ msgstr ""
 msgid "1. Import the GPX route of the ride shown in the video."
 msgstr ""
 
+#: app/ui/strava_upload_dialog.gd
+msgid "1. Tap Choose files.\n2. Pick the file in your Downloads folder."
+msgstr ""
+
 #: app/scenes/analysis_tab.gd
 msgid "1.00 is perfectly steady"
 msgstr ""
@@ -3691,6 +3695,10 @@ msgstr ""
 msgid "Open this page on your other device too, on the same Wi-Fi. Then choose it here."
 msgstr ""
 
+#: app/scenes/ride_summary_dialog.gd
+msgid "Opens Strava's upload page with the ride ready to add. Connect Strava to upload without it."
+msgstr ""
+
 #: app/ui/fitness_chart.gd
 msgid "Optimal"
 msgstr ""
@@ -4509,6 +4517,10 @@ msgstr ""
 
 #: app/ui/ride_pictures.gd
 msgid "Save pictures"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Save the pictures to Downloads on Done"
 msgstr ""
 
 #: app/ui/ride_bar.gd
@@ -5485,6 +5497,10 @@ msgstr ""
 
 #: app/ui/strava_upload_dialog.gd
 msgid "Upload to Strava"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Upload to Strava on Done"
 msgstr ""
 
 #: app/ui/upload_menu.gd

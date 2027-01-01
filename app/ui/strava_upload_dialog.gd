@@ -63,15 +63,17 @@ func _ready() -> void:
 ## Saves the ride at `ride_path` as `title` to the Downloads folder through `orqwa`, then opens
 ## Strava's upload page and shows how to pick the file there. False when it could not be saved
 ## (OrqwaApp says why).
-func start(orqwa: OrqwaApp, ride_path: String, title: String) -> bool:
+func start(orqwa: OrqwaApp, ride_path: String, title: String, with_pictures: bool) -> bool:
 	var folder: String = downloads_folder()
-	_file = folder.path_join(OrqwaApp.ride_export_file_name(title))
-	if not orqwa.export_ride(ride_path, _file):
+	_file = orqwa.export_ride_into(ride_path, folder, title)
+	if _file.is_empty():
 		return false
 	_file_label.text = _file
 	_paste_steps.text = _paste_text()
 	# Strava takes no pictures with an upload: they go beside the file, for Add photos (R366).
-	var pictures: PackedStringArray = orqwa.export_ride_pictures(ride_path, folder, title)
+	var pictures: PackedStringArray = PackedStringArray()
+	if with_pictures:
+		pictures = orqwa.export_ride_pictures(ride_path, folder, title)
 	_pictures.visible = not pictures.is_empty()
 	DisplayServer.clipboard_set(_file)
 	_status.text = tr("The file's full path is copied, ready to paste.")
@@ -96,6 +98,10 @@ static func _paste_text() -> String:
 		"macOS":
 			return TranslationServer.translate(
 				"1. Click Choose files.\n2. Press Shift+Cmd+G, then Cmd+V, then Return twice."
+			)
+		"Android":
+			return TranslationServer.translate(
+				"1. Tap Choose files.\n2. Pick the file in your Downloads folder."
 			)
 		_:
 			return TranslationServer.translate(

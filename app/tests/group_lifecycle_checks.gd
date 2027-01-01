@@ -31,10 +31,38 @@ static func check(tree: SceneTree, verify: Callable) -> void:
 	verify.call(group._end_activity.visible, "the organizer can end the activity for everyone")
 	group._show_status({"phase": "riding", "host": false})
 	verify.call(not group._end_activity.visible, "friends have no organizer end control")
+	await _summary_in_the_lobby(tree, verify, main)
 	main.free()
 	await tree.process_frame
 	await _lobby_controls(tree, verify)
 	await _early_consent(tree, verify)
+
+
+## The organizer ending the activity saves everyone's ride: its summary comes up over the
+## lobby, and goes when the group starts again (R427).
+static func _summary_in_the_lobby(tree: SceneTree, verify: Callable, main: Control) -> void:
+	var app: OrqwaApp = main.get_node("Orqwa")
+	var start: StartPage = main.get_node("StartPage")
+	var ride: RideScreen = main.get_node("RideScreen")
+	var summary: RideSummaryDialog = main.get("_quick_summary")
+	app.connect_fake_trainer(180.0, 85.0)
+	var workout: Dictionary = {"kind": "power", "watts": 150.0}
+	verify.call(app.start_workout(workout, false, false), "a ride to save")
+	var saved: Array[String] = [""]
+	app.ride_saved.connect(func(path: String) -> void: saved[0] = path)
+	await tree.create_timer(2.5).timeout
+	app.finish_ride()
+	app.group_returned.emit()
+	var until: int = Time.get_ticks_msec() + 5000
+	while not summary.visible and Time.get_ticks_msec() < until:
+		await tree.process_frame
+	verify.call(summary.visible and start.visible, "the summary opens over the lobby")
+	verify.call(not summary.exclusive, "leaving the lobby in reach")
+	verify.call(summary.get("_path") == saved[0], "it is the ride just saved")
+	app.group_started.emit(false, true)
+	await _settle(tree)
+	verify.call(ride.visible and not summary.visible, "the group's next ride takes its place")
+	app.delete_ride(saved[0])
 
 
 static func _early_consent(tree: SceneTree, verify: Callable) -> void:
