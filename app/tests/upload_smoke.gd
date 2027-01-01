@@ -15,9 +15,49 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _uploads()
+	await _pictures_on_strava()
 	if not _failed:
 		print("UPLOAD SMOKE TEST PASSED")
 	quit(1 if _failed else 0)
+
+
+## Once an uploaded ride is on Strava, its page opens for the pictures (R432): only for a ride
+## that has some, and not over a ride under way.
+func _pictures_on_strava() -> void:
+	var orqwa: OrqwaApp = OrqwaApp.new()
+	root.add_child(orqwa)
+	var busy: Array[bool] = [true]
+	var pictures: StravaPictures = StravaPictures.new()
+	root.add_child(pictures)
+	pictures.bind(orqwa, func() -> bool: return busy[0])
+	var folder: String = OS.get_user_data_dir().path_join("strava-pictures")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var ride: String = folder.path_join("velorbit-20270101-120000.fit")
+	StravaPictures.expect(orqwa, ride, "Test ride")
+	_check(StravaPictures._expected.is_empty(), "a ride without pictures expects none")
+	_check(orqwa.save_ride_scene(ride, "drone", "jpg".to_utf8_buffer()), "a picture is kept")
+	var url: String = "https://www.strava.com/activities/1"
+	StravaPictures.expect(orqwa, ride, "Test ride")
+	pictures._on_upload_finished(ride, "intervals", url)
+	_check(not StravaPictures._expected.is_empty(), "another platform is not Strava")
+	pictures._on_upload_finished(ride, "strava", url)
+	_check(not pictures.visible, "nothing opens over a ride")
+	busy[0] = false
+	pictures._on_upload_finished(ride, "strava", url)
+	_check(not pictures.visible, "nor later for that ride")
+	StravaPictures.expect(orqwa, ride, "Test ride")
+	pictures._on_upload_finished(ride, "strava", url)
+	await process_frame
+	_check(pictures.visible and pictures._page == url + "/edit", "the ride's page opens")
+	_check(pictures._picture.ends_with("Test ride - drone.jpg"), "with its pictures saved")
+	DirAccess.remove_absolute(pictures._picture)
+	orqwa.set_after_ride(true, false)
+	StravaPictures.expect(orqwa, ride, "Test ride")
+	_check(StravaPictures._expected.is_empty(), "unticked, it does not")
+	orqwa.set_after_ride(true, true)
+	DirAccess.remove_absolute(folder.path_join("velorbit-20270101-120000.drone.jpg"))
+	pictures.free()
+	orqwa.free()
 
 
 ## Rides go up to the rider's training platforms (R29): every platform is listed on the

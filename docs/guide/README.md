@@ -59,7 +59,7 @@ and worlds.
 - [Courses](Courses.md): riding a Ride with GPS link without
   an account, your Ride with GPS routes, and a public route library.
 - [Uploading rides](Uploading-rides.md): Strava without a
-  subscription, and two pictures to post with each ride.
+  subscription, and pictures to post with each ride.
 - [Your ride figures (HUD)](Ride-HUD.md): the gear you ride,
   drawn as a cassette.
 - [App settings](Settings.md): dark or light appearance, and

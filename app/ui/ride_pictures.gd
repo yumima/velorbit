@@ -1,13 +1,13 @@
 class_name RidePictures
 extends HBoxContainer
-## A saved ride's pictures (R366) in its summary: the shot of the world and the summary card
-## as thumbnails, and a button that saves both to the Downloads folder, named after the ride,
+## A saved ride's pictures (R366, R432) in its summary: the shots of the world and the summary
+## card as thumbnails, and a button that saves them to the Downloads folder, named after the ride,
 ## to add to its post by hand, as platforms take no pictures with an uploaded activity.
 
 ## The pictures were saved, or could not be: `text` to show, in `color`.
 signal status(text: String, color: Color)
 
-const THUMBNAIL: Vector2 = Vector2(128, 72)
+const THUMBNAIL: Vector2 = Vector2(104, 58.5)
 
 var _orqwa: OrqwaApp
 var _path: String = ""

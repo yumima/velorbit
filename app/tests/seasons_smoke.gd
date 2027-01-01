@@ -212,8 +212,11 @@ func _clothing() -> void:
 		_check(
 			wheel.rotation.is_equal_approx(wheel_rotation), "changing kit preserves wheel rotation"
 		)
-		var local_body: Node3D = local.find_child("body", true, false) as Node3D
-		_check(not local_body.visible, "changing kit preserves first-person body hiding")
+		var local_body: VisualInstance3D = local.find_child("body", true, false) as VisualInstance3D
+		_check(
+			world._camera.cull_mask & local_body.layers == 0,
+			"changing kit preserves first-person body hiding"
+		)
 		var id: int = peer["id"]
 		peer["id"] = id + 1
 		group.show_riders([peer], 0.0)

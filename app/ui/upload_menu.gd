@@ -153,6 +153,19 @@ func needs_guide() -> bool:
 	return false
 
 
+## Whether Done uploads this ride to the rider's own Strava account (R60).
+func uploads_to_strava() -> bool:
+	var ride: Dictionary = _ride.call()
+	var uploads: Dictionary = ride.get("uploads", {})
+	if ride.is_empty() or uploads.has(STRAVA):
+		return false
+	for account: Dictionary in _orqwa.accounts(_rider()):
+		if account["platform"] == STRAVA:
+			var label: String = account["label"]
+			return not label.is_empty() and account["auto_upload"]
+	return false
+
+
 ## Opens Strava's own upload page with the ride ready to pick there; false if it could not be
 ## saved for that, which `status` tells. Once on its way, `guide_closed` follows. With `pictures`
 ## the ride's pictures are saved beside it.
@@ -186,6 +199,9 @@ func _upload(platform: String) -> void:
 	busy = true
 	var started: bool = _orqwa.upload_ride(path, platform, own_name)
 	busy = false
+	if started and platform == STRAVA:
+		var title: String = ride["title"]
+		StravaPictures.expect(_orqwa, path, title)
 	if started:
 		_started[_key(path, platform)] = true
 		upload_started.emit(platform)

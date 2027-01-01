@@ -172,4 +172,5 @@ application stays, labelled as needing a subscription, for automatic uploads.
 
 **Done** on a ride's summary opens Strava's upload page by itself for riders without a connected
 account, and saves the ride's pictures, unless they untick it. Strava's API still takes no pictures
-(R366), so adding those stays with the rider, connected or not.
+(R366), so adding those stays with the rider, connected or not. Once a connected account has the
+ride, its edit page and the pictures' folder open beside each other (R432).

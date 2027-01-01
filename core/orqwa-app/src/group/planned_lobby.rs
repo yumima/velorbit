@@ -41,6 +41,12 @@ impl Lobby {
     pub(super) fn id(&self) -> &str {
         &self.id
     }
+
+    /// The organizer cancelled the countdown, perhaps before an update saw it begin: the ride
+    /// must not start by itself again.
+    pub(super) fn cancel_countdown(&mut self) {
+        self.begun = true;
+    }
 }
 
 /// What the group's lobby knows of the planned ride it is for.

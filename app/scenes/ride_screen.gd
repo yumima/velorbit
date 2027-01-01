@@ -566,7 +566,8 @@ func _on_world_drawn(on: bool) -> void:
 	_frame_time = 0.0
 	_slow_for = 0.0
 	_slow_frames = 0
-	world_drawn_changed.emit(on)
+	if on or await _shots.before_hiding(_flat):
+		world_drawn_changed.emit(on)
 	_request_navigation_layout()
 
 

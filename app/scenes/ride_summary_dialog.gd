@@ -74,10 +74,6 @@ func _ready() -> void:
 	_pictures.status.connect(_show_upload_status)
 	rows.add_child(_pictures)
 	_save_pictures.text = tr("Save the pictures to Downloads on Done")
-	_to_strava.text = tr("Upload to Strava on Done")
-	_to_strava.tooltip_text = tr(
-		"Opens Strava's upload page with the ride ready to add. Connect Strava to upload without it."
-	)
 	# Close together above the button, so a small window shows both without scrolling.
 	var ticks: VBoxContainer = VBoxContainer.new()
 	ticks.add_theme_constant_override("separation", 0)
@@ -358,9 +354,23 @@ func _is_riders() -> bool:
 	return id == _rider
 
 
-## Strava's tick goes once the ride has been there, or an account of the rider's takes it.
+## Strava's tick is about its upload page, or with the rider's account about the pictures only, as
+## the ride goes up by itself (R432). It goes once the ride has been there.
 func _show_strava() -> void:
-	_to_strava.visible = _offers_strava and _upload.needs_guide()
+	var guided: bool = _upload.needs_guide()
+	_to_strava.visible = (
+		_offers_strava and (guided or (_upload.uploads_to_strava() and _pictures.visible))
+	)
+	if guided:
+		_to_strava.text = tr("Upload to Strava on Done")
+		_to_strava.tooltip_text = tr(
+			"Opens Strava's upload page with the ride ready to add. Connect Strava to upload without it."
+		)
+	else:
+		_to_strava.text = tr("Add the pictures on Strava after the upload")
+		_to_strava.tooltip_text = tr(
+			"Opens the ride on Strava and the pictures' folder. Strava takes no pictures from other apps."
+		)
 
 
 func _remember_choices() -> void:

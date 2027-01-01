@@ -462,11 +462,11 @@ pub fn segments_path(fit: &Path) -> PathBuf {
     fit.with_extension("segments.json")
 }
 
-/// The picture of the world taken on the ride (R366): same name, `.scene.jpg`. Releases
-/// before it list rides by their FIT files, so they leave it be.
+/// The picture of the world taken on the ride from `view` (R366, R432): same name, such as
+/// `.scene.jpg`. Releases before it list rides by their FIT files, so they leave it be.
 #[must_use]
-pub fn scene_path(fit: &Path) -> PathBuf {
-    fit.with_extension("scene.jpg")
+pub fn view_path(fit: &Path, view: &str) -> PathBuf {
+    fit.with_extension(format!("{view}.jpg"))
 }
 
 /// The ride's summary card (R366), which keeps the route's ends to itself (R367): same name,
@@ -483,7 +483,7 @@ pub fn whole_route_card_path(fit: &Path) -> PathBuf {
     fit.with_extension("card.png")
 }
 
-/// Writes one of a ride's pictures (R366), atomically: `path` is [`scene_path`] or
+/// Writes one of a ride's pictures (R366), atomically: `path` is [`view_path`] or
 /// [`card_path`].
 ///
 /// # Errors

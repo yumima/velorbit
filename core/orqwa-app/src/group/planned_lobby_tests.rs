@@ -176,6 +176,32 @@ fn the_countdown_takes_the_last_minute_and_cancelled_it_does_not_begin_again() {
 }
 
 #[test]
+fn a_countdown_cancelled_before_an_update_saw_it_does_not_begin_again() {
+    let (one, two) = (Directory::new(), Directory::new());
+    let (mut host, mut idle) = (rider(&one), rider(&two));
+    plan(&mut host, 5 * MINUTE);
+    wait(&mut host, &mut idle, |host, _| {
+        host.group().prepared && host.can_ride()
+    });
+    host.group_ready(true).unwrap();
+    wait(&mut host, &mut idle, |host, _| lobby(host).can_start);
+    until(&mut host, Duration::from_secs(58));
+    host.update(Duration::from_millis(16));
+    let follows = |host: &App, counting: bool| {
+        let limit = Instant::now() + Duration::from_secs(20);
+        while host.group().start.is_some() != counting {
+            assert!(Instant::now() < limit, "the group does not follow");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    };
+    follows(&host, true);
+    host.group_end_activity().unwrap();
+    follows(&host, false);
+    host.update(Duration::from_millis(16));
+    assert!(lobby(&host).left.is_none(), "the organizer starts it");
+}
+
+#[test]
 fn a_lobby_waits_for_a_ride_to_end_and_stays_closed_once_left() {
     let (one, two) = (Directory::new(), Directory::new());
     let (mut host, mut idle) = (rider(&one), rider(&two));

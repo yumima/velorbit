@@ -840,8 +840,9 @@ struct ActiveRide {
     /// Where along the route the shot of the world is due (R366); `None` without a route or
     /// once passed or taken.
     picture_spot: Option<Meters>,
-    /// The shot of the world (R366), as the front end took it, saved with the ride.
-    picture: Option<Vec<u8>>,
+    /// The shots of the world (R366, R432), as the front end took them, by their view: one of
+    /// [`pictures::VIEWS`]. Saved with the ride.
+    pictures: HashMap<String, Vec<u8>>,
 }
 
 /// The share of the pedalling time the trainer may fall short of the gear before the ride's
@@ -4985,7 +4986,7 @@ impl App {
             short: Duration::ZERO,
             speed_from_gears: gear_speed,
             picture_spot,
-            picture: None,
+            pictures: HashMap::new(),
             solo_course,
             group_activity: None,
             auto_pause: auto_pause::AutoPause::default(),
@@ -5242,10 +5243,10 @@ impl App {
             });
         let mut lost_times = None;
         if saved.is_ok() {
-            if let Some(jpg) = active.picture.take()
-                && let Err(error) = rides::save_picture(&rides::scene_path(&path), &jpg)
-            {
-                warn!(%error, "cannot save the ride's picture");
+            for (view, jpg) in active.pictures.drain() {
+                if let Err(error) = rides::save_picture(&rides::view_path(&path, &view), &jpg) {
+                    warn!(%error, "cannot save the ride's picture");
+                }
             }
             let route = active.ride.route();
             let finished = active.ride.is_finished();
@@ -5854,7 +5855,9 @@ impl App {
         })?;
         let _ = std::fs::remove_file(rides::metadata_path(fit));
         let _ = std::fs::remove_file(rides::segments_path(fit));
-        let _ = std::fs::remove_file(rides::scene_path(fit));
+        for view in pictures::VIEWS {
+            let _ = std::fs::remove_file(rides::view_path(fit, view));
+        }
         let _ = std::fs::remove_file(rides::card_path(fit));
         let _ = std::fs::remove_file(rides::whole_route_card_path(fit));
         self.restore_discarded_continuation(fit)?;
@@ -5889,39 +5892,41 @@ impl App {
         })
     }
 
-    /// Keeps `jpg`, the shot of the world the front end took (R366), to save with the ride; a
-    /// later shot replaces it. Without a ride, nothing.
-    pub fn keep_ride_picture(&mut self, jpg: Vec<u8>) {
-        if let Some(active) = &mut self.ride {
-            active.picture_spot = None;
-            active.picture = Some(jpg);
+    /// Keeps `jpg`, the shot of the world the front end took from `view`, one of
+    /// [`pictures::VIEWS`] (R366, R432), to save with the ride; a later one replaces it. Without a
+    /// ride, nothing.
+    pub fn keep_ride_picture(&mut self, view: &str, jpg: Vec<u8>) {
+        if let Some(active) = &mut self.ride
+            && pictures::VIEWS.contains(&view)
+        {
+            active.pictures.insert(view.to_owned(), jpg);
         }
     }
 
-    /// Whether the ride under way has its shot of the world yet (R366): without one, the front
-    /// end takes it as the ride ends.
+    /// Whether the ride under way has its shot of the world from `view` yet (R366): without
+    /// one, the front end takes it as the ride ends.
     #[must_use]
-    pub fn ride_has_picture(&self) -> bool {
+    pub fn ride_has_picture(&self, view: &str) -> bool {
         self.ride
             .as_ref()
-            .is_some_and(|active| active.picture.is_some())
+            .is_some_and(|active| active.pictures.contains_key(view))
     }
 
-    /// Saves `jpg` as the shot of the world of the ride `fit`, saved without one (R427): the
-    /// organizer ended the group's activity before it was taken.
+    /// Saves `jpg` as the shot of the world from `view` of the ride `fit`, saved without it
+    /// (R427): the organizer ended the group's activity before it was taken.
     ///
     /// # Errors
     /// [`AppError::Reported`] if it cannot be written.
-    pub fn save_ride_scene(&self, fit: &Path, jpg: &[u8]) -> Result<(), AppError> {
-        let path = rides::scene_path(fit);
+    pub fn save_ride_scene(&self, fit: &Path, view: &str, jpg: &[u8]) -> Result<(), AppError> {
+        let path = rides::view_path(fit, view);
         rides::save_picture(&path, jpg)
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveFile, e).arg(path.display())))
     }
 
-    /// Whether the saved ride `fit` has its shot of the world (R366).
+    /// Whether the saved ride `fit` has its shot of the world from `view` (R366).
     #[must_use]
-    pub fn ride_has_scene(fit: &Path) -> bool {
-        rides::scene_path(fit).is_file()
+    pub fn ride_has_scene(fit: &Path, view: &str) -> bool {
+        rides::view_path(fit, view).is_file()
     }
 
     /// Saves `png`, the summary card the front end drew of the saved ride `fit` (R366).
@@ -5937,7 +5942,7 @@ impl App {
     }
 
     /// Copies the ride `fit`'s pictures (R366) into `folder`, named after `title` as its FIT
-    /// file is exported (R50); returns where they went, the shot first.
+    /// file is exported (R50); returns where they went, the shots first.
     ///
     /// # Errors
     /// [`AppError::Reported`] if one cannot be copied.
@@ -5949,10 +5954,7 @@ impl App {
     ) -> Result<Vec<PathBuf>, AppError> {
         let names = pictures::export_names(&rides::export_file_name(title));
         let mut saved = Vec::new();
-        for (from, name) in [rides::scene_path(fit), rides::card_path(fit)]
-            .into_iter()
-            .zip(names)
-        {
+        for (from, name) in pictures::paths(fit).into_iter().zip(names) {
             if !from.is_file() {
                 continue;
             }
@@ -9974,8 +9976,11 @@ mod tests {
                         let distance = app.ride_state().unwrap().distance.0;
                         let half = app.route().unwrap().length().0 / 2.0;
                         assert!((half..half + 50.0).contains(&distance), "{distance} m");
-                        assert!(!app.ride_has_picture());
-                        app.keep_ride_picture(b"jpg".to_vec());
+                        assert!(!app.ride_has_picture("scene"));
+                        for view in pictures::VIEWS {
+                            app.keep_ride_picture(view, view.as_bytes().to_vec());
+                        }
+                        app.keep_ride_picture("other", b"jpg".to_vec());
                     }
                     AppEvent::RideFinished => finished = true,
                     _ => {}
@@ -9987,11 +9992,16 @@ mod tests {
         }
         assert!(finished);
         assert_eq!(due, 1, "once");
-        assert!(app.ride_has_picture());
+        assert!(app.ride_has_picture("drone") && !app.ride_has_picture("other"));
         app.finish_ride();
 
         let fit = app.history()[0].fit.clone();
-        assert_eq!(std::fs::read(rides::scene_path(&fit)).unwrap(), b"jpg");
+        for view in pictures::VIEWS {
+            assert_eq!(
+                std::fs::read(rides::view_path(&fit, view)).unwrap(),
+                view.as_bytes()
+            );
+        }
         app.save_ride_card(&fit, b"png").unwrap();
         let out = dir.join("out");
         std::fs::create_dir_all(&out).unwrap();
@@ -10000,6 +10010,8 @@ mod tests {
             saved,
             [
                 out.join("Test loop - scene.jpg"),
+                out.join("Test loop - rider.jpg"),
+                out.join("Test loop - drone.jpg"),
                 out.join("Test loop - card.png")
             ]
         );

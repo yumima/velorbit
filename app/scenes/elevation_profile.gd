@@ -331,6 +331,18 @@ static func band_color(grade_percent: float) -> Color:
 	return nearest[1]
 
 
+## The colours of `profile`'s bands, as [method _bands] gives them, for gradients over `window_m`.
+static func bands_of(profile: PackedVector2Array, window_m: float) -> PackedColorArray:
+	var drawn: ElevationProfile = ElevationProfile.new()
+	drawn._profile = profile
+	var length: float = profile[profile.size() - 1].x - profile[0].x
+	var colors: PackedColorArray = drawn._bands(
+		point_grades(profile, window_m), length * MIN_BAND_SHARE
+	)
+	drawn.free()
+	return colors
+
+
 ## The band's colour from each point to the next. While a band is shorter than `shortest_m`, it
 ## joins the neighbour nearer in gradient, and both take the colour of their average: a climb in
 ## short steps becomes one band of its own rather than part of the flat before it.

@@ -2241,36 +2241,40 @@ impl OrqwaApp {
         to
     }
 
-    /// Keeps `jpg`, the shot of the world taken on the ride under way, to save with it (R366).
+    /// Keeps `jpg`, the shot of the world taken from `view` (`scene`, `rider` or `drone`) on the
+    /// ride under way, to save with it (R366, R432).
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
-    fn keep_ride_picture(&mut self, jpg: PackedByteArray) {
+    fn keep_ride_picture(&mut self, view: GString, jpg: PackedByteArray) {
         if let Some(app) = self.app.as_mut() {
-            app.keep_ride_picture(jpg.to_vec());
+            app.keep_ride_picture(&view.to_string(), jpg.to_vec());
         }
     }
 
-    /// Whether the ride under way has its shot of the world yet (R366).
+    /// Whether the ride under way has its shot of the world from `view` yet (R366).
     #[func]
-    fn ride_has_picture(&self) -> bool {
-        self.app.as_ref().is_some_and(App::ride_has_picture)
+    #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
+    fn ride_has_picture(&self, view: GString) -> bool {
+        self.app
+            .as_ref()
+            .is_some_and(|app| app.ride_has_picture(&view.to_string()))
     }
 
-    /// Saves `jpg` as the shot of the world of the ride saved at `path` without one (R427);
+    /// Saves `jpg` as the shot from `view` of the ride saved at `path` without it (R427);
     /// emits `failed` on errors.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
-    fn save_ride_scene(&mut self, path: GString, jpg: PackedByteArray) -> bool {
+    fn save_ride_scene(&mut self, path: GString, view: GString, jpg: PackedByteArray) -> bool {
         let path = PathBuf::from(path.to_string());
-        self.command(|app| app.save_ride_scene(&path, jpg.as_slice()))
+        self.command(|app| app.save_ride_scene(&path, &view.to_string(), jpg.as_slice()))
     }
 
-    /// Whether the ride saved at `path` has its shot of the world (R366).
+    /// Whether the ride saved at `path` has its shot of the world from `view` (R366).
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     #[allow(clippy::unused_self)] // a #[func] is called on the node
-    fn ride_has_scene(&self, path: GString) -> bool {
-        App::ride_has_scene(std::path::Path::new(&path.to_string()))
+    fn ride_has_scene(&self, path: GString, view: GString) -> bool {
+        App::ride_has_scene(std::path::Path::new(&path.to_string()), &view.to_string())
     }
 
     /// Saves `png`, the summary card drawn of the saved ride at `path` (R366); emits `failed`
@@ -2282,7 +2286,7 @@ impl OrqwaApp {
         self.command(|app| app.save_ride_card(&path, png.as_slice()))
     }
 
-    /// The pictures of the ride at `path` (R366) that exist: its shot, then its card.
+    /// The pictures of the ride at `path` (R366) that exist: its shots, then its card.
     #[func]
     #[allow(clippy::needless_pass_by_value)] // #[func] parameters are passed by value from Godot
     #[allow(clippy::unused_self)] // a #[func] is called on the node
