@@ -139,7 +139,9 @@ func begin(options: Dictionary) -> void:
 	_bar.folded = _orqwa.ride_bar_folded()
 	_workout = options.get("workout", {})
 	var on_its_own: bool = not _workout.is_empty() and not options.get("on_course", false)
-	_flat.begin(not on_its_own and not _orqwa.riding_along_video(), on_its_own, _orqwa.draw_3d())
+	_flat.begin(
+		not on_its_own and not _orqwa.riding_along_video(), on_its_own, _orqwa.can_draw_world()
+	)
 	_cameras.begin(_flat.visible and not _flat.flat)
 	var max_heart_rate: float = _orqwa.profile().get("max_heart_rate_bpm", 185.0)
 	_charts.begin(max_heart_rate)
@@ -779,6 +781,12 @@ func _play_chime() -> void:
 func _watch_frame_time(delta: float) -> void:
 	if _budget_noted or _simulating or not _world.visible or is_overlay():
 		return
+	if not get_window().has_focus():
+		# The system may slow a window down behind another one.
+		_frame_time = 0.0
+		_slow_for = 0.0
+		_slow_frames = 0
+		return
 	_frame_time = lerpf(_frame_time if _frame_time > 0.0 else delta, delta, 0.05)
 	var slow: bool = _frame_time > FRAME_BUDGET_S
 	_slow_for = _slow_for + delta if slow else 0.0
@@ -795,6 +803,10 @@ func _watch_frame_time(delta: float) -> void:
 			_show_toast(
 				tr("3D runs slowly here: turn it off at the lower right for a smoother ride.")
 			)
+	else:
+		_budget_noted = false
+		_slow_for = 0.0
+		_slow_frames = 0
 
 
 func _set_time_scale(scale: float) -> void:

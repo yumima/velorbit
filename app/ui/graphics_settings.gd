@@ -269,7 +269,9 @@ func _benchmark_finished(result: Dictionary) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_show_quality_note()
-		show_power()
+		# The rider's language may be set before the page is bound.
+		if _orqwa != null:
+			show_power()
 
 
 ## The app's own window: the settings are a dialog, a window of their own.
