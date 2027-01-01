@@ -96,6 +96,8 @@ func _act() -> void:
 			devices_requested.emit()
 		"start":
 			_orqwa.group_start()
+		"start_planned":
+			_orqwa.start_planned_now()
 		"enter":
 			_orqwa.group_enter()
 
@@ -116,6 +118,7 @@ func show_status(
 	var rejoin: bool = status.get("can_rejoin", false) and not status.get("reply_expired", false)
 	# A ride going on alone is taken up by itself once the group's activity is ready (#536).
 	var rides_alone: bool = status.get("rides_alone", false)
+	var planned: Dictionary = status.get("planned", {})
 	_show_progress(status, percent)
 	_action = ""
 	if late and not underway:
@@ -123,19 +126,24 @@ func show_status(
 	elif not underway and not trainer:
 		_action = "devices"
 	elif not underway and host:
-		_action = "start"
+		# A planned ride starts with the riders who are ready (R425).
+		_action = "start" if planned.is_empty() else "start_planned"
 	if (_action == "devices" and not devices) or rides_alone or rejoin:
 		_action = ""
 	var labels: Dictionary[String, String] = {
 		"devices": tr("Connect your trainer"),
 		"start": tr("Start group ride"),
+		"start_planned": tr("Start now"),
 		"enter": tr("Join ride now"),
 	}
 	_main.visible = not _action.is_empty() and not can_retry and reconnect <= 0.0
 	_main.text = labels.get(_action, "")
+	# A planned ride has its own way to call it off (R425).
 	# Also before the start, while friends still download or build what is shared (#556).
 	_cancel.visible = (
-		host and (phase == "countdown" or status.get("can_cancel", false)) and reconnect <= 0.0
+		host
+		and (phase == "countdown" or (planned.is_empty() and status.get("can_cancel", false)))
+		and reconnect <= 0.0
 	)
 	_cancel.size_flags_horizontal = (
 		Control.SIZE_SHRINK_END if _main.visible else Control.SIZE_EXPAND_FILL
@@ -144,6 +152,7 @@ func show_status(
 	_main.disabled = (
 		entering
 		or (_action == "start" and not status.get("can_start", false))
+		or (_action == "start_planned" and not planned.get("can_start", false))
 		or (_action == "enter" and not status.get("can_enter", false))
 	)
 	_retry.visible = can_retry and reconnect <= 0.0
@@ -230,6 +239,9 @@ func _show_line(status: Dictionary, organizer: String, reconnect: float) -> void
 	elif ready and not underway:
 		good = true
 		text = tr("You're ready. %s starts the ride.") % organizer
+		var planned: Dictionary = status.get("planned", {})
+		if planned.get("left_s", -1.0) >= 0.0:
+			text = tr("You're ready. The ride starts by itself.")
 	if status.get("can_retry", false):
 		text = tr("Download stopped. Try again when you're ready.")
 	if status.get("entering", false):

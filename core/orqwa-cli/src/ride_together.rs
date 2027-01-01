@@ -322,6 +322,7 @@ impl Others {
             | LobbyEvent::Away { .. }
             | LobbyEvent::Back { .. }
             | LobbyEvent::Reconnecting { .. }
+            | LobbyEvent::Planned { .. }
             | LobbyEvent::Reconnected => {}
         }
     }

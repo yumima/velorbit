@@ -24,8 +24,10 @@ use tokio::sync::{mpsc, watch};
 pub mod connection;
 mod handover;
 mod notices;
+pub mod planned_lobby;
 mod preview;
 mod runtime;
+pub mod schedule;
 #[cfg(test)]
 mod tests;
 use runtime::Command;
@@ -208,6 +210,9 @@ impl Phase {
 #[derive(Clone)]
 #[allow(clippy::struct_excessive_bools)] // presentation of independent readiness and local audio gates
 pub struct Snapshot {
+    /// When the planned ride starts (R425), as the organizer last told the group; `None`
+    /// without a time and from the countdown on.
+    pub planned_start: Option<std::time::Instant>,
     /// Current phase.
     pub phase: Phase,
     /// Whether this rider owns the lobby.
@@ -369,6 +374,7 @@ pub struct Snapshot {
 impl Default for Snapshot {
     fn default() -> Self {
         Self {
+            planned_start: None,
             phase: Phase::Idle,
             host: false,
             invite: String::new(),
@@ -544,6 +550,8 @@ impl Snapshot {
         self.late
             && self.prepared
             && self.phase == Phase::Ready
+            // Called late during a planned ride's countdown, nobody rides yet (R425).
+            && self.start.is_none_or(|start| Instant::now() >= start)
             && !self.entering
             && self.entry.is_none()
     }
@@ -614,6 +622,23 @@ impl Snapshot {
                 .enumerate()
                 .filter(|(_, r)| r.is_some())
                 .all(|(id, _)| self.ready[id])
+    }
+    /// A planned ride (R425) starts with the organizer alone ready; the others join late.
+    #[must_use]
+    pub fn can_start_planned(&self) -> bool {
+        self.host
+            && self.prepared
+            && self.start.is_none()
+            && self.selection.is_some()
+            && self.ready[usize::from(self.me)]
+    }
+    /// Connected and before the countdown.
+    pub(crate) fn in_lobby(&self) -> bool {
+        self.start.is_none()
+            && matches!(
+                self.phase,
+                Phase::Waiting | Phase::Downloading | Phase::Preparing | Phase::Ready
+            )
     }
 }
 pub(crate) struct Running {

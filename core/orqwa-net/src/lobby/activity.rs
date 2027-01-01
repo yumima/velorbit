@@ -56,6 +56,8 @@ pub(super) struct Activities {
     assistance: Assistance,
     started: bool,
     ended_revision: u64,
+    /// When a planned ride starts (R425), until the countdown.
+    planned: Option<Instant>,
 }
 impl Activities {
     pub(super) fn new(enabled: bool, organizer: RiderId) -> Result<Self, LobbyError> {
@@ -75,6 +77,7 @@ impl Activities {
             assistance: Assistance::default(),
             started: false,
             ended_revision: 0,
+            planned: None,
         })
     }
     pub(super) fn joined(&mut self, id: RiderId) -> Result<(), LobbyError> {
@@ -134,10 +137,18 @@ impl Activities {
         self.ready[slot] = ready;
         Ok(())
     }
-    pub(super) fn start(&mut self) -> Result<(), LobbyError> {
+    /// `planned` starts with the riders who are ready (R425), otherwise all must be.
+    pub(super) fn start(&mut self, planned: bool) -> Result<(), LobbyError> {
         if self.enabled {
-            self.lobby.start()?;
+            if planned {
+                self.lobby.start_planned()?;
+            } else {
+                self.lobby.start()?;
+            }
+        } else if planned {
+            return Err(LobbyError::Protocol);
         }
+        self.planned = None;
         // The activity is frozen: nothing is left to choose, so nothing to preview.
         self.started = true;
         self.shown.send_replace(None);
@@ -181,6 +192,24 @@ impl Activities {
         self.announced = (current, Some(now));
         Some(Message::Preview(current))
     }
+    /// Sets when the planned ride starts (R425), or that no time is set; the control for riders.
+    ///
+    /// # Errors
+    /// Returns [`LobbyError::Protocol`] outside an app lobby or from the countdown on.
+    pub(super) fn plan(&mut self, at: Option<Instant>) -> Result<Message, LobbyError> {
+        if !self.enabled || self.started {
+            return Err(LobbyError::Protocol);
+        }
+        let left = time_left(at);
+        if left.is_some_and(|left| left > MAX_PLANNED) {
+            return Err(LobbyError::Protocol);
+        }
+        self.planned = at;
+        Ok(Message::Planned(left))
+    }
+    pub(super) fn is_ready(&self, id: usize) -> bool {
+        self.ready[id]
+    }
     pub(super) fn can_enter(&self, id: RiderId, revision: u64) -> bool {
         self.enabled
             && self.ready[usize::from(id.value())]
@@ -213,6 +242,9 @@ impl Activities {
         if self.enabled && self.assistance != Assistance::default() {
             messages.push(Message::Assistance(self.assistance));
         }
+        if self.planned.is_some() {
+            messages.push(Message::Planned(time_left(self.planned)));
+        }
         if let Some(selected) = self.lobby.selection() {
             messages.push(Message::Selection(selected.clone()));
             for (id, ready) in self.ready.iter().enumerate() {
@@ -223,6 +255,14 @@ impl Activities {
         }
         messages
     }
+}
+
+/// The longest time to a planned start that is told to riders.
+pub const MAX_PLANNED: Duration = Duration::from_hours(24);
+
+/// How long until `at`, which is what riders are told: their clocks may differ.
+fn time_left(at: Option<Instant>) -> Option<Duration> {
+    at.map(|at| at.saturating_duration_since(Instant::now()))
 }
 
 /// Serves one request for the selected activity or the preview, cancelled when that changes.

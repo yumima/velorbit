@@ -33,6 +33,10 @@ pub(super) enum Command {
     Preparing(u8),
     Ready(bool),
     Start,
+    /// Starts a planned ride (R425) after this countdown with the riders who are ready.
+    StartPlanned(Duration),
+    /// Tells the group when the planned ride starts.
+    Plan(Option<std::time::Instant>),
     End(u64),
     Enter,
     WorkoutPause(bool),
@@ -580,6 +584,19 @@ async fn run_inner(
                         session.ready(snapshot.selection.as_ref().ok_or("Select an activity first.")?.revision,ready).await
                     }
                     Command::Start => start(&session,snapshot).await,
+                    Command::StartPlanned(countdown) => {
+                        // Taken back or started while the command was on its way: nothing to do.
+                        if !snapshot.can_start_planned() {continue;}
+                        let Session::Host(lobby) = &session else {continue;};
+                        match lobby.start_planned(countdown).await {
+                            Ok(at) => {snapshot.start = Some(at.into_std()); snapshot.planned_start = None; snapshot.phase = Phase::Countdown; Ok(())}
+                            Err(error) => Err(error.to_string()),
+                        }
+                    }
+                    Command::Plan(at) => {
+                        if snapshot.start.is_some() {continue;}
+                        match &session {Session::Host(lobby) => lobby.plan(at.map(Into::into)).await.map_err(|error| error.to_string()), Session::Join(_) => Ok(())}
+                    }
                     Command::End(revision) => async {
                         if snapshot.host && snapshot.selection.as_ref().is_some_and(|s| s.revision == revision) {
                             handover.cancel(&session,snapshot)?;
@@ -805,8 +822,9 @@ async fn run_inner(
                 }
                 Some(LobbyEvent::Preview(id)) => previews.named(snapshot, id),
                 Some(LobbyEvent::Assistance(rules)) => if snapshot.start.is_none() {snapshot.assistance = rules;},
-                Some(LobbyEvent::Start {at}) => {snapshot.start = Some(at.into_std()); snapshot.phase = Phase::Countdown; previews.named(snapshot, None);}
-                Some(LobbyEvent::Running {at}) => {snapshot.start = Some(at.into_std()); snapshot.late = true; previews.named(snapshot, None);}
+                Some(LobbyEvent::Planned {at}) => if snapshot.start.is_none() {snapshot.planned_start = at.map(tokio::time::Instant::into_std);},
+                Some(LobbyEvent::Start {at}) => {snapshot.planned_start = None; snapshot.start = Some(at.into_std()); snapshot.phase = Phase::Countdown; previews.named(snapshot, None);}
+                Some(LobbyEvent::Running {at}) => {snapshot.planned_start = None; snapshot.start = Some(at.into_std()); snapshot.late = true; previews.named(snapshot, None);}
                 Some(LobbyEvent::Entry {revision,progress}) => {
                     if snapshot.entering && snapshot.selection.as_ref().is_some_and(|selected| selected.revision == revision) {
                         snapshot.entering = false;
@@ -840,7 +858,7 @@ async fn run_inner(
                         let mut gate=request.voice_controls.port.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                         if let Some(old)=&port {old.enable(false);}
                         audio.abort_all(); audio=JoinSet::new(); let previous=voice.take(); snapshot.voice=false;snapshot.voice_pending=false;snapshot.microphone=false;
-                        session=replacement;
+                        session=replacement; snapshot.planned_start=None;
                         port=match &mut session {Session::Host(l)=>l.take_voice(),Session::Join(l)=>l.take_voice()};
                         gate.clone_from(&port);drop(gate);
                         session.state(*local.borrow());
@@ -1005,6 +1023,7 @@ fn end(snapshot: &mut Snapshot) {
     snapshot.voice_pending = false;
     snapshot.microphone = false;
     snapshot.start = None;
+    snapshot.planned_start = None;
     snapshot.phase = Phase::Ended;
     snapshot.states.fill(None);
     snapshot.latencies.fill(None);
@@ -1239,7 +1258,7 @@ async fn download(
     Ok((course, workout))
 }
 
-fn course_key(path: &Path) -> Result<CourseKey, orqwa_storage::course::CourseError> {
+pub(super) fn course_key(path: &Path) -> Result<CourseKey, orqwa_storage::course::CourseError> {
     orqwa_storage::course::key_material(path).map(|material| CourseKey::of(&material))
 }
 

@@ -713,3 +713,62 @@ downloads end, and their apps cancel world building as for any end. The organize
 drops a newer choice still being hashed, so nothing ended is shared afterwards. A delayed or
 repeated end still cannot touch a later revision. The control and its meaning are unchanged, so
 no protocol or invitation version change; no endpoint, service or dependency changes.
+
+### Scheduled rides — 2026-12-31
+
+R425 lets the organizer set a start days ahead. Two facts shape it. STUN tells a computer its own
+public address and connects nobody, and an invitation carries that address with a per-ride
+certificate pin. Home routers forget an idle mapping within minutes and providers change
+addresses, so an invitation made days ahead would not work. The decision against a rendezvous
+server stands.
+
+- **Codes of their own.** A plan (`velorbit-plan:`) holds a random schedule ID, a revision, the
+  start in UTC, the organizer, the activity's name, the course's key, whether it was cancelled
+  and who is joining. An answer
+  (`velorbit-answer:`) holds the schedule ID, the start it is for, a random ID of the friend for
+  this plan, their name and yes or no. Neither has addresses, certificates or credentials, and
+  neither is proof of who sent it: they fill a list and admit nobody. They have a version apart
+  from the group protocol's, as an update between plan and ride must not void them. The live
+  invitation, made when the lobby opens, adds the schedule ID so that a friend's app can match it
+  to the plan; admission still rests on the ride's certificate and the reply.
+- **The timer is in Rust**, beside the group owner. Planned rides are `group-rides.json` in
+  a folder of this computer (`paths::computer_dir`), not in the data directory: riders may share
+  that between computers (R30), and two would open the same lobby. Nor are they in the cache beside
+  `computer.toml`, which Android or a cleaner may empty: plans and answers exist nowhere else. It compares the system clock with the UTC start on every poll instead of sleeping
+  until it, so a suspended computer or corrected clock cannot leave it wrong. The countdown keeps
+  using the monotonic target and RTT alignment of ADR 0035; friends' clocks never decide a start.
+- **Opening the lobby** at 15 minutes is the existing host start with the planned mode and
+  activity. Scheduling is the organizer's consent to it. STUN is asked then, not before, and the
+  existing keepalive holds the mapping.
+- **The countdown** is `Lobby::start` with 60 seconds, the longest it already accepts.
+- **Readiness changes.** `can_start` requires every participant. A scheduled start requires only
+  the organizer; friends not ready become late joiners through the existing Running, Enter and
+  Entry controls. The authority decides who is in at the moment it freezes the selection, so that
+  a rider becoming ready just then is not both.
+  Two rules of an ordinary start give way too: every rider in the roster counts as entered,
+  and one reconnecting keeps the start waiting (#434). Here only ready riders have entered, and
+  a reconnecting one keeps their seat and joins late.
+- **New controls** tell the lobby its start time and changes to it. Protocol, invitation version
+  and ALPN go up together, as before.
+- **No background service.** The app does not start itself or wake the computer.
+
+- **Waiting for the organizer.** Once the start has come and they are not ready, the time is taken
+  back and friends read that they wait. Marking ready then starts the ordinary five-second
+  countdown with whoever is ready: everyone is waiting for exactly that. Delay counts from the start,
+  or from now once it has passed.
+- **After a cancelled countdown** the lobby has no time any more, and the organizer starts with
+  Start now. After the ride, or once a friend has taken over, what follows starts as in any group.
+- **A lobby the organizer left is not opened again by itself.** One that is due waits for a solo ride,
+  also while its world is made, and for another group, unless that group has ended. While it is
+  open, the ride is changed in the lobby, not in the list; cancelling it ends the group.
+- **The plan is over once its group rides:** it leaves the lists of everyone riding.
+- **The time shown is the day's own.** Godot knows only today's offset from UTC, so the app asks the
+  system's C library, which needs no new dependency. A ride planned across the change to summer
+  time starts at the hour chosen.
+
+Delivery in three steps: (1) the plan code, stored schedule and timer, with a test clock;
+(2) the protocol, partial readiness and automatic start; (3) the pages, translations and guide.
+
+Rejected: a long-lived invitation, for the reasons above; and a rendezvous service, which would
+remove the exchange of codes in the last fifteen minutes but must be run, paid for and protected.
+It can be looked at again if that exchange proves the obstacle.

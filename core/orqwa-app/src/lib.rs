@@ -29,6 +29,7 @@ mod import;
 mod kept;
 mod leaving;
 pub mod library;
+pub mod local_time;
 pub mod media;
 pub mod memory;
 pub mod moments;
@@ -365,6 +366,13 @@ pub enum AppEvent {
     GroupReturnedToLobby,
     /// Someone's connection to the group dropped, came back or ended (R249).
     GroupConnection(group::ConnectionNotice),
+    /// A planned group ride's lobby is due, its countdown is, or its start has passed (R425).
+    PlannedRideDue {
+        /// The ride, as [`App::planned_rides`] lists it.
+        id: String,
+        /// What is due.
+        stage: group::schedule::Stage,
+    },
     /// A prepared group ride reached its common start target.
     GroupRideStarted {
         /// The activity has a course.
@@ -1145,6 +1153,8 @@ pub struct App {
     uploads: uploads::UploadState,
     updates: updates::UpdateState,
     route_library: route_library::LibraryState,
+    /// Group rides planned ahead (R425).
+    planned: group::schedule::Planned,
     /// The maps the cards asked for (R408).
     card_maps: card_maps::CardMaps,
     /// Map detail's downloads (ADR 0033).
@@ -1278,6 +1288,7 @@ impl App {
             uploads: uploads::UploadState::new(uploads::platforms()),
             updates: updates::UpdateState::default(),
             route_library: route_library::LibraryState::default(),
+            planned: group::schedule::Planned::default(),
             card_maps: card_maps::CardMaps::default(),
             detail: detail::DetailState::default(),
             data_dir,
@@ -1515,6 +1526,7 @@ impl App {
         self.revoke_accounts(id);
         profiles::delete(&self.data_dir, id)
             .map_err(|e| AppError::Reported(Failure::new(Kind::DeleteProfile, e)))?;
+        self.forget_planned_rides(id);
         if self.profile.id == id {
             self.select_profile(&next.id)?;
         }
@@ -6266,6 +6278,11 @@ impl App {
     fn poll_jobs(&mut self, events: &mut Vec<AppEvent>) {
         self.poll_updates();
         self.poll_route_library();
+        let now = SystemTime::now();
+        #[cfg(test)]
+        let now = self.planned.now().max(now);
+        self.poll_planned_rides(now, events);
+        self.poll_planned_lobby(now, events);
         self.poll_card_maps();
         while let Ok(result) = self.jobs_rx.try_recv() {
             match result {

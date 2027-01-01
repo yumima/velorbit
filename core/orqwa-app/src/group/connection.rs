@@ -23,6 +23,8 @@ pub struct InvitationPreview {
     pub organizer: String,
     /// Where the organizer said everyone rides, which joining follows (R197).
     pub mode: ConnectionMode,
+    /// The planned ride it is for (R425), by its id in [`App::planned_rides`].
+    pub plan: Option<String>,
 }
 
 /// Inspection only: connecting rechecks the policy the invitation's setup permits, and
@@ -104,6 +106,7 @@ pub fn invitation(text: &str) -> Result<InvitationPreview, AppError> {
     Ok(InvitationPreview {
         organizer: invite.host,
         mode: invite.setup.mode(),
+        plan: invite.plan.map(|id| super::schedule::hex(&id)),
     })
 }
 
@@ -162,7 +165,7 @@ impl App {
             .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
     }
 
-    fn connect_options(&self, setup: Setup) -> ConnectOptions {
+    pub(super) fn connect_options(&self, setup: Setup) -> ConnectOptions {
         ConnectOptions::new(setup, &self.stun_servers())
     }
 
@@ -189,7 +192,10 @@ impl App {
     /// in a group.
     pub fn group_join(&mut self, invite: &str) -> Result<(), AppError> {
         let (code, options) = self.join_options(invite)?;
-        self.group_open(Some(code), options)
+        let plan = lobby_invitation(invite)?.1.plan;
+        self.group_open(Some(code), options)?;
+        self.joined_plan(plan);
+        Ok(())
     }
 }
 
@@ -268,6 +274,7 @@ mod tests {
             ],
             nat: NatObservation::None,
             setup: Setup::default(),
+            plan: None,
         };
         let reply = Reply {
             ride: invite.ride,
@@ -332,6 +339,7 @@ mod tests {
             candidates,
             nat: NatObservation::None,
             setup,
+            plan: None,
         }
     }
 

@@ -20,7 +20,7 @@ pub const MAX_NAME_BYTES: usize = 64;
 /// Maximum destinations in either code, also limiting probe fan-out.
 pub const MAX_CANDIDATES: usize = 8;
 /// Wire version. Older codes are incompatible with the current security contract.
-pub const VERSION: u8 = 19;
+pub const VERSION: u8 = 20;
 
 const INVITE: u8 = 1;
 const REPLY: u8 = 2;
@@ -341,6 +341,9 @@ pub struct Invite {
     pub nat: NatObservation,
     /// How the organizer chose to connect, for every rider to follow.
     pub setup: Setup,
+    /// The planned ride this lobby is for (R425), by [`crate::plan::RidePlan::id`], so that a
+    /// friend's app finds it in their list. It admits nobody.
+    pub plan: Option<[u8; 16]>,
 }
 
 /// An answer bound to an invite's ride, certificate and route; exchange it privately.
@@ -402,6 +405,13 @@ impl Invite {
         put_candidates(&mut out, &self.candidates, policy)?;
         out.push(self.nat.byte());
         self.setup.put(&mut out);
+        out.push(u8::from(self.plan.is_some()));
+        if let Some(plan) = self.plan {
+            if plan == [0; 16] {
+                return Err(CodeError::Invalid);
+            }
+            out.extend(plan);
+        }
         Ok(out)
     }
 
@@ -423,6 +433,14 @@ impl Invite {
         let candidates = reader.candidates(policy)?;
         let nat = NatObservation::from_byte(reader.byte()?)?;
         let setup = Setup::read(&mut reader)?;
+        let plan = match reader.byte()? {
+            0 => None,
+            1 => Some(reader.array()?),
+            _ => return Err(CodeError::Invalid),
+        };
+        if plan == Some([0; 16]) {
+            return Err(CodeError::Invalid);
+        }
         reader.end()?;
         Ok(Self {
             ride,
@@ -433,6 +451,7 @@ impl Invite {
             candidates,
             nat,
             setup,
+            plan,
         })
     }
 }
@@ -528,7 +547,7 @@ pub(crate) fn valid_name(name: &str) -> bool {
         })
 }
 
-fn put_name(out: &mut Vec<u8>, name: &str) -> Result<(), CodeError> {
+pub(crate) fn put_name(out: &mut Vec<u8>, name: &str) -> Result<(), CodeError> {
     if !valid_name(name) {
         return Err(CodeError::Invalid);
     }
@@ -567,7 +586,7 @@ fn put_candidates(
     Ok(())
 }
 
-struct Reader<'a>(&'a [u8]);
+pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
 
 impl<'a> Reader<'a> {
     fn new(bytes: &'a [u8], kind: u8) -> Result<Self, CodeError> {
@@ -592,11 +611,11 @@ impl<'a> Reader<'a> {
         Ok(head)
     }
 
-    fn byte(&mut self) -> Result<u8, CodeError> {
+    pub(crate) fn byte(&mut self) -> Result<u8, CodeError> {
         Ok(self.take(1)?[0])
     }
 
-    fn array<const N: usize>(&mut self) -> Result<[u8; N], CodeError> {
+    pub(crate) fn array<const N: usize>(&mut self) -> Result<[u8; N], CodeError> {
         self.take(N)?.try_into().map_err(|_| CodeError::Invalid)
     }
 
@@ -610,7 +629,7 @@ impl<'a> Reader<'a> {
         Ok((ride, fingerprint, route))
     }
 
-    fn name(&mut self) -> Result<String, CodeError> {
+    pub(crate) fn name(&mut self) -> Result<String, CodeError> {
         let len = usize::from(self.byte()?);
         if len > MAX_NAME_BYTES {
             return Err(CodeError::Invalid);
@@ -645,7 +664,7 @@ impl<'a> Reader<'a> {
         Ok(candidates)
     }
 
-    fn end(self) -> Result<(), CodeError> {
+    pub(crate) fn end(self) -> Result<(), CodeError> {
         if self.0.is_empty() {
             Ok(())
         } else {
@@ -675,6 +694,7 @@ mod tests {
             ],
             nat: NatObservation::OneServer,
             setup: Setup::default(),
+            plan: Some([5; 16]),
         }
     }
 
@@ -896,10 +916,20 @@ mod tests {
                 assert_eq!(decoded.setup.lan(), mode != ConnectionMode::Internet);
             }
         }
-        let bytes = invite(lan).encode(lan).unwrap();
-        let lookup = bytes.len() - 1;
+        let mut unplanned = invite(lan);
+        unplanned.plan = None;
+        let bytes = unplanned.encode(lan).unwrap();
+        assert_eq!(Invite::decode(&bytes, lan).unwrap().plan, None);
+        // The last byte says that no planned ride follows.
+        let lookup = bytes.len() - 2;
         let mode = lookup - 1;
-        for (at, value) in [(mode, 0), (mode, 4), (lookup, 2)] {
+        for (at, value) in [
+            (mode, 0),
+            (mode, 4),
+            (lookup, 2),
+            (lookup + 1, 1),
+            (lookup + 1, 2),
+        ] {
             let mut forged = bytes.clone();
             forged[at] = value;
             assert_eq!(Invite::decode(&forged, lan), Err(CodeError::Invalid));

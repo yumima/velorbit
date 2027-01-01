@@ -58,6 +58,8 @@ func _submit() -> void:
 	match OrqwaApp.group_code_kind(text):
 		"reply":
 			show_error(tr("That's a reply. Paste the invitation the organizer sent you."))
+		"plan", "answer":
+			show_error(tr("That belongs to a planned ride. Paste it under Planned rides."))
 		"":
 			show_error(
 				tr("That's not an invitation. Paste the whole invitation the organizer sent you.")

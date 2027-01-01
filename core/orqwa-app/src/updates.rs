@@ -39,7 +39,11 @@ pub fn install_into_desktop() -> Result<(PathBuf, Vec<String>), String> {
 /// The reason, in words for the rider, when Velorbit cannot be uninstalled from here.
 pub fn uninstall(remove_data: bool, engine_dir: Option<PathBuf>) -> Result<(), String> {
     let data: Vec<PathBuf> = if remove_data {
-        vec![crate::paths::data_dir(), crate::paths::cache_dir()]
+        vec![
+            crate::paths::data_dir(),
+            crate::paths::cache_dir(),
+            crate::paths::computer_dir(),
+        ]
     } else {
         Vec::new()
     };
