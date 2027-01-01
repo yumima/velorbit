@@ -851,24 +851,28 @@ func _relative_luminance(color: Color) -> float:
 	return 0.2126 * linear.r + 0.7152 * linear.g + 0.0722 * linear.b
 
 
-## The profile's area and the route line share one scale (R241, R347, R349): lime on the flat,
-## green and then blue going down, yellow, orange and red going up, magenta for walls, and no
-## further change beyond the steepest stop.
+## The profile's area and the route line share one scale (R241, R347, R349): greens on
+## the flat and going down, yellow, orange and red going up, crimson for walls, and no further
+## change beyond the steepest stop. None is a signal colour (R431).
 func _check_grade_colors() -> void:
 	var flat: Color = ElevationProfile.grade_color(0.0)
-	_check(flat.g > flat.r and flat.g > flat.b and flat.b < 0.4, "flat is lime: %s" % flat)
+	_check(flat.g > flat.r and flat.g > flat.b, "flat is green: %s" % flat)
 	var gentle_down: Color = ElevationProfile.grade_color(-3.0)
 	_check(gentle_down.g > gentle_down.r and gentle_down.g > gentle_down.b, "-3% is green")
 	var steep_down: Color = ElevationProfile.grade_color(-10.0)
-	_check(steep_down.b > steep_down.g and steep_down.b > steep_down.r, "-10% is blue")
+	_check(steep_down.g > steep_down.r and steep_down.b > gentle_down.b, "-10% is teal")
 	var gentle_up: Color = ElevationProfile.grade_color(3.0)
-	_check(gentle_up.r > 0.9 and gentle_up.g > 0.7 and gentle_up.b < 0.3, "3% is yellow")
+	_check(gentle_up.r > 0.8 and gentle_up.g > 0.7 and gentle_up.b < 0.4, "3% is yellow")
 	var steady_up: Color = ElevationProfile.grade_color(6.0)
 	_check(steady_up.r > steady_up.g and steady_up.g > steady_up.b, "6% is orange")
 	var steep_up: Color = ElevationProfile.grade_color(9.0)
-	_check(steep_up.r > 0.9 and steep_up.g < 0.4, "9%% is red: %s" % steep_up)
+	_check(steep_up.r > 0.7 and steep_up.g < 0.4, "9%% is red: %s" % steep_up)
 	var wall: Color = ElevationProfile.grade_color(15.0)
-	_check(wall.r > wall.g and wall.b > wall.g, "15%% is magenta: %s" % wall)
+	_check(wall.r > wall.b and wall.b > wall.g, "15%% is crimson: %s" % wall)
+	_check(wall.v < steep_up.v, "and deeper than red")
+	for stop: Array in ElevationProfile.GRADE_STOPS:
+		var color: Color = stop[1]
+		_check(color.s * color.v < 0.65, "%s does not glare" % color.to_html(false))
 	_check(
 		ElevationProfile.grade_color(40.0) == ElevationProfile.grade_color(13.0),
 		"13% and steeper share the last colour"

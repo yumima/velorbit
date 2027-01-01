@@ -2,7 +2,8 @@ class_name ElevationProfile
 extends Control
 ## The route's elevation profile as a clean area chart with a crisp outline and the rider's
 ## position: the ridden part in the accent colour and the rest light, or coloured by gradient
-## (R241, R349) in solid bands, one clear colour per steepness, the ridden part darker (R429).
+## (R241, R349) in bands, one colour per steepness: a clear line over a calm tint of it, the
+## ridden part fainter (R429, R431).
 
 ## A simulated ride's rider should jump to `distance_m` along the route (#53).
 signal jump_requested(distance_m: float)
@@ -25,22 +26,28 @@ const HANDLE_PX: float = 8.0
 const PADDING: float = 2.0
 ## The smallest elevation range drawn, so flat routes do not look mountainous.
 const MIN_RANGE_M: float = 40.0
-## The colour at each gradient in percent (R241, R349), blended between: green down, yellow
-## flat and red up, as before, in brighter shades that read on dark screens and over the map,
-## spread so ordinary climbs already show orange and red, with blue for steep descents and
-## magenta for walls. The route line on cards uses the same scale (R347).
+## The colour at each gradient in percent (R241, R349), blended between: greens down and
+## on the flat, yellow, orange and red up, to a deep crimson for walls. Softer than signal colours
+## (R431), yet they read on dark and light screens and over the map, and are spread so ordinary
+## climbs already show orange and red. The route line on cards uses the same scale (R347).
 const GRADE_STOPS: Array[Array] = [
-	[-8.0, Color("#38bdf8")],
-	[-3.0, Color("#34d399")],
-	[0.0, Color("#a3e635")],
-	[3.0, Color("#facc15")],
-	[6.0, Color("#fb923c")],
-	[9.0, Color("#f43f5e")],
-	[13.0, Color("#d946ef")],
+	[-8.0, Color("#3f9f95")],
+	[-3.0, Color("#4fae78")],
+	[0.0, Color("#8fbb5c")],
+	[3.0, Color("#e3bd45")],
+	[6.0, Color("#de8a45")],
+	[9.0, Color("#cb4b4f")],
+	[13.0, Color("#98305a")],
 ]
-## The ridden part's share of its colour, the rest the page's: what is still to come stands out.
-const RIDDEN_STRENGTH: float = 0.42
+## The line's colour in the area below it, at the line and at the bottom, the rest the page's.
+const TINT: float = 0.6
+const TINT_LOW: float = 0.34
+## How much of the line and the area the ridden part keeps: what is still to come stands out.
+const RIDDEN_STRENGTH: float = 0.45
 const LINE_WIDTH: float = 2.0
+const GRADE_LINE_WIDTH: float = 3.0
+## How much darker the line is on light screens, where yellow would be lost, and lighter on dark.
+const LINE_SHADE: float = 0.14
 ## A band shorter than this share of the course joins its neighbour: slivers a few pixels
 ## wide read as noise.
 const MIN_BAND_SHARE: float = 1.0 / 100.0
@@ -218,9 +225,12 @@ func _draw() -> void:
 		var ridden: float = _rider_distance if shows_progress else from.x
 		var t: float = (clampf(ridden, from.x, to.x) - from.x) / maxf(to.x - from.x, 0.001)
 		var at: Vector2 = _to_screen(from.lerp(to, t))
-		_fill(outline[i], at, floor_y, UiTheme.PAGE.lerp(_colors[i], RIDDEN_STRENGTH))
-		_fill(at, outline[i + 1], floor_y, _colors[i])
-	draw_polyline(outline, UiTheme.TEXT if gradient_colours else _outline, LINE_WIDTH, true)
+		_tint(outline[i], at, floor_y, _colors[i], RIDDEN_STRENGTH)
+		_tint(at, outline[i + 1], floor_y, _colors[i], 1.0)
+	if gradient_colours:
+		_draw_grade_line(outline)
+	else:
+		draw_polyline(outline, _outline, LINE_WIDTH, true)
 	if _strip() > 0.0:
 		# Apart from the bands above it, whose colours the climbs' share.
 		draw_rect(Rect2(0.0, floor_y, size.x, _strip()), UiTheme.PAGE)
@@ -267,6 +277,40 @@ func _draw() -> void:
 	draw_circle(rider, 7.0, Color(0, 0, 0, 0.7))
 	draw_circle(rider, 6.0, Color.WHITE)
 	draw_circle(rider, 4.0, UiTheme.ACCENT)
+
+
+## The area below the line from `a` to `b`, a tint of `color` that fades towards the bottom.
+func _tint(a: Vector2, b: Vector2, bottom: float, color: Color, strength: float) -> void:
+	if b.x - a.x < 0.01:
+		return
+	var high: Color = UiTheme.PAGE.lerp(color, TINT * strength)
+	var low: Color = UiTheme.PAGE.lerp(color, TINT_LOW * strength)
+	draw_primitive(
+		PackedVector2Array([a, b, Vector2(b.x, bottom), Vector2(a.x, bottom)]),
+		PackedColorArray([high, high, low, low]),
+		PackedVector2Array()
+	)
+
+
+## The road itself, each band in its full colour.
+func _draw_grade_line(outline: PackedVector2Array) -> void:
+	var rider: float = _rider_distance if shows_progress else -INF
+	var from: int = 0
+	for i: int in range(1, outline.size()):
+		var last: bool = i == outline.size() - 1
+		var ridden: bool = _profile[i].x <= rider
+		if (
+			not last
+			and _colors[i] == _colors[from]
+			and ridden == (_profile[mini(i + 1, outline.size() - 1)].x <= rider)
+		):
+			continue
+		var color: Color = _colors[from]
+		color = color.darkened(LINE_SHADE) if UiTheme.LIGHT else color.lightened(LINE_SHADE)
+		if ridden:
+			color = UiTheme.PAGE.lerp(color, RIDDEN_STRENGTH)
+		draw_polyline(outline.slice(from, i + 1), color, GRADE_LINE_WIDTH, true)
+		from = i
 
 
 ## Another rider's dot, ringed so it stands out from a band of its own colour.
