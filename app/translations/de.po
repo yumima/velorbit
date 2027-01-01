@@ -5126,3 +5126,9 @@ msgstr "in %d min"
 
 msgid "tomorrow"
 msgstr "morgen"
+
+msgid "%s is due, but you are in another group. Its lobby opens once you leave that group."
+msgstr "%s steht an, aber du bist in einer anderen Gruppe. Die Lobby öffnet sich, sobald du diese verlässt."
+
+msgid "The lobby of that ride is open. Change the ride there."
+msgstr "Die Lobby dieser Fahrt ist offen. Ändere die Fahrt dort."

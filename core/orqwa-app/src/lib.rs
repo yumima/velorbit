@@ -1526,6 +1526,7 @@ impl App {
         self.revoke_accounts(id);
         profiles::delete(&self.data_dir, id)
             .map_err(|e| AppError::Reported(Failure::new(Kind::DeleteProfile, e)))?;
+        self.forget_planned_rides(id);
         if self.profile.id == id {
             self.select_profile(&next.id)?;
         }

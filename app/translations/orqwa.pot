@@ -192,6 +192,10 @@ msgid "%s is choosing the ride"
 msgstr ""
 
 #: app/ui/planned_ride_notices.gd
+msgid "%s is due, but you are in another group. Its lobby opens once you leave that group."
+msgstr ""
+
+#: app/ui/planned_ride_notices.gd
 msgid "%s is due. Its lobby opens once you finish this ride."
 msgstr ""
 
@@ -5349,6 +5353,10 @@ msgstr ""
 
 #: app/ui/sensors_card.gd
 msgid "The highest heart rate you held for each length of time."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "The lobby of that ride is open. Change the ride there."
 msgstr ""
 
 #: app/scenes/analysis_tab.gd

@@ -355,6 +355,7 @@ impl INode for OrqwaApp {
             App::clean_up_update();
             let app = App::new(data_dir(), paths::cache_dir()).map(|mut app| {
                 app.set_lower_priority(background::lower_this_thread);
+                app.keep_planned_rides_in(paths::computer_dir());
                 app
             });
             #[cfg(target_os = "android")]
@@ -3270,6 +3271,13 @@ impl OrqwaApp {
     #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
     fn open_planned_lobby(&mut self, id: GString) -> bool {
         self.command(|app| app.open_planned_lobby(&id.to_string(), SystemTime::now()))
+    }
+    /// Holds due planned rides back while the rider's solo ride is being prepared.
+    #[func]
+    fn hold_planned_rides(&mut self, held: bool) {
+        if let Some(app) = &mut self.app {
+            app.hold_planned_rides(held);
+        }
     }
     /// Makes the start of the open planned lobby five minutes later, for everyone in it.
     #[func]

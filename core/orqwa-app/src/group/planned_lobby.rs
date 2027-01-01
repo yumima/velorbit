@@ -23,8 +23,8 @@ const DRIFT: Duration = Duration::from_secs(1);
 /// The open lobby of one of the rider's own planned rides.
 pub(crate) struct Lobby {
     id: String,
-    /// When it starts by itself; `None` once the countdown was cancelled, the ride was ridden,
-    /// or the lobby was opened after the start.
+    /// When it starts by itself; `None` once the countdown was cancelled, or if the lobby was
+    /// opened after the start.
     start: Option<SystemTime>,
     /// The start the group was last told.
     told: Option<Instant>,
@@ -144,6 +144,10 @@ impl App {
     pub fn planned_lobby(&self, now: SystemTime) -> Option<PlannedLobby> {
         let snapshot = self.group();
         let lobby = self.planned.lobby.as_ref();
+        // Whoever took the group over starts what follows as usual: the plan was another's.
+        if snapshot.host && lobby.is_none() {
+            return None;
+        }
         let id = lobby
             .map(|lobby| lobby.id.clone())
             .or_else(|| self.planned.joined.clone());
@@ -173,13 +177,30 @@ impl App {
 
     /// Opens the lobby of the rider's ride that is due, and takes the open one to its start.
     pub(crate) fn poll_planned_lobby(&mut self, now: SystemTime, events: &mut Vec<AppEvent>) {
+        // A group that is over only waits for its page to be closed.
+        if self.ride.is_none()
+            && self.group.is_some()
+            && self.group().phase == Phase::Ended
+            && self.due_lobby(now).is_some_and(|(due, _)| {
+                self.planned.lobby.as_ref().map(Lobby::id) != Some(due.as_str())
+            })
+        {
+            self.group_leave();
+        }
         if self.group.is_none() {
             self.planned.joined = None;
             // Left on purpose, it is not opened again by itself.
-            if let Some(lobby) = self.planned.lobby.take()
-                && let Some(start) = lobby.start
-            {
-                self.planned.left.insert((lobby.id, unix(start)));
+            if let Some(lobby) = self.planned.lobby.take() {
+                // By the start in the list: the lobby has none after a cancelled countdown.
+                let start = self
+                    .planned
+                    .kept()
+                    .iter()
+                    .find(|ride| ride.id == lobby.id)
+                    .map(|ride| ride.start_unix_s);
+                if let Some(start) = start {
+                    self.planned.left.insert((lobby.id, start));
+                }
             }
             self.open_due_lobby(now, events);
             return;
@@ -190,11 +211,16 @@ impl App {
             Some(lobby) => Some(lobby.id.clone()),
             None => self.planned.joined.clone(),
         };
+        // What the group rides next starts as usual.
         if snapshot.phase == Phase::Riding
             && let Some(id) = over
-            && !self.planned.activity(&id).is_empty()
         {
-            let _ = self.remove_planned_ride(&id, now);
+            self.planned.lobby = None;
+            self.planned.joined = None;
+            if !self.planned.activity(&id).is_empty() {
+                let _ = self.take_off_list(&id, now);
+            }
+            return;
         }
         if let Some(mut lobby) = self.planned.lobby.take() {
             self.follow_planned_lobby(&mut lobby, &snapshot, now, events);
@@ -202,11 +228,8 @@ impl App {
         }
     }
 
-    fn open_due_lobby(&mut self, now: SystemTime, events: &mut Vec<AppEvent>) {
-        // A ride under way is never interrupted: the lobby opens once it ends.
-        if self.ride.is_some() {
-            return;
-        }
+    /// The ride whose lobby is to open by itself now, by its id and start.
+    fn due_lobby(&self, now: SystemTime) -> Option<(String, u64)> {
         let due = self.planned.kept().iter().find(|ride| {
             ride.profile == self.profile.id
                 && !ride.cancelled
@@ -220,7 +243,15 @@ impl App {
                     .left
                     .contains(&(ride.id.clone(), ride.start_unix_s))
         });
-        let Some((id, start)) = due.map(|ride| (ride.id.clone(), ride.start_unix_s)) else {
+        due.map(|ride| (ride.id.clone(), ride.start_unix_s))
+    }
+
+    fn open_due_lobby(&mut self, now: SystemTime, events: &mut Vec<AppEvent>) {
+        // A ride under way or being prepared is never interrupted: the lobby opens after it.
+        if self.ride.is_some() || self.planned.held {
+            return;
+        }
+        let Some((id, start)) = self.due_lobby(now) else {
             return;
         };
         if let Err(failed) = self.open_planned_lobby(&id, now) {
@@ -242,7 +273,7 @@ impl App {
             return;
         }
         if lobby.begun {
-            // The countdown was cancelled or the ride is over: what follows starts as usual.
+            // The countdown was cancelled: the organizer starts it.
             lobby.begun = false;
             lobby.start = None;
         }

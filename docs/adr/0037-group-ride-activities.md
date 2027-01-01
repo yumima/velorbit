@@ -731,9 +731,10 @@ server stands.
   from the group protocol's, as an update between plan and ride must not void them. The live
   invitation, made when the lobby opens, adds the schedule ID so that a friend's app can match it
   to the plan; admission still rests on the ride's certificate and the reply.
-- **The timer is in Rust**, beside the group owner. Planned rides are `group-rides.json` next
-  to `computer.toml`, not in the data directory: riders may share that between computers (R30), and
-  two would open the same lobby. It compares the system clock with the UTC start on every poll instead of sleeping
+- **The timer is in Rust**, beside the group owner. Planned rides are `group-rides.json` in
+  a folder of this computer (`paths::computer_dir`), not in the data directory: riders may share
+  that between computers (R30), and two would open the same lobby. Nor are they in the cache beside
+  `computer.toml`, which Android or a cleaner may empty: plans and answers exist nowhere else. It compares the system clock with the UTC start on every poll instead of sleeping
   until it, so a suspended computer or corrected clock cannot leave it wrong. The countdown keeps
   using the monotonic target and RTT alignment of ADR 0035; friends' clocks never decide a start.
 - **Opening the lobby** at 15 minutes is the existing host start with the planned mode and
@@ -755,8 +756,11 @@ server stands.
   back and friends read that they wait. Marking ready then starts the ordinary five-second
   countdown with whoever is ready: everyone is waiting for exactly that. Delay counts from the start,
   or from now once it has passed.
-- **After a cancelled countdown, or a ride,** the lobby has no time any more, and the organizer
-  starts what follows with Start now. A lobby the organizer left is not opened again by itself.
+- **After a cancelled countdown** the lobby has no time any more, and the organizer starts with
+  Start now. After the ride, or once a friend has taken over, what follows starts as in any group.
+- **A lobby the organizer left is not opened again by itself.** One that is due waits for a solo ride,
+  also while its world is made, and for another group, unless that group has ended. While it is
+  open, the ride is changed in the lobby, not in the list; cancelling it ends the group.
 - **The plan is over once its group rides:** it leaves the lists of everyone riding.
 - **The time shown is the day's own.** Godot knows only today's offset from UTC, so the app asks the
   system's C library, which needs no new dependency. A ride planned across the change to summer

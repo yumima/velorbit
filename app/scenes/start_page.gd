@@ -93,6 +93,11 @@ func change_planned_ride(id: String) -> void:
 	_planned.change(id)
 
 
+## Whether the rider has started a ride whose world is still being made.
+func preparing_ride() -> bool:
+	return _detail._building or _detail._preparing_scene
+
+
 ## The ride options of the course being ridden, e.g. to show them in the ride.
 func ride_options() -> Dictionary:
 	return _detail.ride_options()

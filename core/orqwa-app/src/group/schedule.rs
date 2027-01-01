@@ -86,6 +86,9 @@ pub enum PlanError {
     /// No such ride, or not one the rider may do this with.
     #[error("The ride is not in your list.")]
     Unknown,
+    /// Its lobby is open, where the ride is changed for everyone in it.
+    #[error("The ride's lobby is open: change it there.")]
+    Open,
     /// The ride was cancelled.
     #[error("The ride was cancelled.")]
     Cancelled,
@@ -122,6 +125,7 @@ impl PlanError {
             Self::Nothing => "nothing",
             Self::Course(_) => "course",
             Self::Unknown => "unknown",
+            Self::Open => "open",
             Self::Cancelled => "cancelled",
             Self::Own => "own",
             Self::Outdated => "outdated",
@@ -147,15 +151,14 @@ pub enum PlanCode {
 /// one or one of a later version is told apart from a group's own codes.
 #[must_use]
 pub fn plan_code_kind(text: &str) -> Option<PlanCode> {
-    text.split_whitespace().find_map(|word| {
-        if word.starts_with(PLAN_PREFIX) {
-            Some(PlanCode::Plan)
-        } else if word.starts_with(ANSWER_PREFIX) {
-            Some(PlanCode::Answer)
-        } else {
-            None
-        }
-    })
+    [
+        (PLAN_PREFIX, PlanCode::Plan),
+        (ANSWER_PREFIX, PlanCode::Answer),
+    ]
+    .into_iter()
+    .filter_map(|(prefix, kind)| Some((text.find(prefix)?, kind)))
+    .min_by_key(|(at, _)| *at)
+    .map(|(_, kind)| kind)
 }
 
 /// What the organizer chooses for a planned ride.
@@ -226,6 +229,11 @@ pub(crate) struct Planned {
     pub(super) lobby: Option<Lobby>,
     /// Rides, by id and start, whose lobby the rider left: it is not opened again by itself.
     pub(super) left: HashSet<(String, u64)>,
+    /// A solo ride is being prepared: nothing opens or is told until it has begun or was given
+    /// up.
+    pub(super) held: bool,
+    /// The folder of the list; that of `computer.toml` if not chosen.
+    folder: Option<PathBuf>,
     /// The planned ride the joined group is for.
     pub(super) joined: Option<String>,
     /// How far tests moved the clock on.
@@ -289,8 +297,9 @@ pub(super) fn unhex<const N: usize>(text: &str) -> Result<[u8; N], CodeError> {
     bytes.try_into().map_err(|_| CodeError::Invalid)
 }
 
-/// Reads the code in a paste with `read`: the whole text, or the word in it that starts with
-/// `prefix`. The error is the code's own rather than the message around it.
+/// Reads the code in a paste with `read`: the whole text, or from `prefix` to the next space.
+/// A one-line field drops a message's line breaks, which joins the code to the words before it.
+/// The error is the code's own rather than the message around it.
 fn pasted<T>(
     text: &str,
     prefix: &str,
@@ -300,8 +309,8 @@ fn pasted<T>(
     if whole.is_ok() {
         return whole;
     }
-    text.split_whitespace()
-        .filter(|word| word.starts_with(prefix))
+    text.match_indices(prefix)
+        .filter_map(|(at, _)| text[at..].split_whitespace().next())
         .map(read)
         .reduce(|found, next| if found.is_ok() { found } else { next })
         .unwrap_or(whole)
@@ -429,7 +438,38 @@ fn listed(ride: &Kept, name: &str, now: SystemTime) -> PlannedRide {
 
 impl App {
     fn planned_file(&self) -> PathBuf {
-        self.computer.with_file_name(stored::FILE)
+        self.planned.folder.as_ref().map_or_else(
+            || self.computer.with_file_name(stored::FILE),
+            |folder| folder.join(stored::FILE),
+        )
+    }
+
+    /// Keeps the planned rides in `folder`, which is this computer's own and not a cache: a
+    /// cleared cache costs a download, but the plans and friends' answers exist only here.
+    pub fn keep_planned_rides_in(&mut self, folder: PathBuf) {
+        self.planned.folder = Some(folder);
+        self.planned.rides = None;
+    }
+
+    /// Holds due rides back while the rider's solo ride is being prepared.
+    pub fn hold_planned_rides(&mut self, held: bool) {
+        self.planned.held = held;
+    }
+
+    /// Drops the planned rides of a deleted rider, which nobody could see or remove any more
+    /// while they kept their times taken.
+    pub(crate) fn forget_planned_rides(&mut self, profile: &str) {
+        let forgotten = self.kept_rides().and_then(|mut rides| {
+            rides.retain(|ride| ride.profile != profile);
+            self.keep_rides(rides, SystemTime::now())
+        });
+        if let Err(error) = forgotten {
+            warn!(%error, "cannot remove the deleted rider's planned rides");
+        }
+    }
+
+    fn lobby_open(&self, id: &str) -> bool {
+        self.group.is_some() && self.planned.lobby.as_ref().map(Lobby::id) == Some(id)
     }
 
     pub(super) fn kept_rides(&mut self) -> Result<Vec<Kept>, PlanError> {
@@ -526,6 +566,9 @@ impl App {
         request: PlanRequest,
         now: SystemTime,
     ) -> Result<(), PlanError> {
+        if self.lobby_open(id) {
+            return Err(PlanError::Open);
+        }
         let others = self.kept_rides()?;
         self.change_ride(id, now, |ride| {
             if ride.cancelled {
@@ -536,6 +579,7 @@ impl App {
     }
 
     /// Calls off a ride the rider organizes. It stays listed, with a code that tells friends.
+    /// If its lobby is open, the group ends.
     ///
     /// # Errors
     /// Returns [`PlanError::Unknown`] unless the rider organizes it, or if it cannot be saved.
@@ -549,14 +593,26 @@ impl App {
                 ride.revision = ride.revision.saturating_add(1);
             }
             Ok(())
-        })
+        })?;
+        if self.lobby_open(id) {
+            self.group_leave();
+        }
+        Ok(())
     }
 
     /// Takes a ride off the rider's own list; friends are told nothing.
     ///
     /// # Errors
-    /// Returns [`PlanError::Unknown`] if it is not listed, or if the list cannot be saved.
+    /// Returns [`PlanError::Unknown`] if it is not listed, [`PlanError::Open`] while its lobby
+    /// is open, or if the list cannot be saved.
     pub fn remove_planned_ride(&mut self, id: &str, now: SystemTime) -> Result<(), PlanError> {
+        if self.lobby_open(id) {
+            return Err(PlanError::Open);
+        }
+        self.take_off_list(id, now)
+    }
+
+    pub(super) fn take_off_list(&mut self, id: &str, now: SystemTime) -> Result<(), PlanError> {
         let mut rides = self.kept_rides()?;
         let count = rides.len();
         rides.retain(|ride| ride.id != id || ride.profile != self.profile.id);
@@ -688,6 +744,9 @@ impl App {
             // Told where the list is shown; reading it again every frame would not help.
             warn!(%error, "no planned group rides");
             self.planned.unreadable = true;
+        }
+        if self.planned.held {
+            return;
         }
         let Planned {
             rides,

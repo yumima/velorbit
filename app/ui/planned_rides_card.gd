@@ -97,6 +97,10 @@ func _process(delta: float) -> void:
 	visible = _orqwa.group_status().get("phase", "idle") == "idle"
 	if visible:
 		refresh()
+	else:
+		# The lobby may have opened behind them, where the ride is changed from now on.
+		_dialog.hide()
+		_confirm.hide()
 
 
 func refresh() -> void:
@@ -346,6 +350,7 @@ static func _problem(error: String) -> String:
 		"course": "The course cannot be read. See Technical details for more information.",
 		"unknown": "That ride is not in your list.",
 		"cancelled": "That ride was cancelled.",
+		"open": "The lobby of that ride is open. Change the ride there.",
 		"own": "That's your own plan. Send it to your friends.",
 		"outdated": "You have a newer version of this plan already.",
 		"other_start": "That answer is for an earlier start. Ask your friend again.",

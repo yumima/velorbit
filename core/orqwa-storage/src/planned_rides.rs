@@ -1,5 +1,5 @@
-//! Group rides planned ahead (R425): `group-rides.json` next to `computer.toml`, not in the data
-//! directory. Riders may share that between computers (R30), and each would open the lobby.
+//! Group rides planned ahead (R425): `group-rides.json` in a folder of this computer, not in the
+//! data directory. Riders may share that between computers (R30), and each would open the lobby.
 
 use std::path::{Path, PathBuf};
 
@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::profiles::{ProfileError, write_atomically};
 
-/// The file's name, in the directory of `computer.toml`.
+/// The file's name.
 pub const FILE: &str = "group-rides.json";
 
 /// The file. A later format is left alone rather than read wrongly and overwritten.

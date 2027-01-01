@@ -70,6 +70,33 @@ pub fn cache_dir() -> PathBuf {
     base.join("velorbit")
 }
 
+/// The folder for what belongs to this computer and cannot be made again, such as planned group
+/// rides (R425): apart from the data, which computers may share (R30), and from the cache, which
+/// the system or a cleaner may empty.
+#[must_use]
+pub fn computer_dir() -> PathBuf {
+    if cfg!(target_os = "android") {
+        let cache = android_app_cache();
+        return cache.parent().unwrap_or(&cache).join("files/computer");
+    }
+    // Windows never clears this one, though it holds the cache too.
+    if cfg!(windows) {
+        return cache_dir();
+    }
+    let home = env_dir("HOME");
+    if cfg!(target_os = "macos") {
+        home.map_or_else(std::env::temp_dir, |h| {
+            h.join("Library/Application Support")
+        })
+        .join("Velorbit Computer")
+    } else {
+        env_dir("XDG_STATE_HOME")
+            .or_else(|| home.map(|h| h.join(".local/state")))
+            .unwrap_or_else(std::env::temp_dir)
+            .join("velorbit")
+    }
+}
+
 /// The folder an environment variable names. Unset, empty or relative, it names none: the XDG
 /// base directory rules say so, and a relative one would make Velorbit's data, and an uninstall
 /// that deletes it (R343), depend on the folder it was started from.
@@ -215,6 +242,13 @@ mod tests {
             cache,
             PathBuf::from("/data/user/0/org.orqwa.bike/cache/orqwa")
         );
+    }
+
+    #[test]
+    fn what_cannot_be_made_again_is_neither_synced_nor_in_a_folder_that_is_cleared() {
+        let own = computer_dir();
+        assert!(!own.starts_with(data_dir()));
+        assert_eq!(own.starts_with(cache_dir()), cfg!(windows));
     }
 
     /// A private data folder as an earlier ORQWA left it on Android, with a ride and a course.

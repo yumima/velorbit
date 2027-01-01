@@ -131,6 +131,7 @@ fn a_planned_ride_opens_shares_and_starts_by_itself_and_friends_not_ready_join_l
         app.update(Duration::from_millis(16));
         let now = app.planned.now();
         assert!(app.planned_rides(now).unwrap().is_empty(), "ridden");
+        assert_eq!(app.planned_lobby(now), None, "what follows starts as usual");
     }
 }
 
@@ -221,4 +222,84 @@ fn a_lobby_waits_for_a_ride_to_end_and_stays_closed_once_left() {
     wait(&mut host, &mut idle, |host, _| host.group().prepared);
     assert_eq!(lobby(&host).left, None);
     assert!(!lobby(&host).overdue && !lobby(&host).can_delay);
+}
+
+/// Updates `app` often enough for anything due to happen.
+fn settle(app: &mut App) {
+    for _ in 0..20 {
+        app.update(Duration::from_millis(16));
+    }
+}
+
+#[test]
+fn a_lobby_left_after_a_cancelled_countdown_stays_closed() {
+    let (one, two) = (Directory::new(), Directory::new());
+    let (mut host, mut idle) = (rider(&one), rider(&two));
+    plan(&mut host, 10 * MINUTE);
+    wait(&mut host, &mut idle, |host, _| {
+        host.group().prepared && host.can_ride()
+    });
+    host.group_ready(true).unwrap();
+    wait(&mut host, &mut idle, |host, _| lobby(host).can_start);
+    host.start_planned_now().unwrap();
+    wait(&mut host, &mut idle, |host, _| {
+        host.group().phase == Phase::Countdown
+    });
+    host.group_end_activity().unwrap();
+    wait(&mut host, &mut idle, |host, _| {
+        host.group().in_lobby() && lobby(host).left.is_none()
+    });
+    host.group_leave();
+    settle(&mut host);
+    assert!(host.group.is_none(), "left on purpose");
+}
+
+#[test]
+fn an_open_lobbys_ride_is_changed_there_and_cancelling_it_ends_the_group() {
+    let one = Directory::new();
+    let mut host = rider(&one);
+    let id = plan(&mut host, 10 * MINUTE);
+    settle(&mut host);
+    assert!(host.group.is_some());
+    let now = host.planned.now();
+    let request = PlanRequest {
+        start: now + 90 * MINUTE,
+        activity: "Recovery".into(),
+        course: None,
+        workout: Some("builtin:recovery-30".into()),
+        setup: Setup::new(ConnectionMode::Home, false),
+    };
+    assert!(matches!(
+        host.change_planned_ride(&id, request, now),
+        Err(PlanError::Open)
+    ));
+    assert!(matches!(
+        host.remove_planned_ride(&id, now),
+        Err(PlanError::Open)
+    ));
+    host.cancel_planned_ride(&id, now).unwrap();
+    assert!(host.group.is_none(), "nobody waits for a cancelled ride");
+    settle(&mut host);
+    assert!(host.group.is_none());
+}
+
+#[test]
+fn a_ride_being_prepared_and_another_group_hold_the_lobby_back() {
+    let (one, two) = (Directory::new(), Directory::new());
+    let (mut host, mut idle) = (rider(&one), rider(&two));
+    host.hold_planned_rides(true);
+    let id = plan(&mut host, 10 * MINUTE);
+    settle(&mut host);
+    assert!(host.group.is_none(), "a solo ride is being prepared");
+
+    host.group_open(None, options()).unwrap();
+    host.hold_planned_rides(false);
+    wait(&mut host, &mut idle, |host, _| {
+        !host.group().invite.is_empty()
+    });
+    settle(&mut host);
+    assert_eq!(host.planned_lobby(host.planned.now()), None);
+    host.group_leave();
+    settle(&mut host);
+    assert_eq!(lobby(&host).id, id);
 }

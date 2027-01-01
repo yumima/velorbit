@@ -37,6 +37,11 @@ func _ready() -> void:
 	add_child(_dialog)
 
 
+func _process(_delta: float) -> void:
+	# A solo ride the rider has just started is not taken away while its world is made.
+	_orqwa.hold_planned_rides(_start.preparing_ride())
+
+
 func _back() -> void:
 	if not _start.is_visible_in_tree():
 		return
@@ -62,8 +67,16 @@ func _due(id: String, stage: String) -> void:
 		_tell_friend(ride)
 	elif stage == "past":
 		_ask(ride)
+	elif _in_another_group(id):
+		_tell_in_group(ride)
 	else:
 		_start.show_group_lobby()
+
+
+func _in_another_group(id: String) -> bool:
+	var status: Dictionary = _orqwa.group_status()
+	var planned: Dictionary = status.get("planned", {})
+	return status.get("phase", "idle") != "idle" and planned.get("id", "") != id
 
 
 func _tell_riding(ride: Dictionary) -> void:
@@ -93,6 +106,19 @@ func _tell_friend(ride: Dictionary) -> void:
 	_dialog.dialog_text = (
 		tr("%s starts at %s. Ask %s for the invitation and paste it under Join friends.")
 		% [ride["activity"], PlannedTime.clock(start), ride["organizer"]]
+	)
+	UiScale.popup(_dialog, Vector2i(480, 180))
+
+
+func _tell_in_group(ride: Dictionary) -> void:
+	_id = ""
+	_later.hide()
+	_dialog.get_cancel_button().hide()
+	_dialog.title = tr("Your group ride is about to start")
+	_dialog.ok_button_text = tr("Go to Group Rides")
+	_dialog.dialog_text = (
+		tr("%s is due, but you are in another group. Its lobby opens once you leave that group.")
+		% ride["activity"]
 	)
 	UiScale.popup(_dialog, Vector2i(480, 180))
 

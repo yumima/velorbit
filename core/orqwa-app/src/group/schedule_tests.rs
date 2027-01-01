@@ -297,3 +297,56 @@ fn a_list_that_cannot_be_read_is_told_and_never_overwritten() {
     ));
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "{broken");
 }
+
+#[test]
+fn a_message_pasted_into_one_line_still_holds_its_code() {
+    let (mut anna, mut ben) = (Rider::new("Anna"), Rider::new("Ben"));
+    let id = anna.1.plan_group_ride(request(in_days(3)), now()).unwrap();
+    // The field drops the line break between the words and the code.
+    let plan = format!("Paste this under Planned rides:{}", anna.only().code);
+    assert_eq!(plan_code_kind(&plan), Some(PlanCode::Plan));
+    assert_eq!(ben.1.take_plan(&plan, now()).unwrap(), id);
+    let answer = format!("I'm in:{}", ben.1.answer_plan(&id, true, now()).unwrap());
+    assert_eq!(plan_code_kind(&answer), Some(PlanCode::Answer));
+    anna.1.take_answer(&answer, now()).unwrap();
+    assert_eq!(anna.only().riders[0].going, Some(true));
+}
+
+#[test]
+fn a_deleted_riders_rides_no_longer_take_up_their_times() {
+    let mut anna = Rider::new("Anna");
+    let first = anna.1.profile.id.clone();
+    anna.1
+        .plan_group_ride(request(in_days(3)), SystemTime::now())
+        .unwrap();
+    let profile = anna.1.profile.profile.clone();
+    anna.1.save_profile(None, profile).unwrap();
+    assert!(matches!(
+        anna.1.plan_group_ride(request(in_days(3)), now()),
+        Err(PlanError::Overlap)
+    ));
+    anna.1.delete_profile(&first).unwrap();
+    anna.1.plan_group_ride(request(in_days(3)), now()).unwrap();
+}
+
+#[test]
+fn planned_rides_outlive_a_cleared_cache_in_a_folder_of_the_computer() {
+    let mut anna = Rider::new("Anna");
+    let own = anna.0.join("computer");
+    anna.1.keep_planned_rides_in(own.clone());
+    anna.1.plan_group_ride(request(in_days(3)), now()).unwrap();
+    std::fs::remove_dir_all(anna.0.join("cache")).unwrap();
+    anna.restart();
+    anna.1.keep_planned_rides_in(own);
+    anna.only();
+}
+
+#[test]
+fn nothing_is_told_while_a_solo_ride_is_prepared() {
+    let mut anna = Rider::new("Anna");
+    anna.1.plan_group_ride(request(in_days(3)), now()).unwrap();
+    anna.1.hold_planned_rides(true);
+    assert_eq!(anna.due(in_days(3) - 5 * MINUTE), [] as [Stage; 0]);
+    anna.1.hold_planned_rides(false);
+    assert_eq!(anna.due(in_days(3) - 5 * MINUTE), [Stage::Lobby]);
+}

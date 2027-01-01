@@ -117,6 +117,8 @@ func _paste(text: String) -> String:
 func _pastes() -> void:
 	var code: String = _first()["code"]
 	_check(_paste(code).begins_with("That's your own plan"), "one's own plan is recognised")
+	var line: String = _card._plan_message(_first()).strip_escapes()
+	_check(_paste(line).begins_with("That's your own plan"), "the message too, as a field takes it")
 	_check(_paste("see you").begins_with("That's neither"), "anything else is refused")
 	_start._group._join._field.text = code
 	_start._group._join._submit()
