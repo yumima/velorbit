@@ -1038,6 +1038,11 @@ pub struct App {
     view: View,
     /// The ride goes on without the 3D world (R426): a world that failed does not stop it.
     without_world: bool,
+    /// This computer's choice (R426), at hand as the ride screen asks for it every frame.
+    draw_3d: bool,
+    /// The loaded course's world was let go of with 3D turned off (R426): its map went into it,
+    /// so a later world needs the course opened again.
+    world_released: bool,
     /// A video open for preview frames, e.g. while aligning it to a route.
     preview: Option<(PathBuf, Video)>,
     route: Option<Route>,
@@ -1234,6 +1239,8 @@ impl App {
             video: None,
             view: View::World,
             without_world: false,
+            world_released: false,
+            draw_3d: computer::draw_3d(&computer).unwrap_or(true),
             preview: None,
             route: None,
             course_map: None,
@@ -2230,6 +2237,11 @@ impl App {
             self.turn_build(self.entry_distance());
             return true;
         }
+        if self.world_released
+            && let Some(course) = self.course.clone()
+        {
+            self.open_course_mode(course, false, self.reversed);
+        }
         self.world_ahead = (continuing, radius);
         // A video course's file holds the data of its route only, as no world was built when
         // it was saved: the world fetches the rest when online.
@@ -2242,6 +2254,56 @@ impl App {
             self.generate_world(route, *map);
         }
         false
+    }
+
+    /// Gets the loaded course ready to ride: its world as [`App::build_world`] builds it, or
+    /// nothing at all with 3D turned off on this computer (R426), which saves a tablet the
+    /// memory and the wait. True if the ride can start already.
+    pub fn ready_world(&mut self, continuing: bool, radius: Meters) -> bool {
+        self.without_world = !self.draw_3d;
+        if self.without_world {
+            self.release_world();
+        }
+        self.without_world || self.build_world(continuing, radius)
+    }
+
+    /// Stops building the loaded course's world, or lets go of it, and keeps its route: 3D was
+    /// turned off after it was asked for (R426). Only a course that can be opened again for
+    /// its world: an import not saved yet goes into the library with it, a video course fetches
+    /// its map online, and a world file's holds next to nothing.
+    fn release_world(&mut self) {
+        if matches!(self.world_plan, WorldPlan::OnRequest(_))
+            || self.world_released
+            || self.route.is_none()
+            || self.course.is_none()
+            || self.video.is_some()
+            || self.authored.is_some()
+        {
+            return;
+        }
+        info!("letting go of the world: 3D is off");
+        self.load += 1;
+        self.world_load = self.load;
+        if let Some(pace) = self.pace.take() {
+            pace.stop();
+        }
+        let slot = self.builds.building.take();
+        if let Some(job) = self.loading.take() {
+            self.stop_build(job, slot);
+        }
+        self.entering = None;
+        self.keep_as = None;
+        self.grown = None;
+        self.added_structures.clear();
+        self.builds.failed = false;
+        self.world = None;
+        if let Some(waiting) = self.waiting_world.take() {
+            self.drop_world(waiting);
+        }
+        if let Some(chunks) = self.chunks.take() {
+            self.drop_world(chunks);
+        }
+        self.world_released = true;
     }
 
     /// The course file of the loaded route: the opened course, or the one a GPX import was
@@ -2849,6 +2911,7 @@ impl App {
         self.from_course = false;
         self.video = None;
         self.view = View::World;
+        self.world_released = false;
         self.world = None;
         self.builds.failed = false;
         self.keep_as = None;
@@ -3281,7 +3344,7 @@ impl App {
     /// Whether rides draw the 3D world on this computer (R426): yes until turned off.
     #[must_use]
     pub fn draw_3d(&self) -> bool {
-        computer::draw_3d(&self.computer).unwrap_or(true)
+        self.draw_3d
     }
 
     /// Turns the 3D world of rides on or off on this computer (R426).
@@ -3290,7 +3353,16 @@ impl App {
     /// [`AppError::Reported`] if the choice cannot be saved.
     pub fn set_draw_3d(&mut self, on: bool) -> Result<(), AppError> {
         computer::set_draw_3d(&self.computer, on)
-            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))
+            .map_err(|e| AppError::Reported(Failure::new(Kind::SaveSetting, e)))?;
+        self.draw_3d = on;
+        Ok(())
+    }
+
+    /// Whether the ride has a 3D world to draw and may (R426): a ride started with 3D turned
+    /// off has none to turn on.
+    #[must_use]
+    pub fn can_draw_world(&self) -> bool {
+        self.draw_3d && self.world.is_some() && !self.builds.failed
     }
 
     /// Whether the graphics `adapter` can draw the 3D world (R426); see [`graphics::power`].

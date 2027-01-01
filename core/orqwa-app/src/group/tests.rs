@@ -3226,3 +3226,22 @@ fn ride_through_a_stall(with_ben: bool) {
     anna.group_leave();
     ben.group_leave();
 }
+
+#[test]
+fn a_rider_without_3d_is_ready_for_the_groups_course_with_no_world() {
+    // R426: weak tablets neither build nor hold the world of a group's course.
+    let from = Directory::new();
+    let idle_directory = Directory::new();
+    let mut host = from.app();
+    let mut idle = idle_directory.app();
+    host.set_draw_3d(false).unwrap();
+    host.group_open(None, options()).unwrap();
+    wait(&mut host, &mut idle, |h, _| !h.group().invite.is_empty());
+    host.group_select(Some(sample_course()), None).unwrap();
+    wait_up_to(Duration::from_secs(60), &mut host, &mut idle, |h, _| {
+        h.group().prepared
+    });
+    assert!(host.route.is_some(), "the course's route is there");
+    assert!(host.world().is_none() && host.world_chunks().is_none());
+    host.group_leave();
+}

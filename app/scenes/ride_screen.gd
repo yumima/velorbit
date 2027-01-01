@@ -344,7 +344,7 @@ func _process(delta: float) -> void:
 		_assistance.hide()
 		return
 	_jumps.update()
-	_flat.allow(_orqwa.draw_3d() and not _orqwa.world_failed())
+	_flat.allow(_orqwa.can_draw_world())
 	if _jumps.paused() != _bar.is_paused() and not _continuation_dialog.visible:
 		_show_paused(not _bar.is_paused())
 	_watch_frame_time(delta)

@@ -1513,9 +1513,10 @@ impl App {
                 } else if group.preparing == Some((revision, self.load)) {
                     self.report_building(events);
                     if events.iter().any(|e| matches!(e, AppEvent::RouteLoaded(_))) {
-                        self.build_world(false, self.group_radius);
+                        self.ready_world(false, self.group_radius);
                     }
-                    if self.world.is_some() {
+                    // Without 3D the route is all this rider needs (R426).
+                    if self.world.is_some() || (self.without_world && self.route.is_some()) {
                         self.group_prepared(revision);
                     }
                     if events.iter().any(|e| matches!(e, AppEvent::Error(_))) {

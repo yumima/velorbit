@@ -489,3 +489,75 @@ fn a_world_failure_pauses_the_local_ride_preserving_its_recording_and_prevents_a
     );
     app.shutdown();
 }
+
+/// R426: with 3D off a course is ridden at once, its world neither built nor waited for.
+#[test]
+fn a_ride_without_3d_builds_no_world() {
+    let dir = temp_dir("ride-without-3d");
+    let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+    let path = course(&mut app, &dir, 40, 0.0);
+    app.connect_trainer(TrainerChoice::Fake(FakeRider {
+        power: Watts(150.0),
+        cadence: Rpm(90.0),
+        heart: None,
+    }))
+    .unwrap();
+    app.set_draw_3d(false).unwrap();
+    open(&mut app, &path);
+    assert!(
+        app.ready_world(false, Meters(1000.0)),
+        "nothing to wait for"
+    );
+    assert!(app.builds.building.is_none() && app.world().is_none());
+    app.start_ride(DescentMode::Coast, &GhostChoice::None)
+        .unwrap();
+    assert!(wait_for(&mut app, |app| {
+        !app.ride.as_ref().unwrap().ride.samples().is_empty()
+    }));
+    assert!(app.world().is_none() && !app.is_paused());
+    app.set_draw_3d(true).unwrap();
+    assert!(!app.can_draw_world(), "this ride has no world to turn on");
+    app.abort_ride();
+    assert!(!app.ready_world(false, Meters(1000.0)), "now it is built");
+    run_until(&mut app, |e| matches!(e, AppEvent::WorldReady { .. }));
+    assert!(app.can_draw_world());
+    app.shutdown();
+}
+
+/// R426: 3D turned off once its world is being built or there frees it, and turned on again
+/// builds it afresh.
+#[test]
+fn turning_3d_off_lets_go_of_a_world_asked_for_before() {
+    let dir = temp_dir("release-world");
+    let mut app = App::new(dir.join("data"), dir.join("cache")).unwrap();
+    let path = course(&mut app, &dir, 40, 0.0);
+    for wait_for_world in [false, true] {
+        open(&mut app, &path);
+        app.set_draw_3d(true).unwrap();
+        assert!(!app.ready_world(false, Meters(1000.0)));
+        if wait_for_world {
+            run_until(&mut app, |e| matches!(e, AppEvent::WorldReady { .. }));
+        }
+        app.set_draw_3d(false).unwrap();
+        assert!(app.ready_world(false, Meters(1000.0)));
+        assert!(
+            wait_for(&mut app, |app| app
+                .builds
+                .stopping
+                .iter()
+                .all(tokio::task::AbortHandle::is_finished)),
+            "the build stops"
+        );
+        assert!(app.route.is_some(), "the ride needs the route only");
+        for _ in 0..20 {
+            app.update(Duration::from_millis(16));
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(app.world().is_none() && app.world_chunks().is_none());
+    }
+    app.set_draw_3d(true).unwrap();
+    assert!(!app.ready_world(false, Meters(1000.0)));
+    run_until(&mut app, |e| matches!(e, AppEvent::WorldReady { .. }));
+    assert!(app.can_draw_world() && app.route.is_some());
+    app.shutdown();
+}

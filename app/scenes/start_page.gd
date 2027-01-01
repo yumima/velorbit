@@ -340,7 +340,7 @@ func _start_workout() -> void:
 		return
 	# On a course, its world looks as last chosen on the course page.
 	var options: Dictionary = _detail.ride_options()
-	if _workout_on_course:
+	if _workout_on_course and _orqwa.draw_3d():
 		var prepared: bool = await WorldPreparation.prepare(
 			_world,
 			_orqwa,
@@ -373,7 +373,9 @@ func _start_ride() -> void:
 	if not await _wait_for_stopped_builds(revision):
 		return
 	# The core knows whether a ride plays the video only once it has started.
-	if not _detail.rides_along_video():
+	if not _detail.rides_along_video() and not _orqwa.draw_3d():
+		_detail.finish_preparation()
+	elif not _detail.rides_along_video():
 		var prepared: bool = await WorldPreparation.prepare(
 			_world,
 			_orqwa,

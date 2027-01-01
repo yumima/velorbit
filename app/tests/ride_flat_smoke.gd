@@ -45,6 +45,7 @@ func _run() -> void:
 	await _switching()
 	await _saves_without_3d()
 	await _setting_off()
+	await _no_world_built()
 	_orqwa.set_draw_3d(true)
 	_main.free()
 	if not _failed:
@@ -246,6 +247,32 @@ func _setting_off() -> void:
 	var cameras: RideCameraControls = _ride.get("_cameras")
 	var bar: CameraBar = cameras.get("_buttons")
 	_check(not bar.visible and not _flat.visible, "no camera buttons or switch in a workout")
+
+
+## With 3D off, Ride starts a course at once, with no world built for it.
+func _no_world_built() -> void:
+	var saved: Array[String] = [""]
+	_orqwa.course_added.connect(func(path: String) -> void: saved[0] = path)
+	_orqwa.save_course()
+	await _wait_until(func() -> bool: return not saved[0].is_empty(), "the course is kept")
+	var loaded: Array[bool] = [false]
+	_orqwa.route_loaded.connect(func(_info: Dictionary) -> void: loaded[0] = true)
+	_orqwa.open_course(saved[0])
+	await _wait_until(func() -> bool: return loaded[0], "the course opens")
+	var start: StartPage = _main.get_node("StartPage")
+	start.set("_pending_ride", [COURSE_OPTIONS.duplicate(), {"kind": "none"}])
+	var detail: CourseDetail = start.get("_detail")
+	detail.build()
+	await _wait_until(func() -> bool: return _ride.visible, "the ride starts")
+	await _settle()
+	_check(_orqwa.world_chunk_count() == 0, "without a world")
+	_check(_ride.is_flat() and not _orqwa.is_paused(), "on the map, and going")
+	_orqwa.set_draw_3d(true)
+	await _settle()
+	var on: Button = _flat.get("_on")
+	_check(on.disabled, "3D cannot come on in a ride without a world")
+	_orqwa.abort_ride()
+	_main.call("_back_home")
 
 
 func _press(side: String) -> void:
