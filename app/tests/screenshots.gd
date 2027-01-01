@@ -613,10 +613,8 @@ func _run() -> void:
 	print("saved summary")
 	# Further down, the ride's power curve over the rider's best (R62).
 	var summary: HistoryScreen = _main.get_node("HistoryScreen")
-	var ride_detail: Control = summary.get("_detail")
-	var detail_scroll: ScrollContainer = ride_detail.get_parent() as ScrollContainer
-	var ride_curve: Control = summary.get("_power_curve")
-	detail_scroll.ensure_control_visible(ride_curve)
+	var detail_scroll: ScrollContainer = summary._detail.get_parent() as ScrollContainer
+	detail_scroll.ensure_control_visible(summary._power_curve)
 	await create_timer(0.5).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("summary-curve.png"))
 	print("saved summary curve")
@@ -964,6 +962,8 @@ func _summary_only(out_dir: String) -> void:
 
 func _quick_summary(orqwa: OrqwaApp, out_dir: String) -> void:
 	orqwa.finish_ride()
+	var ride: RideScreen = _main.get("_ride")
+	await ride.summary_requested
 	await create_timer(1.0).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("summary-quick.png"))
 	print("saved quick summary")

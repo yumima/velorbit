@@ -118,7 +118,7 @@ func _switching() -> void:
 	await _picture("3d")
 	while not _world.is_free_camera():
 		_world.cycle_camera()
-	_press_3d()
+	await _press_3d()
 	_check(not _world.is_free_camera(), "the free camera gives the gear keys back")
 	await create_timer(2.5).timeout
 	await _click_at_the_edge()
@@ -190,7 +190,7 @@ func _switching() -> void:
 	_ride.set_overlay(false)
 	await _settle()
 	_check(_flat.visible and charts.is_visible_in_tree(), "and brings the map view back")
-	_press_3d()
+	await _press_3d()
 	await _settle()
 	_check(_world.visible and not root.disable_3d, "on draws the world again")
 	_check(not charts.visible, "the curves are for the map view")
@@ -290,7 +290,7 @@ func _layout(map: Control, profile: Control, charts: Control, size: Vector2i) ->
 
 ## A ride finished without 3D is saved as any other, and the next page gets its 3D back.
 func _saves_without_3d() -> void:
-	_press_3d()
+	await _press_3d()
 	await _settle()
 	var saved: Array[bool] = [false]
 	_orqwa.ride_saved.connect(func(_path: String) -> void: saved[0] = true)
@@ -362,6 +362,8 @@ func _press_3d() -> void:
 	_check(button.text == ("3D OFF" if was else "3D ON"), "it reads how 3D is: " + button.text)
 	button.button_pressed = not button.button_pressed
 	_check(_ride.is_flat() != was, "a click turns 3D the other way")
+	# It goes once the ride's pictures of it are taken (R432).
+	await _wait_until(func() -> bool: return _world.visible == was, "the world follows the button")
 
 
 func _picture(name: String) -> void:
