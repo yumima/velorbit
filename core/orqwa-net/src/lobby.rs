@@ -28,7 +28,7 @@ mod latency;
 mod replacement;
 pub(crate) mod timing;
 use activity::Activities;
-pub use activity::SharedActivity;
+pub use activity::{MAX_PLANNED, SharedActivity};
 pub use entry::RideProgress;
 use latency::Latency;
 use replacement::Prepared;
@@ -159,6 +159,12 @@ pub enum LobbyEvent {
     },
     /// This rider is connected to the organizer again, in the same seat.
     Reconnected,
+    /// When the planned ride starts on this computer's clock (R425), before the countdown;
+    /// none without a time.
+    Planned {
+        /// The start, subject to the organizer's changes.
+        at: Option<Instant>,
+    },
     /// Common countdown target on this computer's monotonic clock.
     Start {
         /// Estimated start, compensating for half the measured RTT at joiners.
@@ -343,7 +349,9 @@ fn events(
 
 enum Command {
     Admit(Reply, oneshot::Sender<Result<Added, LobbyError>>),
-    Start(Duration, oneshot::Sender<Result<Instant, LobbyError>>),
+    /// With the time to the start, and whether it is a planned one.
+    Start(Duration, bool, oneshot::Sender<Result<Instant, LobbyError>>),
+    Plan(Option<Instant>, oneshot::Sender<Result<(), LobbyError>>),
     End(u64, oneshot::Sender<Result<(), LobbyError>>),
     Select(SharedActivity, oneshot::Sender<Result<(), LobbyError>>),
     Assist(
@@ -654,12 +662,36 @@ impl HostLobby {
     /// # Errors
     /// Returns [`LobbyError`] for invalid duration, repeated starts or disconnection.
     pub async fn start(&self, countdown: Duration) -> Result<Instant, LobbyError> {
+        self.count_down(countdown, false).await
+    }
+    /// Starts a planned ride (R425) with the riders who are ready, the organizer at least.
+    /// The others, also those reconnecting, join late.
+    ///
+    /// # Errors
+    /// As [`Self::start`].
+    pub async fn start_planned(&self, countdown: Duration) -> Result<Instant, LobbyError> {
+        self.count_down(countdown, true).await
+    }
+    /// Tells every rider, and those joining later, when the planned ride starts (R425), or
+    /// that no time is set.
+    ///
+    /// # Errors
+    /// Returns [`LobbyError`] outside an app lobby, from the countdown on, for a start over a
+    /// day away or a disconnected actor.
+    pub async fn plan(&self, at: Option<Instant>) -> Result<(), LobbyError> {
+        let (send, receive) = oneshot::channel();
+        self.commands
+            .try_send(Command::Plan(at, send))
+            .map_err(|_| LobbyError::Lost)?;
+        receive.await.map_err(|_| LobbyError::Lost)?
+    }
+    async fn count_down(&self, countdown: Duration, planned: bool) -> Result<Instant, LobbyError> {
         if !(Duration::from_secs(1)..=Duration::from_secs(60)).contains(&countdown) {
             return Err(LobbyError::Countdown);
         }
         let (send, receive) = oneshot::channel();
         self.commands
-            .try_send(Command::Start(countdown, send))
+            .try_send(Command::Start(countdown, planned, send))
             .map_err(|_| LobbyError::Lost)?;
         receive.await.map_err(|_| LobbyError::Lost)?
     }
@@ -1723,7 +1755,7 @@ async fn host_loop(
         let replacement = &prepared.replacement;
         activities.select(replacement.activity.clone())?;
         activities.ready(organizer, replacement.plan.context.revision, true)?;
-        activities.start()?;
+        activities.start(false)?;
         timeline = replacement
             .plan
             .clock(replacement.start)?
@@ -1749,11 +1781,11 @@ async fn host_loop(
                     if matches!(answer, Ok(Added::Held)) && let Some(peer) = peers.iter().flatten().find(|peer| peer.connection.client() == Some(reply.client)) {peer.connection.close_for_reconnect();}
                     let _ = result.send(answer);
                 }
-                Some(Command::Start(countdown, result)) => {
+                Some(Command::Start(countdown, planned, result)) => {
                     if lock(&shared).start.is_some() { let _ = result.send(Err(LobbyError::Started)); continue; }
                     // A rider reconnecting keeps the start waiting until back or removed (#434).
-                    if away.iter().any(Option::is_some) { let _ = result.send(Err(crate::activity::ActivityError::NotReady.into())); continue; }
-                    if let Err(error) = activities.start() { let _ = result.send(Err(error)); continue; }
+                    if !planned && away.iter().any(Option::is_some) { let _ = result.send(Err(crate::activity::ActivityError::NotReady.into())); continue; }
+                    if let Err(error) = activities.start(planned) { let _ = result.send(Err(error)); continue; }
                     let at = Instant::now() + countdown;
                     drop(local.borrow_and_update());
                     lock(&shared).start = Some(at);
@@ -1761,12 +1793,24 @@ async fn host_loop(
                         timeline = Some(Timeline::new(selected.selection.revision, at.into_std()));
                     }
                     if !activities.enabled { host.seal(); }
-                    lock(&shared).entered = std::array::from_fn(|id| roster[id].is_some());
+                    // Decided here, at once for everyone: a friend becoming ready just now is
+                    // either in the start or joins late, never both (R425).
+                    let starting: [bool; MAX_RIDERS] = std::array::from_fn(|id| roster[id].is_some() && (!planned || (away[id].is_none() && activities.is_ready(id))));
+                    lock(&shared).entered = starting;
                     for peer in peers.iter().flatten() {
-                        if peer.control.try_send(Control::Start(at)).is_err() { peer.connection.close_for_reconnect(); }
+                        let control = if starting[usize::from(peer.member.rider().value())] {Control::Start(at)} else {Control::Message(running(at)?)};
+                        if peer.control.try_send(control).is_err() { peer.connection.close_for_reconnect(); }
                     }
                     event(controls, LobbyEvent::Start { at })?;
                     let _ = result.send(Ok(at));
+                }
+                Some(Command::Plan(at, result)) => {
+                    let answer = activities.plan(at);
+                    if let Ok(message) = &answer {
+                        broadcast(&peers, message);
+                        event(controls, LobbyEvent::Planned {at})?;
+                    }
+                    let _ = result.send(answer.map(|_| ()));
                 }
                 Some(Command::Select(selected,result)) => {
                     let answer = activities.select(selected.clone());
@@ -2279,6 +2323,10 @@ async fn client_actor(
                         }
                         // Nothing is chosen any more once the countdown began (#418).
                         Message::Preview(id) if app_lobby => if start.is_none() {event(controls,LobbyEvent::Preview(id))?;},
+                        Message::Planned(left) if app_lobby => if start.is_none() {
+                            let at = left.map(|left| Instant::now() + left.saturating_sub(connection.rtt()/2));
+                            event(controls,LobbyEvent::Planned {at})?;
+                        },
                         Message::Assistance(rules) if app_lobby => if start.is_none() {event(controls,LobbyEvent::Assistance(rules))?;},
                         Message::Readiness(id,revision,ready) if app_lobby && revision==selection_revision && roster[usize::from(id.value())].is_some() => {
                             event(controls,LobbyEvent::Readiness {id,revision,ready})?;
@@ -3088,6 +3136,80 @@ mod tests {
     // The network gives up on this rider's connection; nothing says goodbye.
     fn lose(rider: &JoinerLobby) {
         current(&rider.connection).close_for_reconnect();
+    }
+
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)] // one planned ride from its lobby to a late friend's entry
+    async fn a_planned_ride_starts_with_the_ready_and_the_others_join_late() {
+        let path = directory("planned");
+        let (mut host, selection) = workout_lobby(&path).await;
+        let mut anna = join(&host, "Anna").await;
+        let mut ben = join(&host, "Ben").await;
+        let start = Instant::now() + Duration::from_mins(15);
+        host.plan(Some(start)).await.unwrap();
+        // Also told to a friend who joins afterwards.
+        let mut cleo = join(&host, "Cleo").await;
+        for friend in [&mut anna, &mut ben, &mut cleo] {
+            let LobbyEvent::Planned { at: Some(at) } =
+                client_event(friend, |e| matches!(e, LobbyEvent::Planned { .. })).await
+            else {
+                panic!("a start");
+            };
+            assert!(at.max(start) - at.min(start) < Duration::from_millis(500));
+        }
+        host.select(SharedActivity {
+            selection,
+            course: None,
+            workout: Some(path.join("source.oqw")),
+        })
+        .await
+        .unwrap();
+        for friend in [&mut anna, &mut ben, &mut cleo] {
+            client_event(friend, |e| matches!(e, LobbyEvent::Selection(_))).await;
+        }
+        anna.ready(1, true).unwrap();
+        cleo.ready(1, true).unwrap();
+        all_ready(&mut host, vec![anna.me(), cleo.me()]).await;
+        assert!(
+            host.start_planned(Duration::from_secs(1)).await.is_err(),
+            "never without the organizer"
+        );
+        host.ready(1, true).await.unwrap();
+        // Cleo's network drops: her seat is held, and she joins late.
+        lose(&cleo);
+        host_event(
+            &mut host,
+            |e| matches!(e, LobbyEvent::Away { id } if *id == cleo.me()),
+        )
+        .await;
+        assert!(
+            host.start(Duration::from_secs(1)).await.is_err(),
+            "an ordinary start waits for everyone"
+        );
+        let at = host.start_planned(Duration::from_secs(1)).await.unwrap();
+        client_event(&mut anna, |e| matches!(e, LobbyEvent::Start { .. })).await;
+        for late in [&mut ben, &mut cleo] {
+            let event = client_event(late, |e| {
+                matches!(e, LobbyEvent::Start { .. } | LobbyEvent::Running { .. })
+            })
+            .await;
+            assert!(matches!(event, LobbyEvent::Running { .. }), "{event:?}");
+        }
+        assert!(host.plan(Some(start)).await.is_err(), "nothing to change");
+        // Ben gets ready during the countdown and enters once the others ride.
+        ben.ready(1, true).unwrap();
+        tokio::time::sleep_until(at + Duration::from_millis(50)).await;
+        host.progress(Some(RideProgress {
+            distance: orqwa_domain::units::Meters(12.0),
+            workout: Some(Duration::ZERO),
+        }))
+        .unwrap();
+        ben.enter(1).unwrap();
+        let entry = client_event(&mut ben, |e| matches!(e, LobbyEvent::Entry { .. })).await;
+        assert!(
+            matches!(entry, LobbyEvent::Entry { progress: Some(p), .. } if p.distance.0 > 11.0)
+        );
+        std::fs::remove_dir_all(path).unwrap();
     }
 
     #[tokio::test]

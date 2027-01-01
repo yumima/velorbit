@@ -2,19 +2,20 @@
 //! and their timer. Nothing here opens a connection; a due ride is told by
 //! [`AppEvent::PlannedRideDue`].
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use orqwa_net::activity::CourseKey;
-use orqwa_net::code::{CodeError, Setup};
+use orqwa_net::code::{CodeError, ConnectionMode, Setup};
 use orqwa_net::crypto::random;
 use orqwa_net::plan::{ANSWER_PREFIX, Answer, MAX_FRIENDS, PLAN_PREFIX, RidePlan};
 use orqwa_storage::planned_rides::{self as stored, Answered, Friend, PlannedRide as Kept, Side};
 use orqwa_storage::profiles::ProfileError;
 use tracing::warn;
 
+use super::planned_lobby::Lobby;
 use super::preview::shown_name;
 use super::runtime::course_key;
 use crate::{App, AppEvent};
@@ -111,6 +112,52 @@ pub enum PlanError {
     Storage(#[from] ProfileError),
 }
 
+impl PlanError {
+    /// A stable key for presentation.
+    #[must_use]
+    pub const fn key(&self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Overlap => "overlap",
+            Self::Nothing => "nothing",
+            Self::Course(_) => "course",
+            Self::Unknown => "unknown",
+            Self::Cancelled => "cancelled",
+            Self::Own => "own",
+            Self::Outdated => "outdated",
+            Self::OtherStart => "other_start",
+            Self::Full => "full",
+            Self::Code(CodeError::Newer) => "newer",
+            Self::Code(_) => "code",
+            Self::Random(_) | Self::Storage(_) => "storage",
+        }
+    }
+}
+
+/// Which code of a planned ride a paste holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlanCode {
+    /// The organizer's plan.
+    Plan,
+    /// A friend's answer.
+    Answer,
+}
+
+/// Which code of a planned ride `text` holds, by what it starts with, so that even a damaged
+/// one or one of a later version is told apart from a group's own codes.
+#[must_use]
+pub fn plan_code_kind(text: &str) -> Option<PlanCode> {
+    text.split_whitespace().find_map(|word| {
+        if word.starts_with(PLAN_PREFIX) {
+            Some(PlanCode::Plan)
+        } else if word.starts_with(ANSWER_PREFIX) {
+            Some(PlanCode::Answer)
+        } else {
+            None
+        }
+    })
+}
+
 /// What the organizer chooses for a planned ride.
 #[derive(Clone, Debug)]
 pub struct PlanRequest {
@@ -156,6 +203,8 @@ pub struct PlannedRide {
     pub course: Option<PathBuf>,
     /// The organizer's workout, by its id in the library.
     pub workout: Option<String>,
+    /// Where everyone rides, for the organizer.
+    pub setup: Option<Setup>,
     /// The friends who answered, for the organizer; those who join, for a friend.
     pub riders: Vec<Invited>,
     /// A friend's own answer for the current start.
@@ -173,28 +222,58 @@ pub(crate) struct Planned {
     unreadable: bool,
     /// The start and stage last told for each ride, so that each is told once.
     told: HashMap<String, (u64, Stage)>,
+    /// The open lobby of one of the rider's own rides.
+    pub(super) lobby: Option<Lobby>,
+    /// Rides, by id and start, whose lobby the rider left: it is not opened again by itself.
+    pub(super) left: HashSet<(String, u64)>,
+    /// The planned ride the joined group is for.
+    pub(super) joined: Option<String>,
+    /// How far tests moved the clock on.
+    #[cfg(test)]
+    pub(super) ahead: Duration,
+    /// How tests connect.
+    #[cfg(test)]
+    pub(super) options: Option<super::ConnectOptions>,
 }
 
-fn unix(at: SystemTime) -> u64 {
+impl Planned {
+    /// The system clock as tests moved it on.
+    #[cfg(test)]
+    pub(crate) fn now(&self) -> SystemTime {
+        SystemTime::now() + self.ahead
+    }
+    pub(super) fn kept(&self) -> &[Kept] {
+        self.rides.as_deref().unwrap_or_default()
+    }
+    /// The name of what is ridden on a listed ride, empty for another.
+    pub(super) fn activity(&self, id: &str) -> String {
+        self.kept()
+            .iter()
+            .find(|ride| ride.id == id)
+            .map_or_else(String::new, |ride| ride.activity.clone())
+    }
+}
+
+pub(super) fn unix(at: SystemTime) -> u64 {
     at.duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0, |since| since.as_secs())
 }
 
 /// The time `seconds` after the epoch; the epoch itself, long past, if out of range.
-fn time(seconds: u64) -> SystemTime {
+pub(super) fn time(seconds: u64) -> SystemTime {
     SystemTime::UNIX_EPOCH
         .checked_add(Duration::from_secs(seconds))
         .unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(super) fn hex(bytes: &[u8]) -> String {
     bytes.iter().fold(String::new(), |mut text, byte| {
         let _ = write!(text, "{byte:02x}");
         text
     })
 }
 
-fn unhex<const N: usize>(text: &str) -> Result<[u8; N], CodeError> {
+pub(super) fn unhex<const N: usize>(text: &str) -> Result<[u8; N], CodeError> {
     let digits: Vec<u8> = text
         .chars()
         .map(|c| c.to_digit(16).and_then(|digit| u8::try_from(digit).ok()))
@@ -287,6 +366,12 @@ fn answer_code(ride: &Kept, name: &str) -> Result<Option<String>, CodeError> {
 fn listed(ride: &Kept, name: &str, now: SystemTime) -> PlannedRide {
     let at = ride.start_unix_s;
     let start = time(at);
+    let setup = match &ride.side {
+        Side::Organizer { mode, lookup, .. } => {
+            ConnectionMode::from_key(mode).map(|mode| Setup::new(mode, *lookup))
+        }
+        Side::Friend { .. } => None,
+    };
     let (code, organizing, course, workout, riders, own) = match &ride.side {
         Side::Organizer {
             course,
@@ -332,6 +417,7 @@ fn listed(ride: &Kept, name: &str, now: SystemTime) -> PlannedRide {
         activity: ride.activity.clone(),
         course,
         workout,
+        setup,
         riders,
         going: own,
         code: code.unwrap_or_else(|error| {
@@ -346,7 +432,7 @@ impl App {
         self.computer.with_file_name(stored::FILE)
     }
 
-    fn kept_rides(&mut self) -> Result<Vec<Kept>, PlanError> {
+    pub(super) fn kept_rides(&mut self) -> Result<Vec<Kept>, PlanError> {
         if let Some(rides) = &self.planned.rides {
             return Ok(rides.clone());
         }
@@ -366,7 +452,7 @@ impl App {
         Ok(())
     }
 
-    fn change_ride<T>(
+    pub(super) fn change_ride<T>(
         &mut self,
         id: &str,
         now: SystemTime,
@@ -603,10 +689,18 @@ impl App {
             warn!(%error, "no planned group rides");
             self.planned.unreadable = true;
         }
-        let Planned { rides, told, .. } = &mut self.planned;
+        let Planned {
+            rides,
+            told,
+            lobby,
+            joined,
+            ..
+        } = &mut self.planned;
+        // In its lobby, the group is told by the lobby itself.
+        let open = lobby.as_ref().map(Lobby::id).or(joined.as_deref());
         let rides = rides.as_deref().unwrap_or_default();
         for ride in rides {
-            if ride.cancelled || ride.profile != self.profile.id {
+            if ride.cancelled || ride.profile != self.profile.id || open == Some(&ride.id) {
                 continue;
             }
             let at = (ride.start_unix_s, Stage::at(time(ride.start_unix_s), now));

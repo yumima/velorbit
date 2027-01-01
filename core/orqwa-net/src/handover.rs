@@ -705,6 +705,7 @@ mod tests {
             ],
             nat: NatObservation::None,
             setup: crate::code::Setup::default(),
+            plan: None,
         };
         (context, invite, roster, selection)
     }

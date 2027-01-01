@@ -1,5 +1,4 @@
 use super::*;
-use orqwa_net::code::ConnectionMode;
 
 const MINUTE: Duration = Duration::from_mins(1);
 

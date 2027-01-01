@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use godot::classes::image::Format as ImageFormat;
 use godot::classes::{DisplayServer, Engine, INode, Image, Node, TranslationServer};
@@ -60,6 +60,7 @@ mod graphics;
 mod group;
 mod log;
 mod microphone_permission;
+mod planned;
 mod renderer;
 
 struct OrqwaExtension;
@@ -3210,6 +3211,92 @@ impl OrqwaApp {
     #[signal]
     fn group_returned();
 
+    /// A planned group ride came to `stage` (R425): `"lobby"`, `"countdown"` or `"past"`.
+    /// `planned_rides()` lists it by `id`. Its group's own lobby is not told of here.
+    #[signal]
+    fn planned_ride_due(id: GString, stage: GString);
+
+    /// The active rider's planned group rides, the earliest first (R425): `{rides, error}`,
+    /// `error` technical and empty when the list could be read. Each ride is `{id, start_unix,
+    /// left_s, stage ("planned", "lobby", "countdown" or "past"), cancelled, organizing,
+    /// organizer, activity, course, workout, mode, lookup, riders, going, code}`: `riders` as
+    /// `{name, going}`, and `going` "yes", "no" or "" for not answered (again) yet.
+    #[func]
+    fn planned_rides(&mut self) -> VarDictionary {
+        self.app
+            .as_mut()
+            .map_or_else(VarDictionary::new, planned::rides)
+    }
+    /// Plans a group ride, or changes the one with `id` unless that is empty (R425). `plan` is
+    /// `{start_unix, activity, course, workout, mode, lookup}`. `{id, error}`: why not, as
+    /// `PlanError::key`, or empty.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
+    fn plan_group_ride(&mut self, id: GString, plan: VarDictionary) -> VarDictionary {
+        self.planned(|app| planned::plan(app, &id.to_string(), &plan))
+    }
+    /// Calls off a ride the rider organizes; `{id, error}` as in `plan_group_ride()`.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
+    fn cancel_planned_ride(&mut self, id: GString) -> VarDictionary {
+        let id = id.to_string();
+        self.planned(|app| app.cancel_planned_ride(&id, SystemTime::now()).map(|()| id))
+    }
+    /// Takes a planned ride off the rider's list; `{id, error}` as in `plan_group_ride()`.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
+    fn remove_planned_ride(&mut self, id: GString) -> VarDictionary {
+        let id = id.to_string();
+        self.planned(|app| app.remove_planned_ride(&id, SystemTime::now()).map(|()| id))
+    }
+    /// Answers a friend's planned ride; its `code` then holds the answer to send them.
+    /// `{id, error}` as in `plan_group_ride()`.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
+    fn answer_planned_ride(&mut self, id: GString, going: bool) -> VarDictionary {
+        let id = id.to_string();
+        self.planned(|app| app.answer_plan(&id, going, SystemTime::now()).map(|_| id))
+    }
+    /// Takes a pasted plan of a friend, or a friend's answer to one of the rider's own.
+    /// `{id, error}` as in `plan_group_ride()`.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
+    fn take_planned_code(&mut self, text: GString) -> VarDictionary {
+        let text = text.to_string();
+        self.planned(|app| planned::take(app, &text))
+    }
+    /// Opens the lobby of a ride the rider organizes now, e.g. once its start has passed.
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
+    fn open_planned_lobby(&mut self, id: GString) -> bool {
+        self.command(|app| app.open_planned_lobby(&id.to_string(), SystemTime::now()))
+    }
+    /// Makes the start of the open planned lobby five minutes later, for everyone in it.
+    #[func]
+    fn delay_planned_ride(&mut self) -> VarDictionary {
+        self.planned(|app| {
+            app.delay_planned_ride(SystemTime::now())
+                .map(|()| String::new())
+        })
+    }
+    /// Starts the open planned lobby's ride now, with the riders who are ready.
+    #[func]
+    fn start_planned_now(&mut self) -> bool {
+        self.command(App::start_planned_now)
+    }
+    /// The date and time clocks here show at `unix_s`, summer time counted as on that day:
+    /// `{year, month, day, hour, minute}`, empty if unknown.
+    #[func]
+    fn local_time(unix_s: i64) -> VarDictionary {
+        planned::local_time(unix_s)
+    }
+    /// When clocks here show a date and time, in seconds since the Unix epoch; −1 if never, as
+    /// on 30 February.
+    #[func]
+    fn unix_time(year: i64, month: i64, day: i64, hour: i64, minute: i64) -> i64 {
+        planned::unix_time([month, day, hour, minute], year)
+    }
+
     /// Current group phase, private codes, selected content, readiness and peer gaps.
     #[func]
     fn group_status(&self) -> VarDictionary {
@@ -3248,7 +3335,7 @@ impl OrqwaApp {
     fn group_invitation(&mut self, invite: GString) -> VarDictionary {
         match orqwa_app::group::connection::invitation(&invite.to_string()) {
             Ok(preview) => {
-                vdict! {"organizer"=>preview.organizer.as_str(),"mode"=>preview.mode.key()}
+                vdict! {"organizer"=>preview.organizer.as_str(),"mode"=>preview.mode.key(),"plan"=>preview.plan.unwrap_or_default().as_str()}
             }
             Err(error) => {
                 self.report_failure(&Failure::from(error));
@@ -3261,12 +3348,19 @@ impl OrqwaApp {
             }
         }
     }
-    /// Which group code `text` holds, `"invitation"`, `"reply"` or empty, read offline and
+    /// Which group code `text` holds, `"invitation"`, `"reply"`, a planned ride's `"plan"` or
+    /// `"answer"` (R425), or empty, read offline and
     /// reporting nothing: to tell riders who pasted the other one (R195).
     #[func]
     #[allow(clippy::needless_pass_by_value)] // Godot binding parameters are passed by value
     fn group_code_kind(text: GString) -> GString {
-        GString::from(orqwa_app::group::connection::code_kind(&text.to_string()).key())
+        use orqwa_app::group::schedule::{PlanCode, plan_code_kind};
+        let text = text.to_string();
+        GString::from(match plan_code_kind(&text) {
+            Some(PlanCode::Plan) => "plan",
+            Some(PlanCode::Answer) => "answer",
+            None => orqwa_app::group::connection::code_kind(&text).key(),
+        })
     }
     /// The QR code of `text`, e.g. an invitation for a phone to pass on (R195), shaped like
     /// [`Self::phone_remote_code`]; empty if it is too long for one.
@@ -5679,6 +5773,27 @@ impl OrqwaApp {
         self.signals().failed().emit(&summary);
     }
 
+    /// Runs a change to the planned rides; what went wrong is told beside them, and as a
+    /// failure too if it is the computer's.
+    fn planned(
+        &mut self,
+        run: impl FnOnce(&mut App) -> Result<String, orqwa_app::group::schedule::PlanError>,
+    ) -> VarDictionary {
+        let Some(app) = self.app.as_mut() else {
+            return vdict! {"id" => "", "error" => "storage"};
+        };
+        match run(app) {
+            Ok(id) => vdict! {"id" => id.as_str(), "error" => ""},
+            Err(error) => {
+                let key = error.key();
+                if matches!(key, "storage" | "course") {
+                    self.report_failure(&Failure::new(Kind::GroupRide, error));
+                }
+                vdict! {"id" => "", "error" => key}
+            }
+        }
+    }
+
     fn command(&mut self, run: impl FnOnce(&mut App) -> Result<(), orqwa_app::AppError>) -> bool {
         let Some(app) = self.app.as_mut() else {
             return false;
@@ -6029,8 +6144,11 @@ impl OrqwaApp {
             | AppEvent::UpdateDownloaded
             | AppEvent::UpdateReady { .. }
             | AppEvent::UpdateFailed(_)) => self.emit_update(event),
-            // The pages that show planned rides follow (R425).
-            AppEvent::PlannedRideDue { .. } => {}
+            AppEvent::PlannedRideDue { id, stage } => {
+                self.signals()
+                    .planned_ride_due()
+                    .emit(&GString::from(id.as_str()), &GString::from(stage.key()));
+            }
             AppEvent::RouteLibraryUpdated { routes, new } => {
                 let count = |n: usize| i64::try_from(n).unwrap_or(i64::MAX);
                 self.signals()

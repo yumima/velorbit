@@ -48,6 +48,8 @@ pub(crate) enum Message {
     Latencies([Option<Duration>; MAX_RIDERS]),
     /// The organizer's drafting and keep-together choices, also before a selection (#557).
     Assistance(crate::activity::Assistance),
+    /// How long until the planned ride starts (R425); none without a time.
+    Planned(Option<Duration>),
 }
 
 pub(crate) async fn write(send: &mut SendStream, message: &Message) -> Result<(), LobbyError> {
@@ -173,6 +175,17 @@ pub(crate) fn encode(message: &Message) -> Result<Vec<u8>, LobbyError> {
             24,
             u8::from(rules.drafting) | (u8::from(rules.keep_together) << 1),
         ]),
+        Message::Planned(left) => {
+            bytes.push(25);
+            let millis = match left {
+                None => u32::MAX,
+                Some(left) if *left <= crate::lobby::MAX_PLANNED => {
+                    u32::try_from(left.as_millis()).map_err(|_| LobbyError::Protocol)?
+                }
+                Some(_) => return Err(LobbyError::Protocol),
+            };
+            bytes.extend_from_slice(&millis.to_be_bytes());
+        }
         Message::Lobby(revision) => {
             bytes.push(23);
             bytes.extend(revision.to_be_bytes());
@@ -410,6 +423,14 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Message, LobbyError> {
             _ => return Err(LobbyError::Protocol),
         }),
         23 => Message::Lobby(u64::from_be_bytes(reader.take()?)),
+        25 => {
+            let millis = u32::from_be_bytes(reader.take()?);
+            let left = (millis != u32::MAX).then(|| Duration::from_millis(u64::from(millis)));
+            if left.is_some_and(|left| left > crate::lobby::MAX_PLANNED) {
+                return Err(LobbyError::Protocol);
+            }
+            Message::Planned(left)
+        }
         24 => match reader.byte()? {
             flags @ 0..=3 => Message::Assistance(crate::activity::Assistance {
                 drafting: flags & 1 != 0,
@@ -515,6 +536,25 @@ mod tests {
         assert!(decode(&invalid).is_err());
         values[1] = Some(Duration::from_secs(61));
         assert!(encode(&Message::Latencies(values)).is_err());
+    }
+
+    #[test]
+    fn a_planned_start_is_told_as_the_time_left_within_a_day() {
+        for left in [None, Some(Duration::ZERO), Some(crate::lobby::MAX_PLANNED)] {
+            let bytes = encode(&Message::Planned(left)).unwrap();
+            let Message::Planned(decoded) = decode(&bytes).unwrap() else {
+                panic!("planned");
+            };
+            assert_eq!(decoded, left);
+            for len in 0..bytes.len() {
+                assert!(decode(&bytes[..len]).is_err());
+            }
+        }
+        let over = crate::lobby::MAX_PLANNED + Duration::from_secs(1);
+        assert!(encode(&Message::Planned(Some(over))).is_err());
+        let mut far = encode(&Message::Planned(None)).unwrap();
+        far[2..6].copy_from_slice(&(u32::MAX - 1).to_be_bytes());
+        assert!(decode(&far).is_err());
     }
 
     #[test]

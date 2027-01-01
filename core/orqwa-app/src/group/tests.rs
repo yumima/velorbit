@@ -48,15 +48,15 @@ fn roster_ping_uses_each_friends_organizer_link_and_hides_unavailable_readings()
     assert_eq!(snapshot.ping(1), None);
 }
 
-struct Directory(PathBuf);
+pub(super) struct Directory(PathBuf);
 impl Directory {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let token = orqwa_net::code::RideId::generate().unwrap();
         let path = std::env::temp_dir().join(format!("orqwa-group-test-{:x?}", token.0));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
-    fn app(&self) -> App {
+    pub(super) fn app(&self) -> App {
         App::new(self.0.join("data"), self.0.join("cache")).unwrap()
     }
 }
@@ -96,7 +96,7 @@ fn speak(app: &mut App, other: &mut App, mic: bool) {
 }
 
 /// A local test rides on one computer, as a group does on one home network.
-fn options() -> ConnectOptions {
+pub(super) fn options() -> ConnectOptions {
     let mut options = ConnectOptions::default();
     options.gather.policy.loopback = true;
     options.gather.stun_servers.clear();
@@ -153,7 +153,7 @@ fn independent_failures_keep_retry_state_and_each_occurrence_is_reported_once() 
     assert_eq!(snapshot.failure_revision, 2);
 }
 #[track_caller]
-fn wait(host: &mut App, peer: &mut App, condition: impl Fn(&App, &App) -> bool) {
+pub(super) fn wait(host: &mut App, peer: &mut App, condition: impl Fn(&App, &App) -> bool) {
     wait_up_to(Duration::from_secs(20), host, peer, condition);
 }
 

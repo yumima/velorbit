@@ -302,6 +302,7 @@ fn invite() -> Invite {
         ],
         nat: NatObservation::SameMapping,
         setup: Setup::new(ConnectionMode::Mixed, true),
+        plan: Some([5; 16]),
     }
 }
 

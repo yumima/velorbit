@@ -95,6 +95,8 @@ pub struct ConnectOptions {
     pub reply: Duration,
     /// The connection choice a host's invite tells its riders; [`Self::new`] gathers by it.
     pub setup: Setup,
+    /// The planned ride a host's lobby is for (R425), which its invite names.
+    pub plan: Option<[u8; 16]>,
 }
 
 impl Default for ConnectOptions {
@@ -104,6 +106,7 @@ impl Default for ConnectOptions {
             window: PUNCH_WINDOW,
             reply: REPLY_WINDOW,
             setup: Setup::default(),
+            plan: None,
         }
     }
 }
@@ -678,6 +681,7 @@ impl Host {
             candidates: local.candidates.clone(),
             nat: local.nat,
             setup: options.setup,
+            plan: options.plan,
         };
         invite.encode(options.gather.policy)?;
         let (send, events) = mpsc::channel(MAX_CONNECTIONS);

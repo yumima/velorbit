@@ -29,6 +29,7 @@ mod import;
 mod kept;
 mod leaving;
 pub mod library;
+pub mod local_time;
 pub mod media;
 pub mod memory;
 pub mod moments;
@@ -6276,7 +6277,11 @@ impl App {
     fn poll_jobs(&mut self, events: &mut Vec<AppEvent>) {
         self.poll_updates();
         self.poll_route_library();
-        self.poll_planned_rides(SystemTime::now(), events);
+        let now = SystemTime::now();
+        #[cfg(test)]
+        let now = self.planned.now().max(now);
+        self.poll_planned_rides(now, events);
+        self.poll_planned_lobby(now, events);
         self.poll_card_maps();
         while let Ok(result) = self.jobs_rx.try_recv() {
             match result {

@@ -422,6 +422,23 @@ impl ActivityLobby {
         Ok(())
     }
 
+    /// Freezes the selection for a start at a planned time (R425): only the organizer must be
+    /// prepared. Friends who are not ready join late.
+    ///
+    /// # Errors
+    /// As [`Self::start`], `NotReady` for the organizer alone.
+    pub fn start_planned(&mut self) -> Result<(), ActivityError> {
+        if self.started {
+            return Err(ActivityError::Started);
+        }
+        let organizer = self.slots[usize::from(self.organizer.value())];
+        if self.selection.is_none() || !organizer.is_some_and(|(_, ready)| ready) {
+            return Err(ActivityError::NotReady);
+        }
+        self.started = true;
+        Ok(())
+    }
+
     /// Returns current memberships to an empty lobby, retaining the revision boundary.
     pub fn end(&mut self) {
         self.started = false;
