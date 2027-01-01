@@ -996,6 +996,10 @@ once. `scripts/check.sh` fails while those places disagree (`scripts/release/ver
 Each part of a version runs from 0 to 10, then rolls over into the next: 0.9.10 is followed by
 0.10.0, and 0.10.10 by 1.0.0. The script refuses a part above 10.
 
+The version goes up only when the app itself changes. A change to the website or to release notes
+is no reason for a new one: the website reads the latest release on GitHub, so a wrong line is
+corrected in that release's text (`gh release edit`) and in `docs/releases/<version>.md`.
+
 It then starts CI on main as a release (`gh workflow run ci.yml --ref main -f release=true`,
 or **Actions → CI → Run workflow** with *release* ticked). That run is the release's CI: the
 container checks and the native macOS, Windows and both Linux builds, without the fuzzing,
