@@ -286,6 +286,10 @@ your power and heart-rate curves. Press **POWER**, **HEART RATE** or **CADENCE**
 to hide or show one. In a group ride, the others show on the map and the elevation profile.
 **ON** brings the 3D world back; your ride goes on either way.
 
+On a computer, **SEE-THROUGH MAP** beside the switch shows what is behind velo^orbit through the map,
+such as a film playing in another window. Start the film first: velo^orbit then stays in front of it.
+Press it again to go back.
+
 If the switch is dimmed, 3D is off for this device: turn on **Ride in 3D** under
 [Settings → Graphics](Settings.md#riding-without-3d) before your next ride.
 

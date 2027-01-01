@@ -6,6 +6,8 @@ extends SceneTree
 ## SCREENSHOT_ROUTE with its map downloaded if set.
 
 const TIMEOUT_S: float = 60.0
+## With a real route, whose map and terrain are downloaded first.
+const ROUTE_TIMEOUT_S: float = 300.0
 const COURSE_OPTIONS: Dictionary = {
 	"time": "Midday", "weather": "Clear", "camera": 0, "flat_descents": false
 }
@@ -157,7 +159,11 @@ func _switching() -> void:
 	profile.call("set_group_riders", peers)
 	await _settle()
 	_layout(map, profile, charts, root.size)
+	var clear: Button = _flat.get("_clear")
+	# As on a desktop that shows windows see-through, which the test's does not.
+	clear.show()
 	await _picture("off")
+	await _see_through(map)
 	_ride.set_process(true)
 	var power: PackedVector2Array = charts.chart.get("_power")
 	_check(power.size() >= 2, "the power curve follows the ride")
@@ -198,6 +204,51 @@ func _click_at_the_edge() -> void:
 	map.set("jumpable", true)
 
 
+## What lies behind the window shows through the map, the figures stay readable, and the window
+## is as it was afterwards (R428).
+func _see_through(map: Control) -> void:
+	_check(Engine.max_fps == 30, "half the frames do without 3D")
+	var opaque: ColorRect = _main.get("_opaque")
+	var clear: Button = _flat.get("_clear")
+	clear.show()
+	_flat.set_see_through(true)
+	await _settle()
+	_check(root.transparent_bg and not opaque.visible, "the window lets through what is behind")
+	var bounds: Rect2 = _flat.get_global_rect()
+	_check(_ride.get_global_rect().encloses(bounds), "the switches fit: %s" % bounds)
+	if DisplayServer.get_name() != "headless":
+		_check(root.always_on_top, "and stays in front")
+		await RenderingServer.frame_post_draw
+		var image: Image = root.get_texture().get_image()
+		var land: Vector2 = map.get_global_rect().position + Vector2(40, 40)
+		var on_map: float = image.get_pixelv(Vector2i(land)).a
+		_check(on_map < 0.6, "the land is see-through: alpha %f" % on_map)
+		var figures: Control = _ride.get_node("HudColumn/MetricsPanel")
+		var at: Vector2i = Vector2i(figures.get_global_rect().get_center())
+		_check(image.get_pixelv(at).a > 0.6, "the figures are not")
+		await _picture("see-through")
+	# Full screen hides what is behind, so it ends the see-through map.
+	var filled: bool = _orqwa.fullscreen()
+	_main.call("_toggle_fullscreen")
+	await _settle()
+	_check(not _flat.sees_through(), "full screen draws the map solid again")
+	FullScreen.set_on(root, _orqwa, filled)
+	_flat.set_see_through(true)
+	_main.call("_set_overlay", true)
+	await _settle()
+	var overlay: bool = root.borderless or DisplayServer.get_name() == "headless"
+	_check(not _flat.sees_through() and overlay, "the overlay takes over from it")
+	_main.call("_set_overlay", false)
+	await _settle()
+	_check(opaque.visible and not root.always_on_top, "and leaves a plain window")
+	_flat.set_see_through(true)
+	await _settle()
+	_flat.set_see_through(false)
+	await _settle()
+	_check(opaque.visible and not root.transparent_bg, "off, nothing shows through")
+	_check(not root.always_on_top, "and the window is one like others")
+
+
 ## The map is the main thing, over the elevation and the curves, none over another panel.
 func _layout(map: Control, profile: Control, charts: Control, size: Vector2i) -> void:
 	var rects: Array[Rect2] = [
@@ -227,6 +278,7 @@ func _saves_without_3d() -> void:
 	await _settle()
 	_main.call("_back_home")
 	_check(not root.disable_3d, "3D is given back after the ride")
+	_check(Engine.max_fps == 60, "and the frame limit")
 
 
 ## Off in the settings: rides start on the map, and the switch is dimmed.
@@ -236,7 +288,14 @@ func _setting_off() -> void:
 	await _settle()
 	_check(not _world.visible and _ride.is_flat(), "a ride starts without 3D")
 	var on: Button = _flat.get("_on")
-	_check(on.disabled and _flat.modulate.a < 1.0, "and the switch is dimmed")
+	_check(on.disabled and on.modulate.a < 1.0, "and the switch is dimmed")
+	TranslationServer.set_locale("de")
+	await _settle()
+	var clear: Button = _flat.get("_clear")
+	_check(clear.text == "DURCHSICHTIGE KARTE", "in the language set later: %s" % clear.text)
+	TranslationServer.set_locale("en")
+	await _settle()
+	_check(clear.modulate.a == 1.0, "the map's own switch is not dimmed")
 	_check(on.tooltip_text.contains("Settings"), "saying where 3D was turned off")
 	await _picture("muted")
 	_orqwa.abort_ride()
@@ -296,7 +355,9 @@ func _settle() -> void:
 
 
 func _wait_until(done: Callable, what: String) -> void:
-	var deadline: int = Time.get_ticks_msec() + roundi(TIMEOUT_S * 1000.0)
+	var real: bool = not OS.get_environment("SCREENSHOT_ROUTE").is_empty()
+	var limit: float = ROUTE_TIMEOUT_S if real else TIMEOUT_S
+	var deadline: int = Time.get_ticks_msec() + roundi(limit * 1000.0)
 	while not done.call():
 		if Time.get_ticks_msec() > deadline:
 			_check(false, "timed out: " + what)

@@ -79,6 +79,11 @@ func enter(content_size: Vector2, remembered: Rect2i, remembered_scale: float) -
 	_window.position = rect.position
 
 
+## Leaves the overlay to a window in `mode` rather than the one it was entered from.
+func restore_to(mode: Window.Mode) -> void:
+	_saved["mode"] = mode
+
+
 ## Makes the overlay `steps` sizes larger, or smaller if negative (#124), keeping the corner
 ## nearest the screen's edge in place.
 func zoom(steps: int) -> void:

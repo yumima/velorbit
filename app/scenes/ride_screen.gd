@@ -14,6 +14,8 @@ signal fullscreen_requested
 signal overlay_zoom_requested(steps: int)
 ## The 3D world should be drawn, or not (R426).
 signal world_drawn_changed(on: bool)
+## What lies behind the window should show through the map, or not (R428).
+signal see_through_changed(on: bool)
 
 ## Keys during the ride: C camera; M play/pause music, "." next and "," previous track.
 # i18n-begin
@@ -206,6 +208,7 @@ func _ready() -> void:
 	var credits: Label = $Attribution
 	_flat.attach(self, side, map_panel, profile_panel, _charts, credits)
 	_flat.drawn_changed.connect(_on_world_drawn)
+	_flat.see_through_changed.connect(see_through_changed.emit)
 	_workout_panel.hide()
 	_embed_gear_cassette()
 	($HudColumn as VBoxContainer).add_child(_workout_panel)
@@ -556,6 +559,11 @@ func _on_world_drawn(on: bool) -> void:
 	_slow_frames = 0
 	world_drawn_changed.emit(on)
 	_request_navigation_layout()
+
+
+## The window goes back to showing nothing behind it, as the overlay and the ride's end need.
+func stop_see_through() -> void:
+	_flat.set_see_through(false)
 
 
 ## Riding with the map in place of the 3D world (R426).
