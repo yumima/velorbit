@@ -614,10 +614,13 @@ impl Driver {
         // The session may have been dropped mid-look, its scan still on.
         self.half_scan = None;
         self.lost_scan = None;
-        if let Err(error) = self.device.peripheral.disconnect().await {
+        let (disconnected, ()) = futures::join!(
+            self.device.peripheral.disconnect(),
+            self.disconnect_partner()
+        );
+        if let Err(error) = disconnected {
             debug!(device = %self.device.name, %error, "disconnect failed");
         }
-        self.disconnect_partner().await;
     }
 
     /// Waits until the device, missing after a drop, advertises again, as a shifter woken by a
