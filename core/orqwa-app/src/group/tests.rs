@@ -2625,13 +2625,15 @@ fn the_organizer_withdraws_a_shared_course_while_friends_still_prepare_it() {
     );
     host.group_end_activity().unwrap();
     wait(&mut host, &mut peer, |h, p| {
-        h.group().phase == Phase::Waiting && p.group().phase == Phase::Waiting
+        // The apps follow the group with their next update.
+        [h, p].iter().all(|app| {
+            app.group().phase == Phase::Waiting && app.group.as_ref().unwrap().preparing.is_none()
+        })
     });
     for app in [&host, &peer] {
         let status = app.group();
         assert!(status.selection.is_none() && status.course.is_none());
         assert!(!status.prepared && !status.ready.contains(&true));
-        assert!(app.group.as_ref().unwrap().preparing.is_none());
         assert_eq!(status.roster.iter().flatten().count(), 2);
     }
     // What was withdrawn is not prepared afterwards, and something else can be shared.

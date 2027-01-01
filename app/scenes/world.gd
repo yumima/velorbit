@@ -291,7 +291,6 @@ func is_free_camera() -> bool:
 func cycle_camera() -> String:
 	if not _free and _camera_mode == CameraMode.DRONE and _orqwa != null and _orqwa.simulating():
 		_free = true
-		_avatar.show_rider(true)
 		return FREE_CAMERA
 	set_camera(CameraMode.CHASE if _free else (_camera_mode + 1) % CameraMode.size())
 	return camera_names()[_camera_mode]
@@ -331,7 +330,7 @@ func set_camera(mode: int) -> void:
 	_free = false
 	_camera_mode = clampi(mode, 0, CameraMode.size() - 1) as CameraMode
 	# From the rider's own eyes only the bike is visible.
-	_avatar.show_rider(_camera_mode != CameraMode.FIRST_PERSON)
+	_camera.cull_mask = SceneShot.mask(_camera_mode)
 
 
 ## Sets the light, sky, fog and precipitation for a time of day and a weather.
@@ -596,6 +595,7 @@ func reset_view() -> void:
 func _ready() -> void:
 	# Inherited scenes replace scripts before ready; create owned nodes only once.
 	_avatar = RiderAvatar.new()
+	_avatar.body_layers = SceneShot.BODY_LAYER
 	_ghost = RiderAvatar.new()
 	_group_riders = GroupRidersWorld.new()
 	add_child(_group_riders)

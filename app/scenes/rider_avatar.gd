@@ -67,6 +67,9 @@ var winter_clothing: bool = false:
 			winter_clothing = value
 			if is_node_ready():
 				_build()
+## The render layers of the rider without the bike: on one of their own, a camera at the rider's
+## eyes leaves them out while others show them.
+var body_layers: int = 1
 var _crank_angle: float = 0.0
 var _wheel_angle: float = 0.0
 # The rider's fit on the bike, from art/riders/build.py (riders.json).
@@ -112,6 +115,7 @@ func show_rider(shown: bool) -> void:
 	_shown = shown
 	for part: Node3D in _body:
 		part.visible = shown
+		(part as VisualInstance3D).layers = body_layers
 
 
 ## Loads the rider and bike of `rider`, in place of any shown before.

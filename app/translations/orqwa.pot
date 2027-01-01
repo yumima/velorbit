@@ -487,6 +487,14 @@ msgstr ""
 msgid "Add segment"
 msgstr ""
 
+#: app/ui/strava_pictures.gd
+msgid "Add the pictures on Strava"
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Add the pictures on Strava after the upload"
+msgstr ""
+
 #: app/scenes/library_route_dialog.gd
 msgid "Add to My routes"
 msgstr ""
@@ -1907,7 +1915,7 @@ msgstr ""
 msgid "Does %s show the same digits?"
 msgstr ""
 
-#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/copy_rider_dialog.gd app/ui/device_details.gd app/ui/group_voice_dialog.gd app/ui/strava_upload_dialog.gd app/ui/trainer_calibration_dialog.gd
+#: app/scenes/button_dialog.gd app/scenes/history_screen.gd app/scenes/remote_dialog.gd app/scenes/ride_screen.gd app/scenes/ride_summary_dialog.gd app/scenes/settings_dialog.gd app/ui/copy_rider_dialog.gd app/ui/device_details.gd app/ui/group_voice_dialog.gd app/ui/strava_pictures.gd app/ui/strava_upload_dialog.gd app/ui/trainer_calibration_dialog.gd
 msgid "Done"
 msgstr ""
 
@@ -3827,7 +3835,7 @@ msgstr ""
 msgid "Only {left} left, so bring it home strong!"
 msgstr ""
 
-#: app/ui/strava_upload_dialog.gd
+#: app/ui/strava_pictures.gd app/ui/strava_upload_dialog.gd
 msgid "Open Strava again"
 msgstr ""
 
@@ -3865,6 +3873,10 @@ msgstr ""
 
 #: app/scenes/ride_summary_dialog.gd
 msgid "Opens Strava's upload page with the ride ready to add. Connect Strava to upload without it."
+msgstr ""
+
+#: app/scenes/ride_summary_dialog.gd
+msgid "Opens the ride on Strava and the pictures' folder. Strava takes no pictures from other apps."
 msgstr ""
 
 #: app/ui/fitness_chart.gd
@@ -4949,6 +4961,10 @@ msgstr ""
 
 #: app/ui/strava_upload_dialog.gd
 msgid "Show the file"
+msgstr ""
+
+#: app/ui/strava_pictures.gd
+msgid "Show the pictures"
 msgstr ""
 
 #: app/scenes/profile_tab.gd
@@ -6385,6 +6401,10 @@ msgstr ""
 
 #: app/ui/group_notices.gd
 msgid "Your ride continues. You are reconnected automatically for up to five minutes."
+msgstr ""
+
+#: app/ui/strava_pictures.gd
+msgid "Your ride is on Strava, and its page is open in your browser. Strava takes no pictures from other apps, so add them there:\n\n1. Drag the ride's pictures from the folder that opened onto Media.\n2. Press Save."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd

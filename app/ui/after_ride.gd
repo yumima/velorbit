@@ -1,8 +1,9 @@
 class_name AfterRide
 extends RefCounted
 ## What Done on a finished ride does (R42, R60, R427), from its quick summary or its details: the
-## ride goes up to the accounts that upload by themselves, its pictures go to the Downloads
-## folder, and a rider without a Strava account gets to Strava's own upload page.
+## ride goes up to the accounts that upload by themselves, its pictures go to the Downloads folder
+## and are to be added on Strava once the ride is there (R432), and a rider without a Strava
+## account gets to Strava's own upload page.
 
 
 ## Keeps the ride `upload` is for, with its `pictures` and `strava` as ticked, and returns once
@@ -13,6 +14,10 @@ static func done(orqwa: OrqwaApp, upload: UploadMenu, pictures: bool, strava: bo
 	var guided: bool = strava and upload.needs_guide()
 	if guided and not upload.guide(pictures):
 		return false
+	if strava and upload.has_strava(true):
+		var path: String = ride["path"]
+		var title: String = ride["title"]
+		StravaPictures.expect(orqwa, path, title)
 	keep(orqwa, ride, pictures and not guided)
 	if guided:
 		await upload.guide_closed

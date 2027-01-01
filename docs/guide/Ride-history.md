@@ -18,9 +18,13 @@ summary and are excluded from records.
 - Press the pencil to name the ride.
 - **Done** keeps it, returns to the start page and starts any automatic uploads you enabled.
   It also does what is ticked, and your ticks are remembered:
-  - **Save the pictures to Downloads on Done** saves the ride's pictures, for you to post.
+  - **Save the pictures to Downloads on Done** saves the ride's pictures, for you to post: from
+    behind you, through your eyes, from the drone, and a card with your figures. A ride without the
+    3D world has only the card.
   - **Upload to Strava on Done** opens Strava's upload page with the ride ready to add. It shows
     when your Strava account is not [connected](Uploading-rides.md#connecting-strava).
+  - **Add the pictures on Strava after the upload** shows instead when your account uploads rides
+    automatically. It opens the ride on Strava and the folder with its pictures.
 - **View details** opens charts, export and upload controls.
 - **Discard ride** asks before deleting it.
 

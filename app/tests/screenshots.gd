@@ -574,7 +574,6 @@ func _run() -> void:
 			settings_dialog.edit(start.ride_options(), orqwa.hud_layout(false), false)
 			await create_timer(0.5).timeout
 			root.get_texture().get_image().save_png(out_dir.path_join("ride-settings.png"))
-			print("saved ride settings")
 			var tabs: TabContainer = (
 				settings_dialog.find_children("*", "TabContainer", true, false)[0]
 			)
@@ -601,7 +600,6 @@ func _run() -> void:
 			tabs.current_tab = profile.get_parent().get_index()
 			await create_timer(0.5).timeout
 			root.get_texture().get_image().save_png(out_dir.path_join("ride-profile.png"))
-			print("saved ride profile")
 			settings_dialog.hide()
 
 	# The ride's summary (R42), then the history.
@@ -613,10 +611,8 @@ func _run() -> void:
 	print("saved summary")
 	# Further down, the ride's power curve over the rider's best (R62).
 	var summary: HistoryScreen = _main.get_node("HistoryScreen")
-	var ride_detail: Control = summary.get("_detail")
-	var detail_scroll: ScrollContainer = ride_detail.get_parent() as ScrollContainer
-	var ride_curve: Control = summary.get("_power_curve")
-	detail_scroll.ensure_control_visible(ride_curve)
+	var detail_scroll: ScrollContainer = summary._detail.get_parent() as ScrollContainer
+	detail_scroll.ensure_control_visible(summary._power_curve)
 	await create_timer(0.5).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("summary-curve.png"))
 	print("saved summary curve")
@@ -629,7 +625,7 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("upload-menu.png"))
 	upload.get_popup().hide()
-	(_main.get_node("HistoryScreen") as HistoryScreen).closed.emit()
+	summary.closed.emit()
 	var start_tabs: TabContainer = start.get("_tabs")
 	start_tabs.current_tab = StartPage.Tab.HISTORY
 	await create_timer(1.0).timeout
@@ -963,7 +959,11 @@ func _summary_only(out_dir: String) -> void:
 
 
 func _quick_summary(orqwa: OrqwaApp, out_dir: String) -> void:
+	for notice: Node in _main.find_children("*", "FailureDetails", true, false):
+		(notice as FailureDetails)._dismiss.pressed.emit()
 	orqwa.finish_ride()
+	var ride: RideScreen = _main.get("_ride")
+	await ride.summary_requested
 	await create_timer(1.0).timeout
 	root.get_texture().get_image().save_png(out_dir.path_join("summary-quick.png"))
 	print("saved quick summary")

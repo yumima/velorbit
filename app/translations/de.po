@@ -5132,3 +5132,18 @@ msgstr "%s steht an, aber du bist in einer anderen Gruppe. Die Lobby öffnet sic
 
 msgid "The lobby of that ride is open. Change the ride there."
 msgstr "Die Lobby dieser Fahrt ist offen. Ändere die Fahrt dort."
+
+msgid "Add the pictures on Strava"
+msgstr "Die Bilder auf Strava hinzufügen"
+
+msgid "Your ride is on Strava, and its page is open in your browser. Strava takes no pictures from other apps, so add them there:\n\n1. Drag the ride's pictures from the folder that opened onto Media.\n2. Press Save."
+msgstr "Deine Fahrt ist auf Strava, und ihre Seite ist in deinem Browser offen. Strava nimmt keine Bilder von anderen Apps an, füge sie deshalb dort hinzu:\n\n1. Ziehe die Bilder der Fahrt aus dem geöffneten Ordner auf Medien.\n2. Klicke auf Speichern."
+
+msgid "Show the pictures"
+msgstr "Bilder anzeigen"
+
+msgid "Add the pictures on Strava after the upload"
+msgstr "Bilder nach dem Hochladen auf Strava hinzufügen"
+
+msgid "Opens the ride on Strava and the pictures' folder. Strava takes no pictures from other apps."
+msgstr "Öffnet die Fahrt auf Strava und den Ordner mit den Bildern. Strava nimmt keine Bilder von anderen Apps an."

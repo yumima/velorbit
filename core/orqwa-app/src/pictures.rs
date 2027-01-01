@@ -1,4 +1,4 @@
-//! A ride's pictures (R366): a shot of the world taken on the way, without the HUD, and the
+//! A ride's pictures (R366, R432): shots of the world taken on the way, without the HUD, and the
 //! summary card the app draws once the ride is saved. Both are kept beside the ride's FIT file
 //! and saved together for the rider to add to the post, as platforms take no pictures with an
 //! uploaded activity.
@@ -66,21 +66,40 @@ pub fn spot(length: Meters, climbs: &[Climb]) -> Meters {
         .map_or(Meters(length.0 / 2.0), |climb| climb.end)
 }
 
-/// The ride `fit`'s pictures that exist: its shot, then its card.
+/// The views a ride's shots of the world are taken from, as their files are named: behind the
+/// rider or as they look on, through their eyes, and from the drone.
+pub const VIEWS: [&str; 3] = ["scene", "rider", "drone"];
+
+/// Where the ride `fit`'s pictures are kept: its shots in the order of [`VIEWS`], then its card.
+#[must_use]
+pub fn paths(fit: &Path) -> Vec<PathBuf> {
+    VIEWS
+        .iter()
+        .map(|view| rides::view_path(fit, view))
+        .chain([rides::card_path(fit)])
+        .collect()
+}
+
+/// The ride `fit`'s pictures that exist, in the order of [`paths`].
 #[must_use]
 pub fn of(fit: &Path) -> Vec<PathBuf> {
-    [rides::scene_path(fit), rides::card_path(fit)]
+    paths(fit)
         .into_iter()
         .filter(|path| path.is_file())
         .collect()
 }
 
 /// The names the pictures of the ride exported as `fit_name` (a name from
-/// [`rides::export_file_name`]) take beside it: "Furka - scene.jpg", "Furka - card.png".
+/// [`rides::export_file_name`]) take beside it, in the order of [`paths`]: "Furka - scene.jpg" to
+/// "Furka - card.png".
 #[must_use]
-pub fn export_names(fit_name: &str) -> [String; 2] {
+pub fn export_names(fit_name: &str) -> Vec<String> {
     let stem = fit_name.strip_suffix(".fit").unwrap_or(fit_name);
-    [format!("{stem} - scene.jpg"), format!("{stem} - card.png")]
+    VIEWS
+        .iter()
+        .map(|view| format!("{stem} - {view}.jpg"))
+        .chain([format!("{stem} - card.png")])
+        .collect()
 }
 
 #[cfg(test)]
@@ -228,17 +247,22 @@ mod tests {
         assert_eq!(of(&fit), Vec::<PathBuf>::new());
         rides::save_picture(&rides::card_path(&fit), b"png").unwrap();
         assert_eq!(of(&fit), [dir.join("orqwa-20261209-211900.summary.png")]);
-        rides::save_picture(&rides::scene_path(&fit), b"jpg").unwrap();
+        rides::save_picture(&rides::view_path(&fit, "drone"), b"jpg").unwrap();
         assert_eq!(
             of(&fit),
             [
-                dir.join("orqwa-20261209-211900.scene.jpg"),
+                dir.join("orqwa-20261209-211900.drone.jpg"),
                 dir.join("orqwa-20261209-211900.summary.png")
             ]
         );
         assert_eq!(
             export_names("Page Mill.fit"),
-            ["Page Mill - scene.jpg", "Page Mill - card.png"]
+            [
+                "Page Mill - scene.jpg",
+                "Page Mill - rider.jpg",
+                "Page Mill - drone.jpg",
+                "Page Mill - card.png"
+            ]
         );
         let _ = std::fs::remove_dir_all(dir);
     }

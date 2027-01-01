@@ -1,11 +1,11 @@
 extends SceneTree
 ## Checks a ride's pictures (R366) on a real ride, and saves them for review: the bundled
-## sample course with the fake trainer, ended early, so its shot is taken where it ends; then
-## the card drawn as the ride is saved. Both must exist beside the ride's FIT file, at their
+## sample course with the fake trainer, ended early, so its shots are taken where it ends; then
+## the card drawn as the ride is saved. All must exist beside the ride's FIT file, at their
 ## sizes. Needs a renderer:
 ## xvfb-run godot --path app --rendering-driver vulkan --resolution 1280x720
 ##     -s res://tests/ride_pictures_smoke.gd
-## With REVIEW_DIR set, copies both there.
+## With REVIEW_DIR set, copies them there.
 
 const TIMEOUT_S: float = 300.0
 
@@ -52,13 +52,27 @@ func _run() -> void:
 		return
 	for _i: int in range(5):
 		await process_frame
-	_check(not _orqwa.ride_has_picture(), "no shot before its spot")
+	_check(not _orqwa.ride_has_picture("scene"), "no shot before its spot")
+	# The ride ends on the map: the world was taken as 3D was turned off (R432).
+	var mask: int = world._camera.cull_mask
+	screen._flat._switch(true)
+	if not await _until(func() -> bool: return not world.visible, "3D turned off"):
+		return
+	for view: String in SceneShot.VIEWS:
+		_check(_orqwa.ride_has_picture(view), "the world is taken from the %s view" % view)
+	_check(screen._shots._early, "only until the ride has a better place")
+	screen._flat._switch(false)
+	await _until(func() -> bool: return world.visible, "3D turned on")
+	await create_timer(0.5).timeout
+	await screen._shots.finish()
+	_check(not screen._shots._early, "where the ride ends, the world is taken again")
+	_check(world._camera.cull_mask == mask, "what the rider sees stays as it was")
 	screen.call("_finish_ride")
 	if not await _until(func() -> bool: return not _saved.is_empty(), "ride saved"):
 		return
 	var pictures: PackedStringArray = _orqwa.ride_pictures(_saved)
-	_check(pictures.size() == 2, "a shot and a card beside the ride: %s" % [pictures])
-	var sizes: Array[Vector2i] = [SceneShot.SIZE, RideCard.SIZE]
+	_check(pictures.size() == 4, "three shots and a card beside the ride: %s" % [pictures])
+	var sizes: Array[Vector2i] = [SceneShot.SIZE, SceneShot.SIZE, SceneShot.SIZE, RideCard.SIZE]
 	for i: int in range(pictures.size()):
 		var image: Image = Image.load_from_file(pictures[i])
 		_check(image != null and image.get_size() == sizes[i], "%s at its size" % pictures[i])

@@ -932,6 +932,11 @@ impl App {
         if let Some(group) = &mut self.group {
             group.end_requested = Some(revision);
         }
+        if status.start.is_some()
+            && let Some(lobby) = &mut self.planned.lobby
+        {
+            lobby.cancel_countdown();
+        }
         Ok(())
     }
 
