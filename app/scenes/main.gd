@@ -4,6 +4,8 @@ extends Control
 
 ## ORQWA's Android plugin (ADR 0024), for picture-in-picture, which Godot's Android activity
 ## already allows.
+## The frame limit while riding without 3D.
+const FLAT_FPS: int = 30
 const ANDROID: StringName = &"OrqwaAndroid"
 
 ## Video courses are ridden along their video instead of the 3D world (R17).
@@ -28,6 +30,10 @@ var _clear_color: Color = Color()
 var _quitting: bool = false
 ## The group returned to its lobby: the ride saved then still shows its summary.
 var _group_summary_due: bool = false
+## The frame limit to go back to with 3D; -1 while it stands.
+var _full_fps: int = -1
+## How the window was before the map was see-through; -1 while it is not.
+var _was_mode: int = -1
 var _quit_dialog: AcceptDialog
 
 @onready var _orqwa: OrqwaApp = $Orqwa
@@ -100,6 +106,7 @@ func _ready() -> void:
 	_ride.fullscreen_requested.connect(_toggle_fullscreen)
 	_ride.overlay_zoom_requested.connect(_overlay.zoom)
 	_ride.world_drawn_changed.connect(_draw_world)
+	_ride.see_through_changed.connect(_see_through)
 	get_window().size_changed.connect(_on_window_resized)
 	_summary.closed.connect(_back_home)
 	# The remote's pad (#228) goes through the screens as the keyboard does.
@@ -135,6 +142,8 @@ func _on_ride_started(options: Dictionary) -> void:
 	# What the keyboard or the remote last reached stays behind: in a ride the arrows shift.
 	get_viewport().gui_release_focus()
 	get_window().disable_3d = false
+	_ride.stop_see_through()
+	_limit_frames(false)
 	_orqwa.ride_without_world(false)
 	_world.rest(false)
 	var on_its_own: bool = options.has("workout") and not options.get("on_course", false)
@@ -162,6 +171,44 @@ func _draw_world(on: bool) -> void:
 	_world.rest(not on)
 	_world.visible = on
 	get_window().disable_3d = not on
+	_limit_frames(not on)
+
+
+## Without 3D half the frames do: the map moves slowly, and a tablet stays cooler and lasts
+## longer (R428). A limit the rider chose stands.
+func _limit_frames(on: bool) -> void:
+	var chosen: String = _orqwa.graphics_options().get("fps_limit", "auto")
+	if on and _full_fps < 0 and chosen == "auto" and Engine.max_fps == 60:
+		_full_fps = Engine.max_fps
+		Engine.max_fps = FLAT_FPS
+	elif not on and _full_fps >= 0:
+		Engine.max_fps = _full_fps
+		_full_fps = -1
+
+
+## Shows what lies behind the window through the map (R428): the window lets it through and
+## stays in front of it, out of full screen, which would hide it on some systems.
+func _see_through(on: bool) -> void:
+	var window: Window = get_window()
+	if on:
+		_was_mode = window.mode
+		if FullScreen.is_on(window):
+			window.mode = Window.MODE_MAXIMIZED
+	_opaque.visible = not on
+	window.transparent = on
+	window.transparent_bg = on
+	window.always_on_top = on
+	if not on and _was_mode >= 0:
+		# Last: on X11 a window no longer on top loses its maximized size.
+		window.mode = _was_mode as Window.Mode
+		_was_mode = -1
+
+
+## Whether the rider has the app in full screen, also while it is out of it for the map.
+func _fills_screen() -> bool:
+	if _was_mode >= 0:
+		return _was_mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	return FullScreen.is_on(get_window())
 
 
 func _sync_idle_pointer() -> void:
@@ -183,6 +230,11 @@ func _set_overlay(on: bool) -> void:
 	if on == _overlay.active:
 		return
 	if on:
+		# The overlay restores the window as it was before the map was see-through, without going
+		# through full screen first.
+		var mode: int = _was_mode
+		_was_mode = -1
+		_ride.stop_see_through()
 		_ride.set_overlay(true)
 		_sync_idle_pointer()
 		_video.hide()
@@ -192,6 +244,8 @@ func _set_overlay(on: bool) -> void:
 		_overlay.enter(
 			_ride.overlay_content_size(), _orqwa.overlay_window(), _orqwa.overlay_scale()
 		)
+		if mode >= 0:
+			_overlay.restore_to(mode as Window.Mode)
 		await get_tree().process_frame
 		_overlay.set_clickable(_ride.overlay_outline())
 	else:
@@ -281,8 +335,15 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 func _toggle_fullscreen() -> void:
-	if _can_switch_window():
-		FullScreen.set_on(get_window(), _orqwa, not FullScreen.is_on(get_window()))
+	if not _can_switch_window():
+		return
+	if _was_mode >= 0:
+		# Full screen hides what is behind: the map is drawn solid again.
+		var filled: bool = _fills_screen()
+		_ride.stop_see_through()
+		if filled:
+			return
+	FullScreen.set_on(get_window(), _orqwa, not FullScreen.is_on(get_window()))
 
 
 func _can_switch_window() -> bool:
@@ -347,7 +408,7 @@ func _quit_from_window() -> void:
 		_orqwa.set_overlay_window(_overlay.geometry(), _overlay.scale)
 	else:
 		# Full screen may also have been turned on or off by the system (macOS's green button).
-		_orqwa.set_fullscreen(FullScreen.is_on(get_window()))
+		_orqwa.set_fullscreen(_fills_screen())
 	_quit_when_ready()
 
 
@@ -387,6 +448,7 @@ func _on_ride_summary(path: String) -> void:
 ## group's lobby it leaves the lobby in reach, as the group may go on.
 func _show_quick_summary(path: String) -> void:
 	_group_summary_due = false
+	_ride.stop_see_through()
 	if is_instance_valid(_quit_dialog):
 		_quit_dialog.hide()
 	_set_overlay(false)
@@ -414,6 +476,8 @@ func _show_summary(path: String) -> void:
 
 func _back_home(keep_summary: bool = false) -> void:
 	get_window().disable_3d = false
+	_ride.stop_see_through()
+	_limit_frames(false)
 	_world.rest(false)
 	if not keep_summary:
 		_quick_summary.hide()

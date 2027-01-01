@@ -4064,6 +4064,12 @@ msgstr "Öffnet die Hochladeseite von Strava, deine Fahrt liegt dafür bereit. V
 msgid "1. Tap Choose files.\n2. Pick the file in your Downloads folder."
 msgstr "1. Tippe auf \"Choose files\".\n2. Wähle die Datei in deinem Downloads-Ordner."
 
+msgid "SEE-THROUGH MAP"
+msgstr "DURCHSICHTIGE KARTE"
+
+msgid "See what is behind the window through the map, e.g. a film"
+msgstr "Zeigt durch die Karte, was hinter dem Fenster liegt, z. B. einen Film"
+
 msgid "Save pictures"
 msgstr "Bilder speichern"
 

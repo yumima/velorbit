@@ -87,3 +87,7 @@ it fails (`App::ride_without_world`). Back in 3D, a rider riding alone waits for
 after a jump. With 3D off in the settings no
 world is built at all (`App::ready_world`), alone or in a group, which saves tablets the memory and
 the preparation; such a ride has no 3D to turn on, whatever is set meanwhile.
+
+The see-through map (R428) lets the window through as the overlay does, and lets the map draw its
+land faintly. The map's panel stops clipping meanwhile, as its clip mask would take the route's
+opacity as well. Without 3D, `Main` halves the frame limit unless the rider set one.

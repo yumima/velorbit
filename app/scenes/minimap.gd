@@ -18,6 +18,9 @@ const TRACK_COLOR: Color = Color(1.0, 0.56, 0.2)
 const START_COLOR: Color = Color(0.3, 0.8, 0.45)
 const FINISH_COLOR: Color = Color(0.92, 0.3, 0.3)
 
+## What stays of the land, and of its roads and rivers, when seen through.
+const LAND_LEFT: float = 0.2
+const LINES_LEFT: float = 0.6
 ## The corner caption that switches between close view and whole route.
 const CAPTION_WIDTH: float = 90.0
 const CAPTION_HEIGHT: float = 28.0
@@ -31,6 +34,14 @@ var jumpable: bool = false:
 			if value
 			else tr("Click: close view / whole route")
 		)
+
+## Shows what lies behind the window through the land (R428); the route and riders stay as solid.
+var see_through: bool = false:
+	set(value):
+		see_through = value
+		clip_contents = value
+		queue_redraw()
+		_redraw_map()
 
 ## Metres east/north of the route start.
 var _ghost: Vector2 = Vector2.ZERO
@@ -137,7 +148,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), _background)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(_background, LAND_LEFT if see_through else 1.0))
 
 
 ## Draws the map again at the view's current scale, after the map, the track, the view or the
@@ -160,15 +171,18 @@ func _place_map() -> void:
 func _draw_map() -> void:
 	if is_zero_approx(_map_scale.x.x):
 		return
+	# Over the background, which shows through too.
+	var land: Color = Color(1, 1, 1, LAND_LEFT if see_through else 1.0)
 	if _land != null:
-		_map.draw_mesh(_land, null, _map_scale)
+		_map.draw_mesh(_land, null, _map_scale, land)
 	for line: Dictionary in _lines:
 		var points: PackedVector2Array = line["points"]
 		var width: float = line["width"]
 		var color: Color = line["color"]
+		color.a *= LINES_LEFT if see_through else 1.0
 		_map.draw_polyline(_map_scale * points, color, width, true)
 	if _corridor != null:
-		_map.draw_mesh(_corridor, null, _map_scale)
+		_map.draw_mesh(_corridor, null, _map_scale, land)
 	if _track.size() >= 2:
 		var track: PackedVector2Array = _map_scale * _track
 		_map.draw_polyline(track, Color(0, 0, 0, 0.35), 6.0, true)

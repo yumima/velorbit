@@ -7,6 +7,8 @@ extends PanelContainer
 
 ## The 3D world should be drawn, or not.
 signal drawn_changed(on: bool)
+## The window behind the map should be seen through, or not (R428).
+signal see_through_changed(on: bool)
 
 ## From the window's bottom to the middle's: room for the ride bar and this switch.
 const BOTTOM: float = 92.0
@@ -24,6 +26,10 @@ var _charts: RideChartPanel
 var _attribution: Label
 var _on: Button = _side("ON")
 var _off: Button = _side("OFF")
+## Beside the switch without 3D: what lies behind the window shows through the map (R428).
+var _clear: Button = UiTheme.toggle_chip("")
+var _panel: StyleBox
+var _caption: Label = Label.new()
 
 
 func _init() -> void:
@@ -32,17 +38,23 @@ func _init() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	add_child(row)
-	var caption: Label = Label.new()
-	caption.text = "3D"
-	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	caption.add_theme_font_size_override("font_size", 13)
-	row.add_child(caption)
+	_caption.text = "3D"
+	_caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_caption.add_theme_font_size_override("font_size", 13)
+	row.add_child(_caption)
 	var group: ButtonGroup = ButtonGroup.new()
 	for side: Button in [_on, _off]:
 		side.button_group = group
 		row.add_child(side)
 	_on.pressed.connect(func() -> void: _switch(false))
 	_off.pressed.connect(func() -> void: _switch(true))
+	_clear.custom_minimum_size = Vector2(0, 32)
+	_clear.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_name_switches()
+	_clear.toggled.connect(_on_see_through)
+	_clear.hide()
+	row.add_child(_clear)
+	row.move_child(_clear, 0)
 
 
 ## Puts the switch and the middle on `screen`. `map` and `profile` are the panels in `column`
@@ -106,11 +118,52 @@ func allow(allowed: bool) -> void:
 	_allowed = allowed
 	for side: Button in [_on, _off]:
 		side.disabled = not allowed and (side == _on or flat)
-	modulate.a = 1.0 if allowed else 0.5
-	var why: String = "" if allowed else tr("3D is off in Settings → Graphics, or not available")
-	tooltip_text = why
-	_on.tooltip_text = tr("Draw the 3D world") if allowed else why
+	# The map's own switch beside them works either way.
+	for part: Control in [_caption, _on, _off]:
+		part.modulate.a = 1.0 if allowed else 0.5
+	_name_switches()
+
+
+func _notification(what: int) -> void:
+	# The rider's language is set after this is made.
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_name_switches()
+
+
+func _name_switches() -> void:
+	_clear.text = tr("SEE-THROUGH MAP")
+	_clear.tooltip_text = tr("See what is behind the window through the map, e.g. a film")
+	var why: String = "" if _allowed else tr("3D is off in Settings → Graphics, or not available")
+	_caption.tooltip_text = why
+	_caption.mouse_filter = Control.MOUSE_FILTER_STOP
+	_on.tooltip_text = tr("Draw the 3D world") if _allowed else why
 	_off.tooltip_text = tr("Ride with the map and elevation: easier on the graphics")
+
+
+## Whether windows can be seen through here: not on Android, nor without a compositor.
+static func can_see_through() -> bool:
+	return OS.get_name() != "Android" and DisplayServer.is_window_transparency_available()
+
+
+## Seeing through the map now.
+func sees_through() -> bool:
+	return _clear.button_pressed
+
+
+func set_see_through(on: bool) -> void:
+	_clear.button_pressed = on and flat
+
+
+func _on_see_through(on: bool) -> void:
+	_backdrop.visible = flat and not on
+	(_map as Panel).clip_children = (
+		CanvasItem.CLIP_CHILDREN_DISABLED if on else CanvasItem.CLIP_CHILDREN_AND_DRAW
+	)
+	if on:
+		_panel = _map.get_theme_stylebox("panel")
+	_map.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if on else _panel)
+	(_map.get_child(0) as Minimap).see_through = on
+	see_through_changed.emit(on)
 
 
 ## Keeps the middle between `left` and `right`, from the window's edges.
@@ -130,6 +183,8 @@ func _switch(to_flat: bool) -> void:
 
 
 func _show() -> void:
+	_clear.visible = flat and can_see_through()
+	set_see_through(false)
 	(_off if flat else _on).set_pressed_no_signal(true)
 	(_on if flat else _off).set_pressed_no_signal(false)
 	var target: VBoxContainer = _middle if flat else _column

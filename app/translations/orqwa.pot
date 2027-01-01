@@ -4491,6 +4491,10 @@ msgstr ""
 msgid "Rust libraries"
 msgstr ""
 
+#: app/ui/ride_flat_view.gd
+msgid "SEE-THROUGH MAP"
+msgstr ""
+
 #: app/ui/group_connection_dialog.gd
 msgid "STUN servers"
 msgstr ""
@@ -4589,6 +4593,10 @@ msgstr ""
 
 #: app/ui/ride_options.gd
 msgid "Season"
+msgstr ""
+
+#: app/ui/ride_flat_view.gd
+msgid "See what is behind the window through the map, e.g. a film"
 msgstr ""
 
 #: app/ui/segment_panel.gd
