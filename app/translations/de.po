@@ -4859,3 +4859,270 @@ msgstr "Norden bleibt oben, die Karte dreht sich nicht"
 
 msgid "Click: whole route, or around you"
 msgstr "Klick: ganze Strecke oder deine Umgebung"
+
+msgid "%s is due. Its lobby opens once you finish this ride."
+msgstr "%s steht an. Die Lobby öffnet, sobald du diese Fahrt beendest."
+
+msgid "%s organizes"
+msgstr "%s organisiert"
+
+msgid "%s starts at %s. Ask %s for the invitation and paste it under Join friends."
+msgstr "%s startet um %s. Bitte %s um die Einladung und füge sie unter Bei Freunden mitfahren ein."
+
+msgid "%s starts soon. Ask for the invitation once you finish this ride."
+msgstr "%s startet bald. Bitte um die Einladung, sobald du diese Fahrt beendest."
+
+msgid "%s was planned for %s. It stays under Planned rides until you remove it."
+msgstr "%s war für %s geplant. Die Fahrt bleibt unter Geplante Fahrten, bis du sie entfernst."
+
+msgid "Another ride you organize starts at about that time."
+msgstr "Etwa zu dieser Zeit startet schon eine andere Fahrt von dir."
+
+msgid "Answer added."
+msgstr "Antwort hinzugefügt."
+
+msgid "Ask %s for the invitation and paste it under Join friends."
+msgstr "Bitte %s um die Einladung und füge sie unter Bei Freunden mitfahren ein."
+
+msgid "Can't make it"
+msgstr "Kann nicht"
+
+msgid "Can't make it: %s"
+msgstr "Können nicht: %s"
+
+msgid "Cancel ride"
+msgstr "Fahrt absagen"
+
+msgid "Cancel this ride?"
+msgstr "Diese Fahrt absagen?"
+
+msgid "Cancelled"
+msgstr "Abgesagt"
+
+msgid "Cancelled. Send friends the plan again."
+msgstr "Abgesagt. Schick deinen Freunden den Plan noch einmal."
+
+msgid "Change"
+msgstr "Ändern"
+
+msgid "Change the ride"
+msgstr "Fahrt ändern"
+
+msgid "Changed. Send friends the plan again: they are not told by themselves."
+msgstr "Geändert. Schick deinen Freunden den Plan noch einmal: Sie erfahren es nicht von selbst."
+
+msgid "Choose a course or a workout."
+msgstr "Wähle eine Strecke oder ein Training."
+
+msgid "Choose a start within the next year."
+msgstr "Wähle einen Start innerhalb des nächsten Jahres."
+
+msgid "Choose another time"
+msgstr "Andere Zeit wählen"
+
+msgid "Copy answer"
+msgstr "Antwort kopieren"
+
+msgid "Copy plan"
+msgstr "Plan kopieren"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Delay 5 min"
+msgstr "5 min später"
+
+msgid "Everyone waits for you. Mark yourself ready to start, or take more time."
+msgstr "Alle warten auf dich. Melde dich bereit, um zu starten, oder nimm dir mehr Zeit."
+
+msgid "Friends are not told by themselves: send them the plan afterwards."
+msgstr "Deine Freunde erfahren es nicht von selbst: Schick ihnen danach den Plan."
+
+msgid "Go to Group Rides"
+msgstr "Zu den Gruppenfahrten"
+
+msgid "Group ride: %s, %s (my time)."
+msgstr "Gruppenfahrt: %s, %s (meine Zeit)."
+
+msgid "Hour"
+msgstr "Stunde"
+
+msgid "I'm in"
+msgstr "Bin dabei"
+
+msgid "In velo^orbit, paste this under Group Rides → Planned rides:"
+msgstr "Füge dies in velo^orbit unter Gruppenfahrten → Geplante Fahrten ein:"
+
+msgid "Its lobby will not open, and friends are not told. To tell them, cancel it instead."
+msgstr "Die Lobby öffnet nicht, und deine Freunde erfahren nichts davon. Um es ihnen zu sagen, sag die Fahrt stattdessen ab."
+
+msgid "Joining: %s"
+msgstr "Dabei: %s"
+
+msgid "Keep ride"
+msgstr "Fahrt behalten"
+
+msgid "Keep velo^orbit open on this computer from 15 minutes before the start: it opens the lobby there by itself."
+msgstr "Lass velo^orbit ab 15 Minuten vor dem Start auf diesem Computer offen: Es öffnet die Lobby dort von selbst."
+
+msgid "Minute"
+msgstr "Minute"
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Nobody has joined yet"
+msgstr "Noch niemand dabei"
+
+msgid "Open the lobby now"
+msgstr "Lobby jetzt öffnen"
+
+msgid "Our group ride is cancelled: %s, %s."
+msgstr "Unsere Gruppenfahrt ist abgesagt: %s, %s."
+
+msgid "Paste a plan, or a friend's answer to yours"
+msgstr "Plan oder Antwort auf deinen Plan einfügen"
+
+msgid "Pick a day and a time, and send friends the plan. velo^orbit opens the lobby 15 minutes before and starts the ride."
+msgstr "Wähle Tag und Zeit und schick deinen Freunden den Plan. velo^orbit öffnet die Lobby 15 Minuten vorher und startet die Fahrt."
+
+msgid "Plan added. Tell the organizer if you join."
+msgstr "Plan hinzugefügt. Sag der Organisation, ob du dabei bist."
+
+msgid "Planned ride"
+msgstr "Geplante Fahrt"
+
+msgid "Planned rides"
+msgstr "Geplante Fahrten"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Remove from your list"
+msgstr "Aus deiner Liste entfernen"
+
+msgid "Remove this ride from your list?"
+msgstr "Diese Fahrt aus deiner Liste entfernen?"
+
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+msgid "Schedule"
+msgstr "Planen"
+
+msgid "Schedule a ride"
+msgstr "Fahrt planen"
+
+msgid "Scheduled. Copy the plan and send it to your friends."
+msgstr "Geplant. Kopiere den Plan und schick ihn deinen Freunden."
+
+msgid "Send friends the invitation now."
+msgstr "Schick deinen Freunden jetzt die Einladung."
+
+msgid "Send friends the plan so that they know."
+msgstr "Schick deinen Freunden den Plan, damit sie es wissen."
+
+msgid "Start now"
+msgstr "Jetzt starten"
+
+msgid "Start when you're ready. Friends who are not can join late."
+msgstr "Starte, wenn du bereit bist. Freunde, die es nicht sind, können später dazustossen."
+
+msgid "Starts by itself at %s, in %s."
+msgstr "Startet von selbst um %s, in %s."
+
+msgid "That answer is for an earlier start. Ask your friend again."
+msgstr "Diese Antwort gilt für einen früheren Termin. Frag noch einmal nach."
+
+msgid "That belongs to a planned ride. Paste it under Planned rides."
+msgstr "Das gehört zu einer geplanten Fahrt. Füge es unter Geplante Fahrten ein."
+
+msgid "That code is from a newer velo^orbit version. Update velo^orbit to read it."
+msgstr "Dieser Code stammt aus einer neueren velo^orbit-Version. Aktualisiere velo^orbit, um ihn zu lesen."
+
+msgid "That day or time does not exist."
+msgstr "Diesen Tag oder diese Zeit gibt es nicht."
+
+msgid "That ride is not in your list."
+msgstr "Diese Fahrt ist nicht in deiner Liste."
+
+msgid "That ride was cancelled."
+msgstr "Diese Fahrt wurde abgesagt."
+
+msgid "That time has passed."
+msgstr "Diese Zeit ist vorbei."
+
+msgid "That's a reply. Paste it under Your group once your lobby is open."
+msgstr "Das ist die Antwort auf eine Einladung. Füge sie unter Deine Gruppe ein, sobald deine Lobby offen ist."
+
+msgid "That's an invitation. Paste it under Join friends."
+msgstr "Das ist eine Einladung. Füge sie unter Bei Freunden mitfahren ein."
+
+msgid "That's neither a plan nor an answer. Paste the whole message you received."
+msgstr "Das ist weder ein Plan noch eine Antwort. Füge die ganze Nachricht ein, die du erhalten hast."
+
+msgid "That's your own plan. Send it to your friends."
+msgstr "Das ist dein eigener Plan. Schick ihn deinen Freunden."
+
+msgid "The course cannot be read. See Technical details for more information."
+msgstr "Die Strecke kann nicht gelesen werden. Mehr dazu unter Technische Details."
+
+msgid "The group ends for everyone in it. Friends who are not here yet learn of it only from you."
+msgstr "Die Gruppe endet für alle. Freunde, die noch nicht da sind, erfahren es nur von dir."
+
+msgid "The group is full."
+msgstr "Die Gruppe ist voll."
+
+msgid "The organizer is not told."
+msgstr "Die Organisation erfährt nichts davon."
+
+msgid "The ride starts in %d seconds. Get ready and join once it has."
+msgstr "Die Fahrt startet in %d Sekunden. Mach dich bereit und stoss danach dazu."
+
+msgid "The start has passed."
+msgstr "Der Start ist vorbei."
+
+msgid "To ask again: %s"
+msgstr "Noch einmal fragen: %s"
+
+msgid "Waiting for %s to start the ride."
+msgstr "Warten, bis %s die Fahrt startet."
+
+msgid "When?"
+msgstr "Wann?"
+
+msgid "Will you join?"
+msgstr "Bist du dabei?"
+
+msgid "Year"
+msgstr "Jahr"
+
+msgid "You have a newer version of this plan already."
+msgstr "Du hast schon eine neuere Version dieses Plans."
+
+msgid "You organize"
+msgstr "Du organisierst"
+
+msgid "You're ready. The ride starts by itself."
+msgstr "Du bist bereit. Die Fahrt startet von selbst."
+
+msgid "Your group ride has not started"
+msgstr "Deine Gruppenfahrt hat nicht begonnen"
+
+msgid "Your group ride is about to start"
+msgstr "Deine Gruppenfahrt startet gleich"
+
+msgid "Your planned rides cannot be read or saved. See Technical details for more information."
+msgstr "Deine geplanten Fahrten können nicht gelesen oder gespeichert werden. Mehr dazu unter Technische Details."
+
+msgid "in %d days"
+msgstr "in %d Tagen"
+
+msgid "in %d h %d min"
+msgstr "in %d h %d min"
+
+msgid "in %d min"
+msgstr "in %d min"
+
+msgid "tomorrow"
+msgstr "morgen"

@@ -191,6 +191,10 @@ msgstr ""
 msgid "%s is choosing the ride"
 msgstr ""
 
+#: app/ui/planned_ride_notices.gd
+msgid "%s is due. Its lobby opens once you finish this ride."
+msgstr ""
+
 #: app/scenes/courses_tab.gd
 msgid "%s is in My routes, ready to ride."
 msgstr ""
@@ -215,12 +219,28 @@ msgstr ""
 msgid "%s not found"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "%s organizes"
+msgstr ""
+
+#: app/ui/planned_ride_notices.gd
+msgid "%s starts at %s. Ask %s for the invitation and paste it under Join friends."
+msgstr ""
+
+#: app/ui/planned_ride_notices.gd
+msgid "%s starts soon. Ask for the invitation once you finish this ride."
+msgstr ""
+
 #: app/ui/device_sketch.gd
 msgid "%s teeth: the gears of the bike ridden (Profile)."
 msgstr ""
 
 #: core/orqwa-app/src/failure.rs
 msgid "%s was not found. It holds the course's slopes: put it next to the RLV file."
+msgstr ""
+
+#: app/ui/planned_ride_notices.gd
+msgid "%s was planned for %s. It stays under Planned rides until you remove it."
 msgstr ""
 
 #: app/ui/segment_panel.gd
@@ -431,7 +451,7 @@ msgstr ""
 msgid "Activity: %s"
 msgstr ""
 
-#: app/ui/group_add_row.gd app/ui/group_away_reply.gd app/ui/workout_editor.gd
+#: app/ui/group_add_row.gd app/ui/group_away_reply.gd app/ui/planned_rides_card.gd app/ui/workout_editor.gd
 msgid "Add"
 msgstr ""
 
@@ -595,6 +615,14 @@ msgstr ""
 msgid "Android reports low memory (%s available). Close other apps or lower View distance, then reopen the course."
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Another ride you organize starts at about that time."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Answer added."
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Anti-aliasing"
 msgstr ""
@@ -615,7 +643,7 @@ msgstr ""
 msgid "Applies when velo^orbit restarts."
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Apr"
 msgstr ""
 
@@ -651,6 +679,10 @@ msgstr ""
 msgid "Ascent to go"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Ask %s for the invitation and paste it under Join friends."
+msgstr ""
+
 #: app/ui/course_settings.gd
 msgid "Asking Geofabrik for %s…"
 msgstr ""
@@ -683,7 +715,7 @@ msgstr ""
 msgid "Audio devices…"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Aug"
 msgstr ""
 
@@ -979,12 +1011,36 @@ msgstr ""
 msgid "Camera: %s"
 msgstr ""
 
-#: app/scenes/main.gd app/ui/copy_rider_dialog.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/import_progress.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/trainer_calibration_dialog.gd app/ui/workout_editor.gd
+#: app/ui/planned_rides_card.gd
+msgid "Can't make it"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Can't make it: %s"
+msgstr ""
+
+#: app/scenes/main.gd app/ui/copy_rider_dialog.gd app/ui/desktop_install.gd app/ui/graphics_benchmark.gd app/ui/group_connection_dialog.gd app/ui/group_joining_card.gd app/ui/group_next_step.gd app/ui/group_voice_dialog.gd app/ui/import_progress.gd app/ui/plan_ride_dialog.gd app/ui/ride_discard_dialog.gd app/ui/segment_list.gd app/ui/trainer_calibration_dialog.gd app/ui/workout_editor.gd
 msgid "Cancel"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Cancel organizer change"
+msgstr ""
+
+#: app/ui/planned_lobby_bar.gd app/ui/planned_rides_card.gd
+msgid "Cancel ride"
+msgstr ""
+
+#: app/ui/planned_lobby_bar.gd app/ui/planned_rides_card.gd
+msgid "Cancel this ride?"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Cancelled"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Cancelled. Send friends the plan again."
 msgstr ""
 
 #: app/scenes/account_dialog.gd
@@ -1035,12 +1091,24 @@ msgstr ""
 msgid "Chainrings"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Change"
+msgstr ""
+
 #: app/scenes/remote_dialog.gd
 msgid "Change it if another program uses this port"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Change organizer…"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd
+msgid "Change the ride"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Changed. Send friends the plan again: they are not told by themselves."
 msgstr ""
 
 #: app/translations/extra-msgids.txt
@@ -1083,6 +1151,10 @@ msgstr ""
 msgid "Choose a country, or a part of a large one: it downloads faster."
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Choose a course or a workout."
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Choose a fallback now to ask for their consent."
 msgstr ""
@@ -1103,12 +1175,20 @@ msgstr ""
 msgid "Choose a new organizer"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Choose a start within the next year."
+msgstr ""
+
 #: app/scenes/course_edit_dialog.gd
 msgid "Choose a video of this course"
 msgstr ""
 
 #: app/scenes/workouts_tab.gd
 msgid "Choose a workout file"
+msgstr ""
+
+#: app/ui/planned_ride_notices.gd app/ui/planned_rides_card.gd
+msgid "Choose another time"
 msgstr ""
 
 #: app/ui/bike_dialog.gd
@@ -1335,7 +1415,7 @@ msgstr ""
 msgid "Continue ride"
 msgstr ""
 
-#: app/ui/group_code_row.gd
+#: app/ui/group_code_row.gd app/ui/planned_rides_card.gd
 msgid "Copied"
 msgstr ""
 
@@ -1351,12 +1431,20 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Copy answer"
+msgstr ""
+
 #: app/ui/copy_rider_dialog.gd
 msgid "Copy between devices"
 msgstr ""
 
 #: app/scenes/profile_tab.gd
 msgid "Copy between devices…"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Copy plan"
 msgstr ""
 
 #: app/ui/about_page.gd
@@ -1667,7 +1755,11 @@ msgstr ""
 msgid "Date added"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd
+msgid "Day"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Dec"
 msgstr ""
 
@@ -1685,6 +1777,10 @@ msgstr ""
 
 #: app/ui/group_voice_dialog.gd
 msgid "Default speakers"
+msgstr ""
+
+#: app/ui/planned_lobby_bar.gd
+msgid "Delay 5 min"
 msgstr ""
 
 #: app/scenes/course_detail.gd app/scenes/history_screen.gd app/scenes/profile_tab.gd app/scenes/world_detail.gd app/ui/course_settings.gd app/ui/workout_editor.gd
@@ -2087,6 +2183,10 @@ msgstr ""
 msgid "Everyone uses their own home internet connection. Recommended for riding with friends online."
 msgstr ""
 
+#: app/ui/planned_lobby_bar.gd
+msgid "Everyone waits for you. Mark yourself ready to start, or take more time."
+msgstr ""
+
 #: app/ui/ride_bar.gd
 msgid "Exit full screen (Esc or F11)"
 msgstr ""
@@ -2155,7 +2255,7 @@ msgstr ""
 msgid "Fatigue %d"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Feb"
 msgstr ""
 
@@ -2195,7 +2295,7 @@ msgstr ""
 msgid "Find a route on %s instead"
 msgstr ""
 
-#: app/ui/group_connection_dialog.gd
+#: app/ui/group_connection_dialog.gd app/ui/plan_ride_dialog.gd
 msgid "Find my internet address automatically"
 msgstr ""
 
@@ -2319,6 +2419,10 @@ msgstr ""
 msgid "Fri"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Friends are not told by themselves: send them the plan afterwards."
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Friends at other homes probably cannot reach you: your connection looks like carrier-grade NAT or a similarly strict router. Let a friend at another home create the ride."
 msgstr ""
@@ -2415,6 +2519,10 @@ msgstr ""
 msgid "Getting your ride ready…"
 msgstr ""
 
+#: app/ui/planned_ride_notices.gd
+msgid "Go to Group Rides"
+msgstr ""
+
 #: app/ui/found_devices.gd
 msgid "Good signal"
 msgstr ""
@@ -2469,6 +2577,10 @@ msgstr ""
 
 #: app/scenes/ride_screen.gd
 msgid "Group ride"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Group ride: %s, %s (my time)."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -2583,7 +2695,7 @@ msgstr ""
 msgid "Help everyone stay with the group while pedaling."
 msgstr ""
 
-#: app/ui/group_connection_dialog.gd
+#: app/ui/group_connection_dialog.gd app/ui/plan_ride_dialog.gd
 msgid "Helps friends in other homes reach you. Contacts public address lookup services; your ride data and voice are not sent to them. Turn this off only if you know you can connect without it."
 msgstr ""
 
@@ -2627,6 +2739,10 @@ msgstr ""
 msgid "Hold to finish"
 msgstr ""
 
+#: app/ui/plan_ride_dialog.gd
+msgid "Hour"
+msgstr ""
+
 #: app/ui/device_sketch.gd
 msgid "Hover or tap a marked part."
 msgstr ""
@@ -2653,6 +2769,10 @@ msgstr ""
 
 #: app/ui/bike_dialog.gd
 msgid "Hybrid"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "I'm in"
 msgstr ""
 
 #: app/ui/update_dialog.gd
@@ -2685,6 +2805,10 @@ msgstr ""
 
 #: app/scenes/course_labels.gd app/scenes/world_detail.gd app/ui/course_card.gd
 msgid "In progress"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "In velo^orbit, paste this under Group Rides → Planned rides:"
 msgstr ""
 
 #: app/scenes/button_dialog.gd
@@ -2787,7 +2911,11 @@ msgstr ""
 msgid "Its file is deleted; your rides on it are kept."
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/planned_rides_card.gd
+msgid "Its lobby will not open, and friends are not told. To tell them, cancel it instead."
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Jan"
 msgstr ""
 
@@ -2827,11 +2955,15 @@ msgstr ""
 msgid "Joining your friends…"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/planned_rides_card.gd
+msgid "Joining: %s"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Jul"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Jun"
 msgstr ""
 
@@ -2863,6 +2995,10 @@ msgstr ""
 msgid "Keep rendered worlds on this computer for instant startup of a 3D ride."
 msgstr ""
 
+#: app/ui/planned_lobby_bar.gd app/ui/planned_rides_card.gd
+msgid "Keep ride"
+msgstr ""
+
 #: app/ui/ride_bar.gd
 msgid "Keep riding"
 msgstr ""
@@ -2881,6 +3017,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Keep together on"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd
+msgid "Keep velo^orbit open on this computer from 15 minutes before the start: it opens the lobby there by itself."
 msgstr ""
 
 #: app/ui/course_settings.gd
@@ -3111,7 +3251,7 @@ msgstr ""
 msgid "Male rider"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Mar"
 msgstr ""
 
@@ -3131,7 +3271,7 @@ msgstr ""
 msgid "Maximum"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "May"
 msgstr ""
 
@@ -3183,6 +3323,10 @@ msgstr ""
 msgid "Minus (−)"
 msgstr ""
 
+#: app/ui/plan_ride_dialog.gd
+msgid "Minute"
+msgstr ""
+
 #: app/scenes/analysis_tab.gd
 msgid "Mixed"
 msgstr ""
@@ -3209,6 +3353,10 @@ msgstr ""
 
 #: app/ui/ui_theme.gd
 msgid "Mon"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd
+msgid "Month"
 msgstr ""
 
 #: app/ui/group_connection_dialog.gd
@@ -3463,6 +3611,10 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Nobody has joined yet"
+msgstr ""
+
 #: app/scenes/course_labels.gd app/ui/device_choices.gd
 msgid "None"
 msgstr ""
@@ -3519,7 +3671,7 @@ msgstr ""
 msgid "Not in a collection"
 msgstr ""
 
-#: app/ui/desktop_install.gd app/ui/trainer_calibration_dialog.gd
+#: app/ui/desktop_install.gd app/ui/planned_ride_notices.gd app/ui/trainer_calibration_dialog.gd
 msgid "Not now"
 msgstr ""
 
@@ -3583,7 +3735,7 @@ msgstr ""
 msgid "Nothing recorded."
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Nov"
 msgstr ""
 
@@ -3603,7 +3755,7 @@ msgstr ""
 msgid "ORQWA worlds"
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Oct"
 msgstr ""
 
@@ -3691,6 +3843,10 @@ msgstr ""
 msgid "Open on Ride with GPS"
 msgstr ""
 
+#: app/ui/planned_ride_notices.gd app/ui/planned_rides_card.gd
+msgid "Open the lobby now"
+msgstr ""
+
 #: app/scenes/account_dialog.gd
 msgid "Open the login again"
 msgstr ""
@@ -3735,6 +3891,10 @@ msgstr ""
 msgid "Other…"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Our group ride is cancelled: %s, %s."
+msgstr ""
+
 #: app/scenes/library_route_dialog.gd
 msgid "Out and back"
 msgstr ""
@@ -3769,6 +3929,10 @@ msgstr ""
 
 #: core/orqwa-upload/src/rwgps.rs
 msgid "Password"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Paste a plan, or a friend's answer to yours"
 msgstr ""
 
 #: app/scenes/route_browser.gd
@@ -3839,6 +4003,10 @@ msgstr ""
 msgid "Phones and tablets with the old address can no longer control the ride"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Pick a day and a time, and send friends the plan. velo^orbit opens the lobby 15 minutes before and starts the ride."
+msgstr ""
+
 #: app/ui/ride_pictures.gd
 msgid "Pictures saved to your Downloads folder."
 msgstr ""
@@ -3863,8 +4031,20 @@ msgstr ""
 msgid "Plan"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Plan added. Tell the organizer if you join."
+msgstr ""
+
 #: app/scenes/workouts_tab.gd
 msgid "Planned for today"
+msgstr ""
+
+#: app/ui/planned_lobby_bar.gd
+msgid "Planned ride"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Planned rides"
 msgstr ""
 
 #: app/ui/sound_settings.gd
@@ -4115,8 +4295,16 @@ msgstr ""
 msgid "Remote: button mapping"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "Remove"
+msgstr ""
+
 #: app/scenes/group_rides_tab.gd
 msgid "Remove %s from the group"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Remove from your list"
 msgstr ""
 
 #: app/ui/video_align_dialog.gd
@@ -4129,6 +4317,10 @@ msgstr ""
 
 #: app/ui/workout_editor.gd
 msgid "Remove the step"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Remove this ride from your list?"
 msgstr ""
 
 #: app/scenes/course_edit_dialog.gd
@@ -4511,7 +4703,7 @@ msgstr ""
 msgid "Same Wi-Fi: scan the code or open the address on the phone or tablet."
 msgstr ""
 
-#: app/ui/group_connection_dialog.gd
+#: app/ui/group_connection_dialog.gd app/ui/plan_ride_dialog.gd
 msgid "Same home Wi-Fi"
 msgstr ""
 
@@ -4521,6 +4713,10 @@ msgstr ""
 
 #: app/scenes/course_edit_dialog.gd app/scenes/profile_dialog.gd app/ui/bike_dialog.gd app/ui/segment_list.gd app/ui/workout_editor.gd
 msgid "Save"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd
+msgid "Save changes"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -4575,6 +4771,18 @@ msgstr ""
 msgid "Scans on open. Saved devices reconnect automatically."
 msgstr ""
 
+#: app/ui/plan_ride_dialog.gd
+msgid "Schedule"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd app/ui/planned_rides_card.gd
+msgid "Schedule a ride"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Scheduled. Copy the plan and send it to your friends."
+msgstr ""
+
 #: app/ui/graphics_settings.gd
 msgid "Screen"
 msgstr ""
@@ -4619,6 +4827,14 @@ msgstr ""
 msgid "Segments"
 msgstr ""
 
+#: app/ui/planned_lobby_bar.gd
+msgid "Send friends the invitation now."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Send friends the plan so that they know."
+msgstr ""
+
 #: app/ui/group_invite_card.gd
 msgid "Send this invitation by chat, email or text message."
 msgstr ""
@@ -4635,11 +4851,11 @@ msgstr ""
 msgid "Sent. Choose on the other device what to keep."
 msgstr ""
 
-#: app/ui/ui_theme.gd
+#: app/ui/plan_ride_dialog.gd app/ui/ui_theme.gd
 msgid "Sep"
 msgstr ""
 
-#: app/ui/group_connection_dialog.gd
+#: app/ui/group_connection_dialog.gd app/ui/plan_ride_dialog.gd
 msgid "Separate homes"
 msgstr ""
 
@@ -4771,7 +4987,7 @@ msgstr ""
 msgid "Some friends share a Wi-Fi network; others join from another home. Allows both home-network and internet connections."
 msgstr ""
 
-#: app/ui/group_connection_dialog.gd
+#: app/ui/group_connection_dialog.gd app/ui/plan_ride_dialog.gd
 msgid "Some together, some elsewhere"
 msgstr ""
 
@@ -4831,12 +5047,24 @@ msgstr ""
 msgid "Start group ride"
 msgstr ""
 
+#: app/ui/group_next_step.gd
+msgid "Start now"
+msgstr ""
+
 #: app/ui/trainer_calibration_dialog.gd
 msgid "Start pedalling to go on."
 msgstr ""
 
+#: app/ui/planned_lobby_bar.gd
+msgid "Start when you're ready. Friends who are not can join late."
+msgstr ""
+
 #: app/ui/group_next_step.gd
 msgid "Starting in %s seconds…"
+msgstr ""
+
+#: app/ui/planned_lobby_bar.gd
+msgid "Starts by itself at %s, in %s."
 msgstr ""
 
 #: app/ui/course_card.gd
@@ -4975,6 +5203,22 @@ msgstr ""
 msgid "Testing %s… Keep this window in front."
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "That answer is for an earlier start. Ask your friend again."
+msgstr ""
+
+#: app/ui/group_join_card.gd
+msgid "That belongs to a planned ride. Paste it under Planned rides."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "That code is from a newer velo^orbit version. Update velo^orbit to read it."
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd
+msgid "That day or time does not exist."
+msgstr ""
+
 #: app/ui/group_add_row.gd
 msgid "That reply answers another invitation. Ask your friend to use this one."
 msgstr ""
@@ -4987,8 +5231,20 @@ msgstr ""
 msgid "That reply was added already."
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "That ride is not in your list."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "That ride was cancelled."
+msgstr ""
+
 #: app/ui/moment_lines.gd
 msgid "That step was spot on the whole way through!"
+msgstr ""
+
+#: app/ui/plan_ride_dialog.gd
+msgid "That time has passed."
 msgstr ""
 
 #: app/ui/moment_lines.gd
@@ -4999,12 +5255,24 @@ msgstr ""
 msgid "That was your first time on {course}. Next time you'll know what's coming!"
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "That's a reply. Paste it under Your group once your lobby is open."
+msgstr ""
+
 #: app/ui/group_join_card.gd
 msgid "That's a reply. Paste the invitation the organizer sent you."
 msgstr ""
 
 #: app/ui/moment_lines.gd
 msgid "That's all {planned} rides you planned this week. Well done!"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "That's an invitation. Paste it under Join friends."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "That's neither a plan nor an answer. Paste the whole message you received."
 msgstr ""
 
 #: app/ui/group_add_row.gd
@@ -5021,6 +5289,10 @@ msgstr ""
 
 #: app/ui/group_add_row.gd
 msgid "That's your invitation. Paste the reply your friend sent back."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "That's your own plan. Send it to your friends."
 msgstr ""
 
 #: app/ui/moment_lines.gd
@@ -5051,6 +5323,10 @@ msgstr ""
 msgid "The connection ended. Connect again to continue."
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "The course cannot be read. See Technical details for more information."
+msgstr ""
+
 #: core/orqwa-app/src/failure.rs
 msgid "The course is not ready yet."
 msgstr ""
@@ -5061,6 +5337,14 @@ msgstr ""
 
 #: app/ui/strava_upload_dialog.gd
 msgid "The file's full path is copied, ready to paste."
+msgstr ""
+
+#: app/ui/planned_lobby_bar.gd
+msgid "The group ends for everyone in it. Friends who are not here yet learn of it only from you."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "The group is full."
 msgstr ""
 
 #: app/ui/sensors_card.gd
@@ -5089,6 +5373,10 @@ msgstr ""
 
 #: app/ui/group_notices.gd
 msgid "The organizer ended the group. Your ride continues alone."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "The organizer is not told."
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -5159,6 +5447,10 @@ msgstr ""
 msgid "The ride is saved, but its segment times could not be saved to %s."
 msgstr ""
 
+#: app/ui/planned_lobby_bar.gd
+msgid "The ride starts in %d seconds. Get ready and join once it has."
+msgstr ""
+
 #: app/ui/strava_upload_dialog.gd
 msgid "The ride's pictures are beside it: add them on Strava with Add photos."
 msgstr ""
@@ -5189,6 +5481,10 @@ msgstr ""
 
 #: app/ui/group_connection_dialog.gd
 msgid "The services that find your internet address. Leave this empty for the public ones shown, or enter up to four of your own as name:port, separated by commas. With two or more, velo^orbit can tell whether friends can reach you."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "The start has passed."
 msgstr ""
 
 #: app/ui/gear_cassette.gd
@@ -5325,6 +5621,10 @@ msgstr ""
 
 #: app/ui/segment_list.gd
 msgid "To"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "To ask again: %s"
 msgstr ""
 
 #: core/orqwa-app/src/hud.rs
@@ -5687,6 +5987,10 @@ msgstr ""
 msgid "Waiting for %s to agree to stand in."
 msgstr ""
 
+#: app/ui/planned_lobby_bar.gd
+msgid "Waiting for %s to start the ride."
+msgstr ""
+
 #: app/ui/group_joining_card.gd
 msgid "Waiting for %s…"
 msgstr ""
@@ -5771,11 +6075,15 @@ msgstr ""
 msgid "When you stop pedalling"
 msgstr ""
 
+#: app/ui/plan_ride_dialog.gd
+msgid "When?"
+msgstr ""
+
 #: app/scenes/route_browser.gd app/scenes/workouts_tab.gd
 msgid "Where"
 msgstr ""
 
-#: app/ui/group_connection_dialog.gd
+#: app/ui/group_connection_dialog.gd app/ui/plan_ride_dialog.gd
 msgid "Where will everyone ride?"
 msgstr ""
 
@@ -5793,6 +6101,10 @@ msgstr ""
 
 #: app/ui/map_buttons.gd
 msgid "Whole route, or around you"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Will you join?"
 msgstr ""
 
 #: app/ui/ride_options.gd app/ui/sound_settings.gd
@@ -5883,6 +6195,10 @@ msgstr ""
 msgid "Y (right)"
 msgstr ""
 
+#: app/ui/plan_ride_dialog.gd
+msgid "Year"
+msgstr ""
+
 #: app/ui/continuation_dialog.gd
 msgid "Yes"
 msgstr ""
@@ -5915,6 +6231,10 @@ msgstr ""
 msgid "You did more than that allows, so you are stronger than it assumes."
 msgstr ""
 
+#: app/ui/planned_rides_card.gd
+msgid "You have a newer version of this plan already."
+msgstr ""
+
 #: app/scenes/library_route_dialog.gd
 msgid "You have ridden this route."
 msgstr ""
@@ -5925,6 +6245,10 @@ msgstr ""
 
 #: app/ui/moment_lines.gd
 msgid "You held that step right on target, nicely done!"
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "You organize"
 msgstr ""
 
 #: app/ui/moment_lines.gd
@@ -5945,6 +6269,10 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "You're ready. Press to take it back."
+msgstr ""
+
+#: app/ui/group_next_step.gd
+msgid "You're ready. The ride starts by itself."
 msgstr ""
 
 #: app/ui/moment_lines.gd
@@ -5999,7 +6327,7 @@ msgstr ""
 msgid "Your first ride on {course}."
 msgstr ""
 
-#: app/scenes/group_rides_tab.gd
+#: app/ui/planned_lobby_bar.gd
 msgid "Your friends are already riding. Get ready and join when you like."
 msgstr ""
 
@@ -6009,6 +6337,14 @@ msgstr ""
 
 #: app/scenes/group_rides_tab.gd
 msgid "Your group"
+msgstr ""
+
+#: app/ui/planned_ride_notices.gd
+msgid "Your group ride has not started"
+msgstr ""
+
+#: app/ui/planned_ride_notices.gd
+msgid "Your group ride is about to start"
 msgstr ""
 
 #: app/scenes/group_rides_tab.gd
@@ -6025,6 +6361,10 @@ msgstr ""
 
 #: app/ui/group_notices.gd
 msgid "Your own network has probably dropped. Their places are kept for five minutes."
+msgstr ""
+
+#: app/ui/planned_rides_card.gd
+msgid "Your planned rides cannot be read or saved. See Technical details for more information."
 msgstr ""
 
 #: app/ui/group_joining_card.gd
@@ -6147,6 +6487,18 @@ msgstr ""
 msgid "gear %d / %d"
 msgstr ""
 
+#: app/ui/planned_time.gd
+msgid "in %d days"
+msgstr ""
+
+#: app/ui/planned_time.gd
+msgid "in %d h %d min"
+msgstr ""
+
+#: app/ui/planned_time.gd
+msgid "in %d min"
+msgstr ""
+
 #: app/scenes/history_screen.gd core/orqwa-app/src/hud.rs
 msgid "kJ"
 msgstr ""
@@ -6173,6 +6525,10 @@ msgstr ""
 
 #: app/translations/extra-msgids.txt
 msgid "tiles"
+msgstr ""
+
+#: app/ui/planned_time.gd
+msgid "tomorrow"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd

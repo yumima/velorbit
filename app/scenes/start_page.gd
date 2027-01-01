@@ -37,6 +37,7 @@ var _devices: DevicesTab = DevicesTab.new()
 var _devices_page: ScrollContainer = UiTheme.scrolling(_devices)
 var _group: GroupRidesTab = GroupRidesTab.new()
 var _group_page: ScrollContainer = ScrollContainer.new()
+var _planned: PlannedRidesCard = PlannedRidesCard.new()
 ## This computer's graphics and the About tab (R83), behind [member _settings_button].
 var _settings: SettingsDialog = SettingsDialog.new()
 var _settings_button: Button = Button.new()
@@ -61,6 +62,7 @@ func bind(orqwa: OrqwaApp, world: RideWorld) -> void:
 	_profile.bind(orqwa)
 	_devices.bind(orqwa)
 	_group.bind(orqwa)
+	_planned.bind(orqwa)
 	_orqwa.group_started.connect(_group_started, CONNECT_DEFERRED)
 	_orqwa.failed.connect(func(_message: String) -> void: _cancel_preparation())
 	_settings.bind(orqwa)
@@ -83,6 +85,12 @@ func refresh() -> void:
 func show_group_lobby() -> void:
 	_tabs.current_tab = Tab.GROUP_RIDES
 	_group.refresh()
+
+
+## Opens a planned ride to choose another time for it (R425).
+func change_planned_ride(id: String) -> void:
+	show_group_lobby()
+	_planned.change(id)
 
 
 ## The ride options of the course being ridden, e.g. to show them in the ride.
@@ -158,7 +166,12 @@ func _ready() -> void:
 	_group.devices_requested.connect(func() -> void: _tabs.current_tab = Tab.DEVICES)
 	_group.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.scroll_down_only(_group_page)
-	_group_page.add_child(_group)
+	var group_rows: VBoxContainer = VBoxContainer.new()
+	group_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	group_rows.add_theme_constant_override("separation", 18)
+	group_rows.add_child(_group)
+	group_rows.add_child(_planned)
+	_group_page.add_child(group_rows)
 	_profile.profile_changed.connect(_refresh_courses)
 	visibility_changed.connect(_take_back_devices)
 	_tabs.tab_changed.connect(_on_tab_changed)

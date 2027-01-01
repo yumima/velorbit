@@ -751,7 +751,18 @@ server stands.
   and ALPN go up together, as before.
 - **No background service.** The app does not start itself or wake the computer.
 
-Delivery, each a PR of its own: (1) the plan code, stored schedule and timer, with a test clock;
+- **Waiting for the organizer.** Once the start has come and they are not ready, the time is taken
+  back and friends read that they wait. Marking ready then starts the ordinary five-second
+  countdown with whoever is ready: everyone is waiting for exactly that. Delay counts from the start,
+  or from now once it has passed.
+- **After a cancelled countdown, or a ride,** the lobby has no time any more, and the organizer
+  starts what follows with Start now. A lobby the organizer left is not opened again by itself.
+- **The plan is over once its group rides:** it leaves the lists of everyone riding.
+- **The time shown is the day's own.** Godot knows only today's offset from UTC, so the app asks the
+  system's C library, which needs no new dependency. A ride planned across the change to summer
+  time starts at the hour chosen.
+
+Delivery in three steps: (1) the plan code, stored schedule and timer, with a test clock;
 (2) the protocol, partial readiness and automatic start; (3) the pages, translations and guide.
 
 Rejected: a long-lived invitation, for the reasons above; and a rendezvous service, which would

@@ -89,7 +89,7 @@ func _submit() -> void:
 		"invitation":
 			_show_error(tr("That's your invitation. Paste the reply your friend sent back."))
 			return
-		"":
+		"", "plan", "answer":
 			_show_error(tr("That's not a reply. Paste the whole reply your friend sent."))
 			return
 	if _orqwa.group_admit(text):

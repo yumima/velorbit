@@ -45,6 +45,40 @@ Turn both off for an unassisted ride. Changing either before the countdown asks 
 confirm readiness again. Assisted rides count for training and power records, but not course
 or climb speed records.
 
+## Plan a ride for another day
+
+1. Under **Group Rides → Planned rides**, press **Schedule a ride**. Choose the day, the time, where
+   everyone will ride, and a course, a workout or both, then press **Schedule**.
+2. Press **Copy plan** and send the text to your friends. It names the ride and its start, and
+   holds a code. The plan alone lets nobody in: friends still need an invitation on the day.
+3. Paste the answers your friends send back into the field below the list and press **Add**.
+   Each ride shows who is joining. Friends who did not answer can still join.
+4. Keep velo^orbit open on your computer from **15 minutes before the start**. It opens the lobby by
+   itself, with the course and workout ready. Send the invitation and add your friends'
+   replies as [above](#start-a-ride-and-invite-friends).
+5. Connect your trainer and press **Mark ready**. The countdown begins **60 seconds before the
+   start**. Friends who are not ready by then join late; if none is, you start alone.
+
+![Planned rides with who is joining](../images/groups/planned-en.png)
+
+In the lobby, **Delay 5 min** gives everyone more time and **Start now** begins with the riders who are
+ready. If you are not ready at the start, nobody starts: the group waits until you mark
+yourself ready, delay the ride or cancel it.
+
+To move the ride or pick another course, press **Change**; to call it off, press **Cancel ride**.
+Friends are not told by themselves, so **copy the plan and send it again** after either. A new start asks
+everyone again whether they join. The red bin only takes the ride off your own list.
+
+If you are riding when the lobby is due, velo^orbit tells you and opens it once you finish. If
+velo^orbit was closed at the start, it asks whether to open the lobby now or choose another time.
+
+### Answer a friend's plan
+
+1. Paste the message into the field under **Planned rides** and press **Add**. The start is shown in
+   your own time zone.
+2. Press **I'm in** or **Can't make it**, then **Copy answer**, and send it back.
+3. Shortly before the start, ask for the invitation and paste it under **Join friends**.
+
 ## Join and get ready
 
 1. Under **Group Rides → Join friends**, paste the invitation and press **Join**.

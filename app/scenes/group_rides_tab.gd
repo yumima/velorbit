@@ -42,6 +42,7 @@ var _admitting: GroupAdmissions = GroupAdmissions.new()
 var _away_replies: Dictionary[int, GroupAwayReply] = {}
 var _add: GroupAddRow = GroupAddRow.new()
 var _next_step: GroupNextStep = GroupNextStep.new()
+var _planned: PlannedLobbyBar = PlannedLobbyBar.new()
 var _next_separator: HSeparator
 var _voice_controls: GroupVoiceControls = GroupVoiceControls.new()
 var _invitation_panel: PanelContainer
@@ -88,6 +89,7 @@ func bind(orqwa: OrqwaApp) -> void:
 	_connection.bind(orqwa)
 	_add.bind(orqwa)
 	_next_step.bind(orqwa)
+	_planned.bind(orqwa)
 	if is_node_ready():
 		refresh()
 
@@ -104,6 +106,7 @@ func _ready() -> void:
 	_stage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stage.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(_stage)
+	add_child(_planned)
 	_rule_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rule_summary.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(_rule_summary)
@@ -516,7 +519,7 @@ func _show_status(status: Dictionary) -> void:
 		captions["ended"] = tr("The organizer ended the group. Your local ride continues.")
 	_stage.text = captions.get(phase, "")
 	if late and not underway:
-		_stage.text = tr("Your friends are already riding. Get ready and join when you like.")
+		_stage.text = PlannedLobbyBar.late_line(_status)
 	if can_retry:
 		_stage.text = ""
 	# The connection to the organizer was lost and comes back by itself (#434).
@@ -588,6 +591,7 @@ func _show_status(status: Dictionary) -> void:
 			"" if activity_failed else workout_id,
 			underway
 		)
+	_planned.show_status(_status, organizer)
 	var trainer: bool = _orqwa.can_ride()
 	_next_step.show_status(_status, trainer, organizer, _own_percent(), not compact)
 	_next_separator.visible = _next_step.visible

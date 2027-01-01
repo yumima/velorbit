@@ -11,6 +11,9 @@ signal browsed(course: String, workout: String)
 ## Extra shared ride options, presented before confirming the activity.
 var options: VBoxContainer = VBoxContainer.new()
 
+## Whether choosing shares with a group; a ride planned ahead only takes the choice (R425).
+var shares: bool = true
+
 var _orqwa: OrqwaApp
 var _previews: BoxContainer = BoxContainer.new()
 var _course_preview: VBoxContainer = VBoxContainer.new()
@@ -211,14 +214,16 @@ func show_selection(
 ) -> void:
 	_active_course = course_path
 	_active_workout = workout_id
-	if organizer != _show_choices or not organizer or locked:
+	# A planned ride's course and workout are shared without the picker (R425): it follows.
+	var untouched: bool = course().is_empty() and workout().is_empty()
+	if organizer != _show_choices or not organizer or locked or untouched:
 		_select(_course, course_path)
 		_select(_workout, workout_id)
 	_show_choices = organizer
 	_editable = organizer and not locked
 	_course.disabled = not _editable
 	_workout.disabled = not _editable
-	_apply.visible = organizer
+	_apply.visible = organizer and shares
 	_preview()
 
 
@@ -352,6 +357,25 @@ func _preview() -> void:
 		else tr("Share with the group")
 	)
 	_reflow()
+
+
+## Shows `course_path` and `workout_id` as the choice, "" for none of either.
+func choose(course_path: String, workout_id: String) -> void:
+	refresh()
+	_apply.visible = shares
+	_select(_course, course_path)
+	_select(_workout, workout_id)
+	_preview()
+
+
+## What is chosen, as riders call it: the course's name, the workout's or both.
+func chosen_name() -> String:
+	var names: PackedStringArray = []
+	for entry: Dictionary in [_library_course(), _library_workout()]:
+		if not entry.is_empty():
+			var entry_name: String = entry["name"]
+			names.append(entry_name)
+	return " · ".join(names)
 
 
 ## The library's entry for the chosen course, empty for none.
