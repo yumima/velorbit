@@ -14,8 +14,7 @@ static func done(orqwa: OrqwaApp, upload: UploadMenu, pictures: bool, strava: bo
 	var guided: bool = strava and upload.needs_guide()
 	if guided and not upload.guide(pictures):
 		return false
-	var adds: bool = strava and upload.uploads_to_strava()
-	if adds:
+	if strava and upload.has_strava(true):
 		var path: String = ride["path"]
 		var title: String = ride["title"]
 		StravaPictures.expect(orqwa, path, title)

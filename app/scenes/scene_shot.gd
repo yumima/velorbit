@@ -21,6 +21,8 @@ var _orqwa: OrqwaApp
 var _world: RideWorld
 ## Shots are being drawn.
 var _busy: bool = false
+## The ride's shots were taken as 3D was turned off: a later place is the better one.
+var _early: bool = false
 ## The last shots drawn, by their view, for a ride saved meanwhile.
 var _last: Dictionary[String, PackedByteArray] = {}
 
@@ -38,6 +40,7 @@ static func mask(mode: int) -> int:
 ## Takes the ride's shots for ORQWA to save with it: none while the world is hidden, as on a
 ## video course, nor while some are being drawn.
 func keep() -> void:
+	_early = false
 	await _take_all(
 		func(_view: String) -> bool: return true,
 		func(view: String, jpg: PackedByteArray) -> void: _orqwa.keep_ride_picture(view, jpg)
@@ -47,8 +50,7 @@ func keep() -> void:
 ## As the ride ends: waits for shots being drawn, and takes those the ride never reached its
 ## spot for (a workout, a short ride, one joined past it).
 func finish() -> void:
-	while _busy:
-		await _world.get_tree().process_frame
+	await _drawn()
 	await _keep_missing()
 
 
@@ -59,13 +61,23 @@ func before_hiding(flat: RideFlatView) -> bool:
 	# A ride begun without 3D has shown no world yet.
 	if not _world._placed:
 		return flat.flat
-	await finish()
-	return flat.flat and flat.is_visible_in_tree()
+	await _drawn()
+	var early: bool = _early or not _orqwa.ride_has_picture("scene")
+	await _keep_missing()
+	_early = early
+	return flat.flat and not _orqwa.ride_state().is_empty()
+
+
+func _drawn() -> void:
+	while _busy:
+		await _world.get_tree().process_frame
 
 
 func _keep_missing() -> void:
+	var again: bool = _early and _world.is_visible_in_tree()
+	_early = _early and not again
 	await _take_all(
-		func(view: String) -> bool: return not _orqwa.ride_has_picture(view),
+		func(view: String) -> bool: return again or not _orqwa.ride_has_picture(view),
 		func(view: String, jpg: PackedByteArray) -> void: _orqwa.keep_ride_picture(view, jpg)
 	)
 
@@ -75,13 +87,14 @@ func _keep_missing() -> void:
 func finish_saved(path: String) -> void:
 	# Begun during the ride, which ended before they were drawn.
 	if _busy:
-		while _busy:
-			await _world.get_tree().process_frame
+		await _drawn()
 		for view: String in _last:
 			if not _orqwa.ride_has_scene(path, view):
 				_orqwa.save_ride_scene(path, view, _last[view])
+	var again: bool = _early
+	_early = false
 	await _take_all(
-		func(view: String) -> bool: return not _orqwa.ride_has_scene(path, view),
+		func(view: String) -> bool: return again or not _orqwa.ride_has_scene(path, view),
 		func(view: String, jpg: PackedByteArray) -> void: _orqwa.save_ride_scene(path, view, jpg)
 	)
 
@@ -93,7 +106,8 @@ func drawing() -> bool:
 
 ## Takes the shot of each view `wanted` says and hands it to `keep_as`.
 func _take_all(wanted: Callable, keep_as: Callable) -> void:
-	if _busy or not _world.is_visible_in_tree():
+	# A world that failed has nothing left to show.
+	if _busy or not _world.is_visible_in_tree() or _orqwa.world_failed():
 		return
 	_busy = true
 	_last.clear()

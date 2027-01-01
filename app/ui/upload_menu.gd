@@ -153,8 +153,9 @@ func needs_guide() -> bool:
 	return false
 
 
-## Whether Done uploads this ride to the rider's own Strava account (R60).
-func uploads_to_strava() -> bool:
+## Whether the rider has a Strava account connected that this ride has not reached; if
+## `by_itself`, only one it goes up to on Done (R60).
+func has_strava(by_itself: bool) -> bool:
 	var ride: Dictionary = _ride.call()
 	var uploads: Dictionary = ride.get("uploads", {})
 	if ride.is_empty() or uploads.has(STRAVA):
@@ -162,7 +163,8 @@ func uploads_to_strava() -> bool:
 	for account: Dictionary in _orqwa.accounts(_rider()):
 		if account["platform"] == STRAVA:
 			var label: String = account["label"]
-			return not label.is_empty() and account["auto_upload"]
+			var automatic: bool = account["auto_upload"]
+			return not label.is_empty() and (automatic or not by_itself)
 	return false
 
 

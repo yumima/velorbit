@@ -16,13 +16,14 @@ var _picture: String = ""
 
 
 ## The ride at `path`, on its way to Strava, gets its pictures added there as `title`, unless it
-## has none or the rider turned that off.
+## has none.
 static func expect(orqwa: OrqwaApp, path: String, title: String) -> void:
-	if orqwa.after_ride()["strava"] and not orqwa.ride_pictures(path).is_empty():
+	if not orqwa.ride_pictures(path).is_empty():
 		_expected[path] = title
 
 
-## Follows `orqwa`'s uploads. While `busy` says so, as during a ride, no page is opened.
+## Follows `orqwa`'s uploads. While `busy` says so, as during a ride, no page is opened, nor if the
+## rider turned that off.
 func bind(orqwa: OrqwaApp, busy: Callable) -> void:
 	_orqwa = orqwa
 	_busy = busy
@@ -58,7 +59,7 @@ func _on_upload_finished(path: String, platform: String, url: String) -> void:
 		return
 	var ride_title: String = _expected[path]
 	_expected.erase(path)
-	if _busy.call():
+	if _busy.call() or not _orqwa.after_ride()["strava"]:
 		return
 	var saved: PackedStringArray = _orqwa.export_ride_pictures(
 		path, StravaUploadDialog.downloads_folder(), ride_title

@@ -60,6 +60,12 @@ func _run() -> void:
 		return
 	for view: String in SceneShot.VIEWS:
 		_check(_orqwa.ride_has_picture(view), "the world is taken from the %s view" % view)
+	_check(screen._shots._early, "only until the ride has a better place")
+	screen._flat._switch(false)
+	await _until(func() -> bool: return world.visible, "3D turned on")
+	await create_timer(0.5).timeout
+	await screen._shots.finish()
+	_check(not screen._shots._early, "where the ride ends, the world is taken again")
 	_check(world._camera.cull_mask == mask, "what the rider sees stays as it was")
 	screen.call("_finish_ride")
 	if not await _until(func() -> bool: return not _saved.is_empty(), "ride saved"):

@@ -354,12 +354,12 @@ func _is_riders() -> bool:
 	return id == _rider
 
 
-## Strava's tick is about its upload page, or with the rider's account about the pictures only, as
-## the ride goes up by itself (R432). It goes once the ride has been there.
+## Strava's tick is about its upload page, or with an account connected about the pictures only
+## (R432). It goes once the ride has been there.
 func _show_strava() -> void:
 	var guided: bool = _upload.needs_guide()
 	_to_strava.visible = (
-		_offers_strava and (guided or (_upload.uploads_to_strava() and _pictures.visible))
+		_offers_strava and (guided or (_upload.has_strava(false) and _pictures.visible))
 	)
 	if guided:
 		_to_strava.text = tr("Upload to Strava on Done")

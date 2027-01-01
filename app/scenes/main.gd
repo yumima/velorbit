@@ -124,7 +124,7 @@ func _ready() -> void:
 	planned.bind(_orqwa, _start, _ride)
 	var strava: StravaPictures = StravaPictures.new()
 	add_child(strava)
-	strava.bind(_orqwa, func() -> bool: return _ride.visible)
+	strava.bind(_orqwa, func() -> bool: return _ride.visible and not _ride._saved)
 	add_child(_fallback_consent)
 	_fallback_consent.bind(_orqwa)
 	_orqwa.update_available.connect(_on_update_available)
