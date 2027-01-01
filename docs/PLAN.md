@@ -675,6 +675,7 @@ physically based materials and light, restyled group by group.
   - [ ] The see-through map tried on Windows, macOS and Linux desktops
   - [x] No 3D world built for a ride without it, to save memory and preparation on tablets
 - [x] The elevation profile in solid bands of color, and larger, brighter labels (R429)
+- [x] Calmer elevation colors: a clear line over soft tints (R431)
 - [x] The ride's map north up if chosen, zoomed, or of the whole route (R430)
 - [x] The ride's pictures saved and Strava's upload page opened by default, and the summary shown
   after a group ride too (R427)

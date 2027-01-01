@@ -50,7 +50,7 @@ func _run() -> void:
 	var colors: PackedColorArray = PathCard.grade_colors(track, profile)
 	_check(colors.size() == track.size(), "every point of the track has a colour")
 	_check(colors[0].r > colors[0].g, "a 10 % climb is drawn red")
-	_check(colors[3].b > colors[3].r, "a 10 % descent is drawn blue")
+	_check(colors[3].g > colors[3].r, "a 10 % descent is drawn green")
 	_check(colors[0] != colors[3], "climbs and descents differ")
 	viewport.queue_free()
 	await process_frame
