@@ -2,8 +2,8 @@ class_name ElevationProfile
 extends Control
 ## The route's elevation profile as a clean area chart with a crisp outline and the rider's
 ## position: the ridden part in the accent colour and the rest light, or coloured by gradient
-## (R241, R349) in bands, one colour per steepness: a clear line over a calm tint of it, the
-## ridden part fainter (R429, R431).
+## (R241, R349), blending as the road steepens and eases (R434): a clear line over a tint of it,
+## the ridden part fainter (R431).
 
 ## A simulated ride's rider should jump to `distance_m` along the route (#53).
 signal jump_requested(distance_m: float)
@@ -26,11 +26,20 @@ const HANDLE_PX: float = 8.0
 const PADDING: float = 2.0
 ## The smallest elevation range drawn, so flat routes do not look mountainous.
 const MIN_RANGE_M: float = 40.0
-## The colour at each gradient in percent (R241, R349), blended between: greens down and
-## on the flat, yellow, orange and red up, to a deep crimson for walls. Softer than signal colours
-## (R431), yet they read on dark and light screens and over the map, and are spread so ordinary
-## climbs already show orange and red. The route line on cards uses the same scale (R347).
-const GRADE_STOPS: Array[Array] = [
+## The colour at each gradient in percent (R241, R349), blended between: the app's own green on the
+## flat and all the way down, so that colour means climbing alone, then yellow, orange and red to
+## magenta for walls, as soft as the green. Bright enough to glow on dark screens, where yellowish
+## greens turn olive and deeper tones to mud (R434). The route line on cards uses the same scale
+## (R347).
+const STOPS_ON_DARK: Array[Array] = [
+	[0.0, UiTheme.SUCCESS],
+	[3.0, Color("#f2d65c")],
+	[6.0, Color("#f5a756")],
+	[9.0, Color("#f06469")],
+	[13.0, Color("#dc66ae")],
+]
+## On light screens the softer, deeper tones of R431, to crimson for walls.
+const STOPS_ON_LIGHT: Array[Array] = [
 	[-8.0, Color("#3f9f95")],
 	[-3.0, Color("#4fae78")],
 	[0.0, Color("#8fbb5c")],
@@ -39,19 +48,19 @@ const GRADE_STOPS: Array[Array] = [
 	[9.0, Color("#cb4b4f")],
 	[13.0, Color("#98305a")],
 ]
-## The line's colour in the area below it, at the line and at the bottom, the rest the page's.
-const TINT: float = 0.6
-const TINT_LOW: float = 0.34
+## The line's colour in the area below it, at the line (x) and at the bottom (y), the rest the
+## page's: a dark page swallows more of it than a light one.
+const TINT_ON_DARK: Vector2 = Vector2(0.95, 0.68)
+const TINT_ON_LIGHT: Vector2 = Vector2(0.6, 0.34)
 ## How much of the line and the area the ridden part keeps: what is still to come stands out.
 const RIDDEN_STRENGTH: float = 0.45
 const LINE_WIDTH: float = 2.0
 const GRADE_LINE_WIDTH: float = 3.0
-## How much darker the line is on light screens, where yellow would be lost, and lighter on dark.
-const LINE_SHADE: float = 0.14
-## A band shorter than this share of the course joins its neighbour: slivers a few pixels
-## wide read as noise.
-const MIN_BAND_SHARE: float = 1.0 / 100.0
-## The dark strip below the bands that holds the climbs' marks.
+## How much darker the line is on light screens, where yellow would be lost, and how much lighter
+## on dark ones, as a bright edge over its area.
+const LINE_DARKER: float = 0.14
+const LINE_LIGHTER: float = 0.15
+## The dark strip below the area that holds the climbs' marks.
 const CLIMB_STRIP: float = 6.0
 ## Segment shading over the profile: saved segments light enough to keep the gradient colours
 ## readable through them, the stretch being marked stronger so it stands out among them.
@@ -60,13 +69,12 @@ const DRAFT_FILL_ALPHA: float = 0.5
 const STRETCH_FILL_FADE: float = 0.6
 ## How strongly the other segments show while one is highlighted.
 const DIMMED: float = 0.4
-## Gradients are averaged over this much road around each point, and over a 300th of a long
-## course, so neighbouring points do not flicker between colours on a few metres of noise: the
-## route line's reach either side (R347), so the profile and the line agree.
+## Gradients are averaged over this much road around each point, and over an 80th of a long
+## course, twice, so that the colours blend from one to the next rather than flicker on noise.
 const SMOOTHING_M: float = 2.0 * PathCard.GRADE_REACH_M
-const SMOOTHING_SHARE: float = 1.0 / 300.0
-static var _ahead: Color = Color(UiTheme.INK, 0.13)
-static var _outline: Color = Color(UiTheme.INK, 0.75)
+const SMOOTHING_SHARE: float = 1.0 / 80.0
+static var _ahead: Color = Color(UiTheme.INK, 0.13 if UiTheme.LIGHT else 0.24)
+static var _outline: Color = Color(UiTheme.INK, 0.75 if UiTheme.LIGHT else 0.95)
 
 ## With gradient colours, during a ride the part already ridden is darker; a course view shows
 ## all of it alike. The ride screen's scene turns it on.
@@ -133,7 +141,7 @@ var _highlight: String = ""
 var _hovered: String = ""
 var _min_elevation: float = 0.0
 var _max_elevation: float = 0.0
-## The colour of the gradient's band from each profile point to the next.
+## The colour of the gradient at each profile point; line and area blend between them.
 var _colors: PackedColorArray = PackedColorArray()
 
 
@@ -144,8 +152,7 @@ func set_profile(profile: PackedVector2Array) -> void:
 	_colors.clear()
 	if _profile.size() >= 2:
 		var length: float = _profile[_profile.size() - 1].x - _profile[0].x
-		var window: float = maxf(SMOOTHING_M, length * SMOOTHING_SHARE)
-		_colors = _bands(point_grades(_profile, window), length * MIN_BAND_SHARE)
+		_colors = colors_of(_profile, maxf(SMOOTHING_M, length * SMOOTHING_SHARE))
 	if not _profile.is_empty():
 		_min_elevation = _profile[0].y
 		_max_elevation = _profile[0].y
@@ -225,14 +232,15 @@ func _draw() -> void:
 		var ridden: float = _rider_distance if shows_progress else from.x
 		var t: float = (clampf(ridden, from.x, to.x) - from.x) / maxf(to.x - from.x, 0.001)
 		var at: Vector2 = _to_screen(from.lerp(to, t))
-		_tint(outline[i], at, floor_y, _colors[i], RIDDEN_STRENGTH)
-		_tint(at, outline[i + 1], floor_y, _colors[i], 1.0)
+		var middle: Color = _colors[i].lerp(_colors[i + 1], t)
+		_tint(outline[i], at, floor_y, _colors[i], middle, RIDDEN_STRENGTH)
+		_tint(at, outline[i + 1], floor_y, middle, _colors[i + 1], 1.0)
 	if gradient_colours:
 		_draw_grade_line(outline)
 	else:
 		draw_polyline(outline, _outline, LINE_WIDTH, true)
 	if _strip() > 0.0:
-		# Apart from the bands above it, whose colours the climbs' share.
+		# Apart from the area above it, whose colours the climbs' share.
 		draw_rect(Rect2(0.0, floor_y, size.x, _strip()), UiTheme.PAGE)
 	for climb: Array in _climbs:
 		var start_m: float = climb[0]
@@ -279,127 +287,115 @@ func _draw() -> void:
 	draw_circle(rider, 4.0, UiTheme.ACCENT)
 
 
-## The area below the line from `a` to `b`, a tint of `color` that fades towards the bottom.
-func _tint(a: Vector2, b: Vector2, bottom: float, color: Color, strength: float) -> void:
+## The area below the line from `a` to `b`, a tint blending from colour `left` to `right` that
+## fades towards the bottom.
+func _tint(
+	a: Vector2, b: Vector2, bottom: float, left: Color, right: Color, strength: float
+) -> void:
 	if b.x - a.x < 0.01:
 		return
-	var high: Color = UiTheme.PAGE.lerp(color, TINT * strength)
-	var low: Color = UiTheme.PAGE.lerp(color, TINT_LOW * strength)
+	var tint: Vector2 = (TINT_ON_LIGHT if UiTheme.LIGHT else TINT_ON_DARK) * strength
 	draw_primitive(
 		PackedVector2Array([a, b, Vector2(b.x, bottom), Vector2(a.x, bottom)]),
-		PackedColorArray([high, high, low, low]),
+		PackedColorArray(
+			[
+				UiTheme.PAGE.lerp(left, tint.x),
+				UiTheme.PAGE.lerp(right, tint.x),
+				UiTheme.PAGE.lerp(right, tint.y),
+				UiTheme.PAGE.lerp(left, tint.y)
+			]
+		),
 		PackedVector2Array()
 	)
 
 
-## The road itself, each band in its full colour.
+## The road itself in the full colours, fainter up to the rider.
 func _draw_grade_line(outline: PackedVector2Array) -> void:
 	var rider: float = _rider_distance if shows_progress else -INF
-	var from: int = 0
-	for i: int in range(1, outline.size()):
-		var last: bool = i == outline.size() - 1
-		var ridden: bool = _profile[i].x <= rider
-		if (
-			not last
-			and _colors[i] == _colors[from]
-			and ridden == (_profile[mini(i + 1, outline.size() - 1)].x <= rider)
-		):
-			continue
-		var color: Color = _colors[from]
-		color = color.darkened(LINE_SHADE) if UiTheme.LIGHT else color.lightened(LINE_SHADE)
-		if ridden:
-			color = UiTheme.PAGE.lerp(color, RIDDEN_STRENGTH)
-		draw_polyline(outline.slice(from, i + 1), color, GRADE_LINE_WIDTH, true)
-		from = i
+	var ridden: PackedVector2Array = PackedVector2Array()
+	var ridden_colors: PackedColorArray = PackedColorArray()
+	var ahead: PackedVector2Array = PackedVector2Array()
+	var ahead_colors: PackedColorArray = PackedColorArray()
+	for i: int in range(outline.size()):
+		var color: Color = _line_color(_colors[i])
+		if _profile[i].x > rider:
+			if ahead.is_empty() and i > 0 and rider > -INF:
+				# Both parts meet exactly at the rider.
+				var from: Vector2 = _profile[i - 1]
+				var t: float = clampf((rider - from.x) / (_profile[i].x - from.x), 0.0, 1.0)
+				var middle: Color = _line_color(_colors[i - 1]).lerp(color, t)
+				var at: Vector2 = outline[i - 1].lerp(outline[i], t)
+				if t > 0.0:
+					ridden.append(at)
+					ridden_colors.append(UiTheme.PAGE.lerp(middle, RIDDEN_STRENGTH))
+				ahead.append(at)
+				ahead_colors.append(middle)
+			ahead.append(outline[i])
+			ahead_colors.append(color)
+		else:
+			ridden.append(outline[i])
+			ridden_colors.append(UiTheme.PAGE.lerp(color, RIDDEN_STRENGTH))
+	if ridden.size() >= 2:
+		draw_polyline_colors(ridden, ridden_colors, GRADE_LINE_WIDTH, true)
+	if ahead.size() >= 2:
+		draw_polyline_colors(ahead, ahead_colors, GRADE_LINE_WIDTH, true)
 
 
-## Another rider's dot, ringed so it stands out from a band of its own colour.
+static func _line_color(color: Color) -> Color:
+	return color.darkened(LINE_DARKER) if UiTheme.LIGHT else color.lightened(LINE_LIGHTER)
+
+
+## Another rider's dot, ringed so it stands out from an area of its own colour.
 func _draw_mark(at: Vector2, color: Color) -> void:
 	draw_circle(at, 6.5, Color(0, 0, 0, 0.8))
 	draw_circle(at, 5.5, Color.WHITE)
 	draw_circle(at, 4.0, color)
 
 
-## The one colour of `grade_percent`'s band: that of the nearest of [constant GRADE_STOPS].
-static func band_color(grade_percent: float) -> Color:
-	var nearest: Array = GRADE_STOPS[0]
-	for stop: Array in GRADE_STOPS:
-		var grade: float = stop[0]
-		var best: float = nearest[0]
-		if absf(grade_percent - grade) < absf(grade_percent - best):
-			nearest = stop
-	return nearest[1]
+## The scale for the rider's screens.
+static func stops() -> Array[Array]:
+	return STOPS_ON_LIGHT if UiTheme.LIGHT else STOPS_ON_DARK
 
 
-## The colours of `profile`'s bands, as [method _bands] gives them, for gradients over `window_m`.
-static func bands_of(profile: PackedVector2Array, window_m: float) -> PackedColorArray:
-	var drawn: ElevationProfile = ElevationProfile.new()
-	drawn._profile = profile
-	var length: float = profile[profile.size() - 1].x - profile[0].x
-	var colors: PackedColorArray = drawn._bands(
-		point_grades(profile, window_m), length * MIN_BAND_SHARE
-	)
-	drawn.free()
-	return colors
-
-
-## The band's colour from each point to the next. While a band is shorter than `shortest_m`, it
-## joins the neighbour nearer in gradient, and both take the colour of their average: a climb in
-## short steps becomes one band of its own rather than part of the flat before it.
-func _bands(grades: PackedFloat32Array, shortest_m: float) -> PackedColorArray:
-	# `(length m, gradient %)` of each band, and the points it spans.
-	var bands: Array[Vector2] = []
-	var counts: Array[int] = []
-	for i: int in range(grades.size() - 1):
-		var step: Vector2 = Vector2(
-			_profile[i + 1].x - _profile[i].x, (grades[i] + grades[i + 1]) / 2.0
-		)
-		var last: int = bands.size() - 1
-		if last >= 0 and band_color(step.y) == band_color(bands[last].y):
-			bands[last] = _joined(bands[last], step)
-			counts[last] += 1
-		else:
-			bands.append(step)
-			counts.append(1)
-	while bands.size() > 1:
-		var at: int = 0
-		for i: int in range(bands.size()):
-			if bands[i].x < bands[at].x:
-				at = i
-		if bands[at].x >= shortest_m:
-			break
-		var before: float = absf(bands[at].y - bands[at - 1].y) if at > 0 else INF
-		var after: float = INF
-		if at < bands.size() - 1:
-			after = absf(bands[at].y - bands[at + 1].y)
-		var left: int = at - 1 if before <= after else at
-		bands[left] = _joined(bands[left], bands[left + 1])
-		counts[left] += counts[left + 1]
-		bands.remove_at(left + 1)
-		counts.remove_at(left + 1)
+## The colour at each of `profile`'s points, for gradients over `window_m`.
+static func colors_of(profile: PackedVector2Array, window_m: float) -> PackedColorArray:
 	var colors: PackedColorArray = PackedColorArray()
-	for i: int in range(bands.size()):
-		var color: Color = band_color(bands[i].y)
-		for _point: int in range(counts[i]):
-			colors.append(color)
+	for grade: float in _averaged(profile, point_grades(profile, window_m), window_m):
+		colors.append(grade_color(grade))
 	return colors
 
 
-static func _joined(a: Vector2, b: Vector2) -> Vector2:
-	var length: float = a.x + b.x
-	return Vector2(length, (a.x * a.y + b.x * b.y) / maxf(length, 0.001))
+## Each of `grades` averaged with those within `window_m` centred on its point: averaged once,
+## the gradient still jumps where a bump enters or leaves the stretch, which shows as stripes.
+static func _averaged(
+	profile: PackedVector2Array, grades: PackedFloat32Array, window_m: float
+) -> PackedFloat32Array:
+	var averaged: PackedFloat32Array = PackedFloat32Array()
+	var from: int = 0
+	var to: int = 0
+	var sum: float = 0.0
+	for point: Vector2 in profile:
+		while to < grades.size() and profile[to].x <= point.x + window_m / 2.0:
+			sum += grades[to]
+			to += 1
+		while profile[from].x < point.x - window_m / 2.0:
+			sum -= grades[from]
+			from += 1
+		averaged.append(sum / (to - from))
+	return averaged
 
 
-## The colour for `grade_percent`, from [constant GRADE_STOPS].
+## The colour for `grade_percent`, from [method stops].
 static func grade_color(grade_percent: float) -> Color:
-	var first: Array = GRADE_STOPS[0]
+	var scale_stops: Array[Array] = stops()
+	var first: Array = scale_stops[0]
 	var first_grade: float = first[0]
 	var first_color: Color = first[1]
 	if grade_percent <= first_grade:
 		return first_color
-	for i: int in range(1, GRADE_STOPS.size()):
-		var low: Array = GRADE_STOPS[i - 1]
-		var high: Array = GRADE_STOPS[i]
+	for i: int in range(1, scale_stops.size()):
+		var low: Array = scale_stops[i - 1]
+		var high: Array = scale_stops[i]
 		if grade_percent <= high[0]:
 			var low_grade: float = low[0]
 			var high_grade: float = high[0]
@@ -408,7 +404,7 @@ static func grade_color(grade_percent: float) -> Color:
 			return low_color.lerp(
 				high_color, (grade_percent - low_grade) / (high_grade - low_grade)
 			)
-	var last: Color = GRADE_STOPS[GRADE_STOPS.size() - 1][1]
+	var last: Color = scale_stops[scale_stops.size() - 1][1]
 	return last
 
 
@@ -639,7 +635,7 @@ func _distance_at(x: float) -> float:
 	return clampf(x / maxf(size.x, 1.0), 0.0, 1.0) * _profile[_profile.size() - 1].x
 
 
-## The height the climbs' marks take below the bands.
+## The height the climbs' marks take below the area.
 func _strip() -> float:
 	return CLIMB_STRIP if gradient_colours and not _climbs.is_empty() else 0.0
 
