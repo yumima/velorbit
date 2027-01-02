@@ -851,17 +851,17 @@ func _relative_luminance(color: Color) -> float:
 	return 0.2126 * linear.r + 0.7152 * linear.g + 0.0722 * linear.b
 
 
-## The profile's area and the route line share one scale (R241, R347, R349): greens on
+## The profile's area and the route line share one scale (R241, R347, R349): green on
 ## the flat and going down, yellow, orange and red going up, magenta or crimson for walls, and no
 ## further change beyond the steepest stop. None is a signal colour (R431), and on a dark page all
 ## are bright enough to keep their hue (R434).
 func _check_grade_colors() -> void:
 	var flat: Color = ElevationProfile.grade_color(0.0)
 	_check(flat.g > flat.r and flat.g > flat.b, "flat is green: %s" % flat)
-	var gentle_down: Color = ElevationProfile.grade_color(-3.0)
-	_check(gentle_down.g > gentle_down.r and gentle_down.g > gentle_down.b, "-3% is green")
-	var steep_down: Color = ElevationProfile.grade_color(-10.0)
-	_check(steep_down.g > steep_down.r and steep_down.b > gentle_down.b, "-10% is teal")
+	var on_dark: Color = ElevationProfile.STOPS_ON_DARK[0][1]
+	_check(absf(on_dark.h - 1.0 / 3.0) < 0.08, "a true green on dark, not olive: %s" % on_dark)
+	for down: float in [-1.0, -3.0, -10.0]:
+		_check(ElevationProfile.grade_color(down) == flat, "%.0f%% is green like the flat" % down)
 	var gentle_up: Color = ElevationProfile.grade_color(3.0)
 	_check(gentle_up.r > 0.8 and gentle_up.g > 0.7 and gentle_up.b < 0.4, "3% is yellow")
 	var steady_up: Color = ElevationProfile.grade_color(6.0)

@@ -26,18 +26,17 @@ const HANDLE_PX: float = 8.0
 const PADDING: float = 2.0
 ## The smallest elevation range drawn, so flat routes do not look mountainous.
 const MIN_RANGE_M: float = 40.0
-## The colour at each gradient in percent (R241, R349), blended between: greens down and
-## on the flat, yellow, orange and red up, to magenta for walls, spread so ordinary climbs already
-## show orange and red. Bright enough to glow on dark screens, where deeper tones turn to mud
-## (R434). The route line on cards uses the same scale (R347).
+## The colour at each gradient in percent (R241, R349), blended between: the app's own green on the
+## flat and all the way down, so that colour means climbing alone, then yellow, orange and red to
+## magenta for walls, as soft as the green. Bright enough to glow on dark screens, where yellowish
+## greens turn olive and deeper tones to mud (R434). The route line on cards uses the same scale
+## (R347).
 const STOPS_ON_DARK: Array[Array] = [
-	[-8.0, Color("#35c9bd")],
-	[-3.0, Color("#4fd18b")],
-	[0.0, Color("#b3de6b")],
-	[3.0, Color("#ffd84d")],
-	[6.0, Color("#ffa04a")],
-	[9.0, Color("#fb6568")],
-	[13.0, Color("#dd5aa6")],
+	[0.0, UiTheme.SUCCESS],
+	[3.0, Color("#f2d65c")],
+	[6.0, Color("#f5a756")],
+	[9.0, Color("#f06469")],
+	[13.0, Color("#dc66ae")],
 ]
 ## On light screens the softer, deeper tones of R431, to crimson for walls.
 const STOPS_ON_LIGHT: Array[Array] = [
@@ -51,7 +50,7 @@ const STOPS_ON_LIGHT: Array[Array] = [
 ]
 ## The line's colour in the area below it, at the line (x) and at the bottom (y), the rest the
 ## page's: a dark page swallows more of it than a light one.
-const TINT_ON_DARK: Vector2 = Vector2(0.8, 0.56)
+const TINT_ON_DARK: Vector2 = Vector2(0.95, 0.68)
 const TINT_ON_LIGHT: Vector2 = Vector2(0.6, 0.34)
 ## How much of the line and the area the ridden part keeps: what is still to come stands out.
 const RIDDEN_STRENGTH: float = 0.45
@@ -60,7 +59,7 @@ const GRADE_LINE_WIDTH: float = 3.0
 ## How much darker the line is on light screens, where yellow would be lost, and how much lighter
 ## on dark ones, as a bright edge over its area.
 const LINE_DARKER: float = 0.14
-const LINE_LIGHTER: float = 0.3
+const LINE_LIGHTER: float = 0.15
 ## The dark strip below the area that holds the climbs' marks.
 const CLIMB_STRIP: float = 6.0
 ## Segment shading over the profile: saved segments light enough to keep the gradient colours
@@ -70,10 +69,10 @@ const DRAFT_FILL_ALPHA: float = 0.5
 const STRETCH_FILL_FADE: float = 0.6
 ## How strongly the other segments show while one is highlighted.
 const DIMMED: float = 0.4
-## Gradients are averaged over this much road around each point, and over a 40th of a long
+## Gradients are averaged over this much road around each point, and over an 80th of a long
 ## course, twice, so that the colours blend from one to the next rather than flicker on noise.
 const SMOOTHING_M: float = 2.0 * PathCard.GRADE_REACH_M
-const SMOOTHING_SHARE: float = 1.0 / 40.0
+const SMOOTHING_SHARE: float = 1.0 / 80.0
 static var _ahead: Color = Color(UiTheme.INK, 0.13 if UiTheme.LIGHT else 0.24)
 static var _outline: Color = Color(UiTheme.INK, 0.75 if UiTheme.LIGHT else 0.95)
 
