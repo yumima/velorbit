@@ -90,7 +90,7 @@ impl Geofabrik {
             .user_agent(concat!(
                 "Velorbit/",
                 env!("CARGO_PKG_VERSION"),
-                " (+https://github.com/yumima/velorbit)"
+                " (+https://github.com/hanlexon/velorbit)"
             ))
             .connect_timeout(Duration::from_secs(30))
             // A country's download takes minutes; only a stalled one fails.

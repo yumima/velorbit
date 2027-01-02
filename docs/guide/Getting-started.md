@@ -2,7 +2,7 @@
 
 ## Install
 
-Download velo^orbit from the [latest release](https://github.com/yumima/velorbit/releases/latest).
+Download velo^orbit from the [latest release](https://github.com/hanlexon/velorbit/releases/latest).
 No GitHub account is needed. Choose the file for your device; `<version>` is the release number.
 
 | Device | Download and open |
@@ -15,7 +15,7 @@ No GitHub account is needed. Choose the file for your device; `<version>` is the
 On Linux you can also install from a terminal:
 
 ```sh
-curl -fsSL https://yumima.github.io/velorbit/install.sh | sh
+curl -fsSL https://hanlexon.github.io/velorbit/install.sh | sh
 ```
 
 It installs velo^orbit to `~/Applications/Velorbit.AppImage` with a menu entry and a desktop
@@ -58,7 +58,7 @@ Allow these permissions when asked:
 
 In the few countries where Google already enforces developer verification, velo^orbit installs only
 on devices its developer has authorised: ask by
-[opening an issue](https://github.com/yumima/velorbit/issues).
+[opening an issue](https://github.com/hanlexon/velorbit/issues).
 
 Open a newer `.apk` to update manually, or use
 [Update now](Settings.md#updates) in velo^orbit.

@@ -43,7 +43,7 @@
     <!-- The .exe's own icon (ADR 0018) for Installed apps and the shortcut. -->
     <Icon Id="Velorbit.exe" SourceFile="$(var.AppDir)\Velorbit.exe" />
     <Property Id="ARPPRODUCTICON" Value="Velorbit.exe" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/yumima/velorbit" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/hanlexon/velorbit" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Velorbit">

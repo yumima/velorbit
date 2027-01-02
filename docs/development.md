@@ -1099,7 +1099,7 @@ in developer documentation, not in the guides.
   release's tag (`scripts/release/publish.sh`), so riders read the guide of the version they
   install, pictures included.
 - The app and other docs link a guide by its address on `main`, such as
-  `https://github.com/yumima/velorbit/blob/main/docs/guide/Group-rides.md#who-should-create-the-ride`.
+  `https://github.com/hanlexon/velorbit/blob/main/docs/guide/Group-rides.md#who-should-create-the-ride`.
 - Every guide is linked from the guides' README.
 - `make guide-check` (also run by `scripts/check.sh`) checks, offline, that the guides' links,
   pictures and headings resolve, that links into the guides from anywhere in the repository land

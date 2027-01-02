@@ -71,7 +71,7 @@ impl Terrain {
             .user_agent(concat!(
                 "Velorbit/",
                 env!("CARGO_PKG_VERSION"),
-                " (+https://github.com/yumima/velorbit)"
+                " (+https://github.com/hanlexon/velorbit)"
             ))
             .timeout(Duration::from_secs(20))
             .build()

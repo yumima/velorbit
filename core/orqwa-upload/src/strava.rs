@@ -46,7 +46,7 @@ const FIELDS: &[Field] = &[
     },
 ];
 // One line: the translation template takes texts line by line.
-const HELP: &str = "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://yumima.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. velo^orbit then opens Strava to sign in once.";
+const HELP: &str = "For automatic uploads. Strava lets only subscribers create the application this needs; without one, upload from History with Upload to Strava instead. On the page below, create an application with any name, Website https://hanlexon.github.io/velorbit/ and Authorization Callback Domain localhost, then copy its Client ID and Client Secret here. velo^orbit then opens Strava to sign in once.";
 /// Strava switched the rider's application off: logging in still works, uploads do not.
 const INACTIVE: &str = "Strava has switched off your API application: the account that owns it needs a Strava subscription. Subscribe, reactivate the application in Strava's API settings, then upload again.";
 // i18n-end

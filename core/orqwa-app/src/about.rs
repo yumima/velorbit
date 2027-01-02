@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use crate::ATTRIBUTION;
 
 /// Where Velorbit's source code is, as the GPL offers it to everyone who has the app.
-pub const SOURCE: &str = "https://github.com/yumima/velorbit";
+pub const SOURCE: &str = "https://github.com/hanlexon/velorbit";
 /// Where the ORQWA source code that Velorbit is built from is.
 pub const UPSTREAM: &str = "https://github.com/ORQWA/ORQWA";
 

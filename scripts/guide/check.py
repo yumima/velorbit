@@ -9,10 +9,10 @@ from urllib.parse import unquote, urlsplit
 # The usage guides live in this repository (ADR 0108); links from the app and the docs name
 # them by their address on GitHub.
 GUIDE = Path("docs/guide")
-REPO_URL = "https://github.com/yumima/velorbit/blob/main/"
-RAW_URL = "https://raw.githubusercontent.com/yumima/velorbit/main/"
+REPO_URL = "https://github.com/hanlexon/velorbit/blob/main/"
+RAW_URL = "https://raw.githubusercontent.com/hanlexon/velorbit/main/"
 # A wiki no longer holds the guides: links into one are stale.
-WIKI = re.compile(r"https://github\.com/(?:ORQWA/ORQWA|yumima/velorbit)/wiki\b")
+WIKI = re.compile(r"https://github\.com/(?:ORQWA/ORQWA|hanlexon/velorbit|yumima/velorbit)/wiki\b")
 # Usage pages that moved out of docs/ long ago.
 MOVED = "start courses video riding riders hud workouts overlay uploads ghosts history analysis audio cli".split()
 LINK = re.compile(r"\]\(([^\s)]+)\)|(?:src|srcset|href)=[\"']([^\"']+)")

@@ -27,7 +27,7 @@ pub const CHECK_EVERY: Duration = Duration::from_hours(24);
 /// The platform the library's routes come from, as connected apps name it.
 pub const PLATFORM: &str = "rwgps";
 /// Where riders suggest a route or report a problem with one.
-const ISSUES: &str = "https://github.com/yumima/velorbit/issues/new";
+const ISSUES: &str = "https://github.com/hanlexon/velorbit/issues/new";
 /// A recorded ride slower than this while moving, in km/h, was on foot (R346): a walk or a
 /// hike, never a road ride, however steep.
 pub const WALKING_KMH: f64 = 8.0;
@@ -816,16 +816,16 @@ mod tests {
     fn suggestions_and_reports_open_the_repository_s_forms_filled_in() {
         assert_eq!(
             suggest_page("https://ridewithgps.com/routes/5?privacy_code=A b"),
-            "https://github.com/yumima/velorbit/issues/new?template=library-route.yml\
+            "https://github.com/hanlexon/velorbit/issues/new?template=library-route.yml\
              &labels=library&link=https%3A%2F%2Fridewithgps.com%2Froutes%2F5%3Fprivacy_code%3DA%20b"
         );
         assert_eq!(
             suggest_page(""),
-            "https://github.com/yumima/velorbit/issues/new?template=library-route.yml&labels=library"
+            "https://github.com/hanlexon/velorbit/issues/new?template=library-route.yml&labels=library"
         );
         assert_eq!(
             report_page("rwgps:trip-1", "Sóller"),
-            "https://github.com/yumima/velorbit/issues/new?template=library-problem.yml\
+            "https://github.com/hanlexon/velorbit/issues/new?template=library-problem.yml\
              &labels=library&route=rwgps%3Atrip-1&title=Library%3A%20S%C3%B3ller"
         );
     }

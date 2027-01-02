@@ -78,5 +78,5 @@ For connected accounts, see [Uploading rides](Uploading-rides.md).
 Choose **Language** in Rider settings to change the interface and error messages.
 
 If something fails, open the notification at the bottom right. Expand **Technical details**
-and include them with your velo^orbit version in a [bug report](https://github.com/yumima/velorbit/issues).
+and include them with your velo^orbit version in a [bug report](https://github.com/hanlexon/velorbit/issues).
 Recent errors remain available after the notification disappears; **Dismiss** clears them.
