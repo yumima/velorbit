@@ -221,7 +221,7 @@ func _draw_profile() -> void:
 	# A flat course still shows a band, not a line on the floor.
 	var span: float = maxf(high - low, 50.0)
 	var distance: float = maxf(last.x - first.x, 1.0)
-	var colors: PackedColorArray = ElevationProfile.bands_of(_profile, GRADE_WINDOW_M)
+	var colors: PackedColorArray = ElevationProfile.colors_of(_profile, GRADE_WINDOW_M)
 	var at: Callable = func(point: Vector2) -> Vector2:
 		return Vector2(
 			(point.x - first.x) / distance * area.x,
@@ -230,6 +230,8 @@ func _draw_profile() -> void:
 	for i: int in range(_profile.size() - 1):
 		var a: Vector2 = at.call(_profile[i])
 		var b: Vector2 = at.call(_profile[i + 1])
-		_profile_box.draw_colored_polygon(
-			PackedVector2Array([a, b, Vector2(b.x, area.y), Vector2(a.x, area.y)]), colors[i]
+		_profile_box.draw_primitive(
+			PackedVector2Array([a, b, Vector2(b.x, area.y), Vector2(a.x, area.y)]),
+			PackedColorArray([colors[i], colors[i + 1], colors[i + 1], colors[i]]),
+			PackedVector2Array()
 		)
