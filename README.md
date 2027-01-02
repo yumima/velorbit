@@ -8,7 +8,7 @@
 Open-source indoor cycling. Real routes in 3D on your smart trainer. Free, no account.
 Windows, macOS, Linux, Android.
 
-[![Group rides on the Chasseral and the Furka pass, the gear changing on the screen as the road eases](docs/images/readme/ride.webp)](https://hanlexon.github.io/velorbit/)
+[![Group rides on the Chasseral and the Col de la Madone, the gear changing on the screen as the road eases](docs/images/readme/ride.webp)](https://hanlexon.github.io/velorbit/)
 
 **[Download](https://hanlexon.github.io/velorbit/#install)** ·
 [Guide](docs/guide/README.md) ·
