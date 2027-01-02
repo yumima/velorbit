@@ -332,6 +332,8 @@ pub struct OrqwaApp {
     last_failure: VarDictionary,
     startup_failure: Option<Failure>,
     updated_at: Instant,
+    /// The ride's time per frame while a video is recorded, instead of the clock's.
+    frame_step: Option<Duration>,
     /// The loaded world's distant land split by its chunks (#560), made with `horizon_meshes`.
     horizon_parts: orqwa_world::HorizonParts,
     /// The wait for a route the rider exports in their browser (R324), while there is one.
@@ -387,6 +389,7 @@ impl INode for OrqwaApp {
             last_failure: VarDictionary::new(),
             startup_failure,
             updated_at: Instant::now(),
+            frame_step: None,
             horizon_parts: orqwa_world::HorizonParts::default(),
             download_watch: None,
         }
@@ -409,7 +412,9 @@ impl INode for OrqwaApp {
         // Godot caps frame delta during slow rendering; the ride and network sample clock
         // must both advance in real time, including while a rider's window stutters.
         let now = Instant::now();
-        let elapsed = now.saturating_duration_since(self.updated_at);
+        let elapsed = self
+            .frame_step
+            .unwrap_or_else(|| now.saturating_duration_since(self.updated_at));
         self.updated_at = now;
         if let Some(failure) = self.startup_failure.take() {
             self.report_failure(&failure);
@@ -3748,6 +3753,15 @@ impl OrqwaApp {
         self.app
             .as_mut()
             .map_or(1.0, |app| app.set_time_scale(scale))
+    }
+
+    /// Lets every frame advance the ride by `seconds`, however long it takes to draw, for
+    /// recording a video of it (`app/tools/record_ride.gd`); zero follows the clock again.
+    #[func]
+    fn set_frame_step(&mut self, seconds: f64) {
+        self.frame_step = Duration::try_from_secs_f64(seconds)
+            .ok()
+            .filter(|step| !step.is_zero());
     }
 
     /// Moves the simulated ride's rider to `distance_m` along the route.

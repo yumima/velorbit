@@ -559,6 +559,12 @@ are listed in `.claude/skills/orqwa-showcase/shots.txt`, and
 `GODOT=… .claude/skills/orqwa-showcase/render.sh` re-renders them all (or `ONLY=` some) into
 `docs/images/showcase/`; see that skill.
 
+The website's ride video and the README's animation of it come from
+`GODOT=… scripts/render-ride-video.sh` (`COURSES=` a folder holding Twann – Chasseral and Col de
+la Madone), which needs ffmpeg. Friends ride along, and every frame advances the ride by a
+thirtieth of a second however long it takes to draw. It writes `ride.mp4` and `ride-poster.jpg`
+for the website and `ride.webp` for `docs/images/readme/` into `screenshots/ride-video/`.
+
 The software-rendering runners select FXAA instead of MSAA and disable glow, which otherwise
 produces bright halos under lavapipe. They wait for route preparation and streamed chunks;
 the route views pause the rider at fixed positions. The graphics settings in the app are
