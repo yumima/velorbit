@@ -2547,6 +2547,10 @@ msgstr ""
 msgid "Good signal"
 msgstr ""
 
+#: app/ui/group_new_invitation.gd
+msgid "Got a new invitation?"
+msgstr ""
+
 #: core/orqwa-app/src/hud.rs
 msgid "Grade"
 msgstr ""

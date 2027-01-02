@@ -3,18 +3,6 @@
 Things to review or decide together. Newest first; remove entries once settled. Work that is
 decided but not done goes into a GitHub issue instead.
 
-## No fallback organizer while a friend waits in the lobby (2026-12-31)
-
-During a ride every connected rider prepares a link to the fallback organizer, so the fallback
-stands by only once all of them ride (ADR 0035). A friend who joins late and never gets ready
-keeps it from doing so, and if the organizer then drops out for good, the group ends. Planned
-rides (R425) start without friends who are not ready, which makes this more likely.
-To decide:
-
-- **Whether the fallback may stand by without them.** The takeover binds everyone in the roster
-  and refuses a group that differs, so riders who have not entered would need to be left out of
-  it on every computer alike, and told that the group went on without them.
-
 ## Distant forest beyond the route's corridor (2026-11-30)
 
 Trees are placed only within the corridor, 1.5 km either side of the route. Beyond it, the

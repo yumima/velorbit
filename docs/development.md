@@ -993,8 +993,9 @@ log line, the CLI and the User-Agent read it), the macOS and Windows export pres
 `make release-version VERSION=0.9.1` does, in a pull request from `release/0.9.1` merged at
 once. `scripts/check.sh` fails while those places disagree (`scripts/release/version.py`).
 
-Each part of a version runs from 0 to 10, then rolls over into the next: 0.9.10 is followed by
-0.10.0, and 0.10.10 by 1.0.0. The script refuses a part above 10.
+The patch number just keeps counting: 0.10.10 is followed by 0.10.11. An
+earlier rule rolled over after 10 and led to a 1.0.0 on 2027-01-02, withdrawn the same day; copies
+of it are not offered 0.10.11 and later, as installed copies take only higher numbers.
 
 The version goes up only when the app itself changes. A change to the website or to release notes
 is no reason for a new one: the website reads the latest release on GitHub, so a wrong line is

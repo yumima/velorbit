@@ -901,6 +901,28 @@ func _check_grade_colors() -> void:
 	for grade: float in ElevationProfile.point_grades(noisy, 50.0):
 		_check(absf(grade) < 5.0, "noise of ±25%% between points is smoothed: %.2f" % grade)
 	_check_blending()
+	_check_light_colors()
+
+
+## Light screens share the scale of dark ones, deep enough to read on their page (R436).
+func _check_light_colors() -> void:
+	var page: Color = Color("#ffffff")
+	for i: int in range(ElevationProfile.STOPS_ON_DARK.size()):
+		var on_dark: Color = ElevationProfile.STOPS_ON_DARK[i][1]
+		var on_light: Color = ElevationProfile.STOPS_ON_LIGHT[i][1]
+		var shade: String = on_light.to_html(false)
+		var from_dark: float = ElevationProfile.STOPS_ON_DARK[i][0]
+		var from_light: float = ElevationProfile.STOPS_ON_LIGHT[i][0]
+		_check(from_dark == from_light, "%s starts at the same gradient on both" % shade)
+		var turn: float = absf(on_dark.h - on_light.h)
+		_check(minf(turn, 1.0 - turn) < 0.03, "%s is the same color on light" % shade)
+		_check(on_light.get_luminance() < on_dark.get_luminance(), "%s is deeper on light" % shade)
+		var line: Color = on_light.darkened(ElevationProfile.LINE_DARKER)
+		var contrast: float = (
+			(page.srgb_to_linear().get_luminance() + 0.05)
+			/ (line.srgb_to_linear().get_luminance() + 0.05)
+		)
+		_check(contrast >= 2.0, "%s reads on light: %.1f" % [shade, contrast])
 
 
 ## The profile blends from colour to colour with the gradient, with no edges or flicker (R434).

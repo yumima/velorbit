@@ -2742,6 +2742,9 @@ msgstr "Die Fahrt hat begonnen. Es können keine weiteren Freunde hinzukommen."
 msgid "Couldn't reach %s's computer: their connection never arrived. A router or firewall probably blocked it."
 msgstr "Der Computer von %s war nicht erreichbar: Die Verbindung kam nie an. Wahrscheinlich hat ein Router oder eine Firewall sie blockiert."
 
+msgid "Got a new invitation?"
+msgstr "Neue Einladung erhalten?"
+
 msgid "Join friends"
 msgstr "Bei Freunden mitfahren"
 

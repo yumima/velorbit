@@ -677,7 +677,8 @@ physically based materials and light, restyled group by group.
   - [x] No 3D world built for a ride without it, to save memory and preparation on tablets
 - [x] The elevation profile in solid bands of color, and larger, brighter labels (R429)
 - [x] Calmer elevation colors: a clear line over soft tints (R431)
-- [x] Elevation colors blended with the gradient, brighter on dark screens (R434)
+- [x] Elevation colors blended with the gradient, brighter on dark screens (R434), the same scale
+  on light ones (R436)
 - [x] Three views of the world with each ride, and its page on Strava opened to add them (R432)
 - [x] The ride's map north up if chosen, zoomed, or of the whole route (R430)
 - [x] The ride's pictures saved and Strava's upload page opened by default, and the summary shown
@@ -1372,8 +1373,10 @@ main. Each step has its own PR and preserves the security limits in ADR 0035.
   - [x] Lobby opened fifteen minutes before; start with the riders who are ready, after sixty
     seconds' countdown
   - [x] Schedule page, list of rides with who is joining, translations and the group rides guide
-- [ ] Rejoin with fresh codes during a local ride, continuing its recording, once a seat was
-  given up or the organizer restarted (follow-up to #434)
+- [x] Rejoin with fresh codes during a local ride, continuing its recording, once a seat was
+  given up (#536) or the organizer restarted (R435; follow-up to #434)
+- [x] A fallback organizer stands by, and the organizer can change, while a friend waits to join
+  the ride (R435)
 - [ ] Native microphone/headphone and audio-device permission/hotplug acceptance on supported desktops
 - [ ] Manual acceptance across two home networks and on native trainers; document networks
   that cannot connect without a relay without weakening the resource or trust limits

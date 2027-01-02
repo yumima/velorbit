@@ -38,15 +38,13 @@ const STOPS_ON_DARK: Array[Array] = [
 	[9.0, Color("#f06469")],
 	[13.0, Color("#dc66ae")],
 ]
-## On light screens the softer, deeper tones of R431, to crimson for walls.
+## The same scale on light screens, deeper so that it stands out from the page (R436).
 const STOPS_ON_LIGHT: Array[Array] = [
-	[-8.0, Color("#3f9f95")],
-	[-3.0, Color("#4fae78")],
-	[0.0, Color("#8fbb5c")],
-	[3.0, Color("#e3bd45")],
-	[6.0, Color("#de8a45")],
-	[9.0, Color("#cb4b4f")],
-	[13.0, Color("#98305a")],
+	[0.0, Color("#35ab76")],
+	[3.0, Color("#e3ba2f")],
+	[6.0, Color("#e88d37")],
+	[9.0, Color("#df4f58")],
+	[13.0, Color("#c44496")],
 ]
 ## The line's colour in the area below it, at the line (x) and at the bottom (y), the rest the
 ## page's: a dark page swallows more of it than a light one.

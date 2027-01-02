@@ -7,6 +7,8 @@ extends VBoxContainer
 ## A pasted invitation is ready to join.
 signal invitation_entered(invitation: String)
 
+## The card's heading; set before it enters the tree.
+var title: String = tr("Join friends")
 var _field: LineEdit = LineEdit.new()
 var _join: Button = Button.new()
 var _error: Label = Label.new()
@@ -14,10 +16,10 @@ var _error: Label = Label.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
-	var title: Label = Label.new()
-	title.text = tr("Join friends")
-	title.add_theme_font_size_override("font_size", 22)
-	add_child(title)
+	var heading: Label = Label.new()
+	heading.text = title
+	heading.add_theme_font_size_override("font_size", 22)
+	add_child(heading)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	_field.placeholder_text = tr("Paste the invitation you received")

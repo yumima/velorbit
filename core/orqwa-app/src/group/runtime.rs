@@ -753,7 +753,7 @@ async fn run_inner(
                     snapshot.ready.fill(false); snapshot.preparation.fill(None);
                     snapshot.states.fill(None); snapshot.workout_clock = None;
                     snapshot.course = None; snapshot.workout = None; snapshot.plan = None;
-                    snapshot.workout_id.clear(); snapshot.late = false;
+                    snapshot.workout_id.clear(); snapshot.late = false; snapshot.waiting.fill(false);
                     snapshot.entering = false; snapshot.entry = None;
                     snapshot.received = 0; snapshot.total = 0; snapshot.activity_failed = false;
                     progress.send_replace(content::Progress {received:0,total:0}); drop(latest_progress.borrow_and_update());
@@ -775,11 +775,12 @@ async fn run_inner(
                     if let Session::Host(lobby) = &session {snapshot.admitting = lobby.connecting();}
                     snapshot.generations[index]=snapshot.generations[index].checked_add(1).ok_or("Rider membership exhausted.")?;
                     snapshot.roster[index] = Some(rider); snapshot.ready[index] = false;snapshot.states[index]=None; snapshot.latencies[index]=None;
+                    snapshot.waiting[index] = snapshot.start.is_some();
                     handover.membership(&session,snapshot);
                 }
                 Some(LobbyEvent::Left {id}) => {handover.forget_member(snapshot,id); if handover.departure(snapshot,id) {continue;}
                     if handover.busy() && handover.fail(&session,snapshot) {end(snapshot);return Ok(());}
-                    let index = usize::from(id.value()); snapshot.roster[index] = None; snapshot.ready[index] = false; snapshot.states[index] = None; snapshot.latencies[index] = None; snapshot.away[index] = false;
+                    let index = usize::from(id.value()); snapshot.roster[index] = None; snapshot.ready[index] = false; snapshot.states[index] = None; snapshot.latencies[index] = None; snapshot.away[index] = false; snapshot.waiting[index] = false;
                     handover.membership(&session,snapshot);}
                 // A rider whose connection was lost keeps their seat while reconnecting (#434).
                 Some(LobbyEvent::Away {id}) => {let index = usize::from(id.value()); snapshot.away[index] = true; snapshot.states[index] = None; snapshot.latencies[index] = None;}
@@ -823,19 +824,20 @@ async fn run_inner(
                 Some(LobbyEvent::Preview(id)) => previews.named(snapshot, id),
                 Some(LobbyEvent::Assistance(rules)) => if snapshot.start.is_none() {snapshot.assistance = rules;},
                 Some(LobbyEvent::Planned {at}) => if snapshot.start.is_none() {snapshot.planned_start = at.map(tokio::time::Instant::into_std);},
-                Some(LobbyEvent::Start {at}) => {snapshot.planned_start = None; snapshot.start = Some(at.into_std()); snapshot.phase = Phase::Countdown; previews.named(snapshot, None);}
+                Some(LobbyEvent::Start {at}) => {snapshot.planned_start = None; snapshot.start = Some(at.into_std()); snapshot.phase = Phase::Countdown; previews.named(snapshot, None);
+                    for id in 0..orqwa_net::state::MAX_RIDERS {snapshot.waiting[id] = snapshot.roster[id].is_some() && (!snapshot.ready[id] || snapshot.away[id]);}}
                 Some(LobbyEvent::Running {at}) => {snapshot.planned_start = None; snapshot.start = Some(at.into_std()); snapshot.late = true; previews.named(snapshot, None);}
                 Some(LobbyEvent::Entry {revision,progress}) => {
                     if snapshot.entering && snapshot.selection.as_ref().is_some_and(|selected| selected.revision == revision) {
                         snapshot.entering = false;
                         if let Some(progress) = progress {
                             if progress.workout.is_some() != snapshot.plan.is_some() {return Err("The organizer sent progress for a different activity.".into());}
-                            snapshot.entry = Some(progress); snapshot.phase = Phase::Riding;
+                            snapshot.entry = Some(progress); snapshot.phase = Phase::Riding; handover.rides(snapshot);
                         } else {snapshot.report(Kind::GroupRide,"The organizer is not riding yet or has paused. Try joining again when they are riding.");}
                     }
                 }
                 Some(LobbyEvent::Workout(clock)) => {snapshot.workout_clock = Some(clock);}
-                Some(LobbyEvent::State {id,state}) => {snapshot.states[usize::from(id.value())] = Some((state,std::time::Instant::now()));}
+                Some(LobbyEvent::State {id,state}) => {snapshot.waiting[usize::from(id.value())] = false; snapshot.states[usize::from(id.value())] = Some((state,std::time::Instant::now()));}
                 Some(LobbyEvent::Expired(name)) => {if let Session::Host(lobby) = &session {snapshot.admitting = lobby.connecting();} snapshot.refuse(Refusal::Unreached); snapshot.refused = name;}
                 Some(LobbyEvent::Failed {peer,error,operation}) => snapshot.report(Kind::GroupRide,format!("{operation} (rider {peer:?}): {error}")),
                 // Recorded before a takeover is tried, which may fail and end the group too (#536).
@@ -855,13 +857,22 @@ async fn run_inner(
                         mic_starts.abort_all();mic_starts=JoinSet::new();
                         microphone_test=None;snapshot.microphone_test=false;snapshot.speaker_test=false;snapshot.microphone_voice_detected=false;snapshot.microphone_level=0.0;
                         let generation = request.voice_controls.generation.fetch_add(1,Ordering::AcqRel)+1;
+                        let previous;
+                        {
                         let mut gate=request.voice_controls.port.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                         if let Some(old)=&port {old.enable(false);}
-                        audio.abort_all(); audio=JoinSet::new(); let previous=voice.take(); snapshot.voice=false;snapshot.voice_pending=false;snapshot.microphone=false;
+                        audio.abort_all(); audio=JoinSet::new(); previous=voice.take(); snapshot.voice=false;snapshot.voice_pending=false;snapshot.microphone=false;
                         session=replacement; snapshot.planned_start=None;
                         port=match &mut session {Session::Host(l)=>l.take_voice(),Session::Join(l)=>l.take_voice()};
-                        gate.clone_from(&port);drop(gate);
+                        gate.clone_from(&port);
+                        }
                         session.state(*local.borrow());
+                        // A friend still waiting to join waits on here (R435): what the old
+                        // organizer was sending comes from the new one.
+                        if snapshot.late && snapshot.entry.is_none() {
+                            if snapshot.phase == Phase::Downloading || snapshot.can_retry() {download_again(&session,snapshot,&mut jobs,&progress,&request.data).await?;}
+                            if !snapshot.ready[usize::from(snapshot.me)] && let Some(selection) = &snapshot.selection {let _=session.ready(selection.revision,false).await;}
+                        }
                         if restart && let Some(port)=&port {
                             let backend=request.audio.clone();let port=port.clone();let options=device_options.clone();let deaf=snapshot.deafened;let controls=request.voice_controls.clone();
                             snapshot.voice_pending=true;
