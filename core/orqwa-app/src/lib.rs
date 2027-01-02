@@ -3409,6 +3409,15 @@ impl App {
             && self.graphics_power(adapter, software) == graphics::Power::Weak
     }
 
+    /// Leaves the 3D world out where the graphics are too weak for it, without asking (R433),
+    /// until the rider chooses for themselves. Not kept as their choice: a later measurement may
+    /// find the graphics fast enough.
+    pub fn skip_weak_3d(&mut self, adapter: &str, software: bool) {
+        if computer::draw_3d(&self.computer).is_none() {
+            self.draw_3d = !self.suggests_no_3d(adapter, software);
+        }
+    }
+
     /// Remembers how the graphics `adapter` managed the 3D world (R426): `seconds` a frame at
     /// the lowest quality, or at a higher one that was fast enough. Returns whether it is too
     /// slow to ride with.
@@ -8943,8 +8952,19 @@ mod tests {
         assert!(!app.suggests_no_3d("Small GPU", false));
         assert!(app.note_graphics_speed("Small GPU", 0.1).unwrap());
         assert!(app.suggests_no_3d("Small GPU", false));
+        // A tablet leaves 3D out unasked, as long as its graphics are weak (R433).
+        app.skip_weak_3d("Small GPU", false);
+        assert!(!app.draw_3d());
+        assert!(
+            app.suggests_no_3d("Small GPU", false),
+            "not the rider's choice"
+        );
+        app.skip_weak_3d("New GPU", false);
+        assert!(app.draw_3d(), "another card is not known to be weak");
         app.set_draw_3d(true).unwrap();
         assert!(!app.suggests_no_3d("Small GPU", false), "the rider chose");
+        app.skip_weak_3d("Small GPU", false);
+        assert!(app.draw_3d(), "3D stays where the rider insists on it");
         app.set_draw_3d(false).unwrap();
         assert!(!app.draw_3d());
         assert!(!app.map_north_up(), "the map turns until the rider chooses");

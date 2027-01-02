@@ -91,3 +91,18 @@ the preparation; such a ride has no 3D to turn on, whatever is set meanwhile.
 The see-through map (R428) lets the window through as the overlay does, and lets the map draw its
 land faintly. The map's panel stops clipping meanwhile, as its clip mask would take the route's
 opacity as well. Without 3D, `Main` halves the frame limit unless the rider set one.
+
+## Amendment 2027-01-01: Android leaves 3D out by itself (R433)
+
+A tablet at the handlebars is a poor place for a question, and a weak one may not get through a
+3D ride, so there the suggestion becomes the default. `App::skip_weak_3d` turns 3D off for the
+session when the start page opens, before a course or a group's lobby builds a world. It is not
+saved as the rider's choice until a ride has told them, so a faster benchmark before that turns 3D
+on again. A rider's own choice always wins.
+
+An Android device without working Vulkan falls back to Godot's Compatibility renderer. That counts
+as weak unmeasured, like drawing on the processor: it is the renderer in use, not the device's
+name. A device wrongly judged needs one tick in the settings.
+
+As a slow ride now costs the rider 3D, rides leave out a warm-up of 15 seconds after the world
+comes up, when shaders compile and the world uploads (`FrameWatch`).

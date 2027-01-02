@@ -9,6 +9,8 @@ extends PanelContainer
 signal drawn_changed(on: bool)
 ## The window behind the map should be seen through, or not (R428).
 signal see_through_changed(on: bool)
+## The rider brought back the 3D world that [method skip] had left out (R433).
+signal insisted
 
 ## From the window's bottom to the middle's: room for the ride bar and this switch.
 const BOTTOM: float = 92.0
@@ -16,6 +18,8 @@ const BOTTOM: float = 92.0
 ## Riding without the 3D world now.
 var flat: bool = false
 var _allowed: bool = true
+## 3D went off in this ride without the rider.
+var _skipped: bool = false
 ## The middle of the screen, between the metrics and the right column.
 var _middle: VBoxContainer = VBoxContainer.new()
 var _backdrop: ColorRect = ColorRect.new()
@@ -99,6 +103,7 @@ func begin(has_world: bool, charts_only: bool, allowed: bool) -> void:
 	_allowed = not allowed
 	allow(allowed)
 	flat = has_world and not allowed
+	_skipped = false
 	_show()
 	_backdrop.visible = flat or charts_only
 	_charts.visible = flat or charts_only
@@ -172,10 +177,19 @@ func place(left: float, right: float, map_width: float = 0.0) -> void:
 	_middle.offset_right = -right
 
 
+## Turns 3D off as the button does; the button then brings it back for good.
+func skip() -> void:
+	_skipped = not flat
+	_switch(true)
+
+
 func _switch(to_flat: bool) -> void:
 	if to_flat == flat:
 		return
 	flat = to_flat
+	if not flat and _skipped:
+		_skipped = false
+		insisted.emit()
 	_show()
 	_backdrop.visible = flat
 	_charts.visible = flat

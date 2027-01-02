@@ -367,7 +367,15 @@ msgstr ""
 msgid "3D is off in Settings → Graphics, or not available"
 msgstr ""
 
-#: app/scenes/ride_screen.gd
+#: app/ui/graphics_advice.gd
+msgid "3D is off, as this device's graphics look too weak. Settings → Graphics turns it on."
+msgstr ""
+
+#: app/ui/graphics_advice.gd
+msgid "3D ran slowly here, so it is off. Tap 3D OFF to bring it back."
+msgstr ""
+
+#: app/ui/graphics_advice.gd
 msgid "3D runs slowly here: turn it off at the lower right for a smoother ride."
 msgstr ""
 

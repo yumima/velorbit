@@ -5147,3 +5147,9 @@ msgstr "Bilder nach dem Hochladen auf Strava hinzufügen"
 
 msgid "Opens the ride on Strava and the pictures' folder. Strava takes no pictures from other apps."
 msgstr "Öffnet die Fahrt auf Strava und den Ordner mit den Bildern. Strava nimmt keine Bilder von anderen Apps an."
+
+msgid "3D is off, as this device's graphics look too weak. Settings → Graphics turns it on."
+msgstr "3D ist aus, da die Grafik dieses Geräts wohl zu schwach ist. Unter Einstellungen → Grafik schaltest du es ein."
+
+msgid "3D ran slowly here, so it is off. Tap 3D OFF to bring it back."
+msgstr "3D lief hier langsam und ist jetzt aus. Tippe auf 3D AUS, um es wieder einzuschalten."

@@ -670,6 +670,7 @@ physically based materials and light, restyled group by group.
     Low, with the same target. The preview shows live FPS beside each preset.
 - [x] Riding without the 3D world (R426): a switch in the ride and a setting, the map, elevation
   and power and heart-rate curves in its place, suggested where the graphics are too weak
+  - [x] Left out without asking on Android where the graphics are too weak (R433)
   - [ ] Tried on a computer and an Android tablet with weak graphics
   - [x] The map view see-through, to watch something else behind it, and 30 fps without 3D (R428)
   - [ ] The see-through map tried on Windows, macOS and Linux desktops

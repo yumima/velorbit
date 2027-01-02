@@ -250,6 +250,7 @@ func _benchmark_finished(result: Dictionary) -> void:
 		return
 	var frame_s: float = result.get("p95_s", 0.0)
 	_orqwa.note_graphics_speed(GraphicsAdvice.adapter(), frame_s)
+	GraphicsAdvice.settle(_orqwa)
 	bind(_orqwa)
 	var fps: float = result["fps"]
 	_benchmark_note.remove_theme_color_override("font_color")
