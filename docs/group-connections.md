@@ -77,6 +77,10 @@ without using another of the 16 replies. A reply for a seat still held only adds
 the organizer to send to. The friend's ride goes on meanwhile, and is taken up where it is if
 the group still rides the same activity. **New reply** after a reply ran out is the same.
 
+During a ride whose group connection is lost or ended, the group window also takes a **new
+invitation** (R435), as from an organizer whose velo^orbit started again and made a new group. The
+friend's ride goes on and is taken up in that group if it rides, or starts, the same activity.
+
 ## How a connection ends
 
 | Cause | On the wire | The friend reads | Join again |
@@ -102,6 +106,8 @@ A fallback takes over when the organizer leaves or stays unreachable for about a
 (R187), and only if the friends it still reaches lost the organizer too: a fallback whose own
 network dropped reaches nobody and does not take over (R251). Friends move to the links they prepared with it, take its invitation for Join again,
 and answer it with the certificate they joined with; the new organizer asks the next fallback.
+Friends in the group who have not joined the ride yet prepare such links too and move along, still
+waiting to join (R435).
 
 ## Known issues
 

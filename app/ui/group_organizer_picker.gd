@@ -34,6 +34,9 @@ func choose(status: Dictionary, fallback: bool) -> void:
 		)
 		if rider.get("me", false) or rider.get("away", false) or not eligible:
 			continue
+		# Only who rides can organize the ride (R435).
+		if rider.get("waiting", false):
+			continue
 		var id: int = rider["id"]
 		var button: Button = Button.new()
 		button.text = rider["name"]

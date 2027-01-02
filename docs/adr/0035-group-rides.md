@@ -529,10 +529,39 @@ opened and no world built, and its files are already kept, so nothing is downloa
 then asks for entry itself and, once the organizer's entry arrives, takes the ride up instead
 of starting one: the rider keeps their own place and recording, since the organizer's entry
 only names where the organizer is, and the group's workout clock and assistance apply again.
-Until then neither touches the ride. Any other selection, or one not yet started, waits:
+Until then neither touches the ride. Any other selection waits (one not yet started did too,
+until R435, below):
 nothing is prepared while the ride goes on, an activity the group ends does not save it, and
 preparation starts as usual once the rider ends their ride. **New reply** after a reply ran
 out takes the same path. The protocol and invitation version are unchanged.
+
+### Waiting friends and restarted organizers — 2027-01-02
+
+**A fallback while a friend waits (R435).** A standby needed every rider in the roster to have
+entered the ride, as each app refused an offer while its rider had not. One friend who never got
+ready therefore left everyone without a fallback, and planned rides (R425) made that likely. Leaving
+such friends out of the plan was considered: every computer would have to agree on who is out, and
+a friend left out holds an invitation only the lost organizer could answer. They take part instead.
+The plan still binds the whole roster. A friend who waits prepares their standby link like a rider,
+reports losing the organizer, and follows the commit. Their prepared link knows that they do not
+ride (`JoinerLobby::rides`), so after the takeover it still asks for entry, also after
+reconnecting; a download the old organizer cut off starts again from the new one. Planned changes
+work the same way. Each app keeps who is waiting (`Snapshot::waiting`): a friend who joined after
+the start or was not ready at a planned one, until their first ride state. They are never chosen as
+fallback or successor, and would decline.
+
+Nothing changes on the wire, so the version stays 20. A build without this still answers an offer
+with a failure while its rider waits. An offer that fails before any plan exists, from a friend who
+waits, can only be that, and the organizer makes no further offer until that friend rides or leaves.
+
+**A restarted organizer (R435).** An organizer's restart loses the group: its certificate, ride ID
+and seats live in memory only. Without a fallback, the organizer makes a new group. A friend whose
+connection is lost or ended during a group ride may now join a new invitation without ending the
+ride (`App::group_can_join_anew`), by the path of Join again with a fresh certificate. A selection of
+the same activity counts as prepared, whether the group rides already or not. Before its start, the
+friend is reported ready once, as they are on the bike; at the start their ride is taken up. Keeping
+the organizer's identity on disk instead would have spared the new codes, but the addresses in the
+old ones are gone after a restart anyway.
 
 ## Consequences
 

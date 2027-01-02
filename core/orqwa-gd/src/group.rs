@@ -74,7 +74,7 @@ pub(super) fn status(app: &App) -> VarDictionary {
             "away"=>status.away[id],
             // How long they have been away, for everyone to see (R249).
             "away_s"=>app.group_away_for(id).map_or(0.0,|away|away.as_secs_f64()),
-            "fallback_eligible"=>status.fallback_eligible(id),
+            "fallback_eligible"=>status.fallback_eligible(id),"waiting"=>status.waiting[id],
             "ping_ms"=>status.ping(id).map_or(-1,|rtt|i64::try_from(rtt.as_millis()).unwrap_or(i64::MAX).max(1)),
             // Heard speaking now; this rider too, while their microphone sends speech.
             "speaking"=>status.speaking[id],
@@ -111,7 +111,7 @@ pub(super) fn status(app: &App) -> VarDictionary {
     "moved"=>status.moved,
     "reconnect_s"=>status.reconnecting.map_or(0.0,|until|until.saturating_duration_since(std::time::Instant::now()).as_secs_f64()),
     // Joining again with the same invitation, while a ride may go on alone (#536).
-    "can_rejoin"=>app.group_can_rejoin(),"ending"=>match status.ending {orqwa_app::group::Ending::Removed=>"removed",orqwa_app::group::Ending::Ended=>"ended",orqwa_app::group::Ending::Lost=>""},"rides_alone"=>app.group_rides_alone(),"waits_for_ride"=>app.group_waits_for_ride(),"invitation"=>app.group_joined_with(),
+    "can_rejoin"=>app.group_can_rejoin(),"can_join_anew"=>app.group_can_join_anew(),"ending"=>match status.ending {orqwa_app::group::Ending::Removed=>"removed",orqwa_app::group::Ending::Ended=>"ended",orqwa_app::group::Ending::Lost=>""},"rides_alone"=>app.group_rides_alone(),"waits_for_ride"=>app.group_waits_for_ride(),"invitation"=>app.group_joined_with(),
     // Names the organizer's preview, "" without one (#418); `group_preview_data()` has it.
     "preview"=>status.preview.as_ref().map_or_else(String::new,|shown|shown.id.basename())}
 }

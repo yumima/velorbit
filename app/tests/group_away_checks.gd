@@ -60,3 +60,20 @@ static func check(group: GroupRidesTab, away: Array, verify: Callable) -> void:
 	kim.erase("away")
 	group._show_status(hosting)
 	verify.call(group._away_replies.keys() == [1], "Kim back: her field is gone")
+	_check_join_anew(group, verify)
+
+
+## Only in a ride's window, and only once its group is lost, another invitation joins (R435).
+static func _check_join_anew(group: GroupRidesTab, verify: Callable) -> void:
+	var was_compact: bool = group.compact
+	var ended: Dictionary = {"phase": "ended", "can_rejoin": true, "can_join_anew": true}
+	group.compact = true
+	group._show_status(ended)
+	verify.call(group._new_invitation.visible, "a lost group's ride takes a new invitation")
+	verify.call(group._next_step._rejoin.visible, "beside joining the same group again")
+	group._show_status({"phase": "riding"})
+	verify.call(not group._new_invitation.visible, "a connected rider has none to paste")
+	group.compact = false
+	group._show_status(ended)
+	verify.call(not group._new_invitation.visible, "the page has its own field for joining")
+	group.compact = was_compact

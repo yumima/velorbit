@@ -285,6 +285,9 @@ pub struct Snapshot {
     pub start: Option<Instant>,
     /// Joined after countdown; preparation must not launch the ride implicitly.
     pub late: bool,
+    /// Friends in the group who have not joined the ride under way yet, by rider number: they
+    /// came after the start, or were not ready at a planned one (R425).
+    pub waiting: [bool; MAX_RIDERS],
     /// An explicit entry request is awaiting the organizer's response.
     pub entering: bool,
     /// Fresh position and workout step accepted for this rider's first local tick.
@@ -408,6 +411,7 @@ impl Default for Snapshot {
             plan: None,
             start: None,
             late: false,
+            waiting: [false; MAX_RIDERS],
             entering: false,
             entry: None,
             workout_clock: None,
@@ -467,7 +471,10 @@ impl Snapshot {
                     | Phase::Preparing
                     | Phase::Ready
                     | Phase::Countdown
-            ) || (self.phase == Phase::Riding && self.prepared && self.ready[id]))
+            ) || (self.phase == Phase::Riding
+                && self.prepared
+                && self.ready[id]
+                && !self.waiting[id]))
     }
 
     /// An organizer can choose a fallback once another connected member has joined.
@@ -585,7 +592,12 @@ impl Snapshot {
                 .roster
                 .iter()
                 .enumerate()
-                .any(|(id, rider)| id != usize::from(self.me) && rider.is_some() && self.ready[id])
+                .any(|(id, rider)| {
+                    id != usize::from(self.me)
+                        && rider.is_some()
+                        && self.ready[id]
+                        && !self.waiting[id]
+                })
     }
 
     /// Whether a new organizer could carry on the shared workout: its position travels in the
@@ -657,6 +669,8 @@ pub(crate) struct Running {
     launched: bool,
     launching: bool,
     trainer_connected: bool,
+    /// The activity revision a rider whose ride goes on was made ready for (R435).
+    readied: u64,
     workout_id: String,
     voice_controls: Arc<VoiceControls>,
     peers: orqwa_session::group::Riders,
@@ -748,7 +762,8 @@ impl App {
         invite: Option<String>,
         options: ConnectOptions,
     ) -> Result<(), AppError> {
-        if self.group.is_some() || self.ride.is_some() {
+        let anew = invite.is_some() && self.group_can_join_anew();
+        if !anew && (self.group.is_some() || self.ride.is_some()) {
             return Err(error("Leave the current group or finish the ride first."));
         }
         if invite.as_ref().is_some_and(|s| s.len() > MAX_PASTE_BYTES) {
@@ -758,7 +773,26 @@ impl App {
             .map(|code| Credential::generate().map(|credential| (code, credential)))
             .transpose()
             .map_err(error)?;
+        if anew {
+            self.group_leave();
+        }
         self.open_group(invite, options)
+    }
+    /// Whether this rider, whose group connection was lost during a group ride, can join with
+    /// another invitation while the ride goes on, as when the organizer's velo^orbit started
+    /// again and made a new group (R435). Joining with the one they have is
+    /// [`Self::group_rejoin`].
+    #[must_use]
+    pub fn group_can_join_anew(&self) -> bool {
+        self.ride
+            .as_ref()
+            .is_some_and(|active| !active.finished && active.group_activity.is_some())
+            && self.group.as_ref().is_none_or(|group| {
+                let snapshot = group.snapshot.borrow();
+                !snapshot.host
+                    && (snapshot.reconnecting.is_some()
+                        || matches!(snapshot.phase, Phase::Ended | Phase::Failed))
+            })
     }
     // Also while a ride goes on, when joining the group again (#536).
     fn open_group(
@@ -812,6 +846,7 @@ impl App {
             launched: false,
             launching: false,
             trainer_connected: self.can_ride(),
+            readied: 0,
             workout_id: String::new(),
             voice_controls,
             peers: orqwa_session::group::Riders::default(),
@@ -1249,7 +1284,11 @@ impl App {
         if !self.group().can_handover() || self.ride.is_none() {
             return Err(error("Only the riding organizer can offer a handover."));
         }
-        self.group_command(Command::Handover(RiderId::new(id).map_err(error)?))
+        let successor = RiderId::new(id).map_err(error)?;
+        if self.group().waiting[usize::from(id)] {
+            return Err(error("Choose a friend who has joined the ride."));
+        }
+        self.group_command(Command::Handover(successor))
     }
     /// Accepts or declines the current offer; accepting permits pinned peer connections.
     ///
@@ -1677,7 +1716,21 @@ impl App {
             let _ = self.group_enter();
             return;
         }
-        if snapshot.entry.is_none() || snapshot.start.is_none_or(|at| Instant::now() < at) {
+        // On the bike already, the rider is ready for a group that has yet to start (R435).
+        if !snapshot.late && snapshot.start.is_none() {
+            if snapshot.prepared
+                && self.can_ride()
+                && self.group.as_ref().is_some_and(|g| g.readied != revision)
+                && self.group_ready(true).is_ok()
+                && let Some(group) = &mut self.group
+            {
+                group.readied = revision;
+            }
+            return;
+        }
+        if (snapshot.late && snapshot.entry.is_none())
+            || snapshot.start.is_none_or(|at| Instant::now() < at)
+        {
             return;
         }
         let activity = snapshot.selection.as_ref().map(Activity::of);
@@ -1689,10 +1742,10 @@ impl App {
             active.group_activity = activity;
         }
     }
-    /// Whether the group joined again rides this rider's ride, which it can take up (#536):
-    /// friends joining a group that has not started yet start with it instead.
+    /// Whether the group joined again rides this rider's ride, which it can take up (#536), at
+    /// its start if it has not started yet, as after the organizer's restart (R435).
     fn takes_up_ride(&self, snapshot: &Snapshot) -> bool {
-        snapshot.late && snapshot.selection.as_ref().is_some_and(|s| self.rides(s))
+        snapshot.selection.as_ref().is_some_and(|s| self.rides(s))
     }
     /// Whether this rider rides on alone in a group joined again, until it takes the ride up
     /// (#536).

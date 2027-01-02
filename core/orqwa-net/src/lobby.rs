@@ -2,6 +2,7 @@
 //! In app lobbies a rider whose connection is lost keeps their seat for
 //! [`RECONNECT_WINDOW`] and reconnects by themselves, without new codes (#434).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -787,6 +788,8 @@ pub struct JoinerLobby {
     readiness: mpsc::Sender<Message>,
     app_lobby: bool,
     ending: Arc<Mutex<Ending>>,
+    /// Whether this rider rides, for a takeover to go on from: see [`Self::rides`].
+    rides: Arc<AtomicBool>,
 }
 impl JoinerLobby {
     /// Connects, describes the rider and validates the welcome within the original deadline.
@@ -914,7 +917,9 @@ impl JoinerLobby {
         let retry = Arc::new(Notify::new());
         let latency = Latency::new();
         let ending = Arc::new(Mutex::new(Ending::Lost));
+        let on_ride = Arc::new(AtomicBool::new(true));
         let link = Link {
+            rides: on_ride.clone(),
             latency: latency.clone(),
             controls: control,
             states,
@@ -962,6 +967,7 @@ impl JoinerLobby {
             retry,
             readiness,
             app_lobby: route == RouteHash::LOBBY,
+            rides: on_ride,
             ending,
         })
     }
@@ -1006,6 +1012,12 @@ impl JoinerLobby {
     /// Tries to reconnect now instead of after the pause between attempts (#434).
     pub fn reconnect(&self) {
         self.retry.notify_one();
+    }
+    /// On a prepared replacement link, says whether this rider rides or still waits to join
+    /// the ride: once the new organizer takes over, a friend who waits enters as they would
+    /// have before (R435).
+    pub fn rides(&self, rides: bool) {
+        self.rides.store(rides, Ordering::Release);
     }
     /// Changes the network under this rider's sockets, as moving to another one would (#536).
     #[cfg(any(test, feature = "testing"))]
@@ -1182,6 +1194,8 @@ struct Link {
     away: [bool; MAX_RIDERS],
     /// Why the connection to the organizer last ended, for the owner once the group ends.
     ending: Arc<Mutex<Ending>>,
+    /// See [`JoinerLobby::rides`].
+    rides: Arc<AtomicBool>,
 }
 impl Link {
     /// Tells the owner how the group changed while this rider was away, then that it is back.
@@ -2241,6 +2255,7 @@ async fn client_actor(
         prepared,
         roster,
         away,
+        rides,
         ..
     } = link;
     voice.0.uplink(connection.clone());
@@ -2310,10 +2325,10 @@ async fn client_actor(
                     else { count = count.checked_add(1).filter(|n| *n <= 64).ok_or(LobbyError::Protocol)?; }
                     match message.ok_or(LobbyError::Lost)? {
                         // Fresh, this lobby asks for entry again: it has no ride state to resume.
-                        Message::Rejoined(was_entered) if !told_rejoined => {told_rejoined = true; rejoined = true; if resumed {entered = was_entered;}}
+                        Message::Rejoined(was_entered) if !told_rejoined => {told_rejoined = true; rejoined = true; if resumed {entered = was_entered && rides.load(Ordering::Acquire);}}
                         Message::Lobby(revision) if app_lobby && revision > 0 && revision >= selection_revision => {
                             start = None; selection_revision = revision; workout_sequence = 0;
-                            late = false; entered = false; requested = None;
+                            late = false; entered = false; requested = None; rides.store(true, Ordering::Release);
                             inbox.clear_states(); states.send_replace([None; MAX_RIDERS]);
                             clock.send_replace(None); drop(local.borrow_and_update());
                             event(controls,LobbyEvent::Lobby {revision})?;
@@ -2369,7 +2384,7 @@ async fn client_actor(
                         Message::Start(millis) if start.is_none() => {
                             drop(local.borrow_and_update());
                             let at = Instant::now() + Duration::from_millis(u64::from(millis)).saturating_sub(connection.rtt()/2);
-                            entered = true; start = Some(at); event(controls, LobbyEvent::Start { at })?;
+                            entered = true; rides.store(true, Ordering::Release); start = Some(at); event(controls, LobbyEvent::Start { at })?;
                         }
                         Message::Handover(message) if app_lobby => {
                             if let crate::handover::Message::Commit {epoch, ref proof} = message && let Some(plan) = prepared.as_ref() {
@@ -2378,7 +2393,8 @@ async fn client_actor(
                                 let complete = if standby {members & !plan.context.members == 0} else {members == plan.context.members};
                                 if epoch != plan.context.epoch || !plan.accepts(proof) || !complete {return Err(LobbyError::Protocol);}
                                 drop(local.borrow_and_update());
-                                entered = true; voice.0.activate(); *prepared = None;
+                                // A friend still waiting to join waits on at the new organizer (R435).
+                                entered = rides.load(Ordering::Acquire); voice.0.activate(); *prepared = None;
                             }
                             event(controls, LobbyEvent::Handover {sender: organizer, message})?;
                         }
@@ -2399,6 +2415,7 @@ async fn client_actor(
                         }
                         Message::Entry(revision, progress) if app_lobby && late && !entered && requested == Some(revision) => {
                             requested = None; entered = progress.is_some();
+                            if entered {rides.store(true, Ordering::Release);}
                             event(controls, LobbyEvent::Entry {revision, progress})?;
                         }
                         _ => return Err(LobbyError::Protocol),

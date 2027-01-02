@@ -77,6 +77,9 @@ pub(super) struct Coordinator {
     standing: bool,
     /// At the organizer: riders who declined standing in, or whose standby failed, by slot.
     declined: u8,
+    /// At the organizer: friends whose velo^orbit refuses a change of organizer while they wait
+    /// to join the ride, as versions before R435 do, by slot.
+    unable: u8,
     /// This rider agreed to stand in during this group, so a renewed standby asks no more.
     consented: bool,
     approved: u8,
@@ -131,6 +134,7 @@ impl Coordinator {
             standby: false,
             standing: false,
             declined: 0,
+            unable: 0,
             consented: false,
             approved: 0,
             consent_request: None,
@@ -167,6 +171,7 @@ impl Coordinator {
         if !snapshot.can_handover()
             || successor.value() == snapshot.me
             || !snapshot.ready[usize::from(successor.value())]
+            || snapshot.waiting[usize::from(successor.value())]
         {
             return Err("Choose a connected rider who has prepared the ride.".into());
         }
@@ -258,12 +263,9 @@ impl Coordinator {
             || snapshot.selection.is_none()
             || !snapshot.workout_clock_known()
             || self.retry_at.is_some_and(|at| at > Instant::now())
-            // Everyone prepares a standby link, so a friend still joining the ride is waited for.
-            || snapshot
-                .roster
-                .iter()
-                .enumerate()
-                .any(|(id, rider)| rider.is_some() && !snapshot.ready[id]))
+            // A friend waiting to join whose velo^orbit cannot take part yet is waited for.
+            || (0..orqwa_net::state::MAX_RIDERS)
+                .any(|id| snapshot.waiting[id] && self.unable & (1 << id) != 0))
         {
             return Ok(());
         }
@@ -378,6 +380,7 @@ impl Coordinator {
     pub(super) fn forget_member(&mut self, snapshot: &mut Snapshot, rider: RiderId) {
         self.approved &= !(1 << rider.value());
         self.declined &= !(1 << rider.value());
+        self.unable &= !(1 << rider.value());
         if self
             .consent_request
             .as_ref()
@@ -546,12 +549,16 @@ impl Coordinator {
                 || sender.value() != snapshot.organizer
                 || self.context.is_some()
                 || epoch <= self.last_epoch.max(snapshot.epoch)
-                || !started(snapshot)
+                || !(started(snapshot) || waits(snapshot))
             {
                 return Err("Unexpected organizer request.".into());
             }
             let context = Self::context(snapshot, epoch, successor)?;
             self.begin(context, snapshot, standby);
+            // Only who rides can organize: a friend still waiting to join declines.
+            if successor.value() == snapshot.me && !started(snapshot) {
+                return self.decide(session, snapshot, false);
+            }
             // Asked once to stand in (#426); a renewed standby, or one this rider could not
             // serve, is answered without a question.
             if standby && successor.value() == snapshot.me {
@@ -692,6 +699,9 @@ impl Coordinator {
             {
                 if self.standby {
                     self.retry_at = Some(Instant::now() + STANDBY_RETRY);
+                }
+                if self.plan.is_none() && snapshot.waiting[usize::from(sender.value())] {
+                    self.unable |= 1 << sender.value();
                 }
                 self.cancel(session, snapshot)?;
             }
@@ -837,6 +847,7 @@ impl Coordinator {
         match event {
             Event::Job(result) => {
                 result?;
+                self.rides(snapshot);
                 if let Some(host) = &self.listener {
                     session.handover(
                         None,
@@ -926,6 +937,7 @@ impl Coordinator {
                 "The fallback organizer took over while the organizer was still connected.".into(),
             );
         }
+        self.rides(snapshot);
         let replacement = self
             .replacement
             .take()
@@ -953,6 +965,8 @@ impl Coordinator {
                 .map_err(text)?
         };
         snapshot.ending = Ending::Lost;
+        // The old organizer answers no more; the friend asks the new one.
+        snapshot.entering = false;
         snapshot.reply.clear();
         snapshot.states.fill(None);
         snapshot.latencies.fill(None);
@@ -1189,6 +1203,7 @@ impl Coordinator {
         session: &Session,
         snapshot: &mut Snapshot,
     ) -> Result<(), String> {
+        self.rides(snapshot);
         if let Some(request) = self
             .consent_request
             .as_ref()
@@ -1268,6 +1283,13 @@ impl Coordinator {
         Ok(())
     }
 
+    /// Keeps the prepared link told whether this rider rides or still waits to join (R435).
+    pub(super) fn rides(&self, snapshot: &Snapshot) {
+        if let Some(Session::Join(link)) = &self.replacement {
+            link.rides(started(snapshot));
+        }
+    }
+
     pub(super) fn reset(&mut self, snapshot: &mut Snapshot) {
         // Standby departures describe its disposable links until a takeover commits them.
         // Cancelling those links must retain the still-authoritative group's membership.
@@ -1334,6 +1356,11 @@ fn started(snapshot: &Snapshot) -> bool {
     snapshot.prepared
         && snapshot.start.is_some_and(|at| at <= Instant::now())
         && (!snapshot.late || snapshot.entry.is_some())
+}
+
+/// A friend in the group while the others ride, who has not joined the ride yet.
+fn waits(snapshot: &Snapshot) -> bool {
+    snapshot.late && snapshot.start.is_some() && snapshot.entry.is_none()
 }
 
 #[cfg(test)]
@@ -1561,6 +1588,68 @@ mod tests {
             2,
             "the organizer's choice is kept while waiting"
         );
+    }
+
+    #[tokio::test]
+    async fn a_waiting_friend_whose_version_refuses_a_standby_is_asked_once() {
+        // R435: an older velo^orbit reports an error on each offer while its rider waits.
+        let mut options = ConnectOptions::default();
+        options.gather.policy.loopback = true;
+        options.gather.stun_servers.clear();
+        let rider = Rider {
+            name: "Rider".into(),
+            mass: Kilograms(80.0),
+            weight: Kilograms(70.0),
+            avatar: orqwa_domain::profile::Avatar::Female,
+        };
+        let host = Host::lobby(&rider.name, &options).await.unwrap();
+        let session = Session::Host(HostLobby::open(host, rider.clone()).unwrap());
+        let mut snapshot = Snapshot {
+            host: true,
+            root: Some(orqwa_net::code::RideId([1; 16])),
+            phase: super::super::Phase::Riding,
+            prepared: true,
+            start: Instant::now().checked_sub(Duration::from_secs(1)),
+            selection: Some(Selection {
+                revision: 1,
+                name: "Workout".into(),
+                course: None,
+                course_key: None,
+                workout: Some(ContentId::of(ContentKind::Workout, b"workout").unwrap()),
+                assistance: Assistance::default(),
+            }),
+            workout_clock: Some(orqwa_net::lobby::WorkoutClock {
+                revision: 1,
+                sequence: 1,
+                elapsed: Duration::from_secs(1),
+                at: Instant::now(),
+                paused: false,
+            }),
+            ..Snapshot::default()
+        };
+        for slot in 0..3 {
+            snapshot.roster[slot] = Some(rider.clone());
+            snapshot.ready[slot] = slot != 2;
+        }
+        snapshot.waiting[2] = true;
+        let waiting = RiderId::new(2).unwrap();
+        let mut source = Coordinator::new(options, rider);
+        source.tick(&session, &mut snapshot).unwrap();
+        let context = source.context.as_ref().expect("a waiting friend is no bar");
+        assert_eq!(context.successor.value(), 1);
+        let refusal = Message::Failed {
+            epoch: context.epoch,
+        };
+        source
+            .message(&session, &mut snapshot, waiting, refusal)
+            .await
+            .unwrap();
+        source.retry_at = None;
+        source.tick(&session, &mut snapshot).unwrap();
+        assert!(source.context.is_none(), "not asked again while they wait");
+        snapshot.waiting[2] = false;
+        source.tick(&session, &mut snapshot).unwrap();
+        assert!(source.context.is_some(), "once they ride, they take part");
     }
 
     #[tokio::test]

@@ -209,7 +209,8 @@ The organizer can use **Choose fallback organizer…** to ask someone else.
 
 If the organizer stays unreachable for about a minute or leaves, the fallback takes over.
 The new organizer then automatically asks another friend to be the fallback during the ride.
-Everyone's recordings continue, and voice reconnects. If nobody can take over, velo^orbit tries
+Everyone's recordings continue, and voice reconnects. Friends who have not joined the ride yet
+stay in the group and can still press **Join ride now**. If nobody can take over, velo^orbit tries
 to reconnect while the organizer's app stays open; your own ride continues if the group ends.
 
 ### If your connection drops
@@ -240,6 +241,11 @@ moved on to something else, your ride continues alone; end it to join their new 
 
 If the organizer removed you or ended the group, **Group Rides** says so and offers no **Join
 again**. Your ride continues alone.
+
+If the organizer had to restart velo^orbit and nobody took over, they create a new ride and send a
+new invitation. Keep riding: open the group window, paste it under **Got a new invitation?**,
+press **Join** and send them your reply. Once they choose the same course or workout, you
+ride on with them from where you are. A shared workout then follows the organizer's step.
 
 ## Voice
 

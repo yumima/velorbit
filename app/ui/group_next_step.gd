@@ -249,7 +249,11 @@ func _show_line(status: Dictionary, organizer: String, reconnect: float) -> void
 	# Joined again during a ride, which goes on alone until the group takes it up (#536).
 	if status.get("waits_for_ride", false):
 		text = tr("Your friends ride something else now. Join them once your ride ends.")
-	elif status.get("rides_alone", false) and phase not in ["connecting", "failed", "ended"]:
+	elif (
+		status.get("rides_alone", false)
+		and (late or not ready)
+		and phase not in ["connecting", "failed", "ended"]
+	):
 		text = tr("Joining your friends…")
 	# The connection to the organizer was lost and comes back by itself (#434).
 	if reconnect > 0.0:

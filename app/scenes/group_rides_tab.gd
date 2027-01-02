@@ -33,6 +33,7 @@ var _connecting: HBoxContainer = HBoxContainer.new()
 ## Keeps the joining steps readable on a wide window instead of stretched across it.
 var _connecting_gap: Control = Control.new()
 var _join: GroupJoinCard = GroupJoinCard.new()
+var _new_invitation: GroupNewInvitation = GroupNewInvitation.new()
 var _joining: GroupJoiningCard = GroupJoiningCard.new()
 var _invite: GroupInviteCard = GroupInviteCard.new()
 var _roster: VBoxContainer = VBoxContainer.new()
@@ -111,6 +112,8 @@ func _ready() -> void:
 	_rule_summary.add_theme_color_override("font_color", UiTheme.MUTED)
 	add_child(_rule_summary)
 	_build_setup()
+	add_child(_new_invitation)
+	_new_invitation.card.invitation_entered.connect(_join_ride.bind(_new_invitation.card))
 	_build_connecting()
 	_body.add_theme_constant_override("separation", 24)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -189,18 +192,18 @@ func _build_setup() -> void:
 	create.custom_minimum_size.y = 48
 	UiTheme.main_action(create)
 	_card(_setup).add_child(_join)
-	_join.invitation_entered.connect(_join_ride)
+	_join.invitation_entered.connect(_join_ride.bind(_join))
 
 
 ## Joins as the organizer chose, which the invitation says: nothing to ask (R197).
-func _join_ride(invitation: String) -> void:
+func _join_ride(invitation: String, from: GroupJoinCard) -> void:
 	var preview: Dictionary = _orqwa.group_invitation(invitation)
 	if not preview.has("organizer") or not _orqwa.group_join(invitation):
-		_join.show_refused(str(preview.get("version", "")))
+		from.show_refused(str(preview.get("version", "")))
 		return
 	_joined = preview
 	_joined_invite = invitation
-	_join.clear()
+	from.clear()
 
 
 ## A new reply from the same invitation, the last one having run out (R195); during a ride
@@ -530,6 +533,7 @@ func _show_status(status: Dictionary) -> void:
 	if _leave != null:
 		_leave.visible = phase != "idle"
 	_setup.visible = phase == "idle" and not compact
+	_new_invitation.show_status(_status, compact)
 	# Not added in time, the joiner makes a new reply on the same page (R195). Joining again
 	# during a ride shows the reply in the ride's window too (#536).
 	var expired: bool = _status.get("reply_expired", false)
