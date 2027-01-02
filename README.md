@@ -8,11 +8,11 @@
 Open-source indoor cycling. Real routes in 3D on your smart trainer. Free, no account.
 Windows, macOS, Linux, Android.
 
-[![Group rides on the Chasseral and the Furka pass, the gear changing on the screen as the road eases](docs/images/readme/ride.webp)](https://yumima.github.io/velorbit/)
+[![Group rides on the Chasseral and the Furka pass, the gear changing on the screen as the road eases](docs/images/readme/ride.webp)](https://hanlexon.github.io/velorbit/)
 
-**[Download](https://yumima.github.io/velorbit/#install)** ·
+**[Download](https://hanlexon.github.io/velorbit/#install)** ·
 [Guide](docs/guide/README.md) ·
-[Releases](https://github.com/yumima/velorbit/releases)
+[Releases](https://github.com/hanlexon/velorbit/releases)
 
 ## Your routes
 
@@ -27,7 +27,7 @@ Windows, macOS, Linux, Android.
 - Virtual gears: speed from cadence and gear; the trainer brakes to the grade.
 - Shifters: Zwift Ride, Zwift Click, Shimano Di2, keyboard, phone.
 - Calibration: one minute of steady pedalling.
-- Physics: [how it works (PDF)](https://yumima.github.io/velorbit/assets/velorbit-physics.pdf).
+- Physics: [how it works (PDF)](https://hanlexon.github.io/velorbit/assets/velorbit-physics.pdf).
 
 ## Your rides
 
@@ -39,19 +39,19 @@ Windows, macOS, Linux, Android.
 
 ## Get it
 
-- Packages: [Windows, macOS, Linux, Android](https://yumima.github.io/velorbit/#install).
-- Linux, from a terminal: `curl -fsSL https://yumima.github.io/velorbit/install.sh | sh`
+- Packages: [Windows, macOS, Linux, Android](https://hanlexon.github.io/velorbit/#install).
+- Linux, from a terminal: `curl -fsSL https://hanlexon.github.io/velorbit/install.sh | sh`
 - System: Bluetooth LE, Vulkan or Metal GPU, 3 GB of disk; on Android 3 GB of RAM.
 - Update: **Settings → About → Check for updates**.
 - Uninstall: **Settings → About → Uninstall**.
-- Problems: [issues](https://github.com/yumima/velorbit/issues).
+- Problems: [issues](https://github.com/hanlexon/velorbit/issues).
 
 ## Work on it
 
 Rust core in `core/`, Godot app in `app/`. To build on Ubuntu:
 
 ```sh
-git clone https://github.com/yumima/velorbit.git && cd velorbit
+git clone https://github.com/hanlexon/velorbit.git && cd velorbit
 scripts/velorbit.sh setup    # once; installs system packages with sudo
 scripts/velorbit.sh build
 scripts/velorbit.sh start

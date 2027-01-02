@@ -28,7 +28,7 @@ The app is **Velorbit**, velo and orbit (R338):
   rounded tile (`app/icon.svg`); the mark without a tile for the app; and the loading spinner's
   drawing in `app/ui/logo_spinner.gd`, whose spokes turn. The boot splash is rendered from the
   wordmark (`scripts/render-splash.sh`). ORQWA's brand files are removed.
-- **Repository.** `yumima/velorbit` on GitHub: the update check, the source offered under the
+- **Repository.** `hanlexon/velorbit` on GitHub: the update check, the source offered under the
   GPL, and the address in the user agent servers see.
 - **Riders' data.** `Velorbit` on macOS and Windows and `velorbit` on Linux; the cache folder is
   `velorbit`. New ride files are `velorbit-<date>-<time>.fit`. Apart from ORQWA's folders, so

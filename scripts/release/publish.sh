@@ -72,7 +72,7 @@ cat >>dist/release-notes.md <<EOF_NOTES
 |---|---|---|
 | Windows 10/11 x86-64 | [Velorbit-$version-windows-x86_64.msi]($base/Velorbit-$version-windows-x86_64.msi) | Run the MSI. Unsigned: SmartScreen → **More info → Run anyway**. |
 | macOS 11+ (arm64, x86-64) | [Velorbit-$version-macos-universal.dmg]($base/Velorbit-$version-macos-universal.dmg) | Copy to Applications. Unsigned: **System Settings → Privacy & Security → Open Anyway**. |
-| Linux x86-64 | [Velorbit-$version-linux-x86_64.AppImage]($base/Velorbit-$version-linux-x86_64.AppImage) | \`chmod +x\`, run, choose **Install**. Or: \`curl -fsSL https://yumima.github.io/velorbit/install.sh \| sh\` |
+| Linux x86-64 | [Velorbit-$version-linux-x86_64.AppImage]($base/Velorbit-$version-linux-x86_64.AppImage) | \`chmod +x\`, run, choose **Install**. Or: \`curl -fsSL https://hanlexon.github.io/velorbit/install.sh \| sh\` |
 | Linux arm64 | [Velorbit-$version-linux-arm64.AppImage]($base/Velorbit-$version-linux-arm64.AppImage) | As x86-64. |
 EOF_NOTES
 if [ "$android" = true ]; then

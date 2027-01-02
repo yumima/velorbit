@@ -3,7 +3,7 @@
 How a group ride's computers find each other, stay connected, reconnect and part, and where
 that can still go wrong. The decisions behind it are in
 [ADR 0035](adr/0035-group-rides.md); riders' instructions are in the
-[Group rides](https://github.com/yumima/velorbit/blob/main/docs/guide/Group-rides.md) guide. The code lives in
+[Group rides](https://github.com/hanlexon/velorbit/blob/main/docs/guide/Group-rides.md) guide. The code lives in
 `core/orqwa-net` (`code`, `link`, `lobby`, `handover`) and `core/orqwa-app/src/group`.
 
 ## Connecting

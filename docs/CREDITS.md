@@ -164,7 +164,7 @@ The London cycleway review fixture (`core/fixtures/london-cycleway.gpx`) is extr
 the prepared OpenFreeMap transportation data, © OpenStreetMap contributors (ODbL 1.0).
 
 Map and terrain data credits are shown in the app and stored in every course file; see
-[Courses](https://github.com/yumima/velorbit/blob/main/docs/guide/Courses.md).
+[Courses](https://github.com/hanlexon/velorbit/blob/main/docs/guide/Courses.md).
 
 Map detail (R142, [ADR 0033](adr/0033-map-detail.md)) reads the regions riders download from
 [Geofabrik's download server](https://download.geofabrik.de), which offers them free of

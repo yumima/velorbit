@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Velorbit on Linux from a terminal (R343):
 #
-#   curl -fsSL https://yumima.github.io/velorbit/install.sh | sh
+#   curl -fsSL https://hanlexon.github.io/velorbit/install.sh | sh
 #
 # It downloads the latest release's AppImage for this computer, checks it against the release's
 # SHA256SUMS.txt, and has it install itself, as Install does when the downloaded AppImage is
@@ -15,7 +15,7 @@
 
 set -u
 
-RELEASES="${VELORBIT_RELEASES:-https://github.com/yumima/velorbit/releases/latest/download}"
+RELEASES="${VELORBIT_RELEASES:-https://github.com/hanlexon/velorbit/releases/latest/download}"
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'Velorbit install: %s\n' "$*" >&2; exit 1; }
@@ -125,7 +125,7 @@ main() {
         die "run this without sudo: Velorbit installs into your own home folder."
     fi
     [ "$(uname -s)" = Linux ] ||
-        die "this is for Linux; Windows and macOS downloads are at https://yumima.github.io/velorbit/"
+        die "this is for Linux; Windows and macOS downloads are at https://hanlexon.github.io/velorbit/"
     case "$(uname -m)" in
         x86_64 | amd64) arch=x86_64 ;;
         aarch64 | arm64) arch=arm64 ;;

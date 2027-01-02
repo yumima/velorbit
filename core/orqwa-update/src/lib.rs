@@ -15,7 +15,7 @@ use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
 /// GitHub's latest published release of Velorbit; drafts and pre-releases are never "latest".
-pub const LATEST_RELEASE: &str = "https://api.github.com/repos/yumima/velorbit/releases/latest";
+pub const LATEST_RELEASE: &str = "https://api.github.com/repos/hanlexon/velorbit/releases/latest";
 
 /// The installer's platform in release asset names: the APK on Android, the AppImage for this
 /// processor on Linux, the MSI elsewhere (run only on Windows).
@@ -148,7 +148,7 @@ fn client(timeout: Duration) -> Result<reqwest::Client, UpdateError> {
         .user_agent(concat!(
             "Velorbit/",
             env!("CARGO_PKG_VERSION"),
-            " (+https://github.com/yumima/velorbit)"
+            " (+https://github.com/hanlexon/velorbit)"
         ))
         .timeout(timeout)
         .build()
@@ -157,7 +157,7 @@ fn client(timeout: Duration) -> Result<reqwest::Client, UpdateError> {
 
 /// The public route library's catalogue (ADR 0102), as the Velorbit repository publishes it.
 pub const ROUTE_LIBRARY: &str =
-    "https://raw.githubusercontent.com/yumima/velorbit/main/library/routes.json";
+    "https://raw.githubusercontent.com/hanlexon/velorbit/main/library/routes.json";
 
 /// A file asked for again with the tag its last copy came with.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -425,7 +425,7 @@ mod tests {
     /// GitHub's answer for a release, cut to what Velorbit reads.
     fn release_json(tag: &str, assets: &str) -> String {
         format!(
-            r#"{{"tag_name":"{tag}","html_url":"https://github.com/yumima/velorbit/releases/tag/{tag}","draft":false,"prerelease":false,"assets":[{assets}]}}"#
+            r#"{{"tag_name":"{tag}","html_url":"https://github.com/hanlexon/velorbit/releases/tag/{tag}","draft":false,"prerelease":false,"assets":[{assets}]}}"#
         )
     }
 

@@ -90,7 +90,7 @@ Each task is one PR: build, review, fix and test, a visual check, then merge.
       installer, uninstalling from Settings → About everywhere (R343, replacing R340's tarball),
       Windows MSI, one macOS disk image for Apple silicon and Intel (R344); first release, 0.8.0
       (2026-12-07). CI checks that each new Windows installer upgrades the last release in place.
-- [x] 9. Website: yumima.github.io/velorbit, with the one-line Linux installer
+- [x] 9. Website: hanlexon.github.io/velorbit, with the one-line Linux installer
 - [x] 10. Ride with GPS routes by a pasted link, without an account (R341)
 - [x] 11. Devices: auto scan on opening, one list of devices found and connected, each with its kind,
   signal and one button: Connect, Use instead, Disconnect or Try again (R342)
