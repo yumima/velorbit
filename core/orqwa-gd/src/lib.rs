@@ -2580,6 +2580,15 @@ impl OrqwaApp {
             .is_some_and(|app| app.suggests_no_3d(&adapter.to_string(), software))
     }
 
+    /// Leaves the 3D world out on weak graphics without asking, until the rider chooses (R433).
+    #[func]
+    #[allow(clippy::needless_pass_by_value)] // Godot calls pass strings by value
+    fn skip_weak_3d(&mut self, adapter: GString, software: bool) {
+        if let Some(app) = self.app.as_mut() {
+            app.skip_weak_3d(&adapter.to_string(), software);
+        }
+    }
+
     /// Remembers how fast the graphics `adapter` drew the 3D world (R426), `seconds` a frame;
     /// whether that is too slow to ride with.
     #[func]

@@ -32,9 +32,6 @@ const MUSIC_KEYS: Dictionary[Key, Array] = {
 const TOAST_SECONDS: float = 4.0
 ## How far above the window's bottom the request to organize the ride sits: over the controls.
 const OFFER_BOTTOM: float = 96.0
-## Each preset's frame-time budget (R43), 60 fps with slack: below it, a lower one is offered.
-const FRAME_BUDGET_S: float = 1.0 / 60.0 * 1.15
-const SLOW_FOR_S: float = 10.0
 const METERS_PER_FOOT: float = 0.3048
 
 var _orqwa: OrqwaApp
@@ -89,9 +86,9 @@ var _hidden_by_overlay: Array[Control] = []
 var _time_scale: float = 1.0
 ## The virtual gear, always in sight on a single cog (R363).
 var _gear_cassette: GearCassette = GearCassette.new()
-var _frame_time: float = 0.0
-var _slow_for: float = 0.0
-var _slow_frames: int = 0
+var _frames: FrameWatch = FrameWatch.new()
+## What weak graphics have to be told, until the toast is free for it (R433).
+var _advice: String = ""
 var _budget_noted: bool = false
 var _layout_pending: bool = false
 
@@ -179,8 +176,7 @@ func begin(options: Dictionary) -> void:
 	_set_imperial(units == "imperial")
 	_hud.show_layout(_orqwa.hud_layout(not _workout.is_empty()))
 	# A group's shared start leaves no time for the question a ride alone is asked first (R426).
-	if _flat.visible and _orqwa.suggests_no_3d(GraphicsAdvice.adapter(), GraphicsAdvice.software()):
-		_show_toast(tr("3D runs slowly here: turn it off at the lower right for a smoother ride."))
+	_advice = GraphicsAdvice.at_start(_orqwa) if _flat.visible else ""
 	if not _orqwa.can_ride():
 		_show_toast(tr("Waiting for the trainer or power meter…"))
 	# Workouts are not sped up: a simulated heart beats in real time.
@@ -190,9 +186,7 @@ func begin(options: Dictionary) -> void:
 	_minimap.jumpable = simulating
 	_profile.jumpable = simulating
 	_set_time_scale(1.0)
-	_frame_time = 0.0
-	_slow_for = 0.0
-	_slow_frames = 0
+	_frames.reset()
 	_budget_noted = false
 
 
@@ -217,6 +211,7 @@ func _ready() -> void:
 	_flat.attach(self, side, map_panel, profile_panel, _charts, credits)
 	_flat.drawn_changed.connect(_on_world_drawn)
 	_flat.see_through_changed.connect(see_through_changed.emit)
+	_flat.insisted.connect(func() -> void: _orqwa.set_draw_3d(true))
 	_workout_panel.hide()
 	_embed_gear_cassette()
 	($HudColumn as VBoxContainer).add_child(_workout_panel)
@@ -352,6 +347,10 @@ func _process(delta: float) -> void:
 		_toast_left -= delta
 		if _toast_left <= 0.0:
 			_toast.hide()
+	elif not _advice.is_empty() and visible and not is_overlay() and _orqwa.can_ride():
+		_show_toast(_advice)
+		_advice = ""
+		GraphicsAdvice.told(_orqwa)
 	if not visible or _finished:
 		_assistance.hide()
 		return
@@ -563,9 +562,7 @@ func _on_abort_requested() -> void:
 func _on_world_drawn(on: bool) -> void:
 	_cameras.begin(on)
 	_jumps.world_drawn = on
-	_frame_time = 0.0
-	_slow_for = 0.0
-	_slow_frames = 0
+	_frames.reset()
 	if on or await _shots.before_hiding(_flat):
 		world_drawn_changed.emit(on)
 	_request_navigation_layout()
@@ -817,15 +814,10 @@ func _watch_frame_time(delta: float) -> void:
 		return
 	if not get_window().has_focus():
 		# The system may slow a window down behind another one.
-		_frame_time = 0.0
-		_slow_for = 0.0
-		_slow_frames = 0
+		_frames.reset()
 		return
-	_frame_time = lerpf(_frame_time if _frame_time > 0.0 else delta, delta, 0.05)
-	var slow: bool = _frame_time > FRAME_BUDGET_S
-	_slow_for = _slow_for + delta if slow else 0.0
-	_slow_frames = _slow_frames + 1 if slow else 0
-	if _slow_for <= SLOW_FOR_S:
+	var slow_s: float = _frames.frame(delta)
+	if slow_s <= 0.0:
 		return
 	_budget_noted = true
 	if _orqwa.graphics_quality() != "low":
@@ -833,14 +825,11 @@ func _watch_frame_time(delta: float) -> void:
 			tr("Below 60 fps: a lower graphics quality (Settings → Graphics) runs smoother.")
 		)
 	elif GraphicsAdvice.can_measure(_orqwa, get_window()):
-		if _orqwa.note_graphics_speed(GraphicsAdvice.adapter(), _slow_for / _slow_frames):
-			_show_toast(
-				tr("3D runs slowly here: turn it off at the lower right for a smoother ride.")
-			)
+		var advice: String = GraphicsAdvice.measured(_orqwa, slow_s, _flat)
+		if not advice.is_empty():
+			_show_toast(advice)
 	else:
 		_budget_noted = false
-		_slow_for = 0.0
-		_slow_frames = 0
 
 
 func _set_time_scale(scale: float) -> void:

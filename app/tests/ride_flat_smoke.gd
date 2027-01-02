@@ -5,6 +5,7 @@ extends SceneTree
 ## With a display and SCREENSHOT_DIR it also saves pictures of both views, on the route file in
 ## SCREENSHOT_ROUTE with its map downloaded if set.
 
+const MAIN: String = "res://scenes/main.tscn"
 const TIMEOUT_S: float = 60.0
 ## With a real route, whose map and terrain are downloaded first.
 const ROUTE_TIMEOUT_S: float = 300.0
@@ -32,7 +33,7 @@ func _run() -> void:
 	OS.set_environment("XDG_CACHE_HOME", cache)
 	root.gui_embed_subwindows = true
 	root.size = Vector2i(1280, 800)
-	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Control
+	_main = (load(MAIN) as PackedScene).instantiate() as Control
 	root.add_child(_main)
 	await process_frame
 	_orqwa = _main.get_node("Orqwa")
@@ -40,6 +41,8 @@ func _run() -> void:
 	_ride = _main.get_node("RideScreen")
 	_flat = _ride.get("_flat")
 	_orqwa.set_graphics_quality("low")
+	_slow_start_is_left_out()
+	_skips_unasked()
 	await _advice()
 	_orqwa.set_draw_3d(true)
 	await _load_course()
@@ -48,11 +51,42 @@ func _run() -> void:
 	await _saves_without_3d()
 	await _setting_off()
 	await _no_world_built()
+	await _skips_on_tablets()
 	_orqwa.set_draw_3d(true)
 	_main.free()
 	if not _failed:
 		print("RIDE FLAT SMOKE TEST PASSED")
 	quit(1 if _failed else 0)
+
+
+## A slow start alone says nothing about the graphics; frames that stay slow do.
+func _slow_start_is_left_out() -> void:
+	var watch: FrameWatch = FrameWatch.new()
+	var told: float = 0.0
+	for _frame: int in range(140):
+		told = maxf(told, watch.frame(0.1))
+	for _frame: int in range(1800):
+		told = maxf(told, watch.frame(1.0 / 60.0))
+	_check(told == 0.0, "a slow start is not held against the graphics")
+	for _frame: int in range(160):
+		told = maxf(told, watch.frame(0.1))
+	_check(absf(told - 0.1) < 0.02, "lasting 10 fps is measured: %f" % told)
+
+
+## Where nobody is asked, weak graphics turn 3D off by themselves, until measured faster (R433).
+func _skips_unasked() -> void:
+	var advice: GraphicsAdvice = _main.get_node("StartPage").get("_advice")
+	GraphicsAdvice.skips = true
+	_orqwa.note_graphics_speed(GraphicsAdvice.adapter(), 0.1)
+	_check(not advice.ask(), "a tablet is not asked")
+	(_main.get_node("StartPage") as StartPage).refresh()
+	_check(not _orqwa.draw_3d(), "its 3D is off")
+	_orqwa.note_graphics_speed(GraphicsAdvice.adapter(), 0.02)
+	GraphicsAdvice.settle(_orqwa)
+	if not GraphicsAdvice.software():
+		_check(_orqwa.draw_3d(), "and on again once the graphics manage")
+	GraphicsAdvice.skips = false
+	_orqwa.note_graphics_speed(GraphicsAdvice.adapter(), 0.1)
 
 
 ## Measured too slow, riding without 3D is suggested once; the answer is the setting.
@@ -351,6 +385,64 @@ func _no_world_built() -> void:
 	await _settle()
 	var toggle: Button = _flat.get("_toggle")
 	_check(toggle.disabled, "3D cannot come on in a ride without a world")
+	_orqwa.abort_ride()
+	_main.call("_back_home")
+
+
+## A tablet found too slow during a ride goes on with the map; the button brings 3D back, and
+## from then on it stays (R433).
+func _skips_on_tablets() -> void:
+	_main.free()
+	DirAccess.remove_absolute(
+		OS.get_environment("XDG_CACHE_HOME").path_join("velorbit/computer.toml")
+	)
+	_main = (load(MAIN) as PackedScene).instantiate() as Control
+	root.add_child(_main)
+	await process_frame
+	_orqwa = _main.get_node("Orqwa")
+	_world = _main.get_node("World")
+	_ride = _main.get_node("RideScreen")
+	_flat = _ride.get("_flat")
+	_orqwa.set_graphics_quality("low")
+	GraphicsAdvice.skips = true
+	await _load_course()
+	_begin()
+	await _settle()
+	if GraphicsAdvice.software():
+		print("Skipped: found slow during a ride, as the processor draws here")
+	else:
+		_check(not _ride.is_flat(), "not measured yet, a ride starts in 3D")
+		var told: String = GraphicsAdvice.measured(_orqwa, 0.1, _flat)
+		_check(told.contains("so it is off"), "the rider is told: %s" % told)
+		_check(_ride.is_flat() and not _orqwa.is_paused(), "and rides on with the map")
+		await _wait_until(func() -> bool: return not _world.visible, "the world goes")
+		await _press_3d()
+		GraphicsAdvice.settle(_orqwa)
+		_check(_orqwa.draw_3d(), "brought back, 3D stays on")
+		told = GraphicsAdvice.measured(_orqwa, 0.1, _flat)
+		_check(not _ride.is_flat() and not told.is_empty(), "from then on it is only told")
+	_orqwa.abort_ride()
+	_main.call("_back_home")
+	await _told_why()
+	GraphicsAdvice.skips = false
+
+
+## The first ride left without 3D says so, even if other messages come first, and only once.
+func _told_why() -> void:
+	DirAccess.remove_absolute(
+		OS.get_environment("XDG_CACHE_HOME").path_join("velorbit/computer.toml")
+	)
+	_orqwa.note_graphics_speed(GraphicsAdvice.adapter(), 0.1)
+	GraphicsAdvice.settle(_orqwa)
+	var toast: Label = _ride.get_node("%ToastLabel")
+	_begin()
+	_ride.call("_show_toast", "Another message")
+	await _settle()
+	_check(_ride.is_flat() and toast.text == "Another message", "other messages come first")
+	await _wait_until(
+		func() -> bool: return toast.text.begins_with("3D is off"), "then why 3D is off"
+	)
+	_check(GraphicsAdvice.at_start(_orqwa).is_empty(), "told once")
 	_orqwa.abort_ride()
 	_main.call("_back_home")
 

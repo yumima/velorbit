@@ -294,6 +294,9 @@ Press it again to go back.
 If the button is dimmed, 3D is off for this device: turn on **Ride in 3D** under
 [Settings → Graphics](Settings.md#riding-without-3d) before your next ride.
 
+On Android, velo^orbit switches to the map by itself if 3D runs too slowly. Press **3D OFF** to
+bring 3D back; velo^orbit then leaves it on.
+
 ![Riding with the map, elevation and curves](../images/app/ride-without-3d.png)
 
 ### Wind and bicycle sound

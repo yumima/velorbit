@@ -67,10 +67,13 @@ func bind(orqwa: OrqwaApp, world: RideWorld) -> void:
 	_orqwa.failed.connect(func(_message: String) -> void: _cancel_preparation())
 	_settings.bind(orqwa)
 	_advice.bind(orqwa)
+	GraphicsAdvice.settle(orqwa)
 
 
 ## Back from a ride: records, history, courses and the rider's profile (R98) may have changed.
 func refresh() -> void:
+	# The ride may have measured the graphics.
+	GraphicsAdvice.settle(_orqwa)
 	_refresh_courses()
 	_profile.refresh()
 	_workouts.refresh()
