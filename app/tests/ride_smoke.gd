@@ -852,8 +852,9 @@ func _relative_luminance(color: Color) -> float:
 
 
 ## The profile's area and the route line share one scale (R241, R347, R349): greens on
-## the flat and going down, yellow, orange and red going up, crimson for walls, and no further
-## change beyond the steepest stop. None is a signal colour (R431).
+## the flat and going down, yellow, orange and red going up, magenta for walls, and no further
+## change beyond the steepest stop. None is a signal colour (R431), and all are bright enough
+## to keep their hue on a dark page (R434).
 func _check_grade_colors() -> void:
 	var flat: Color = ElevationProfile.grade_color(0.0)
 	_check(flat.g > flat.r and flat.g > flat.b, "flat is green: %s" % flat)
@@ -868,11 +869,18 @@ func _check_grade_colors() -> void:
 	var steep_up: Color = ElevationProfile.grade_color(9.0)
 	_check(steep_up.r > 0.7 and steep_up.g < 0.4, "9%% is red: %s" % steep_up)
 	var wall: Color = ElevationProfile.grade_color(15.0)
-	_check(wall.r > wall.b and wall.b > wall.g, "15%% is crimson: %s" % wall)
+	_check(wall.r > wall.b and wall.b > wall.g, "15%% is magenta: %s" % wall)
 	_check(wall.v < steep_up.v, "and deeper than red")
 	for stop: Array in ElevationProfile.GRADE_STOPS:
 		var color: Color = stop[1]
-		_check(color.s * color.v < 0.65, "%s does not glare" % color.to_html(false))
+		_check(color.s * color.v < 0.75, "%s does not glare" % color.to_html(false))
+		var dark: Color = Color(0.07, 0.08, 0.1)
+		var area: Color = dark.lerp(color, ElevationProfile.TINT_ON_DARK.x)
+		var contrast: float = (
+			(area.srgb_to_linear().get_luminance() + 0.05)
+			/ (dark.srgb_to_linear().get_luminance() + 0.05)
+		)
+		_check(contrast >= 3.0, "%s reads on dark: %.1f" % [color.to_html(false), contrast])
 	_check(
 		ElevationProfile.grade_color(40.0) == ElevationProfile.grade_color(13.0),
 		"13% and steeper share the last colour"

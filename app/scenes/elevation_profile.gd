@@ -27,27 +27,30 @@ const PADDING: float = 2.0
 ## The smallest elevation range drawn, so flat routes do not look mountainous.
 const MIN_RANGE_M: float = 40.0
 ## The colour at each gradient in percent (R241, R349), blended between: greens down and
-## on the flat, yellow, orange and red up, to a deep crimson for walls. Softer than signal colours
-## (R431), yet they read on dark and light screens and over the map, and are spread so ordinary
-## climbs already show orange and red. The route line on cards uses the same scale (R347).
+## on the flat, yellow, orange and red up, to magenta for walls. Bright enough to glow on dark
+## screens, where deeper tones turn to mud (R434), and spread so ordinary climbs already show
+## orange and red. The route line on cards uses the same scale (R347).
 const GRADE_STOPS: Array[Array] = [
-	[-8.0, Color("#3f9f95")],
-	[-3.0, Color("#4fae78")],
-	[0.0, Color("#8fbb5c")],
-	[3.0, Color("#e3bd45")],
-	[6.0, Color("#de8a45")],
-	[9.0, Color("#cb4b4f")],
-	[13.0, Color("#98305a")],
+	[-8.0, Color("#35c9bd")],
+	[-3.0, Color("#4fd18b")],
+	[0.0, Color("#b3de6b")],
+	[3.0, Color("#ffd84d")],
+	[6.0, Color("#ffa04a")],
+	[9.0, Color("#fb6568")],
+	[13.0, Color("#dd5aa6")],
 ]
-## The line's colour in the area below it, at the line and at the bottom, the rest the page's.
-const TINT: float = 0.6
-const TINT_LOW: float = 0.34
+## The line's colour in the area below it, at the line (x) and at the bottom (y), the rest the
+## page's: a dark page swallows more of it than a light one.
+const TINT_ON_DARK: Vector2 = Vector2(0.8, 0.56)
+const TINT_ON_LIGHT: Vector2 = Vector2(0.64, 0.38)
 ## How much of the line and the area the ridden part keeps: what is still to come stands out.
-const RIDDEN_STRENGTH: float = 0.45
+const RIDDEN_STRENGTH: float = 0.5
 const LINE_WIDTH: float = 2.0
 const GRADE_LINE_WIDTH: float = 3.0
-## How much darker the line is on light screens, where yellow would be lost, and lighter on dark.
-const LINE_SHADE: float = 0.14
+## How much darker the line is on light screens, where yellow would be lost, and how much lighter
+## on dark ones, as a bright edge over its area.
+const LINE_DARKER: float = 0.28
+const LINE_LIGHTER: float = 0.3
 ## A band shorter than this share of the course joins its neighbour: slivers a few pixels
 ## wide read as noise.
 const MIN_BAND_SHARE: float = 1.0 / 100.0
@@ -65,8 +68,8 @@ const DIMMED: float = 0.4
 ## route line's reach either side (R347), so the profile and the line agree.
 const SMOOTHING_M: float = 2.0 * PathCard.GRADE_REACH_M
 const SMOOTHING_SHARE: float = 1.0 / 300.0
-static var _ahead: Color = Color(UiTheme.INK, 0.13)
-static var _outline: Color = Color(UiTheme.INK, 0.75)
+static var _ahead: Color = Color(UiTheme.INK, 0.13 if UiTheme.LIGHT else 0.24)
+static var _outline: Color = Color(UiTheme.INK, 0.75 if UiTheme.LIGHT else 0.95)
 
 ## With gradient colours, during a ride the part already ridden is darker; a course view shows
 ## all of it alike. The ride screen's scene turns it on.
@@ -283,8 +286,9 @@ func _draw() -> void:
 func _tint(a: Vector2, b: Vector2, bottom: float, color: Color, strength: float) -> void:
 	if b.x - a.x < 0.01:
 		return
-	var high: Color = UiTheme.PAGE.lerp(color, TINT * strength)
-	var low: Color = UiTheme.PAGE.lerp(color, TINT_LOW * strength)
+	var tint: Vector2 = (TINT_ON_LIGHT if UiTheme.LIGHT else TINT_ON_DARK) * strength
+	var high: Color = UiTheme.PAGE.lerp(color, tint.x)
+	var low: Color = UiTheme.PAGE.lerp(color, tint.y)
 	draw_primitive(
 		PackedVector2Array([a, b, Vector2(b.x, bottom), Vector2(a.x, bottom)]),
 		PackedColorArray([high, high, low, low]),
@@ -306,7 +310,7 @@ func _draw_grade_line(outline: PackedVector2Array) -> void:
 		):
 			continue
 		var color: Color = _colors[from]
-		color = color.darkened(LINE_SHADE) if UiTheme.LIGHT else color.lightened(LINE_SHADE)
+		color = color.darkened(LINE_DARKER) if UiTheme.LIGHT else color.lightened(LINE_LIGHTER)
 		if ridden:
 			color = UiTheme.PAGE.lerp(color, RIDDEN_STRENGTH)
 		draw_polyline(outline.slice(from, i + 1), color, GRADE_LINE_WIDTH, true)
